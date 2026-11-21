@@ -32,7 +32,7 @@ class SolabApkPage extends StatefulWidget {
 
 class _SolabApkPageState extends State<SolabApkPage> {
   bool _distilling = false;
-  String _signatureBypassDefault = 'normal';
+  String _signatureBypassDefault = 'dpatch';
   String _fieldRefsMode = 'auto';
   bool _skipNoisySubtrees = false;
 

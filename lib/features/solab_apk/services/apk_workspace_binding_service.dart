@@ -225,16 +225,19 @@ class ApkWorkspaceBindingService {
 
   /// 默认去签名方案（工作台设置）。
   ///
-  /// **未设置时默认 `normal` = 普通去签**（SoLab Next 决定，2026-11-22）：
-  /// 上游原先默认 `off`（2026-09-19 有用户明确要求不替用户决定），但 SoLab Next
-  /// 的机主改为默认开启普通去签。`normal` 只在进程内伪造 PackageInfo 签名，
-  /// 是三档中最轻的一档；想关掉可把工作台设置改回 `off`。
+  /// **未设置时默认 `dpatch` = DPatch 去签**（SoLab Next 决定，2026-11-22）：
+  /// 上游原先默认 `off`（2026-09-19 有用户明确要求不替用户决定）， ثم SoLab Next
+  /// 的机主先改为 `normal` ثم اختار `dpatch` افتراضياً. `dpatch` يكتب حمولته
+  /// المستقلة (DEX/native) مع الحزمة الأصلية دون تعديل ويبدأ عبر مصنع مكوناته
+  /// قبل إنشاء التطبيق. تنبيه ترخيص: حمولة DPatch بلا ترخيص إعادة توزيع
+  /// (انظر NOTICE) — المستودع يبقى خاصاً ولا يُنشر علناً بهذه الحمولة.
+  /// 想 تغييره: غيّر إعداد «默认去签名» في طاولة APK (off/normal/original_apk).
   static Future<String> signatureBypassDefaultMode() async {
     final prefs = await SharedPreferences.getInstance();
     final mode = prefs.getString(_signatureBypassDefaultKey);
     return switch (mode) {
       'off' || 'normal' || 'original_apk' || 'dpatch' => mode!,
-      _ => 'normal',
+      _ => 'dpatch',
     };
   }
 
