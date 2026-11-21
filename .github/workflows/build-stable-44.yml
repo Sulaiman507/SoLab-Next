@@ -68,6 +68,20 @@ jobs:
     permissions: write-all
 
     steps:
+      # SoLab Next: the build fills the runner disk (60+ native .so files, CMake,
+      # Gradle transforms, 3 split APKs). Free the big preinstalled toolchains
+      # first — but keep the Android SDK (android: false), the build needs it.
+      - name: 🧹 释放磁盘空间
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
       - name: 📦 检出代码
         uses: actions/checkout@v4
         with:
