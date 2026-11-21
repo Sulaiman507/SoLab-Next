@@ -1720,7 +1720,7 @@ Future<String> _handleApkPatchDex(
             ? await ApkWorkspaceBindingService.signatureBypassDefaultMode()
             : requestedSignatureMode)
       : 'normal';
-  // 工作台默认未开启去签（'off'）时，调用方仍显式要 bypass 又没点名方案：
+  // 工作台设为不开启去签（'off'）时，调用方仍显式要 bypass 又没点名方案：
   // 不能静默按"普通去签"处理（那等于绕过工作台设置），也不能悄悄不去签
   // （那等于无视调用方的显式要求）。给可执行的结构化拒绝：显式传
   // signatureBypassMode 即可本次执行，无需改设置。

@@ -225,17 +225,16 @@ class ApkWorkspaceBindingService {
 
   /// 默认去签名方案（工作台设置）。
   ///
-  /// **未设置时默认 `off` = 不去签**（2026-09-19 用户明确要求）：去签会改写
-  /// PackageInfo 相关行为，属于"用户要才做"的动作，不该由默认值替用户决定。
-  /// 之前兜底写的是 `'normal'`，而 UI 又把 `'normal'` 显示成"普通去签"，
-  /// 结果新建安装看起来就是"默认去签名"——与 `signature_bypass` 工具自己的
-  /// 报错文案（"工作台默认 mode=off"）也对不上。
+  /// **未设置时默认 `normal` = 普通去签**（SoLab Next 决定，2026-11-22）：
+  /// 上游原先默认 `off`（2026-09-19 有用户明确要求不替用户决定），但 SoLab Next
+  /// 的机主改为默认开启普通去签。`normal` 只在进程内伪造 PackageInfo 签名，
+  /// 是三档中最轻的一档；想关掉可把工作台设置改回 `off`。
   static Future<String> signatureBypassDefaultMode() async {
     final prefs = await SharedPreferences.getInstance();
     final mode = prefs.getString(_signatureBypassDefaultKey);
     return switch (mode) {
       'off' || 'normal' || 'original_apk' || 'dpatch' => mode!,
-      _ => 'off',
+      _ => 'normal',
     };
   }
 

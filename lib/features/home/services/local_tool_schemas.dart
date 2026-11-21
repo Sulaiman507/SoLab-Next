@@ -935,7 +935,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.apkSignatureBypass,
         'description':
-            'Standalone signature handling — three independent signature-bypass modes for the original APK, freely switchable per user instruction. Omit mode to follow the APK Workbench setting (new-install default: off, i.e. NO bypass — the caller must name a mode explicitly); an explicit user mode always wins. mode=normal fakes PackageInfo signatures in-process; mode=original_apk embeds the original APK and redirects file reads; mode=dpatch writes only its independent DEX/native payload plus the unchanged original APK, then starts through its component factory before application creation. Every mode returns an output path: use it as apkPath for every later modification with signatureBypass=false. Does NOT analyze, patch business logic, or sign. Call it alone; do not reuse patch_apk_dex_methods(signatureBypass=true) for this.',
+            'Standalone signature handling — three independent signature-bypass modes for the original APK, freely switchable per user instruction. Omit mode to follow the APK Workbench setting (new-install default: normal; the caller may name a mode explicitly to override it); an explicit user mode always wins. mode=normal fakes PackageInfo signatures in-process; mode=original_apk embeds the original APK and redirects file reads; mode=dpatch writes only its independent DEX/native payload plus the unchanged original APK, then starts through its component factory before application creation. Every mode returns an output path: use it as apkPath for every later modification with signatureBypass=false. Does NOT analyze, patch business logic, or sign. Call it alone; do not reuse patch_apk_dex_methods(signatureBypass=true) for this.',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -944,7 +944,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'type': 'string',
               'enum': ['normal', 'original_apk', 'dpatch'],
               'description':
-                  'Omitted: follow the current APK Workbench setting (new-install default off = no bypass); an explicit value wins. When the workbench default is off and you set signatureBypass=true without naming a mode, the call is refused with signature_bypass_disabled and a retry_with_param hint. normal=Application proxy | original_apk=embedded original APK + read redirection | dpatch=standalone DEX/native payload started by its component factory (prepared from the unmodified original).',
+                  'Omitted: follow the current APK Workbench setting (new-install default normal); an explicit value wins. If the workbench default is ever set back to off and you set signatureBypass=true without naming a mode, the call is refused with signature_bypass_disabled and a retry_with_param hint. normal=Application proxy | original_apk=embedded original APK + read redirection | dpatch=standalone DEX/native payload started by its component factory (prepared from the unmodified original).',
             },
             'originalApkPath': {
               'type': 'string',
