@@ -30,7 +30,7 @@ class McpErrorDetailsSheet extends StatelessWidget {
       ),
       children: [
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: Text(
             serverName,
             style: TextStyle(

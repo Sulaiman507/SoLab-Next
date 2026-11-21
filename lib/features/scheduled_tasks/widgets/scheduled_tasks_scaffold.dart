@@ -95,7 +95,7 @@ class ScheduledTasksScaffold extends StatelessWidget {
                     ),
                     if (actionIcon != null)
                       Padding(
-                        padding: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsetsDirectional.only(end: 8),
                         child: IosIconButton(
                           key: const ValueKey('scheduled-tasks-action'),
                           icon: actionIcon,

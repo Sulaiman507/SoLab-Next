@@ -50,14 +50,17 @@ class ScrollNavButtonsPanel extends StatelessWidget {
     final buttonDiameter = iconSize + buttonPadding * 2;
     final hoverHeight = buttonDiameter * 4 + buttonSpacing * 3 + 24;
     final hoverWidth = buttonDiameter + 24;
+    // RTL: the panel sits at bottomEnd (bottom-left in RTL), so the hidden
+    // slide must go outward (left) instead of right.
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return Align(
-      alignment: Alignment.bottomRight,
+      alignment: AlignmentDirectional.bottomEnd,
       child: SafeArea(
         top: false,
         bottom: false,
         child: Padding(
-          padding: EdgeInsets.only(right: 12, bottom: bottomOffset),
+          padding: EdgeInsetsDirectional.only(end: 12, bottom: bottomOffset),
           child: MouseRegion(
             key: scrollNavHoverRegionKey,
             opaque: hoverEnabled,
@@ -67,11 +70,13 @@ class ScrollNavButtonsPanel extends StatelessWidget {
               width: hoverWidth,
               height: hoverHeight,
               child: Align(
-                alignment: Alignment.bottomRight,
+                alignment: AlignmentDirectional.bottomEnd,
                 child: IgnorePointer(
                   ignoring: !visible,
                   child: AnimatedSlide(
-                    offset: visible ? Offset.zero : const Offset(1.2, 0),
+                    offset: visible
+                        ? Offset.zero
+                        : Offset(isRtl ? -1.2 : 1.2, 0),
                     duration: const Duration(milliseconds: 280),
                     curve: visible ? Curves.easeOutCubic : Curves.easeInCubic,
                     child: AnimatedOpacity(

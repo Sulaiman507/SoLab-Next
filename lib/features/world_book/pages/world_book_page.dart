@@ -982,7 +982,7 @@ class _IosEntryRow extends StatelessWidget {
             const SizedBox(width: 8),
             if (detailText != null)
               Padding(
-                padding: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsetsDirectional.only(end: 6),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 80),
                   child: Text(
@@ -1853,7 +1853,7 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                                               12,
                                             ),
                                           ),
-                                          alignment: Alignment.centerLeft,
+                                          alignment: AlignmentDirectional.centerStart,
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 12,
                                             vertical: 9,

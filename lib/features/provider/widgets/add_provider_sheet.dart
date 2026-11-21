@@ -519,9 +519,9 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
                       ),
                     ),
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 8),
+                        padding: const EdgeInsetsDirectional.only(start: 8),
                         child: _TactileIconButton(
                           icon: Lucide.X,
                           color: cs.onSurface,

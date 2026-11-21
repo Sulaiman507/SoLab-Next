@@ -625,7 +625,7 @@ class _MiniMapRow extends StatelessWidget {
         children: [
           // User bubble — match main chat style (right aligned rounded rectangle)
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth:
@@ -690,7 +690,7 @@ class _MiniMapRow extends StatelessWidget {
           const SizedBox(height: 6),
           // Assistant message
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: MediaQuery.sizeOf(

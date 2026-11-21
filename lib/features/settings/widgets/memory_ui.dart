@@ -459,8 +459,8 @@ class _MemoryFadingHorizontalScrollState
             blendMode: BlendMode.dstIn,
             shaderCallback: (bounds) {
               return LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
+                begin: AlignmentDirectional.centerStart,
+                end: AlignmentDirectional.centerEnd,
                 colors: [
                   _showStartFade ? Colors.transparent : Colors.white,
                   Colors.white,
@@ -1793,7 +1793,7 @@ class MemoryModelMissingNotice extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: IosTileButton(
                       label: l10n.memoryModelMissingGoSelect,
                       icon: Lucide.Settings2,

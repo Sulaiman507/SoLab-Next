@@ -1286,7 +1286,7 @@ class FileBrowserState extends State<FileBrowser> {
                 style: TextButton.styleFrom(
                   splashFactory: NoSplash.splashFactory,
                   overlayColor: cs.onSurface.withValues(alpha: 0.05),
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   foregroundColor: cs.onSurfaceVariant,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),

@@ -362,6 +362,7 @@
   "assistantTagsClearTag": "Clear Tag",
   "displaySettingsPageLanguageChineseLabel": "Simplified Chinese",
   "displaySettingsPageLanguageEnglishLabel": "English",
+  "displaySettingsPageLanguageArabicLabel": "Arabic",
   "homePagePleaseSelectModel": "Please select a model first",
   "homePagePleaseSetupTranslateModel": "Please set a translation model first",
   "homePageTranslating": "Translating...",

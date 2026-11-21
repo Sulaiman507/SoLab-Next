@@ -1071,7 +1071,7 @@ class _PresetMessageCardState extends State<_PresetMessageCard> {
           const SizedBox(width: 10),
           Expanded(
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: Text(
                 widget.content,
                 maxLines: 4,

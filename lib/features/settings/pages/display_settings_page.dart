@@ -83,6 +83,9 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                 detailBuilder: (ctx) {
                   final settings = ctx.watch<SettingsProvider>();
                   String labelFor(Locale l) {
+                    if (l.languageCode == 'ar') {
+                      return l10n.displaySettingsPageLanguageArabicLabel;
+                    }
                     if (l.languageCode == 'zh') {
                       if ((l.scriptCode ?? '').toLowerCase() == 'hant') {
                         return l10n.languageDisplayTraditionalChinese;
@@ -455,6 +458,12 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
                   label: l10n.displaySettingsPageLanguageEnglishLabel,
                   onTap: () => Navigator.of(ctx).pop('en_US'),
                 ),
+                _sheetDividerNoIcon(ctx),
+                _sheetOption(
+                  ctx,
+                  label: l10n.displaySettingsPageLanguageArabicLabel,
+                  onTap: () => Navigator.of(ctx).pop('ar'),
+                ),
               ],
             ),
           ),
@@ -476,6 +485,9 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
         await settings.setAppLocale(
           const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
         );
+        break;
+      case 'ar':
+        await settings.setAppLocale(const Locale('ar'));
         break;
       case 'en_US':
       default:
@@ -1207,9 +1219,9 @@ Widget _iosNavRow(
                 if (detailBuilder != null)
                   Flexible(
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsetsDirectional.only(end: 6),
                       child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: DefaultTextStyle.merge(
                           style: TextStyle(
                             fontSize: 13,
@@ -1223,9 +1235,9 @@ Widget _iosNavRow(
                 else if (detailText != null)
                   Flexible(
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsetsDirectional.only(end: 6),
                       child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: Text(
                           detailText,
                           maxLines: 1,

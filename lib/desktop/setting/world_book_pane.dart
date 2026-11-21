@@ -278,7 +278,7 @@ class _DesktopWorldBookPaneState extends State<DesktopWorldBookPane> {
                     children: [
                       Expanded(
                         child: Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: Text(
                             l10n.worldBookTitle,
                             style: TextStyle(
@@ -1392,7 +1392,7 @@ class _WorldBookEntryEditDialogState extends State<_WorldBookEntryEditDialog> {
                                 ),
                                 const SizedBox(height: 12),
                                 Align(
-                                  alignment: Alignment.centerLeft,
+                                  alignment: AlignmentDirectional.centerStart,
                                   child: _smallNumberField(
                                     cs: cs,
                                     label: l10n.worldBookEntryScanDepthLabel,
@@ -1472,7 +1472,7 @@ class _WorldBookEntryEditDialogState extends State<_WorldBookEntryEditDialog> {
                                     WorldBookInjectionPosition.atDepth) ...[
                                   const SizedBox(height: 12),
                                   Align(
-                                    alignment: Alignment.centerLeft,
+                                    alignment: AlignmentDirectional.centerStart,
                                     child: _smallNumberField(
                                       cs: cs,
                                       label:
@@ -1495,7 +1495,7 @@ class _WorldBookEntryEditDialogState extends State<_WorldBookEntryEditDialog> {
                                 ),
                                 const SizedBox(height: 12),
                                 Align(
-                                  alignment: Alignment.centerLeft,
+                                  alignment: AlignmentDirectional.centerStart,
                                   child: _smallNumberField(
                                     cs: cs,
                                     label: l10n.worldBookEntryPriorityLabel,

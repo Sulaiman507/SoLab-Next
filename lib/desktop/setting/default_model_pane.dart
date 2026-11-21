@@ -45,7 +45,7 @@ class DesktopDefaultModelPane extends StatelessWidget {
                   SizedBox(
                     height: 36,
                     child: Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: Text(
                         l10n.defaultModelPageTitle,
                         style: TextStyle(

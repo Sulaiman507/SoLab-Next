@@ -3140,7 +3140,7 @@ class _ExportedBubble extends StatelessWidget {
 
     if (isAssistant) {
       return Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: isDesktop ? 760.0 : 860.0),
           child: ChatMessageWidget(
@@ -3180,7 +3180,7 @@ class _ExportedBubble extends StatelessWidget {
       );
     }
     return Align(
-      alignment: Alignment.centerRight,
+      alignment: AlignmentDirectional.centerEnd,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: isDesktop ? 600.0 : 680.0),
         child: Container(

@@ -702,7 +702,7 @@ Widget _iosNavRow(
                 ),
                 if (detailBuilder != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsetsDirectional.only(end: 6),
                     child: DefaultTextStyle.merge(
                       style: TextStyle(
                         fontSize: 13,
@@ -713,7 +713,7 @@ Widget _iosNavRow(
                   )
                 else if (detailText != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsetsDirectional.only(end: 6),
                     child: Text(
                       detailText,
                       style: TextStyle(

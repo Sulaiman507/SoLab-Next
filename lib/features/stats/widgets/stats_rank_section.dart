@@ -263,10 +263,10 @@ class _RankRow extends StatelessWidget {
             height: rowHeight,
             child: Stack(
               clipBehavior: Clip.none,
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               children: [
                 FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   widthFactor: widthFactor,
                   child: Container(
                     height: rowHeight,

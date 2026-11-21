@@ -37,7 +37,7 @@ class DesktopMcpPane extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: Text(
                             l10n.mcpAssistantSheetTitle,
                             style: TextStyle(
@@ -577,7 +577,7 @@ Future<void> _showErrorDetails(
                 ),
                 const SizedBox(height: 16),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: FilledButton(
                     onPressed: () => Navigator.of(ctx).maybePop(),
                     style: FilledButton.styleFrom(

@@ -273,7 +273,7 @@ class _TranslatePageState extends State<TranslatePage> {
           Tooltip(
             message: l10n.translatePagePasteButton,
             child: Padding(
-              padding: const EdgeInsets.only(right: 4),
+              padding: const EdgeInsetsDirectional.only(end: 4),
               child: IosIconButton(
                 icon: lucide.Lucide.Clipboard,
                 size: 20,
@@ -286,7 +286,7 @@ class _TranslatePageState extends State<TranslatePage> {
           Tooltip(
             message: l10n.translatePageCopyResult,
             child: Padding(
-              padding: const EdgeInsets.only(right: 4),
+              padding: const EdgeInsetsDirectional.only(end: 4),
               child: IosIconButton(
                 icon: lucide.Lucide.Copy,
                 size: 20,
@@ -299,7 +299,7 @@ class _TranslatePageState extends State<TranslatePage> {
           Tooltip(
             message: l10n.translatePageClearAll,
             child: Padding(
-              padding: const EdgeInsets.only(right: 4),
+              padding: const EdgeInsetsDirectional.only(end: 4),
               child: IosIconButton(
                 icon: lucide.Lucide.Eraser,
                 size: 20,
@@ -310,7 +310,7 @@ class _TranslatePageState extends State<TranslatePage> {
           ),
           // Model brand icon
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsetsDirectional.only(end: 8),
             child: IosIconButton(
               padding: const EdgeInsets.all(8),
               builder: (color) {

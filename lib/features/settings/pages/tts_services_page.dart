@@ -809,7 +809,7 @@ void _showMobileErrorDetails(BuildContext context, String message) {
               ),
               const SizedBox(height: 10),
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: () => Navigator.of(ctx).maybePop(),
                   child: Text(l10n.ttsServicesCloseButton),
@@ -2055,7 +2055,7 @@ Future<void> _showSystemTtsConfig(BuildContext context) async {
               ),
               const SizedBox(height: 6),
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: TextButton.icon(
                   onPressed: () async {
                     final demo = l10n.ttsServicesPageSettingsSavedMessage;
@@ -2136,7 +2136,7 @@ Widget _sheetSelectRow(
                   child: Text(label, style: TextStyle(fontSize: 15, color: c)),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsetsDirectional.only(end: 6),
                   child: Text(
                     value,
                     style: TextStyle(

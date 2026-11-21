@@ -103,7 +103,7 @@ class _DesktopNetworkProxyPaneState extends State<DesktopNetworkProxyPane> {
               SizedBox(
                 height: 36,
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     l10n.settingsPageNetworkProxy,
                     style: TextStyle(
@@ -302,7 +302,7 @@ class _DesktopNetworkProxyPaneState extends State<DesktopNetworkProxyPane> {
                       vertical: 8,
                     ),
                     child: Align(
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: _DeskIosButton(
                         label: _testing
                             ? l10n.networkProxyTesting
@@ -431,7 +431,7 @@ class _ItemRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Align(alignment: Alignment.centerRight, child: trailing),
+          Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
         ],
       ),
     );
@@ -658,7 +658,7 @@ class _ProxyTypeDropdownState extends State<_ProxyTypeDropdown> {
                   : null,
             ),
             child: Stack(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               children: [
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -679,7 +679,7 @@ class _ProxyTypeDropdownState extends State<_ProxyTypeDropdown> {
                 ),
                 Positioned.fill(
                   child: Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: AnimatedRotation(
                       turns: _open ? 0.5 : 0.0,
                       duration: const Duration(milliseconds: 200),

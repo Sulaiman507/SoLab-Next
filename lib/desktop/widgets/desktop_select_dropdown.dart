@@ -210,7 +210,7 @@ class _DesktopSelectDropdownState<T> extends State<DesktopSelectDropdown<T>> {
                   : null,
             ),
             child: Stack(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               children: [
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -242,7 +242,7 @@ class _DesktopSelectDropdownState<T> extends State<DesktopSelectDropdown<T>> {
                 ),
                 Positioned.fill(
                   child: Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: AnimatedRotation(
                       turns: _open ? 0.5 : 0.0,
                       duration: const Duration(milliseconds: 200),

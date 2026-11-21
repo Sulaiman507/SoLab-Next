@@ -158,11 +158,11 @@ class _UpstreamTimelineStepShell extends StatelessWidget {
               AnimatedSize(
                 duration: const Duration(milliseconds: 300),
                 curve: const Cubic(0.2, 0.8, 0.2, 1),
-                alignment: Alignment.topLeft,
+                alignment: AlignmentDirectional.topStart,
                 child: contentVisible
                     ? Padding(
-                        padding: const EdgeInsets.only(
-                          left: _timelineIconColumnWidth + _timelineGap,
+                        padding: const EdgeInsetsDirectional.only(
+                          start: _timelineIconColumnWidth + _timelineGap,
                           top: 4,
                           bottom: 8,
                         ),

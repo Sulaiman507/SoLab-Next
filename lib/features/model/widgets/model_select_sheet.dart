@@ -1210,7 +1210,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
               switchOutCurve: Curves.easeOutCubic,
               layoutBuilder: (currentChild, previousChildren) {
                 return Stack(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   children: [
                     ...previousChildren,
                     if (currentChild != null) currentChild,
@@ -1276,7 +1276,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
   }) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Row(
         children: [
@@ -2408,7 +2408,7 @@ class _DesktopModelSelectDialogBodyState
   Widget _favoritesHeader(BuildContext context, String title) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
       child: Row(
         children: [

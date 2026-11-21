@@ -183,7 +183,7 @@ class _AboutPageState extends State<AboutPage> {
                                 ),
                                 const SizedBox(height: 6),
                                 Align(
-                                  alignment: Alignment.centerLeft,
+                                  alignment: AlignmentDirectional.centerStart,
                                   child: Text(
                                     l10n.contextLogSettingSubtitle,
                                     style: TextStyle(
@@ -254,7 +254,7 @@ class _AboutPageState extends State<AboutPage> {
                                 ),
                                 const SizedBox(height: 6),
                                 Align(
-                                  alignment: Alignment.centerLeft,
+                                  alignment: AlignmentDirectional.centerStart,
                                   child: Text(
                                     l10n.requestLogSettingSubtitle,
                                     style: TextStyle(
@@ -325,7 +325,7 @@ class _AboutPageState extends State<AboutPage> {
                                 ),
                                 const SizedBox(height: 6),
                                 Align(
-                                  alignment: Alignment.centerLeft,
+                                  alignment: AlignmentDirectional.centerStart,
                                   child: Text(
                                     l10n.flutterLogSettingSubtitle,
                                     style: TextStyle(
@@ -780,7 +780,7 @@ Widget _iosNavRow(
                 ),
                 if (detailBuilder != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsetsDirectional.only(end: 6),
                     child: DefaultTextStyle(
                       style: TextStyle(
                         fontSize: 13,
@@ -791,7 +791,7 @@ Widget _iosNavRow(
                   )
                 else if (detailText != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsetsDirectional.only(end: 6),
                     child: Text(
                       detailText,
                       style: TextStyle(

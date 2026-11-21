@@ -1893,9 +1893,9 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                                                   isCollapsed: true,
                                                   prefixIcon: Padding(
                                                     padding:
-                                                        const EdgeInsets.only(
-                                                          left: 10,
-                                                          right: 4,
+                                                        const EdgeInsetsDirectional.only(
+                                                          start: 10,
+                                                          end: 4,
                                                         ),
                                                     child: Icon(
                                                       Lucide.Search,
@@ -1917,8 +1917,8 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                                                       // Global search mode: search (submit), history, cancel
                                                       ? Padding(
                                                           padding:
-                                                              const EdgeInsets.only(
-                                                                right: 4,
+                                                              const EdgeInsetsDirectional.only(
+                                                                end: 4,
                                                               ),
                                                           child: Row(
                                                             mainAxisSize:
@@ -2015,8 +2015,8 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                                                       ? null
                                                       : Padding(
                                                           padding:
-                                                              const EdgeInsets.only(
-                                                                right: 6,
+                                                              const EdgeInsetsDirectional.only(
+                                                                end: 6,
                                                               ),
                                                           child: IosIconButton(
                                                             size: 16,
@@ -2216,9 +2216,9 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                                                             isCollapsed: true,
                                                             prefixIcon: Padding(
                                                               padding:
-                                                                  const EdgeInsets.only(
-                                                                    left: 6,
-                                                                    right: 2,
+                                                                  const EdgeInsetsDirectional.only(
+                                                                    start: 6,
+                                                                    end: 2,
                                                                   ),
                                                               child: GestureDetector(
                                                                 behavior:
@@ -2285,8 +2285,8 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                                                                     .isNotEmpty
                                                                 ? Padding(
                                                                     padding:
-                                                                        const EdgeInsets.only(
-                                                                          right:
+                                                                        const EdgeInsetsDirectional.only(
+                                                                          end:
                                                                               6,
                                                                         ),
                                                                     child: Row(
@@ -2707,7 +2707,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                                           child: SizedBox(
                                             height: 45,
                                             child: Align(
-                                              alignment: Alignment.centerLeft,
+                                              alignment: AlignmentDirectional.centerStart,
                                               child: Text(
                                                 widget.userName,
                                                 maxLines: 1,
@@ -2961,7 +2961,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                 },
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     text,
                     style: TextStyle(
@@ -3646,7 +3646,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                     ),
                   ),
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: Text(
                       '${value.trim().length}/$maxLen',
                       style: TextStyle(

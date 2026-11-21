@@ -1968,7 +1968,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
           if (showUserActions || showVersionSwitcher) ...[
             SizedBox(height: showUserActions ? 8 : 6),
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: MediaQuery.sizeOf(context).width * 0.75,
@@ -2574,7 +2574,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
 
     return Align(
       key: ValueKey('$roleKey-message-attachments:${widget.message.id}'),
-      alignment: alignEnd ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: alignEnd ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Wrap(
         alignment: alignEnd ? WrapAlignment.end : WrapAlignment.start,
         spacing: 8,
@@ -2704,7 +2704,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       (s) => s.assistantBubbleFitContent,
     );
     if (!fitContent) return SizedBox(width: double.infinity, child: child);
-    return Align(alignment: Alignment.centerLeft, child: child);
+    return Align(alignment: AlignmentDirectional.centerStart, child: child);
   }
 
   /// 与 [addVisible] 相同的 8pt 间距，用于相邻的助手气泡。
@@ -3125,7 +3125,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                     child: _buildAssistantBubbleContainer(
                       context: context,
                       child: Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: Semantics(
                           label: widget.retryStatus == null
                               ? l10n.chatMessageWidgetThinking
@@ -3157,7 +3157,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                   ),
                   if (widget.message.isStreaming && visualContent.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(left: 4, top: 4),
+                      padding: const EdgeInsetsDirectional.only(start: 4, top: 4),
                       child: _streamingIndicator(),
                     ),
                 ];
@@ -3226,7 +3226,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
               if (widget.message.isStreaming && visualContent.isNotEmpty) {
                 widgets.add(
                   Padding(
-                    padding: const EdgeInsets.only(left: 4, top: 4),
+                    padding: const EdgeInsetsDirectional.only(start: 4, top: 4),
                     child: _streamingIndicator(),
                   ),
                 );
@@ -4036,7 +4036,7 @@ class _MenuItem extends StatelessWidget {
       child: Container(
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: Row(
           children: [
             Icon(icon, size: 18, color: ic),
@@ -4301,7 +4301,7 @@ class _StreamingAssistantMessageMotionState
       key: const ValueKey('streaming-assistant-message-motion'),
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
-      alignment: Alignment.topLeft,
+      alignment: AlignmentDirectional.topStart,
       clipBehavior: Clip.hardEdge,
       child: child,
     );
@@ -4788,7 +4788,7 @@ class _ChainOfThoughtCardState extends State<_ChainOfThoughtCard> {
     final card = AnimatedSize(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOutCubicEmphasized,
-      alignment: Alignment.topLeft,
+      alignment: AlignmentDirectional.topStart,
       child: _RecoveredAskUserAction(
         conversationId: widget.conversationId,
         onSubmit: widget.onRecoveredAnswer,
@@ -4948,7 +4948,7 @@ class _ChainOfThoughtCardState extends State<_ChainOfThoughtCard> {
     // 开关打开：整段共用一次上游的消息气泡表面（上游同段代码，参数不做精简），
     // 步骤壳同时换成上游版（见 _TimelineStepShell.build 与 chat_steps_upstream.dart）。
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       widthFactor: fillWidth ? null : 1,
       child: sharedBubble
           ? buildSharedChatSurface(
@@ -5086,7 +5086,7 @@ class _TimelineStepShell extends StatelessWidget {
               AnimatedSize(
                 duration: const Duration(milliseconds: 300),
                 curve: const Cubic(0.2, 0.8, 0.2, 1),
-                alignment: Alignment.topLeft,
+                alignment: AlignmentDirectional.topStart,
                 child: body,
               ),
           ],
@@ -6042,7 +6042,7 @@ class _CompactToolStepRow extends StatelessWidget {
           ),
           if (status == ToolStepStatus.failed)
             Padding(
-              padding: const EdgeInsets.only(left: 6),
+              padding: const EdgeInsetsDirectional.only(start: 6),
               child: Text(
                 l10n.toolStepStatusFailed,
                 style: TextStyle(
@@ -6704,7 +6704,7 @@ class _AskUserToolCardState extends State<_AskUserToolCard> {
           AnimatedSize(
             duration: const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
-            alignment: Alignment.topLeft,
+            alignment: AlignmentDirectional.topStart,
             child: expanded
                 ? Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -6953,7 +6953,7 @@ class _AskUserInlineBodyState extends State<_AskUserInlineBody> {
           const SizedBox(height: 12),
         ],
         Align(
-          alignment: Alignment.centerRight,
+          alignment: AlignmentDirectional.centerEnd,
           child: _AskUserSubmitButton(
             label: l10n.askUserCardSubmit,
             color: cs.primary,
@@ -7783,7 +7783,7 @@ class _ReasoningSectionState extends State<_ReasoningSection> {
     return AnimatedSize(
       duration: const Duration(milliseconds: 300),
       curve: curve,
-      alignment: Alignment.topLeft,
+      alignment: AlignmentDirectional.topStart,
       child: SizedBox(
         width: double.infinity,
         child: buildSharedChatSurface(

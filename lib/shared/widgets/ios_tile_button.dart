@@ -107,7 +107,7 @@ class _IosTileButtonState extends State<IosTileButton> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(left: 2.0),
+                  padding: const EdgeInsetsDirectional.only(start: 2.0),
                   child: widget.leading != null
                       ? IconTheme.merge(
                           data: IconThemeData(size: 18, color: slotColor),

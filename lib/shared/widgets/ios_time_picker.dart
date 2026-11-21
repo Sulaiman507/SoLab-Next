@@ -237,7 +237,7 @@ class _IosTimeWheelPanelState extends State<_IosTimeWheelPanel> {
       return Padding(
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
         child: Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: Text(
             widget.title,
             style: TextStyle(

@@ -2131,7 +2131,7 @@ class _MessageListViewState extends State<MessageListView> {
             if (widget.selecting &&
                 (message.role == 'user' || message.role == 'assistant'))
               Padding(
-                padding: const EdgeInsets.only(left: 10, right: 6),
+                padding: const EdgeInsetsDirectional.only(start: 10, end: 6),
                 child: IosCheckbox(
                   value: widget.selectedItems.contains(message.id),
                   size: 20,
@@ -2964,7 +2964,7 @@ class _WindowLoadingSkeletonState extends State<_WindowLoadingSkeleton>
 
     Widget bubble({required bool alignEnd, required double widthFactor}) {
       return Align(
-        alignment: alignEnd ? Alignment.centerRight : Alignment.centerLeft,
+        alignment: alignEnd ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
         child: FractionallySizedBox(
           widthFactor: widthFactor,
           child: Container(

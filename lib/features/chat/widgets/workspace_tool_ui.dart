@@ -1250,7 +1250,7 @@ Future<void> showWorkspaceFileList(
     itemBuilder: (_, index) {
       final file = files[index];
       return Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: WorkspaceFileChip(
           path: file.path,
           displayName: file.path,

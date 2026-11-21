@@ -72,7 +72,7 @@ class ChatSelectionAppBar extends StatelessWidget
       ),
       actions: [
         Padding(
-          padding: const EdgeInsets.only(right: 2),
+          padding: const EdgeInsetsDirectional.only(end: 2),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

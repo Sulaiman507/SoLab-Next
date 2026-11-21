@@ -152,7 +152,7 @@ class _DesktopAboutPaneState extends State<DesktopAboutPane> {
               SizedBox(
                 height: 36,
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     l10n.settingsPageAbout,
                     style: TextStyle(

@@ -182,7 +182,7 @@ class _DesktopAutoRetryPaneState extends State<DesktopAutoRetryPane> {
                 SizedBox(
                   height: 36,
                   child: Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       l10n.settingsPageAutoRetry,
                       style: TextStyle(
@@ -484,9 +484,9 @@ class _Chip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.only(
-              left: 10,
-              right: 4,
+            padding: const EdgeInsetsDirectional.only(
+              start: 10,
+              end: 4,
               top: 6,
               bottom: 6,
             ),
@@ -539,7 +539,7 @@ class _ItemRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Align(alignment: Alignment.centerRight, child: trailing),
+          Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
         ],
       ),
     );

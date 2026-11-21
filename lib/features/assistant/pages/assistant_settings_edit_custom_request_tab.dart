@@ -112,7 +112,7 @@ class _CustomRequestTab extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(right: 12),
+                    padding: const EdgeInsetsDirectional.only(end: 12),
                     child: _TactileRow(
                       onTap: addHeader,
                       pressedScale: 0.97,
@@ -179,7 +179,7 @@ class _CustomRequestTab extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(right: 12),
+                    padding: const EdgeInsetsDirectional.only(end: 12),
                     child: _TactileRow(
                       onTap: addBody,
                       pressedScale: 0.97,

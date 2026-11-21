@@ -237,9 +237,9 @@ class _DesktopTranslatePageState extends State<DesktopTranslatePage> {
     final topBar = SizedBox(
       height: 36,
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: Padding(
-          padding: const EdgeInsets.only(left: 16, top: 8),
+          padding: const EdgeInsetsDirectional.only(start: 16, top: 8),
           child: Text(
             l10n.desktopNavTranslateTooltip, // 显示“翻译”
             style: TextStyle(
@@ -521,7 +521,7 @@ class _LanguageDropdownState extends State<_LanguageDropdown> {
                   : null,
             ),
             child: Stack(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               children: [
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -547,7 +547,7 @@ class _LanguageDropdownState extends State<_LanguageDropdown> {
                 ),
                 Positioned.fill(
                   child: Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: AnimatedRotation(
                       turns: _open ? 0.5 : 0.0,
                       duration: const Duration(milliseconds: 200),

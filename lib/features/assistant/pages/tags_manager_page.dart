@@ -123,7 +123,7 @@ class _TagsManagerPageState extends State<TagsManagerPage> {
       appBar: AppBar(
         leadingWidth: 52,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 8),
+          padding: const EdgeInsetsDirectional.only(start: 8),
           child: IosIconButton(
             icon: Lucide.ChevronLeft,
             minSize: 44,
@@ -133,7 +133,7 @@ class _TagsManagerPageState extends State<TagsManagerPage> {
         title: Text(l10n.assistantTagsManageTitle),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsetsDirectional.only(end: 8),
             child: IosIconButton(
               icon: Lucide.Plus,
               minSize: 44,

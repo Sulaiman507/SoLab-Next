@@ -49,7 +49,7 @@ Future<void> showDesktopWorkspaceDialog(
             Padding(
               padding: const EdgeInsets.all(12),
               child: Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: DesktopWorkspaceButton(
                   key: WorkspaceSection.manageKey,
                   label: l10n.workspaceEntryManage,

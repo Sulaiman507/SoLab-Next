@@ -1481,7 +1481,7 @@ Widget _iosNavRow(
             children: [
               if (detailText != null)
                 Padding(
-                  padding: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsetsDirectional.only(end: 6),
                   child: Text(
                     detailText,
                     style: TextStyle(
@@ -1650,7 +1650,7 @@ class _IosButtonState extends State<_IosButton> {
             children: [
               if (widget.icon != null) ...[
                 Padding(
-                  padding: EdgeInsets.only(left: isMaterialIcon ? 2.0 : 0.0),
+                  padding: EdgeInsetsDirectional.only(start: isMaterialIcon ? 2.0 : 0.0),
                   child: Icon(widget.icon, size: 18, color: iconColor),
                 ),
                 const SizedBox(width: 8),
@@ -1893,7 +1893,7 @@ class _DesktopAssistantMenuState extends State<_DesktopAssistantMenu> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     items[i].$2,
                     maxLines: 1,
@@ -2105,7 +2105,7 @@ class _DesktopAssistantBasicPaneState
     Widget labelWithHelp(String text, String help) {
       // Keep icon right next to the text (not at the far right)
       return Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2670,7 +2670,7 @@ class _DesktopAssistantBasicPaneState
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Padding(
-                                  padding: const EdgeInsets.only(left: 2.0),
+                                  padding: const EdgeInsetsDirectional.only(start: 2.0),
                                   child: Icon(
                                     Icons.image,
                                     size: 18,

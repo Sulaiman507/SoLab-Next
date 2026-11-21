@@ -2082,7 +2082,7 @@ Widget _iosNavRow(
                 ),
                 if (detailText != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsetsDirectional.only(end: 6),
                     child: Text(
                       detailText,
                       style: TextStyle(

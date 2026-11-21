@@ -352,7 +352,7 @@ Future<void> showImportProviderSheet(BuildContext context) async {
                           ),
                         ),
                         Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: _TactileIconButton(
                             icon: Lucide.Camera,
                             color: cs.onSurface,
@@ -398,7 +398,7 @@ Future<void> showImportProviderSheet(BuildContext context) async {
                           ),
                         ),
                         Align(
-                          alignment: Alignment.centerRight,
+                          alignment: AlignmentDirectional.centerEnd,
                           child: _TactileIconButton(
                             icon: Lucide.Image,
                             color: cs.onSurface,

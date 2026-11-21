@@ -248,7 +248,7 @@ class _NetworkProxyPageState extends State<NetworkProxyPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
                 child: Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: _DeskIosButton(
                     label: _testing
                         ? l10n.networkProxyTesting

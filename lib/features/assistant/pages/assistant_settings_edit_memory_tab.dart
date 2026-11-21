@@ -911,7 +911,7 @@ Future<T?> _showMemoryChoiceSheet<T>(
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                       child: Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: Text(
                           title,
                           style: TextStyle(

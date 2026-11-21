@@ -145,7 +145,7 @@ class _TerminalTabStripState extends State<TerminalTabStrip> {
               scrollDirection: Axis.horizontal,
               primary: false,
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
               itemCount: widget.sessions.length,
               separatorBuilder: (_, index) => const SizedBox(width: 6),
               itemBuilder: (context, index) {
@@ -153,7 +153,7 @@ class _TerminalTabStripState extends State<TerminalTabStrip> {
                 return UnconstrainedBox(
                   key: _keyFor(session.id),
                   constrainedAxis: Axis.vertical,
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: _TabChip(
                     session: session,
                     active: session.id == widget.activeId,

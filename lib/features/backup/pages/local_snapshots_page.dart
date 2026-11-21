@@ -930,7 +930,7 @@ class _NavRow extends StatelessWidget {
             ),
             if (detail != null)
               Padding(
-                padding: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsetsDirectional.only(end: 6),
                 child: Text(
                   detail!,
                   style: TextStyle(

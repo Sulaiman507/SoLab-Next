@@ -238,7 +238,7 @@ class _DesktopWorkspaceCreateDialogState
                       ),
                       const SizedBox(height: 8),
                       Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: DesktopWorkspaceButton(
                           label: l10n.workspacesLinkFolder,
                           icon: Lucide.FolderOpen,

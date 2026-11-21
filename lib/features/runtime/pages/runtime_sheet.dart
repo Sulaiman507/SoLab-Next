@@ -180,7 +180,7 @@ class _SubAgentLamp extends StatelessWidget {
     final cancelling = run.cancelRequested;
     final name = run.label.isEmpty ? run.agent : '${run.agent} · ${run.label}';
     return Padding(
-      padding: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsetsDirectional.only(start: 4),
       child: Tooltip(
         message: name,
         child: InkWell(

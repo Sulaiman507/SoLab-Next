@@ -111,7 +111,7 @@ class _DesktopToolSchemasPaneState extends State<DesktopToolSchemasPane> {
                 SizedBox(
                   width: 280,
                   child: ListView(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsetsDirectional.only(end: 8),
                     children: [
                       for (final group in BuiltInToolGroup.values)
                         ..._groupTiles(

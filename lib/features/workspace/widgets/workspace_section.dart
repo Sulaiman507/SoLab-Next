@@ -423,7 +423,7 @@ class _WorkspaceSectionState extends State<WorkspaceSection> {
           ),
           const SizedBox(height: 16),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: DesktopWorkspaceButton(
               key: WorkspaceSection.bindKey,
               label: l10n.workspaceEntryBind,

@@ -716,8 +716,8 @@ class _SegmentedToggle extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
                 alignment: rightSelected
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
+                    ? AlignmentDirectional.centerEnd
+                    : AlignmentDirectional.centerStart,
                 child: FractionallySizedBox(
                   widthFactor: 0.5,
                   heightFactor: 1,
@@ -1098,7 +1098,7 @@ class _PreviewScene extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 240),
                     child: maybeDim(
@@ -1161,7 +1161,7 @@ class _PreviewScene extends StatelessWidget {
                   ),
                 ),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 260),
                     child: maybeDim(

@@ -169,7 +169,7 @@ class UserMessageEditOverlay extends StatelessWidget {
                             right: previewRight,
                             bottom: previewBottom,
                             child: Align(
-                              alignment: Alignment.centerRight,
+                              alignment: AlignmentDirectional.centerEnd,
                               child: _PreviewBubble(
                                 text: previewText,
                                 maxLines: previewMaxLines,

@@ -449,7 +449,7 @@ class _AnimatedControlSlot extends StatelessWidget {
           child: Opacity(
             opacity: opacity.clamp(0.0, 1.0).toDouble(),
             child: OverflowBox(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               minWidth: contentWidth,
               maxWidth: contentWidth,
               minHeight: 32,

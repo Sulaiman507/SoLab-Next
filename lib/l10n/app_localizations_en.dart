@@ -783,6 +783,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displaySettingsPageLanguageEnglishLabel => 'English';
 
   @override
+  String get displaySettingsPageLanguageArabicLabel => 'Arabic';
+
+  @override
   String get homePagePleaseSelectModel => 'Please select a model first';
 
   @override

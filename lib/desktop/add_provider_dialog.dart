@@ -558,7 +558,7 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
         ),
         const SizedBox(height: 8),
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(
             onPressed: _googleVertex ? _importGoogleServiceAccount : null,
             icon: const Icon(Icons.file_open, size: 16),

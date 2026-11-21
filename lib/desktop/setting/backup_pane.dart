@@ -278,7 +278,7 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
                     children: [
                       Expanded(
                         child: Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: Text(
                             l10n.backupPageTitle,
                             style: TextStyle(
@@ -1791,7 +1791,7 @@ class _ItemRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Align(alignment: Alignment.centerRight, child: trailing),
+          Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
         ],
       ),
     );
@@ -1843,7 +1843,7 @@ class _RestoreModeDialog extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: () => Navigator.of(context).pop(),
                   child: Text(l10n.backupPageCancel),

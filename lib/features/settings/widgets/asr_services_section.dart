@@ -1170,7 +1170,7 @@ class _AsrEditorState extends State<_AsrEditor> {
             ),
           ),
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1691,7 +1691,7 @@ class _ModelRow extends StatelessWidget {
                       children: [
                         ColoredBox(color: cs.onSurface.withValues(alpha: 0.08)),
                         Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             curve: Curves.easeOutCubic,
@@ -1708,7 +1708,7 @@ class _ModelRow extends StatelessWidget {
           ],
           const SizedBox(height: 7),
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: Wrap(
               spacing: 4,
               runSpacing: 4,

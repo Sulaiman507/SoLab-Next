@@ -215,7 +215,7 @@ class HomeDesktopScaffold extends StatelessWidget {
       color: Colors.transparent,
       child: ClipRect(
         child: OverflowBox(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           minWidth: 0,
           maxWidth: embeddedSidebarWidth,
           child: SizedBox(width: embeddedSidebarWidth, child: sidebar),
@@ -245,7 +245,7 @@ class HomeDesktopScaffold extends StatelessWidget {
           width: rightSidebarOpen ? rightSidebarWidth : 0,
           child: ClipRect(
             child: OverflowBox(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               minWidth: 0,
               maxWidth: rightSidebarWidth,
               child: SizedBox(
@@ -324,7 +324,7 @@ class HomeDesktopScaffold extends StatelessWidget {
           width: open ? DesktopWorkspaceBar.width : 0,
           child: ClipRect(
             child: OverflowBox(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               minWidth: 0,
               maxWidth: DesktopWorkspaceBar.width,
               child: SizedBox(
@@ -517,7 +517,7 @@ class HomeDesktopScaffold extends StatelessWidget {
             fit: FlexFit.loose,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 transitionBuilder: (child, anim) => FadeTransition(
@@ -542,7 +542,7 @@ class HomeDesktopScaffold extends StatelessWidget {
     );
 
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 220),
         transitionBuilder: (child, anim) => FadeTransition(

@@ -169,7 +169,7 @@ Future<T?> _showAppSheet<T>(
                           ),
                         ),
                         Align(
-                          alignment: Alignment.centerRight,
+                          alignment: AlignmentDirectional.centerEnd,
                           child: IosIconButton(
                             icon: Lucide.X,
                             size: 20,

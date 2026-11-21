@@ -1174,7 +1174,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                 ),
                 const SizedBox(height: 12),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: _DeskIosButton(
                     label: AppLocalizations.of(
                       context,
@@ -1557,7 +1557,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 150),
                             curve: Curves.easeOutCubic,
-                            margin: const EdgeInsets.only(right: 6),
+                            margin: const EdgeInsetsDirectional.only(end: 6),
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
                               color: _eyeHover
@@ -1840,7 +1840,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                 ),
                 const SizedBox(height: 8),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: _DeskIosButton(
                     label: l10n.providerDetailPageImportJsonButton,
                     filled: false,
@@ -1984,7 +1984,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                         const Spacer(),
                         Flexible(
                           child: Align(
-                            alignment: Alignment.centerRight,
+                            alignment: AlignmentDirectional.centerEnd,
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 180),
                               curve: Curves.easeOutCubic,
@@ -3038,7 +3038,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                               row(
                                 l10n.providerDetailPageMultiKeyModeTitle,
                                 Align(
-                                  alignment: Alignment.centerRight,
+                                  alignment: AlignmentDirectional.centerEnd,
                                   child: IosSwitch(
                                     value: multiNow,
                                     onChanged: (v) async {
@@ -3067,7 +3067,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                       child: row(
                                         l10n.providerDetailPageResponseApiTitle,
                                         Align(
-                                          alignment: Alignment.centerRight,
+                                          alignment: AlignmentDirectional.centerEnd,
                                           child: IosSwitch(
                                             value: respNow,
                                             onChanged: (v) async {
@@ -3093,7 +3093,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                       child: row(
                                         l10n.providerDetailPageVertexAiTitle,
                                         Align(
-                                          alignment: Alignment.centerRight,
+                                          alignment: AlignmentDirectional.centerEnd,
                                           child: IosSwitch(
                                             value: vertexNow,
                                             onChanged: (v) async {
@@ -3162,7 +3162,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                 row(
                                   l10n.providerDetailPageBalanceInfo,
                                   Align(
-                                    alignment: Alignment.centerRight,
+                                    alignment: AlignmentDirectional.centerEnd,
                                     child: IosSwitch(
                                       value: balanceEnabledNow,
                                       onChanged: (v) async {
@@ -3272,7 +3272,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                               Flexible(
                                                 child: Align(
                                                   alignment:
-                                                      Alignment.centerRight,
+                                                      AlignmentDirectional.centerEnd,
                                                   child: ConstrainedBox(
                                                     constraints:
                                                         const BoxConstraints(
@@ -3522,7 +3522,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                             row(
                               l10n.providerDetailPageNetworkTab,
                               Align(
-                                alignment: Alignment.centerRight,
+                                alignment: AlignmentDirectional.centerEnd,
                                 child: IosSwitch(
                                   value: proxyEnabledNow,
                                   onChanged: (v) async {
@@ -3990,7 +3990,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                           ),
                           const SizedBox(height: 14),
                           Align(
-                            alignment: Alignment.centerRight,
+                            alignment: AlignmentDirectional.centerEnd,
                             child: _DialogActionButton(
                               icon: const Icon(lucide.Lucide.Check),
                               label: l10n.sideDrawerSave,
@@ -4477,7 +4477,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                               ),
                               const SizedBox(height: 14),
                               Align(
-                                alignment: Alignment.centerRight,
+                                alignment: AlignmentDirectional.centerEnd,
                                 child: _DeskIosButton(
                                   label: l10n2.multiKeyPageEdit,
                                   filled: true,
@@ -5191,7 +5191,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     confirmMessage,
                     style: TextStyle(
@@ -5315,7 +5315,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     l10n.providerDetailPageDeleteAllModelsWarning,
                     style: TextStyle(

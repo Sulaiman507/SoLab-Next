@@ -30,7 +30,7 @@ class WorkspaceDetailTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: SegmentedTabs(
         key: const ValueKey('workspace-detail-tabs'),
         index: index,

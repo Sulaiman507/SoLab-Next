@@ -114,7 +114,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                 context,
                 label: l10n.multiKeyPageTotal,
                 trailing: Padding(
-                  padding: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsetsDirectional.only(end: 12),
                   child: Text(
                     '$total',
                     style: TextStyle(
@@ -128,7 +128,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                 context,
                 label: l10n.multiKeyPageNormal,
                 trailing: Padding(
-                  padding: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsetsDirectional.only(end: 12),
                   child: Text(
                     '$normal',
                     style: TextStyle(
@@ -142,7 +142,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                 context,
                 label: l10n.multiKeyPageError,
                 trailing: Padding(
-                  padding: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsetsDirectional.only(end: 12),
                   child: Text(
                     '$errors',
                     style: TextStyle(
@@ -855,7 +855,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                         ),
                       ),
                       Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: _TactileIconButton(
                           icon: Lucide.X,
                           color: cs.onSurface,
@@ -971,7 +971,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                         ),
                       ),
                       Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: _TactileIconButton(
                           icon: Lucide.X,
                           color: cs.onSurface,

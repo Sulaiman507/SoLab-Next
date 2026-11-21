@@ -185,7 +185,7 @@ class _ToolSchemaEditorFormState extends State<ToolSchemaEditorForm> {
                   ),
                   if (_hasParamOverrides)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ToolSchemaModifiedBadge(
                         label: l10n.toolSchemaSettingsModified,
                       ),
@@ -209,7 +209,7 @@ class _ToolSchemaEditorFormState extends State<ToolSchemaEditorForm> {
         ],
         const SizedBox(height: 16),
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: IosTileButton(
             icon: Lucide.RotateCcw,
             label: l10n.toolSchemaSettingsResetDefault,

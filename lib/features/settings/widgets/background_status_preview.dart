@@ -93,7 +93,7 @@ class BackgroundStatusPreview extends StatelessWidget {
           key: ValueKey(key),
           height: height * textScale,
           child: Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(
               text,
               maxLines: maxLines,

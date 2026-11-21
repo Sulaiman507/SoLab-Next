@@ -19,7 +19,7 @@ class ModelCatalogPage extends StatelessWidget {
       appBar: AppBar(
         leadingWidth: 52,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 8),
+          padding: const EdgeInsetsDirectional.only(start: 8),
           child: IosIconButton(
             icon: Lucide.ArrowLeft,
             size: 22,

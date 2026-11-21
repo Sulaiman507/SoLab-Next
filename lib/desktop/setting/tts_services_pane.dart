@@ -390,7 +390,7 @@ void _showErrorDialog(BuildContext context, String message) {
               ),
               const SizedBox(height: 10),
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: () => Navigator.of(ctx).maybePop(),
                   child: Text(l10n.ttsServicesCloseButton),
@@ -738,7 +738,7 @@ class _SystemTtsCardState extends State<_SystemTtsCard> {
                   ),
                   const SizedBox(height: 10),
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: TextButton.icon(
                       onPressed: () => Navigator.of(ctx).maybePop(),
                       icon: const Icon(lucide.Lucide.Check, size: 16),
@@ -1363,7 +1363,7 @@ Future<TtsServiceOptions?> _showNetworkDialog(
                             if (isMimoVoiceClone) ...[
                               const SizedBox(height: 4),
                               Align(
-                                alignment: Alignment.centerLeft,
+                                alignment: AlignmentDirectional.centerStart,
                                 child: TextButton.icon(
                                   onPressed: () async {
                                     try {
@@ -1635,7 +1635,7 @@ Future<TtsServiceOptions?> _showNetworkDialog(
                     ),
                     // Actions
                     Align(
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

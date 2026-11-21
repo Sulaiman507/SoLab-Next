@@ -241,7 +241,7 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
           children: [
             Expanded(
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   isEdit
                       ? l10n.mcpServerEditSheetTitleEdit
@@ -255,7 +255,7 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
             ),
             if (isEdit)
               Padding(
-                padding: const EdgeInsets.only(right: 4),
+                padding: const EdgeInsetsDirectional.only(end: 4),
                 child: _SmallIconBtn(
                   icon: lucide.Lucide.RefreshCw,
                   tooltip: l10n.mcpServerEditSheetSyncToolsTooltip,
@@ -420,7 +420,7 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
           ),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               icon: const Icon(lucide.Lucide.Download, size: 16),
               label: Text(l10n.mcpImportEnvironment),
@@ -470,7 +470,7 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
                         bold: false,
                       ),
                       Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: _SmallIconBtn(
                           icon: lucide.Lucide.Trash2,
                           tooltip: l10n.mcpServerEditSheetRemoveHeaderTooltip,
@@ -482,7 +482,7 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
                 ),
               ],
               Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: OutlinedButton.icon(
                   icon: const Icon(lucide.Lucide.Plus, size: 16),
                   label: Text(l10n.mcpServerEditSheetStdioAddEnv),
@@ -556,7 +556,7 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
                         bold: false,
                       ),
                       Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: _SmallIconBtn(
                           icon: lucide.Lucide.Trash2,
                           tooltip: l10n.mcpServerEditSheetRemoveHeaderTooltip,
@@ -568,7 +568,7 @@ class _DesktopMcpEditDialogState extends State<_DesktopMcpEditDialog>
                 ),
               ],
               Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: OutlinedButton.icon(
                   icon: const Icon(lucide.Lucide.Plus, size: 16),
                   label: Text(l10n.mcpServerEditSheetAddHeader),

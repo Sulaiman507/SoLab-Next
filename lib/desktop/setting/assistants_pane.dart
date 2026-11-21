@@ -22,7 +22,7 @@ class _DesktopAssistantsBody extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: Text(
                           AppLocalizations.of(
                             context,
@@ -280,7 +280,7 @@ class _DeleteAssistantIconState extends State<_DeleteAssistantIcon> {
       child: GestureDetector(
         onTap: () => widget.onConfirm(),
         child: Container(
-          margin: const EdgeInsets.only(left: 8),
+          margin: const EdgeInsetsDirectional.only(start: 8),
           width: 28,
           height: 28,
           decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
@@ -317,7 +317,7 @@ class _CopyAssistantIconState extends State<_CopyAssistantIcon> {
       child: GestureDetector(
         onTap: () => widget.onCopy(),
         child: Container(
-          margin: const EdgeInsets.only(left: 8),
+          margin: const EdgeInsetsDirectional.only(start: 8),
           width: 28,
           height: 28,
           decoration: BoxDecoration(color: bg, shape: BoxShape.circle),

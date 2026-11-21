@@ -58,7 +58,7 @@ class EnvironmentMetricRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Flexible(
-            child: Align(alignment: Alignment.centerRight, child: value),
+            child: Align(alignment: AlignmentDirectional.centerEnd, child: value),
           ),
         ],
       ),

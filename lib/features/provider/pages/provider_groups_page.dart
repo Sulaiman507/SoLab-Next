@@ -161,7 +161,7 @@ class _ProviderGroupsPageState extends State<ProviderGroupsPage> {
       appBar: AppBar(
         leadingWidth: 52,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 8),
+          padding: const EdgeInsetsDirectional.only(start: 8),
           child: IosIconButton(
             icon: Lucide.ChevronLeft,
             minSize: 44,
@@ -171,7 +171,7 @@ class _ProviderGroupsPageState extends State<ProviderGroupsPage> {
         title: Text(l10n.providerGroupsManageTitle),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsetsDirectional.only(end: 8),
             child: IosIconButton(
               icon: Lucide.Plus,
               minSize: 44,

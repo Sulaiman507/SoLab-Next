@@ -586,7 +586,7 @@ Future<bool> showDesktopMemoryConfirmDialog(
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsetsDirectional.only(end: 8),
                   child: Text(
                     message,
                     style: TextStyle(

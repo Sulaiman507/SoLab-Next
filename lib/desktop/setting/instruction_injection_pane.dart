@@ -94,7 +94,7 @@ class _DesktopInstructionInjectionPaneState
                     children: [
                       Expanded(
                         child: Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: Text(
                             l10n.instructionInjectionTitle,
                             style: TextStyle(

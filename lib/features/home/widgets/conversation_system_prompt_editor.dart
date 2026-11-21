@@ -98,7 +98,7 @@ class _ConversationSystemPromptEditorState
     final cs = Theme.of(context).colorScheme;
     final children = <Widget>[
       Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: Text(
           l10n.conversationSystemPromptHint,
           style: TextStyle(
@@ -122,7 +122,7 @@ class _ConversationSystemPromptEditorState
       if (widget.initial.trim().isNotEmpty) ...[
         const SizedBox(height: 8),
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: IosCardPress(
             baseColor: Colors.transparent,
             borderRadius: BorderRadius.circular(10),

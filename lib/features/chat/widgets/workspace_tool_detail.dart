@@ -441,7 +441,7 @@ class _UnifiedDetailState extends State<_UnifiedDetail> {
             children: [
               if (_running)
                 const Padding(
-                  padding: EdgeInsets.only(right: 6),
+                  padding: EdgeInsetsDirectional.only(end: 6),
                   child: CupertinoActivityIndicator(radius: 6),
                 ),
               _CopyIcon(tooltip: l10n.workspaceToolCopyOutput, text: output),

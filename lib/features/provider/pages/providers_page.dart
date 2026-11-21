@@ -1359,7 +1359,7 @@ class _ProviderRow extends StatelessWidget {
                         duration: const Duration(milliseconds: 150),
                         opacity: selectMode ? 1.0 : 0.0,
                         child: Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: IosCheckbox(
                             value: selected,
                             size: 20,

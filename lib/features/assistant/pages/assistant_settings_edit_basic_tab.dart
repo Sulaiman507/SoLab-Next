@@ -543,7 +543,7 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
                 },
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     text,
                     style: TextStyle(
@@ -1207,7 +1207,7 @@ class _BackgroundPreviewState extends State<_BackgroundPreview> {
       ),
       child: FittedBox(
         fit: BoxFit.contain,
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: SizedBox(width: 400, height: 240, child: imageWidget),
       ),
     );

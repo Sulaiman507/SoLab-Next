@@ -521,6 +521,7 @@
   "displaySettingsPageLanguageSubtitle": "選擇介面語言",
   "displaySettingsPageLanguageChineseLabel": "简体中文",
   "displaySettingsPageLanguageEnglishLabel": "English",
+  "displaySettingsPageLanguageArabicLabel": "阿拉伯語",
   "homePagePleaseSelectModel": "請先選擇模型",
   "homePagePleaseSetupTranslateModel": "請先設定翻譯模型",
   "homePageTranslating": "翻譯中...",

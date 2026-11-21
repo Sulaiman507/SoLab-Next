@@ -38,7 +38,7 @@ class AnimatedProgressBar extends StatelessWidget {
               children: [
                 ColoredBox(color: cs.onSurface.withValues(alpha: 0.08)),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: AnimatedContainer(
                     key: fillKey,
                     duration: kAnimFast,
@@ -97,10 +97,16 @@ class _IndeterminateSweepState extends State<_IndeterminateSweep>
           animation: _controller,
           builder: (context, child) {
             final t = Curves.easeInOutCubic.transform(_controller.value);
+            // The sweep anchor mirrors (centerStart) but the travel offset
+            // is physical: in LTR it must move right from the left edge,
+            // in RTL left from the right edge. A fixed sign would push the
+            // highlight off-screen in one of the two directions.
+            final isRtl =
+                Directionality.of(context) == TextDirection.rtl;
             return Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: Transform.translate(
-                offset: Offset(travel * t, 0),
+                offset: Offset((isRtl ? -travel : travel) * t, 0),
                 child: child,
               ),
             );

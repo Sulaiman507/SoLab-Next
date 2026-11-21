@@ -113,7 +113,7 @@ class ModeTokenTextEditingController extends TextEditingController {
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
           child: Container(
-            margin: const EdgeInsets.only(right: 6),
+            margin: const EdgeInsetsDirectional.only(end: 6),
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.14),

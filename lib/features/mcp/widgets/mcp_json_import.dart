@@ -131,7 +131,7 @@ class _McpJsonImportState extends State<_McpJsonImport> {
           ),
         ),
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
             icon: const Icon(Lucide.Clipboard, size: 16),
             label: Text(l10n.mcpImportPaste),
@@ -155,7 +155,7 @@ class _McpJsonImportState extends State<_McpJsonImport> {
           ),
         if (_preview != null) ...[
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(
               l10n.mcpImportPreview,
               style: const TextStyle(fontWeight: FontWeight.w600),

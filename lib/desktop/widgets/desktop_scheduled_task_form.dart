@@ -48,7 +48,7 @@ class DesktopScheduledTaskRow extends StatelessWidget {
             children: [
               text,
               const SizedBox(height: 8),
-              Align(alignment: Alignment.centerRight, child: child),
+              Align(alignment: AlignmentDirectional.centerEnd, child: child),
             ],
           );
         }
@@ -60,7 +60,7 @@ class DesktopScheduledTaskRow extends StatelessWidget {
               flex: 3,
               child: expandControl
                   ? child
-                  : Align(alignment: Alignment.centerRight, child: child),
+                  : Align(alignment: AlignmentDirectional.centerEnd, child: child),
             ),
           ],
         );

@@ -877,7 +877,7 @@ class _CategoryTab extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: Text(
                 '点击切换启用 · 长按删除',
                 style: TextStyle(

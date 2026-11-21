@@ -291,7 +291,7 @@ class _GlassMenuItemState extends State<_GlassMenuItem> {
         child: Container(
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           decoration: BoxDecoration(color: bg),
           child: Row(
             children: [

@@ -164,7 +164,7 @@ class ModelTagWrap extends StatelessWidget {
                 children: [
                   for (final mod in inputModsUnique)
                     Padding(
-                      padding: const EdgeInsets.only(right: 2),
+                      padding: const EdgeInsetsDirectional.only(end: 2),
                       child: Icon(
                         _modalityIcon(mod),
                         size: 12,
@@ -182,7 +182,7 @@ class ModelTagWrap extends StatelessWidget {
                   ),
                   for (final mod in outputModsUnique)
                     Padding(
-                      padding: const EdgeInsets.only(left: 2),
+                      padding: const EdgeInsetsDirectional.only(start: 2),
                       child: Icon(
                         _modalityIcon(mod),
                         size: 12,

@@ -297,7 +297,7 @@ class _InstructionInjectionListInner extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   l10n.conversationPromptScope,
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),

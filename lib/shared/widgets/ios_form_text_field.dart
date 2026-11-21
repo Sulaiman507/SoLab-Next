@@ -203,7 +203,7 @@ class IosFormTextField extends StatelessWidget {
 
     final fieldBox = Container(
       constraints: maxLines == 1 ? const BoxConstraints(minHeight: 40) : null,
-      alignment: maxLines == 1 ? Alignment.centerLeft : Alignment.topLeft,
+      alignment: maxLines == 1 ? AlignmentDirectional.centerStart : AlignmentDirectional.topStart,
       decoration: BoxDecoration(
         color: enabled ? fieldBg : fieldBg.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),

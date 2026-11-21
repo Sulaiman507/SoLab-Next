@@ -178,7 +178,7 @@ class _RequestSection extends StatelessWidget {
         final titleWidget = title == null
             ? null
             : Padding(
-                padding: const EdgeInsets.only(left: 2),
+                padding: const EdgeInsetsDirectional.only(start: 2),
                 child: Text(
                   title!,
                   style: TextStyle(

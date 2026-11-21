@@ -48,7 +48,7 @@ class AnimatedTextSwap extends StatelessWidget {
       duration: duration,
       layoutBuilder: (currentChild, previousChildren) {
         return Stack(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           children: <Widget>[
             ...previousChildren,
             if (currentChild != null) currentChild,

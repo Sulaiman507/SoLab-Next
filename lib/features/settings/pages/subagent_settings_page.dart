@@ -1015,7 +1015,7 @@ class _Divider extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
-      padding: const EdgeInsets.only(left: 14),
+      padding: const EdgeInsetsDirectional.only(start: 14),
       child: Divider(
         height: 0.6,
         thickness: 0.6,

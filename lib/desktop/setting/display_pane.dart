@@ -452,10 +452,10 @@ class _LabeledRow extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: trailing,
               ),
             ),

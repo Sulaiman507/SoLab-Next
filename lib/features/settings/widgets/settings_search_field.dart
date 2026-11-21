@@ -83,14 +83,14 @@ class SettingsSearchField extends StatelessWidget {
               child: Row(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(left: 13, right: 8),
+                    padding: const EdgeInsetsDirectional.only(start: 13, end: 8),
                     child: Icon(LucideIcons.search, size: 18, color: muted),
                   ),
                   Expanded(
                     child: controller == null
                         ? placeholder
                         : Stack(
-                            alignment: Alignment.centerLeft,
+                            alignment: AlignmentDirectional.centerStart,
                             children: [
                               FadeTransition(
                                 opacity: inputOpacity,

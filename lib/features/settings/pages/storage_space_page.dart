@@ -755,7 +755,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       child: Row(
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 16, top: 8),
+            padding: const EdgeInsetsDirectional.only(start: 16, top: 8),
             child: Text(
               l10n.storageSpacePageTitle,
               style: TextStyle(
@@ -768,7 +768,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
           ),
           const Spacer(),
           Padding(
-            padding: const EdgeInsets.only(right: 8, top: 2),
+            padding: const EdgeInsetsDirectional.only(end: 8, top: 2),
             child: IosIconButton(
               icon: Lucide.RefreshCw,
               size: 18,
@@ -3005,7 +3005,7 @@ Widget _iosNavRow(
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(right: 6),
+          padding: const EdgeInsetsDirectional.only(end: 6),
           child: Text(
             detailText,
             style: TextStyle(

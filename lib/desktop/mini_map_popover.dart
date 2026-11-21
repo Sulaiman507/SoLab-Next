@@ -463,7 +463,7 @@ class _MiniMapRowState extends State<_MiniMapRow> {
       children: [
         // User bubble
         Align(
-          alignment: Alignment.centerRight,
+          alignment: AlignmentDirectional.centerEnd,
           child: MouseRegion(
             cursor: widget.user != null
                 ? SystemMouseCursors.click
@@ -515,7 +515,7 @@ class _MiniMapRowState extends State<_MiniMapRow> {
         const SizedBox(height: 6),
         // Assistant line
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: MouseRegion(
             cursor: widget.assistant != null
                 ? SystemMouseCursors.click

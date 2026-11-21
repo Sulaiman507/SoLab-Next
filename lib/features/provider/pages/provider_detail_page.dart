@@ -370,7 +370,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                 },
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     text,
                     style: TextStyle(
@@ -1022,7 +1022,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
         ],
         // 顶部管理分组标题（左侧缩进以对齐卡片内容）
         Padding(
-          padding: const EdgeInsets.only(left: 12),
+          padding: const EdgeInsetsDirectional.only(start: 12),
           child: Text(
             l10n.providerDetailPageManageSectionTitle,
             style: TextStyle(
@@ -1785,7 +1785,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 12),
+          padding: const EdgeInsetsDirectional.only(start: 12),
           child: Text(
             label,
             style: TextStyle(
@@ -2323,7 +2323,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.only(left: 12),
+                padding: const EdgeInsetsDirectional.only(start: 12),
                 child: Text(
                   label,
                   style: TextStyle(

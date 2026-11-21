@@ -650,7 +650,7 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 300),
                   child: Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: ModelCapsulesRow(model: m),
                   ),
                 ),

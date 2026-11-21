@@ -757,6 +757,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get displaySettingsPageLanguageEnglishLabel => 'English';
 
   @override
+  String get displaySettingsPageLanguageArabicLabel => '阿拉伯语';
+
+  @override
   String get homePagePleaseSelectModel => '请先选择模型';
 
   @override
@@ -14141,6 +14144,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get displaySettingsPageLanguageEnglishLabel => 'English';
 
   @override
+  String get displaySettingsPageLanguageArabicLabel => '阿拉伯语';
+
+  @override
   String get homePagePleaseSelectModel => '请先选择模型';
 
   @override
@@ -27449,6 +27455,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get displaySettingsPageLanguageEnglishLabel => 'English';
+
+  @override
+  String get displaySettingsPageLanguageArabicLabel => '阿拉伯語';
 
   @override
   String get homePagePleaseSelectModel => '請先選擇模型';

@@ -1213,7 +1213,7 @@ class _ChatInputBarState extends State<ChatInputBar>
         ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(left: 8, right: 2),
+            padding: const EdgeInsetsDirectional.only(start: 8, end: 2),
             // Match the normal action row height (32) so the input bar
             // doesn't jump when switching in/out of recording state
             child: SizedBox(
@@ -3902,7 +3902,7 @@ class _ContextUsageInputControl extends StatelessWidget {
     final usage = context.watch<ContextUsageService?>();
     if (usage == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsetsDirectional.only(end: 8),
       child: ContextUsageRing(
         snapshot: usage.current,
         onTap: () => onTap?.call(),

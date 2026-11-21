@@ -152,8 +152,8 @@ class _IosSwitchState extends State<IosSwitch> {
                       duration: widget.animationDuration,
                       curve: widget.animationCurve,
                       alignment: widget.value
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
+                          ? AlignmentDirectional.centerEnd
+                          : AlignmentDirectional.centerStart,
                       child: _Thumb(
                         size: thumbSize,
                         color: enabled ? thumb : thumb.withValues(alpha: 0.7),

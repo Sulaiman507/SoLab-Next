@@ -1171,7 +1171,7 @@ class _LegacyRecentChatsSummaryFrequencySection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Padding(
-            padding: const EdgeInsets.only(left: 48),
+            padding: const EdgeInsetsDirectional.only(start: 48),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,

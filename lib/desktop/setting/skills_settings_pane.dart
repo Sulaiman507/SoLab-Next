@@ -29,7 +29,7 @@ class DesktopSkillsSettingsPane extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: Text(
                           l10n.skillsTitle,
                           style: TextStyle(

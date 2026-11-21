@@ -51,7 +51,7 @@ class _DesktopSearchServicesPaneState extends State<DesktopSearchServicesPane> {
                     children: [
                       Expanded(
                         child: Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: Text(
                             l10n.searchServicesPageTitle,
                             style: TextStyle(

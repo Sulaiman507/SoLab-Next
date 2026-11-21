@@ -423,7 +423,7 @@ class _McpServerEditSheetState extends State<_McpServerEditSheet>
                       : l10n.mcpServerEditSheetHeaderValueHint,
                 ),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: _TactileIconButton(
                     icon: Lucide.Trash,
                     color: cs.error,
@@ -436,7 +436,7 @@ class _McpServerEditSheetState extends State<_McpServerEditSheet>
           ),
         ],
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: IosTileButton(
             icon: Lucide.Plus,
             label: (isStdio
@@ -621,7 +621,7 @@ class _McpServerEditSheetState extends State<_McpServerEditSheet>
                       ),
                     ),
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: _TactileIconButton(
@@ -635,7 +635,7 @@ class _McpServerEditSheetState extends State<_McpServerEditSheet>
                     ),
                     if (isEdit)
                       Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: _TactileIconButton(

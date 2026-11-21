@@ -41,7 +41,7 @@ Future<void> showAndroidBackgroundChatSheet(BuildContext context) async {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   l10n.displaySettingsPageAndroidBackgroundChatTitle,
                   style: TextStyle(

@@ -149,7 +149,7 @@ class _DesktopWorkspacePickerState extends State<DesktopWorkspacePicker> {
         Padding(
           padding: const EdgeInsets.all(12),
           child: Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: DesktopWorkspaceButton(
               key: const ValueKey('workspace-section-create'),
               label: l10n.workspaceEntryCreate,

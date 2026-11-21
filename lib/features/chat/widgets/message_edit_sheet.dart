@@ -79,7 +79,7 @@ class _MessageEditSheetState extends State<_MessageEditSheet> {
                   alignment: Alignment.center,
                   children: [
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: IosCardPress(
                         onTap: () {
                           Haptics.light();
@@ -118,7 +118,7 @@ class _MessageEditSheetState extends State<_MessageEditSheet> {
                       ),
                     ),
                     Align(
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: IosCardPress(
                         onTap: () {
                           Haptics.light();

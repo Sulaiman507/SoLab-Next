@@ -200,7 +200,7 @@ class OAuthAccountCard extends StatelessWidget {
                     onTap: onDetails,
                     baseColor: Colors.transparent,
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 12, bottom: 2),
+                      padding: const EdgeInsetsDirectional.only(start: 12, bottom: 2),
                       child: Text(
                         l.oauthUsageDetails,
                         style: TextStyle(fontSize: 12, color: cs.primary),
