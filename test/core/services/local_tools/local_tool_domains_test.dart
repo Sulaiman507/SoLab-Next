@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:solab/core/services/local_tools/local_tool_domains.dart';
 import 'package:solab/core/services/local_tools/local_tool_names.dart';
-import 'package:solab/core/services/local_tools/local_tool_registry.dart';
 import 'package:solab/features/dev_assistant/builtin_dev_assistant.dart';
 
 /// 能力域划分：覆盖完整、互不重叠；开发助手拿到通用层且不含逆向域。

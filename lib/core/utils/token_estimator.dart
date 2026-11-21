@@ -67,6 +67,9 @@ final List<_LanguageConfig> _languageConfigs = [
   _LanguageConfig(RegExp(r'[\u03AC-\u03CE]', caseSensitive: false), 3),
   _LanguageConfig(
     RegExp(
+      // \p{Extended_Pictographic} و \p{Emoji_Component} صالحتان وقت التشغيل
+      // (تم التحقق: تطابق الإيموجي وترفض الحروف)؛ المحلل لا يتعرف عليهما.
+      // ignore: valid_regexps
       r'^\p{Extended_Pictographic}[\p{Extended_Pictographic}\p{Emoji_Component}]*$',
       unicode: true,
     ),

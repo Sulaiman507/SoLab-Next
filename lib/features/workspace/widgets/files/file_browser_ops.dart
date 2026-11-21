@@ -514,37 +514,6 @@ class FileBrowserOps {
     return File(destPath);
   }
 
-  /// Isolate entry point for [zipDirectory]: streams the tree under
-  /// [sourcePath] into [partialPath], skipping the archive itself when the
-  /// destination lives inside the directory being zipped.
-  static Future<void> _zipDirectoryTo(
-    String sourcePath,
-    String partialPath,
-    String destPath,
-    String rootPath,
-  ) async {
-    final skip = <String>{
-      canonicalize(partialPath),
-      canonicalize(destPath),
-    };
-    final encoder = ZipFileEncoder();
-    encoder.create(partialPath);
-    try {
-      await for (final entity in Directory(
-        sourcePath,
-      ).list(recursive: true, followLinks: false)) {
-        if (entity is! File) continue;
-        final filePath = resolveInsideRoot(rootPath, entity.path);
-        if (filePath == null) continue;
-        if (skip.contains(canonicalize(filePath))) continue;
-        final rel = p.relative(filePath, from: sourcePath).replaceAll('\\', '/');
-        await encoder.addFile(File(filePath), rel);
-      }
-    } finally {
-      await encoder.close();
-    }
-  }
-
   static String _relChild(String rootPath, String parentPath, String name) {
     final parentRel = posixRelative(rootPath, parentPath) ?? '';
     if (parentRel.isEmpty) return name;

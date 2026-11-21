@@ -720,6 +720,9 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
   }
 
   Future<void> applyEnabled(BuildContext sheetContext, bool v) async {
+    // نقرأ قائمة المساعدين هنا، قبل أي await في هذه الدالة، حتى لا نستخدم
+    // context بعد فجوة async (الصفحة قد تكون أغلقت أثناء الانتظار).
+    final assistants = context.read<AssistantProvider>().assistants;
     if (v) {
       if (Platform.isAndroid) {
         await AndroidBackgroundManager.ensureInitialized(
@@ -746,7 +749,6 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
       await sp.setMcpServerEnabled(true);
       try {
         // 上游把「取消全部生成」收敛成按助手维度；这里对每个助手取消一次。
-        final assistants = context.read<AssistantProvider>().assistants;
         for (final assistant in assistants) {
           await ChatActions.cancelActiveGenerationsForAssistant(assistant.id);
         }

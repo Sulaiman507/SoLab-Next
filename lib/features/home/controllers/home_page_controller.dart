@@ -792,6 +792,7 @@ class HomePageController extends ChangeNotifier {
     try {
       // The two startups are independent of each other.
       await Future.wait([assistantProvider.loaded, _chatService.init()]);
+      if (!_context.mounted) return;
       if (prefs.newChatOnLaunch) {
         await _createNewConversation();
       } else {
@@ -2824,16 +2825,6 @@ class HomePageController extends ChangeNotifier {
         messages[i] = messages[i].copyWith(parts: nextParts);
         notifyListeners();
       },
-    );
-  }
-
-  String _appendGeminiThoughtSignatureForApi(
-    ChatMessage message,
-    String content,
-  ) {
-    return _streamController.appendGeminiThoughtSignatureForApi(
-      message,
-      content,
     );
   }
 

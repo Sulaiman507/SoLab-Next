@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,7 +10,6 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import 'package:solab/core/database/chat_database_repository.dart';
-import 'package:solab/core/models/assistant.dart';
 import 'package:solab/core/models/chat_input_data.dart';
 import 'package:solab/core/models/conversation.dart';
 import 'package:solab/core/providers/assistant_provider.dart';
@@ -19,7 +17,6 @@ import 'package:solab/core/providers/mcp_provider.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/providers/user_provider.dart';
 import 'package:solab/core/services/chat/chat_service.dart';
-import 'package:solab/core/services/local_tools/local_tool_names.dart';
 import 'package:solab/features/home/services/local_tools_service.dart';
 import 'package:solab/core/services/mcp/mcp_tool_service.dart';
 import 'package:solab/features/home/controllers/home_page_controller.dart';
@@ -72,7 +69,6 @@ void main() {
   late AssistantProvider assistantProvider;
   late UserProvider userProvider;
   late AskUserInteractionService questions;
-  var mainTurnCount = 0;
   final subAgentRequests = <Map<String, dynamic>>[];
   // 假模型让子代理第一步调用的工具（按用例切换）。
   // 用 todo_read / todo_write：它们是只读/写类里**稳定被授予**的工具，
@@ -182,7 +178,6 @@ void main() {
       );
       request.response.write('data: [DONE]\n\n');
     } else {
-      mainTurnCount++;
       request.response.write(
         jsonEncode({
           'id': 'cmpl-main-nonstream',
@@ -213,7 +208,6 @@ void main() {
     await repository.ensureReady();
     service = ChatService(existingRepository: repository);
     await service.init();
-    mainTurnCount = 0;
     subAgentRequests.clear();
     subAgentFirstTool = LocalToolNames.todoRead;
     questions = AskUserInteractionService();

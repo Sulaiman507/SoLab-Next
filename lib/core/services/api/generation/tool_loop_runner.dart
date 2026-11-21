@@ -122,7 +122,6 @@ Stream<StreamChunk> runClientToolFollowUps({
   int maxRounds = kMaxToolLoopRounds,
 }) async* {
   var calls = List<EmitToolCall>.from(initialCalls);
-  var rounds = 0;
   while (calls.isNotEmpty) {
     final usage = usageOf?.call();
     final totalTokens = usage?.totalTokens ?? 0;
@@ -167,7 +166,6 @@ Stream<StreamChunk> runProviderToolRounds({
   StreamRoundRunner? retryRound,
   int maxRounds = kMaxToolLoopRounds,
 }) async* {
-  var rounds = 0;
   while (true) {
     yield* _withRequestUsage(
       retryRound?.call(sendRound) ?? sendRound(),

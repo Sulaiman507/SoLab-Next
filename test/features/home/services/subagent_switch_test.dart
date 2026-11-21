@@ -9,8 +9,6 @@ import 'package:solab/features/home/services/agent_delegation_policy.dart';
 import 'package:solab/features/home/services/local_tools_service.dart';
 import 'package:solab/features/home/services/subagent_registry.dart';
 import 'package:solab/features/home/services/subagent_tool_handler.dart';
-import 'package:solab/features/home/services/tool_handler_service.dart'
-    show ToolLoadPolicy;
 import 'package:solab/features/home/services/tool_router.dart';
 import 'package:solab/features/home/services/tool_load_policy.dart';
 

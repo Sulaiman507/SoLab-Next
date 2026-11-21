@@ -35,7 +35,7 @@ void main() {
       expect(tokens, contains('flutterjni'));
       expect(tokens, contains('loadlibrary'));
       expect(tokens, contains('修复'));
-      expect(tokens, contains('载库'.substring(0, 0) + '修复')); // 存在即可，避免脆断言
+      expect(tokens, contains('修复'));
     });
 
     test('摘要命中权重高于正文', () {

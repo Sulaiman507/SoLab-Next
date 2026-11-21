@@ -7,7 +7,6 @@ import '../../../core/services/local_tools/local_tool_names.dart';
 import '../../../core/services/local_tools/local_tool_registry.dart';
 import '../../solab_apk/analyzer/analyzer_tools.dart';
 import '../../solab_apk/services/apk_agent_policy.dart';
-import 'tool_handler_service.dart' show ToolLoadPolicy;
 import 'tool_load_policy.dart';
 
 /// route_task 返回的轨道（决定 Tier2 追加哪组工具）。

@@ -11,7 +11,6 @@ import 'package:solab/features/home/services/ask_user_interaction_service.dart';
 import 'package:solab/features/home/services/composer_notices.dart';
 import 'package:solab/features/home/services/session_mode.dart';
 import 'package:solab/features/home/services/slash_commands.dart';
-import 'package:solab/features/home/services/subagent_run_monitor.dart';
 import 'package:solab/features/home/services/tool_approval_service.dart';
 import 'package:solab/features/home/widgets/chat_input_bar.dart';
 import 'package:solab/icons/lucide_adapter.dart';

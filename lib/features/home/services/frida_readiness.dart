@@ -43,12 +43,12 @@ abstract final class FridaReadiness {
       (false, false) => verdictNeedBoth,
     };
     // F-46：版本错配警告（pinned gadget vs 沙盒客户端），major.minor 不同即提示。
-    String _mm(String v) => v.split(RegExp(r'[.\-+]')).take(2).join('.');
+    String mm(String v) => v.split(RegExp(r'[.\-+]')).take(2).join('.');
     final pinned = (pinnedVersion ?? '').trim();
     final client = (clientVersion ?? '').trim();
     final versionSkew = (pinned.isNotEmpty &&
             client.isNotEmpty &&
-            _mm(pinned) != _mm(client))
+            mm(pinned) != mm(client))
         ? '版本错配：pinned gadget $pinned vs 沙盒 python 客户端 $client'
               '（major.minor 不同）——frida 协议可能不兼容，优先把两侧对齐到同一版本，'
               '不要假设能配对工作。'

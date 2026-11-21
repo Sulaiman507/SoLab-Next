@@ -79,7 +79,6 @@ void main() {
     expect(aOut!.dy, closeTo(100 + 42, 1), reason: '输出端口应在卡片右侧中部');
     expect(aOut.dx, closeTo(100 + 176 - 4.5, 1));
     final start = origin + aOut;
-    final end = origin + bIn!;
 
     final gesture = await tester.startGesture(start);
     await tester.pump(const Duration(milliseconds: 50));
@@ -169,7 +168,6 @@ void main() {
 
     final origin = Offset.zero; // NodeFlowEditor 填满 body，画布原点即屏幕原点
     final start = origin + const Offset(496, 142); // b 的输入端口
-    final end = origin + const Offset(280, 142); // a 的输出端口
 
     final gesture = await tester.startGesture(start);
     await gesture.moveBy(const Offset(-8, 0));

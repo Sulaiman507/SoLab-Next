@@ -6,7 +6,6 @@ import 'package:solab/core/providers/assistant_provider.dart';
 
 import '../../support/business_preferences_test_harness.dart';
 import 'package:solab/core/models/model_spec.dart';
-import 'package:solab/core/models/reasoning_request.dart';
 
 /// 内置 APK Mod 助手升级覆盖策略：
 /// 用户编辑过（apk_mod_assistant_user_edited_v1=true）→ 升级不覆盖；

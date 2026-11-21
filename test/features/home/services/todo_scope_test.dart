@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:solab/core/models/assistant.dart';
-import 'package:solab/core/services/local_tools/local_tool_names.dart';
 import 'package:solab/features/home/services/local_tools_service.dart';
 
 /// 会话级工具（任务清单）的作用域：用户实测 `todo_read`/`todo_write` 全返回

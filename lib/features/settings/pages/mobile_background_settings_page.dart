@@ -41,10 +41,10 @@ class _MobileBackgroundSettingsPageState
   bool get _android =>
       (widget.platform ?? defaultTargetPlatform) == TargetPlatform.android;
 
-  @override
   /// 保护悬浮窗（小标记）开关状态：从原生读、开启时顺带要悬浮窗权限。
   bool _overlayEnabled = false;
 
+  @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
