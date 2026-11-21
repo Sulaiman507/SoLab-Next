@@ -71,6 +71,10 @@ jobs:
       # SoLab Next: the build fills the runner disk (60+ native .so files, CMake,
       # Gradle transforms, 3 split APKs). Free the big preinstalled toolchains
       # first — but keep the Android SDK (android: false), the build needs it.
+      # NOTE: swap-storage MUST stay false. The build is memory-heavy
+      # (Gradle -Xmx8G on a 7GB runner + Dart AOT + Kotlin); removing swap
+      # killed the runner twice with "received a shutdown signal" (OOM, no
+      # swap to absorb the spike). Keep the swap file.
       - name: 🧹 释放磁盘空间
         uses: jlumbroso/free-disk-space@main
         with:
@@ -80,7 +84,7 @@ jobs:
           haskell: true
           large-packages: true
           docker-images: true
-          swap-storage: true
+          swap-storage: false
 
       - name: 📦 检出代码
         uses: actions/checkout@v4
