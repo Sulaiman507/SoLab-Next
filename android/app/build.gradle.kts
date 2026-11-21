@@ -24,10 +24,10 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        ndk {
-            abiFilters.clear()
-            abiFilters += "arm64-v8a"
-        }
+        // NOTE (SoLab Next): the defaultConfig ndk abiFilters block was removed.
+        // It conflicted with `flutter build apk --split-per-abi` (Gradle forbids an
+        // ABI in ndk abiFilters when splits set the same ABI). The CMake abiFilters
+        // below still limits native code to arm64-v8a, as the project intends.
         externalNativeBuild {
             cmake {
                 abiFilters += "arm64-v8a"
