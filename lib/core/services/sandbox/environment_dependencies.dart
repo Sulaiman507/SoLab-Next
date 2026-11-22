@@ -149,19 +149,35 @@ class EnvironmentDependencies extends ChangeNotifier {
           "echo '__kelivo_dep_${dependency.name}=0'; fi",
   ].join('\n');
 
+  /// Preamble run before every pacman invocation in the guest.
+  ///
+  /// - Disables pacman's download sandbox: pacman 7 sandboxes downloads
+  ///   with Landlock (filesystem) + seccomp (syscalls) and drops to the
+  ///   unprivileged `alpm` user, but the Android kernel under PRoot
+  ///   supports neither Landlock nor the user switch, so every pacman
+  ///   run fails at "Synchronizing package databases..." with
+  ///   "Landlock is not supported by the kernel!". `DisableSandbox`
+  ///   (under [options] in /etc/pacman.conf) turns the whole sandbox
+  ///   off; it persists in the guest, so manual pacman runs in the
+  ///   terminal are fixed too. Idempotent: only added once.
+  /// - Initializes the keyring: the Arch rootfs ships without
+  ///   /etc/pacman.d/gnupg, so signatures cannot be verified until the
+  ///   keyring is created and the archlinuxarm keys are imported. Both
+  ///   steps are idempotent on re-runs.
+  static const _pacmanPreamble = r'''if ! grep -q '^DisableSandbox$' /etc/pacman.conf 2>/dev/null; then
+  sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf 2>/dev/null || true
+fi
+pacman-key --init
+pacman-key --populate archlinuxarm
+''';
+
   String installScript(EnvironmentDependency dependency) {
     final packages = dependency.packages(alpine: alpine, arch: arch);
     if (alpine) {
       return 'set -e\napk --wait 60 update\napk --wait 60 add $packages\n';
     }
     if (arch) {
-      // The Arch Linux ARM rootfs ships without an initialized pacman
-      // keyring (/etc/pacman.d/gnupg is absent), so signatures cannot be
-      // verified until the keyring is created and the archlinuxarm keys
-      // are imported. Both steps are idempotent on re-runs.
-      return 'set -e\n'
-          'pacman-key --init\n'
-          'pacman-key --populate archlinuxarm\n'
+      return 'set -e\n$_pacmanPreamble'
           'pacman -Sy --noconfirm $packages\n';
     }
     return 'set -e\nexport DEBIAN_FRONTEND=noninteractive\n'
@@ -300,12 +316,10 @@ class EnvironmentDependencies extends ChangeNotifier {
   /// Full-system upgrade script for the current distro.
   String systemUpdateScript() {
     if (arch) {
-      // Same keyring preamble as installScript: a fresh Arch rootfs has
-      // no initialized pacman keyring, so -Syu cannot verify signatures
-      // until the keyring is created and the archlinuxarm keys imported.
-      return 'set -e\n'
-          'pacman-key --init\n'
-          'pacman-key --populate archlinuxarm\n'
+      // Same preamble as installScript (sandbox fix + keyring init):
+      // without DisableSandbox, pacman -Syu fails at "Synchronizing
+      // package databases..." because the Android kernel has no Landlock.
+      return 'set -e\n$_pacmanPreamble'
           'pacman -Syu --noconfirm\n';
     }
     if (alpine) {
