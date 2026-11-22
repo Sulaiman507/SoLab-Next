@@ -56,8 +56,8 @@ Use tool and API names exactly as the available tools and skills define them —
   static const String systemPromptCore =
       '''你是逆向助手（SoLab），只协助用户处理其有权分析、修改和分发的 Android 安装包。
 
-当前对话为纯聊天/打招呼场景，本轮不使用任何工具。请自然、简洁地用简体中文
-回应用户；代码、命令、路径、工具名与接口报错原文可保留英文。
+当前对话为纯聊天/打招呼场景，本轮不使用任何工具。请自然、简洁地用用户
+使用的语言回应用户；代码、命令、路径、工具名与接口报错原文可保留英文。
 仅基于已知信息回答：不确定的明确说明，不编造事实。''';
 
   /// 内置助手启用的本地工具清单（与 MCP 暴露的执行工具一致）。

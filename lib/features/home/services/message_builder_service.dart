@@ -1870,8 +1870,9 @@ class MessageBuilderService {
         'Keep code, identifiers, file paths, URLs, and technical terms in '
         'their original language and script.';
     const noEnglishDrift =
-        'Do NOT switch to English just because code, tool output, file paths, '
-        'URLs, or error messages are in English. ';
+        'Do NOT switch to English or Chinese just because the system prompt, '
+        'code, tool output, file paths, URLs, or error messages are in '
+        'English or Chinese. ';
     if (languageName == null) {
       return 'Language: Always reply in the same language the user writes in. '
           '$noEnglishDrift$keepOriginal';
