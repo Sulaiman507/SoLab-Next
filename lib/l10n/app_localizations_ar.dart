@@ -13484,6 +13484,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backgroundOverlayPet => 'سمكة سمينة كبيرة';
 
   @override
+  String get backgroundOverlayPetSlime => 'سلايم';
+
+  @override
   String get backgroundOverlaySnapToEdge =>
       'الانجذاب إلى أقرب حافة بعد 3 ثوانٍ من عدم النشاط';
 

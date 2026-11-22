@@ -24098,6 +24098,12 @@ abstract class AppLocalizations {
   /// **'Big fat fish'**
   String get backgroundOverlayPet;
 
+  /// No description provided for @backgroundOverlayPetSlime.
+  ///
+  /// In en, this message translates to:
+  /// **'Slime'**
+  String get backgroundOverlayPetSlime;
+
   /// No description provided for @backgroundOverlaySnapToEdge.
   ///
   /// In en, this message translates to:

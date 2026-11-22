@@ -479,6 +479,7 @@
   "backgroundOverlayKeepAliveOff": "خدمة أمامية فقط، بدون علامة",
   "backgroundOverlayKeepAliveOn": "إظهار علامة صغيرة في الخلفية؛ انقر عليها لإعادة فتح التطبيق",
   "backgroundOverlayPet": "سمكة سمينة كبيرة",
+  "backgroundOverlayPetSlime": "سلايم",
   "backgroundOverlayPreviewHint": "اسحب للتحريك · انقر لفتح المحادثة · اضغط مطولًا للإخفاء",
   "backgroundOverlayProgressSize": "قطر حلقة التقدم",
   "backgroundOverlayProgressStroke": "سُمك حلقة التقدم",

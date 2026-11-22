@@ -12909,6 +12909,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backgroundOverlayPet => '大肥鱼';
 
   @override
+  String get backgroundOverlayPetSlime => '史莱姆';
+
+  @override
   String get backgroundOverlaySnapToEdge => '无操作 3 秒后自动贴边';
 
   @override
@@ -28396,6 +28399,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backgroundOverlayPet => '大肥鱼';
+
+  @override
+  String get backgroundOverlayPetSlime => '史莱姆';
 
   @override
   String get backgroundOverlaySnapToEdge => '无操作 3 秒后自动贴边';
@@ -43964,6 +43970,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backgroundOverlayPet => '大肥魚';
+
+  @override
+  String get backgroundOverlayPetSlime => '史萊姆';
 
   @override
   String get backgroundOverlaySnapToEdge => '無操作 3 秒後自動貼邊';

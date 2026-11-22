@@ -1,0 +1,161 @@
+{
+  "formatVersion": 1,
+  "characterId": "slime",
+  "baseSize": 240,
+  "clips": {
+    "idle": {
+      "frames": [
+        "slime/idle/idle_001.webp",
+        "slime/idle/idle_002.webp",
+        "slime/idle/idle_003.webp",
+        "slime/idle/idle_004.webp",
+        "slime/idle/idle_005.webp",
+        "slime/idle/idle_006.webp",
+        "slime/idle/idle_007.webp",
+        "slime/idle/idle_008.webp",
+        "slime/idle/idle_009.webp",
+        "slime/idle/idle_010.webp",
+        "slime/idle/idle_011.webp",
+        "slime/idle/idle_012.webp"
+      ],
+      "frameMs": 42,
+      "loop": true
+    },
+    "thinking": {
+      "frames": [
+        "slime/thinking/thinking_001.webp",
+        "slime/thinking/thinking_002.webp",
+        "slime/thinking/thinking_003.webp",
+        "slime/thinking/thinking_004.webp",
+        "slime/thinking/thinking_005.webp",
+        "slime/thinking/thinking_006.webp",
+        "slime/thinking/thinking_007.webp",
+        "slime/thinking/thinking_008.webp",
+        "slime/thinking/thinking_009.webp",
+        "slime/thinking/thinking_010.webp",
+        "slime/thinking/thinking_011.webp",
+        "slime/thinking/thinking_012.webp"
+      ],
+      "frameMs": 42,
+      "loop": true
+    },
+    "success": {
+      "frames": [
+        "slime/success/success_001.webp",
+        "slime/success/success_002.webp",
+        "slime/success/success_003.webp",
+        "slime/success/success_004.webp",
+        "slime/success/success_005.webp",
+        "slime/success/success_006.webp",
+        "slime/success/success_007.webp",
+        "slime/success/success_008.webp",
+        "slime/success/success_009.webp",
+        "slime/success/success_010.webp",
+        "slime/success/success_011.webp",
+        "slime/success/success_012.webp"
+      ],
+      "frameMs": 42,
+      "loop": true
+    },
+    "error": {
+      "frames": [
+        "slime/error/error_001.webp",
+        "slime/error/error_002.webp",
+        "slime/error/error_003.webp",
+        "slime/error/error_004.webp",
+        "slime/error/error_005.webp",
+        "slime/error/error_006.webp",
+        "slime/error/error_007.webp",
+        "slime/error/error_008.webp",
+        "slime/error/error_009.webp",
+        "slime/error/error_010.webp",
+        "slime/error/error_011.webp",
+        "slime/error/error_012.webp"
+      ],
+      "frameMs": 42,
+      "loop": true
+    },
+    "dragging": {
+      "frames": [
+        "slime/dragging/dragging_001.webp",
+        "slime/dragging/dragging_002.webp",
+        "slime/dragging/dragging_003.webp",
+        "slime/dragging/dragging_004.webp",
+        "slime/dragging/dragging_005.webp",
+        "slime/dragging/dragging_006.webp",
+        "slime/dragging/dragging_007.webp",
+        "slime/dragging/dragging_008.webp",
+        "slime/dragging/dragging_009.webp",
+        "slime/dragging/dragging_010.webp",
+        "slime/dragging/dragging_011.webp",
+        "slime/dragging/dragging_012.webp"
+      ],
+      "frameMs": 42,
+      "loop": true
+    },
+    "dragging_release": {
+      "frames": [
+        "slime/dragging_release/dragging_release_001.webp",
+        "slime/dragging_release/dragging_release_002.webp",
+        "slime/dragging_release/dragging_release_003.webp",
+        "slime/dragging_release/dragging_release_004.webp",
+        "slime/dragging_release/dragging_release_005.webp",
+        "slime/dragging_release/dragging_release_006.webp",
+        "slime/dragging_release/dragging_release_007.webp",
+        "slime/dragging_release/dragging_release_008.webp"
+      ],
+      "frameMs": 42,
+      "loop": false
+    },
+    "poke": {
+      "frames": [
+        "slime/poke/poke_001.webp",
+        "slime/poke/poke_002.webp",
+        "slime/poke/poke_003.webp",
+        "slime/poke/poke_004.webp",
+        "slime/poke/poke_005.webp",
+        "slime/poke/poke_006.webp",
+        "slime/poke/poke_007.webp",
+        "slime/poke/poke_008.webp",
+        "slime/poke/poke_009.webp",
+        "slime/poke/poke_010.webp"
+      ],
+      "frameMs": 42,
+      "loop": false
+    },
+    "eat_token": {
+      "frames": [
+        "slime/eat_token/eat_token_001.webp",
+        "slime/eat_token/eat_token_002.webp",
+        "slime/eat_token/eat_token_003.webp",
+        "slime/eat_token/eat_token_004.webp",
+        "slime/eat_token/eat_token_005.webp",
+        "slime/eat_token/eat_token_006.webp",
+        "slime/eat_token/eat_token_007.webp",
+        "slime/eat_token/eat_token_008.webp",
+        "slime/eat_token/eat_token_009.webp",
+        "slime/eat_token/eat_token_010.webp",
+        "slime/eat_token/eat_token_011.webp",
+        "slime/eat_token/eat_token_012.webp"
+      ],
+      "frameMs": 42,
+      "loop": false
+    },
+    "moving": {
+      "frames": [
+        "slime/moving/moving_001.webp",
+        "slime/moving/moving_002.webp",
+        "slime/moving/moving_003.webp",
+        "slime/moving/moving_004.webp",
+        "slime/moving/moving_005.webp",
+        "slime/moving/moving_006.webp",
+        "slime/moving/moving_007.webp",
+        "slime/moving/moving_008.webp",
+        "slime/moving/moving_009.webp",
+        "slime/moving/moving_010.webp"
+      ],
+      "frameMs": 42,
+      "loop": false
+    }
+  }
+}

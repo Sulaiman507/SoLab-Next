@@ -33,13 +33,14 @@ internal object OverlayIconFactory {
                 gravity = Gravity.CENTER
             }
 
-            // 大肥鱼：透明 PNG 按原比例放进徽标框，不裁圆也不铺底。这里只放
+            // 大肥鱼 / سلايم：透明 PNG 按原比例放进徽标框，不裁圆也不铺底。这里只放
             // 待机首帧当兜底，动起来由 OverlayPet 接管（assets/pet 逐帧素材）。
-            "fish" -> ImageView(context).apply {
+            "fish", "slime" -> ImageView(context).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 setImageResource(R.mipmap.ic_launcher)
                 val clip = value.ifEmpty { PET_IDLE_CLIP }
-                (PetAssets.firstFrame(context, clip) ?: PetAssets.firstFrame(context, PET_IDLE_CLIP))
+                (PetAssets.firstFrame(context, kind, clip)
+                    ?: PetAssets.firstFrame(context, kind, PET_IDLE_CLIP))
                     ?.let(::setImageBitmap)
             }
 

@@ -67,6 +67,8 @@ class BackgroundOverlay(
     private val snapToEdge = Runnable { snapToNearestEdge() }
     private var pet: OverlayPet? = null
     private var petView: ImageView? = null
+    /** الشخصية الحالية (fish/slime)؛ غيرها يبقى fish للحفاظ على السلوك القديم. */
+    private var petCharacter = "fish"
     val isVisible get() = view != null
 
     fun sync(tasks: List<BackgroundTask>, terminal: BackgroundTask?) {
@@ -300,7 +302,8 @@ class BackgroundOverlay(
         pet?.stop()
         pet = null
         petView = artwork as? ImageView
-        if (petView != null) pet = OverlayPet(context, petView!!)
+        petCharacter = if (kind == "fish" || kind == "slime") kind else "fish"
+        if (petView != null) pet = OverlayPet(context, petView!!, petCharacter)
         spinner = OverlayProgressRing(context, dp(appearance.progressStrokeWidth * scale).coerceAtLeast(1).toFloat()).apply {
             tag = "progress"
             visibility = if (appearance.showProgress && current?.outcome.isNullOrEmpty()) View.VISIBLE else View.GONE
@@ -323,9 +326,7 @@ class BackgroundOverlay(
         main.removeCallbacks(snapToEdge)
         if (!appearance.snapToEdge || view == null) return
         main.postDelayed(snapToEdge, EDGE_SNAP_DELAY_MS)
-    }
-
-    private fun cancelEdgeSnap() {
+    }    private fun cancelEdgeSnap() {
         main.removeCallbacks(snapToEdge)
         snapAnimator?.cancel()
         snapAnimator = null
@@ -338,6 +339,9 @@ class BackgroundOverlay(
         val right = (metrics.widthPixels - layout.width).coerceAtLeast(0)
         val target = if (layout.x + layout.width / 2 <= metrics.widthPixels / 2) 0 else right
         if (target == layout.x) return
+        // الكبسولة تنزلق للطرف: شغّل حركة «moving» (سلايم لها مقطع خاص،
+        // السمكة ترجع لـ dragging كبديل).
+        pet?.react("moving")
         snapAnimator?.cancel()
         snapAnimator = ValueAnimator.ofInt(layout.x, target).apply {
             duration = EDGE_SNAP_DURATION_MS
@@ -379,7 +383,7 @@ class BackgroundOverlay(
 
     private fun petDefaultClip(): String {
         val configured = (runtime.setting("overlayIconValue") as? String).orEmpty()
-        return if (configured.isNotEmpty() && PetAssets.clip(context, configured) != null) {
+        return if (configured.isNotEmpty() && PetAssets.clip(context, petCharacter, configured) != null) {
             configured
         } else {
             "idle"

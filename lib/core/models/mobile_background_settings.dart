@@ -53,11 +53,15 @@ class MobileBackgroundSettings {
       backgroundSpeechEnabled: json['backgroundSpeechEnabled'] == true,
       completionVisibility: visibility,
       // 缺键/脏值 → 新默认 'fish'（大肥鱼圆形）；显式存过的 'app'/'image'/
-      // 'emoji' 原样保留（老用户的选择不被默认值改写）。
+      // 'emoji'/'slime' 原样保留（老用户的选择不被默认值改写）。
       overlayIconKind:
-          kind == 'image' || kind == 'emoji' || kind == 'fish' || kind == 'app'
-          ? kind!
-          : 'fish',
+          kind == 'image' ||
+                  kind == 'emoji' ||
+                  kind == 'fish' ||
+                  kind == 'app' ||
+                  kind == 'slime'
+              ? kind!
+              : 'fish',
       overlayIconValue: json['overlayIconValue'] as String? ?? '',
       overlayAppearance: BackgroundOverlayAppearance.fromJson(
         (json['overlayAppearance'] as Map?)?.cast<String, dynamic>() ??
@@ -268,6 +272,9 @@ class OverlayPetClips {
 
   static const String manifest = 'assets/pet/manifest.json';
 
+  /// سلايم：第二个 شخصية،清单 وملفاتها في assets/pet/slime/。
+  static const String slimeManifest = 'assets/pet/slime/manifest.json';
+
   /// 基础状态：待机 / 思考 / 成功 / 失败，按任务状态自动切。
   static const List<String> states = [
     'idle',
@@ -276,7 +283,8 @@ class OverlayPetClips {
     'error',
   ];
 
-  /// 一次性反应：拖动中 / 松手 / 被戳 / 待机偷吃。
+  /// 一次性反应：拖动中 / 松手 / 被戳 / 待机偷吃。'moving' 是史莱姆
+  /// 专属（滑向边缘），不在共用清单里——大肥鱼的 moving 会回落到 dragging。
   static const List<String> reactions = [
     'dragging',
     'dragging_release',
@@ -285,6 +293,9 @@ class OverlayPetClips {
   ];
 
   static const String idle = 'idle';
+
+  /// 滑向边缘的动作：سلايم有专属 مقطع؛ السمكة ترجع لـ dragging كبديل。
+  static const String moving = 'moving';
 }
 
 enum BackgroundCompletionVisibility {

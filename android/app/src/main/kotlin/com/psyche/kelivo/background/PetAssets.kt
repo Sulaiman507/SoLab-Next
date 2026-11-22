@@ -26,40 +26,52 @@ internal object PetAssets {
     private const val ROOT = "flutter_assets/assets/pet/"
     private const val CACHE_KB = 6 * 1024
 
-    private var clips: Map<String, PetClip>? = null
+    /** Fish lives at the root (`assets/pet/manifest.json`); extra characters
+     * live in subdirs (`assets/pet/<id>/manifest.json`). Frame paths in a
+     * manifest are relative to ROOT, so slime frames are listed with the
+     * `slime/` prefix while fish frames have none. */
+    private const val FISH = "fish"
+
+    private var tables = mutableMapOf<String, Map<String, PetClip>>()
     private var cache: LruCache<String, Bitmap>? = null
     private val decodeQueue = Executors.newSingleThreadExecutor()
 
-    fun clip(context: Context, name: String): PetClip? {
-        val table = clips ?: load(context).also { clips = it }
-        return table[name]
+    private fun manifestPath(character: String): String =
+        if (character == FISH) ROOT + "manifest.json"
+        else ROOT + character + "/manifest.json"
+
+    private fun table(context: Context, character: String): Map<String, PetClip> =
+        tables[character] ?: load(context, character).also { tables[character] = it }
+
+    /** `moving` has no fish clip yet — the dragging pose reads as moving,
+     * so fall back to it instead of showing nothing. */
+    fun clip(context: Context, character: String, name: String): PetClip? {
+        val table = table(context, character)
+        return table[name] ?: if (name == "moving") table["dragging"] else null
     }
 
-    fun frameCount(context: Context, name: String): Int = clip(context, name)?.frames?.size ?: 0
+    fun frameCount(context: Context, character: String, name: String): Int =
+        clip(context, character, name)?.frames?.size ?: 0
 
     /** 清单里的全部动作名（悬浮窗待机随机动作要从中抽签）。 */
-    fun names(context: Context): List<String> {
-        val table = clips ?: load(context).also { clips = it }
-        return table.keys.toList()
-    }
+    fun names(context: Context, character: String): List<String> =
+        table(context, character).keys.toList()
 
     /** 只播一次的动作（非循环）：随机的待机小动作只能从这些里抽，
      * 循环的（idle/thinking）插播进去会回不到基础状态。 */
-    fun oneShotNames(context: Context): List<String> {
-        val table = clips ?: load(context).also { clips = it }
-        return table.filterValues { !it.loop }.keys.toList()
-    }
+    fun oneShotNames(context: Context, character: String): List<String> =
+        table(context, character).filterValues { !it.loop }.keys.toList()
 
     /** 第一帧：给图标工厂做静态兜底，也用于抖动前的占位。 */
-    fun firstFrame(context: Context, name: String): Bitmap? {
-        val target = clip(context, name) ?: return null
-        return bitmap(context, target, 0)
+    fun firstFrame(context: Context, character: String, name: String): Bitmap? {
+        val target = clip(context, character, name) ?: return null
+        return bitmap(context, character, target, 0)
     }
 
-    fun bitmap(context: Context, clip: PetClip, index: Int): Bitmap? {
+    fun bitmap(context: Context, character: String, clip: PetClip, index: Int): Bitmap? {
         if (clip.frames.isEmpty()) return null
         val safeIndex = index.mod(clip.frames.size)
-        val key = "${clip.name}#$safeIndex"
+        val key = "$character:${clip.name}#$safeIndex"
         val store = cache ?: LruCache<String, Bitmap>(CACHE_KB).also { cache = it }
         store.get(key)?.let { return it }
         val decoded = runCatching {
@@ -71,17 +83,17 @@ internal object PetAssets {
 
     /** 预取下一帧：24fps 下每帧都在 UI 线程现解会有掉帧风险，提前在后台
      * 线程解好塞进缓存，播放时基本只做一次查表。 */
-    fun prefetch(context: Context, clip: PetClip, index: Int) {
+    fun prefetch(context: Context, character: String, clip: PetClip, index: Int) {
         if (clip.frames.isEmpty()) return
         val safeIndex = index.mod(clip.frames.size)
-        if (cache?.get("${clip.name}#$safeIndex") != null) return
+        if (cache?.get("$character:${clip.name}#$safeIndex") != null) return
         decodeQueue.execute {
-            runCatching { bitmap(context, clip, safeIndex) }
+            runCatching { bitmap(context, character, clip, safeIndex) }
         }
     }
 
-    private fun load(context: Context): Map<String, PetClip> = runCatching {
-        val text = context.assets.open(ROOT + "manifest.json").use { it.readBytes().decodeToString() }
+    private fun load(context: Context, character: String): Map<String, PetClip> = runCatching {
+        val text = context.assets.open(manifestPath(character)).use { it.readBytes().decodeToString() }
         val root = JSONObject(text).getJSONObject("clips")
         buildMap {
             root.keys().forEach { name ->

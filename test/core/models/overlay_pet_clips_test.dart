@@ -68,6 +68,38 @@ void main() {
     expect(ratios.length, 1, reason: '同一动作的帧尺寸不一致，播放会跳');
   });
 
+  test('slime manifest carries its clips plus the moving reaction', () {
+    final file = File(OverlayPetClips.slimeManifest);
+    expect(file.existsSync(), isTrue, reason: '${file.path} 缺失');
+    final slime =
+        jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    final slimeClips = slime['clips'] as Map<String, dynamic>;
+    // 史莱姆比大肥鱼多一个 moving（滑向边缘）；大肥鱼没有它，回落到 dragging。
+    expect(
+      slimeClips.keys.toSet(),
+      {...OverlayPetClips.states, ...OverlayPetClips.reactions,
+        OverlayPetClips.moving},
+    );
+    var checked = 0;
+    for (final entry in slimeClips.values) {
+      for (final frame in (entry['frames'] as List).cast<String>()) {
+        final frameFile = File('assets/pet/$frame');
+        expect(frameFile.existsSync(), isTrue, reason: '${frameFile.path} 缺失');
+        final bytes = frameFile.readAsBytesSync();
+        expect(bytes.length, lessThan(200 * 1024), reason: '${frameFile.path} 单帧过大');
+        expect(_webpSize(bytes), isNotNull, reason: '${frameFile.path} 不是可解析的 webp');
+        checked++;
+      }
+    }
+    expect(checked, greaterThan(50), reason: '史莱姆帧数明显偏少，素材可能没打包');
+    final idle = (slimeClips[OverlayPetClips.idle]!['frames'] as List).cast<String>();
+    final ratios = idle.map((frame) {
+      final size = _webpSize(File('assets/pet/$frame').readAsBytesSync())!;
+      return size.$1 / size.$2;
+    }).toSet();
+    expect(ratios.length, 1, reason: '史莱姆 idle 帧尺寸不一致，播放会跳');
+  });
+
   test('fish keeps the settings round-trip the native side reads', () {
     final fish = MobileBackgroundSettings.fromJson({
       'overlayIconKind': 'fish',
@@ -75,9 +107,17 @@ void main() {
     });
     expect(fish.overlayIconKind, 'fish');
     expect(fish.toJson()['overlayIconKind'], 'fish');
+    // 史莱姆是第二个宠物：存进去要原样回来，不被默认值改写。
+    final slime = MobileBackgroundSettings.fromJson({
+      'overlayIconKind': 'slime',
+      'overlayIconValue': OverlayPetClips.idle,
+    });
+    expect(slime.overlayIconKind, 'slime');
+    expect(slime.toJson()['overlayIconKind'], 'slime');
+    // 脏值回落到新默认 'fish'（代码里写明的规则），不是老默认 'app'。
     expect(
       MobileBackgroundSettings.fromJson({'overlayIconKind': 'kraken'}).overlayIconKind,
-      'app',
+      'fish',
     );
   });
 

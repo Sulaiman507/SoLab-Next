@@ -13515,6 +13515,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backgroundOverlayPet => 'Big fat fish';
 
   @override
+  String get backgroundOverlayPetSlime => 'Slime';
+
+  @override
   String get backgroundOverlaySnapToEdge =>
       'Snap to the nearest edge after 3s idle';
 

@@ -529,16 +529,16 @@ class KeepAliveService : Service(), LifecycleOwner {
             }
     }
 
-    /** 小标记就是纯图标窗：大肥鱼在这里循环播放待机动作，拖动/点击有反应。 */
+	/** 小标记就是纯图标窗：宠物（fish/slime）在这里循环播放待机动作，拖动/点击有反应。 */
     private fun syncPet() {
         val artwork = overlayIconView as? ImageView
-        if (artwork == null || iconKind() != "fish") {
+        if (artwork == null || (iconKind() != "fish" && iconKind() != "slime")) {
             pet?.stop()
             pet = null
             scheduleOverlaySnap()
             return
         }
-        val engine = pet ?: OverlayPet(this, artwork).also { pet = it }
+        val engine = pet ?: OverlayPet(this, artwork, iconKind()).also { pet = it }
         engine.setState(defaultClip())
         engine.start()
         scheduleOverlaySnap()

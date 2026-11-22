@@ -48,6 +48,7 @@ private const val FADE_MS = 180
 internal class OverlayPet(
     private val context: Context,
     private val image: ImageView,
+    private val character: String = "fish",
 ) {
     private val main = Handler(Looper.getMainLooper())
     private var state = STATE_IDLE
@@ -71,7 +72,7 @@ internal class OverlayPet(
         // 八个动作全部接入（用户要求，2026-09-21）：抽签池就是清单里的**全部**
         // 动作（含 idle/thinking 这两个循环态——它们本是常驻状态，现在也会作为
         // 小动作露脸，播固定时长后回基准状态，见下）。抽签走洗牌袋。
-        val pool = PetAssets.names(context).filter { it != state }
+        val pool = PetAssets.names(context, character).filter { it != state }
         if (pool.isEmpty()) {
             react(PET_IDLE_FIDGET_FALLBACK_CLIP)
             return@Runnable
@@ -83,7 +84,7 @@ internal class OverlayPet(
         val pick = fidgetBag.removeFirst()
         react(pick)
         // 循环动作（idle/thinking）插播后不会自己结束，播固定时长就收回来。
-        if (PetAssets.clip(context, pick)?.loop == true) {
+        if (PetAssets.clip(context, character, pick)?.loop == true) {
             main.postDelayed(
                 { if (oneShot == pick) endReact() },
                 PET_LOOPING_FIDGET_MS,
@@ -100,7 +101,7 @@ internal class OverlayPet(
 
     /** 插播一次性动作（摸了头、拖拽、点一下），播完回基础状态。 */
     fun react(name: String) {
-        val clip = PetAssets.clip(context, name) ?: return
+        val clip = PetAssets.clip(context, character, name) ?: return
         oneShot = name
         play(clip)
         // 非循环动作播完就回状态；循环动作（拖拽中）靠 endReact 收尾。
@@ -135,7 +136,7 @@ internal class OverlayPet(
         shown = null
     }
 
-    private fun play(name: String) = play(PetAssets.clip(context, name))
+    private fun play(name: String) = play(PetAssets.clip(context, character, name))
 
     private fun play(clip: PetClip?) {
         val next = clip ?: return
@@ -145,7 +146,7 @@ internal class OverlayPet(
         // 换动作不能硬切：从当前姿态交叉淡化到新动作首帧（和原项目转向
         // 用同一种过渡），淡化期间先不推帧，避免淡到一半又跳一下。
         val from = shown
-        val to = PetAssets.bitmap(context, next, 0)
+        val to = PetAssets.bitmap(context, character, next, 0)
         if (from != null && to != null && from !== to) {
             image.setImageDrawable(
                 TransitionDrawable(
@@ -188,10 +189,10 @@ internal class OverlayPet(
 
     private fun draw() {
         val clip = playing ?: return
-        val frame = PetAssets.bitmap(context, clip, index) ?: return
+        val frame = PetAssets.bitmap(context, character, clip, index) ?: return
         shown = frame
         image.setImageBitmap(frame)
-        PetAssets.prefetch(context, clip, index + 1)
+        PetAssets.prefetch(context, character, clip, index + 1)
     }
 
     private companion object {

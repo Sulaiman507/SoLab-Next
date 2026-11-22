@@ -4933,6 +4933,7 @@
   },
   "skillsBuiltinAssistantFallbackName": "目前助手",
   "backgroundOverlayPet": "大肥魚",
+  "backgroundOverlayPetSlime": "史萊姆",
   "backgroundOverlaySnapToEdge": "無操作 3 秒後自動貼邊",
   "backgroundOverlayShowInApp": "應用內也顯示",
   "backgroundOverlayShowInAppDetail": "打開後，自研保活小標記在 SoLab 前景時也顯示（Android）。",

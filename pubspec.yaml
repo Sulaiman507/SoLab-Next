@@ -172,6 +172,17 @@ flutter:
     - assets/pet/dragging_release/
     - assets/pet/poke/
     - assets/pet/eat_token/
+    # سلايم（第二个宠物，程序生成）：同样每个动作目录单独列出。
+    - assets/pet/slime/
+    - assets/pet/slime/idle/
+    - assets/pet/slime/thinking/
+    - assets/pet/slime/success/
+    - assets/pet/slime/error/
+    - assets/pet/slime/dragging/
+    - assets/pet/slime/dragging_release/
+    - assets/pet/slime/poke/
+    - assets/pet/slime/eat_token/
+    - assets/pet/slime/moving/
     - assets/app_icon.png
     - assets/mermaid.min.js
     - assets/html/mark.html

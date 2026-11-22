@@ -6215,6 +6215,7 @@
   },
   "skillsBuiltinAssistantFallbackName": "Current assistant",
   "backgroundOverlayPet": "Big fat fish",
+  "backgroundOverlayPetSlime": "Slime",
   "backgroundOverlaySnapToEdge": "Snap to the nearest edge after 3s idle",
   "backgroundOverlayShowInApp": "Show inside SoLab",
   "backgroundOverlayShowInAppDetail": "Keep the keep-alive marker visible while SoLab is in the foreground (Android only).",

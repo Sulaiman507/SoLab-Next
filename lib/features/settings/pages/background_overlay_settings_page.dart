@@ -128,6 +128,12 @@ class _BackgroundOverlaySettingsPageState
               ? OverlayPetClips.idle
               : value.overlayIconValue,
         ),
+        'slime' => _AnimatedFish(
+          manifest: OverlayPetClips.slimeManifest,
+          clip: value.overlayIconValue.isEmpty
+              ? OverlayPetClips.idle
+              : value.overlayIconValue,
+        ),
         'image' => Image.file(
           File(value.overlayIconValue),
           width: 34,
@@ -404,6 +410,26 @@ class _BackgroundOverlaySettingsPageState
                         onTap: () =>
                             unawaited(_setIcon('fish', OverlayPetClips.idle)),
                       ),
+                      IosNavRow(
+                        key: const ValueKey('overlayPet-slime'),
+                        leading: const _AnimatedFish(
+                          size: 26,
+                          manifest: OverlayPetClips.slimeManifest,
+                        ),
+                        label: l.backgroundOverlayPetSlime,
+                        labelWeight: value.overlayIconKind == 'slime'
+                            ? AppFontWeights.semibold
+                            : null,
+                        trailing: value.overlayIconKind == 'slime'
+                            ? Icon(
+                                LucideIcons.check,
+                                size: 18,
+                                color: cs.primary,
+                              )
+                            : null,
+                        onTap: () =>
+                            unawaited(_setIcon('slime', OverlayPetClips.idle)),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -495,9 +521,16 @@ class _BackgroundOverlaySettingsPageState
 /// 预览里的大肥鱼按素材清单逐帧播放所选动作——静态缩略图会让人以为
 /// 浮窗里也是张死图。为了省解码，每 [frameStep] 帧取一张（≈8fps 的观感）。
 class _AnimatedFish extends StatefulWidget {
-  const _AnimatedFish({this.size = 46, this.clip = OverlayPetClips.idle});
+  const _AnimatedFish(
+      {this.size = 46,
+      this.clip = OverlayPetClips.idle,
+      this.manifest = OverlayPetClips.manifest});
+
   final double size;
   final String clip;
+
+  /// الشخصية：الافتراضي سمكة، سلايم يمرر OverlayPetClips.slimeManifest.
+  final String manifest;
 
   @override
   State<_AnimatedFish> createState() => _AnimatedFishState();
@@ -519,7 +552,7 @@ class _AnimatedFishState extends State<_AnimatedFish> {
   @override
   void didUpdateWidget(covariant _AnimatedFish old) {
     super.didUpdateWidget(old);
-    if (old.clip != widget.clip) {
+    if (old.clip != widget.clip || old.manifest != widget.manifest) {
       _timer?.cancel();
       _frames = const [];
       _index = 0;
@@ -528,7 +561,7 @@ class _AnimatedFishState extends State<_AnimatedFish> {
   }
 
   Future<void> _load() async {
-    final raw = await rootBundle.loadString(OverlayPetClips.manifest);
+    final raw = await rootBundle.loadString(widget.manifest);
     final clips = (jsonDecode(raw) as Map<String, dynamic>)['clips'] as Map;
     final clip = clips[widget.clip] as Map?;
     final frames = (clip?['frames'] as List?)?.cast<String>() ?? const [];
