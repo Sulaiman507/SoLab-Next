@@ -1835,6 +1835,54 @@ class MessageBuilderService {
     return buf.toString();
   }
 
+  /// Reply-language rule (SoLab Next): anchor every reply to the language
+  /// the user writes in, defaulting to the UI language. Without this the
+  /// model drifts to English because code, tool output and error messages
+  /// are in English. Uses [SettingsProvider.effectiveLocale] so a
+  /// follow-system setting resolves to the real device language.
+  String _replyLanguageRule() {
+    String? languageName;
+    try {
+      final settings = contextProvider.read<SettingsProvider>();
+      languageName = switch (settings.effectiveLocale.languageCode
+          .toLowerCase()) {
+        'ar' => 'Arabic',
+        'zh' => 'Chinese',
+        'en' => 'English',
+        'ja' => 'Japanese',
+        'ko' => 'Korean',
+        'fr' => 'French',
+        'de' => 'German',
+        'es' => 'Spanish',
+        'it' => 'Italian',
+        'pt' => 'Portuguese',
+        'ru' => 'Russian',
+        'tr' => 'Turkish',
+        'fa' => 'Persian',
+        'ur' => 'Urdu',
+        'hi' => 'Hindi',
+        _ => null,
+      };
+    } catch (_) {
+      languageName = null;
+    }
+    const keepOriginal =
+        'Keep code, identifiers, file paths, URLs, and technical terms in '
+        'their original language and script.';
+    const noEnglishDrift =
+        'Do NOT switch to English just because code, tool output, file paths, '
+        'URLs, or error messages are in English. ';
+    if (languageName == null) {
+      return 'Language: Always reply in the same language the user writes in. '
+          '$noEnglishDrift$keepOriginal';
+    }
+    return 'Language: The user\'s interface language is $languageName. '
+        'Always reply in the same language the user writes in — '
+        'if the user writes in $languageName, reply in $languageName; '
+        'if the user writes in another language, reply in that language. '
+        '$noEnglishDrift$keepOriginal';
+  }
+
   /// Inject system prompt into apiMessages.
   void injectSystemPrompt(
     List<Map<String, dynamic>> apiMessages,
@@ -1858,7 +1906,12 @@ class MessageBuilderService {
     // 逆向助手「作业约定」（用户 2026-10-06）：只随内置逆向助手 + 其开关
     // 注入，其它助手一律不注入（双重判据在 OperatorConventions.blockFor）。
     final operatorConventions = OperatorConventions.blockFor(assistant);
+    // Reply language (SoLab Next): the model drifts to English because code,
+    // tool output and error messages are in English. Anchor every reply to
+    // the language the user writes in, defaulting to the UI language.
+    final languageRule = _replyLanguageRule();
     final extras = <String>[
+      if (languageRule.isNotEmpty) languageRule,
       if (runtimeBlock != null && runtimeBlock.trim().isNotEmpty) runtimeBlock,
       if (modeHint.isNotEmpty) modeHint,
       if (capabilityHint.isNotEmpty) capabilityHint,

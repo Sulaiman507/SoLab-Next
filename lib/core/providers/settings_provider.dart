@@ -2101,7 +2101,7 @@ class SettingsProvider extends ChangeNotifier {
   String? _appLocaleTag; // 'system', 'zh_CN', 'zh_Hant', 'en_US'
   static String _readAppLocaleTag(BusinessPreferences preferences) {
     final value = preferences.get(_appLocaleKey);
-    const supportedTags = {'system', 'zh_CN', 'zh_Hant', 'en_US'};
+    const supportedTags = {'system', 'zh_CN', 'zh_Hant', 'en_US', 'ar'};
     return value is String && supportedTags.contains(value) ? value : 'system';
   }
 
@@ -2129,6 +2129,7 @@ class SettingsProvider extends ChangeNotifier {
 
   String _localeToTag(Locale l) {
     final lc = l.languageCode.toLowerCase();
+    if (lc == 'ar') return 'ar';
     if (lc == 'zh') {
       final script = (l.scriptCode ?? '').toLowerCase();
       if (script == 'hant') return 'zh_Hant';
@@ -2139,6 +2140,8 @@ class SettingsProvider extends ChangeNotifier {
 
   Locale _parseLocaleTag(String tag) {
     switch (tag) {
+      case 'ar':
+        return const Locale('ar');
       case 'zh_CN':
         return const Locale('zh', 'CN');
       case 'zh_Hant':
