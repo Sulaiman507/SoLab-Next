@@ -15,6 +15,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/tts_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/json_schema_utils.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../features/solab_apk/services/apk_workspace_binding_service.dart';
 import '../../../core/services/chat/chat_service.dart';
@@ -57,13 +58,11 @@ class ToolHandlerService {
   // 守卫按**会话**持有：同一任务里的多次工具调用共享预算、阶段与证据状态；
   // 上游把工具链重写后这条链丢了（见 docs/上游对接进度.md §12.5-A）。
   // 非 APK 工具在 `before()` 里直接放行，因此不影响其它工具的调用路径。
-  final Map<String, ApkAnalysisGuard> _solabApkGuards = <String, ApkAnalysisGuard>{};
+  final Map<String, ApkAnalysisGuard> _solabApkGuards =
+      <String, ApkAnalysisGuard>{};
 
-  ApkAnalysisGuard _solabApkGuardFor(String? conversationId) =>
-      _solabApkGuards.putIfAbsent(
-        conversationId ?? '__default__',
-        ApkAnalysisGuard.new,
-      );
+  ApkAnalysisGuard _solabApkGuardFor(String? conversationId) => _solabApkGuards
+      .putIfAbsent(conversationId ?? '__default__', ApkAnalysisGuard.new);
 
   /// 会话级 MCP 白名单闸门（SoLab 自研）：`Conversation.mcpServerIds` 非空时
   /// 对助手可见的 MCP 服务集合**求交收窄**；为空/取不到会话则返回 null（不收窄）。
@@ -289,8 +288,9 @@ class ToolHandlerService {
 
   static String apkGuardBlockEnvelope(
     ApkAnalysisGuardDecision decision,
-    String tool,
-  ) {
+    String tool, {
+    AppLocalizations? l10n,
+  }) {
     if (decision.canRequestBudget) {
       return jsonEncode(<String, dynamic>{
         'type': 'tool_error',
@@ -298,17 +298,23 @@ class ToolHandlerService {
         'message': decision.message,
         'tool': tool,
         'nextRequiredTool': LocalToolNames.askUser,
-        'questionArguments': const <String, dynamic>{
+        'questionArguments': <String, dynamic>{
           'questions': <Map<String, dynamic>>[
             <String, dynamic>{
               'id': 'apk_budget_extension',
-              'question': '当前 APK 分析预算已用完，是否授权追加一部分预算继续定位？',
+              'question':
+                  l10n?.apkBudgetQuestion ?? '当前 APK 分析预算已用完，是否授权追加一部分预算继续定位？',
               'type': 'single',
-              'options': <String>['追加 40 次', '追加 80 次', '停止并汇报'],
+              'options': <String>[
+                l10n?.apkBudgetAdd40 ?? '追加 40 次',
+                l10n?.apkBudgetAdd80 ?? '追加 80 次',
+                l10n?.apkBudgetStopReport ?? '停止并汇报',
+              ],
             },
           ],
         },
-        'mcpFallback': 'MCP 调用方没有提问工具时，用文字取得用户明确授权后再继续。',
+        'mcpFallback':
+            'If the MCP caller has no ask-user tool, get the user\'s explicit authorization in words before continuing.',
       });
     }
     return _toolError(
@@ -316,7 +322,7 @@ class ToolHandlerService {
       message: decision.message,
       tool: tool,
       instruction:
-          '不要重复调用。根据已有报告、候选和失败状态切换到返回结果中的替代路径；没有新证据时直接报告当前结论。',
+          'Do not call again. Switch to an alternative path from the returned result based on the existing report, candidates, and failure state; if there is no new evidence, report the current conclusion directly.',
     );
   }
 
@@ -475,7 +481,8 @@ class ToolHandlerService {
             error: 'loop_detected',
             message: loopDecision.message,
             tool: name,
-            instruction: '直接使用上一次结果，或改变参数与分析路径；不要再重复同一调用。',
+            instruction:
+                'Use the previous result directly, or change the parameters and analysis path; do not repeat the same call.',
           );
         }
         if (name == LocalToolNames.routeTask) {
@@ -488,7 +495,7 @@ class ToolHandlerService {
             message: budget.message,
             tool: name,
             instruction:
-                '不要重复调用。根据已有报告与失败状态切换到替代路径；没有新证据时直接报告当前结论。',
+                'Do not call again. Switch to an alternative path based on the existing report and failure state; if there is no new evidence, report the current conclusion directly.',
           );
         }
         final result = await LocalToolsService.tryHandleToolCall(
@@ -505,7 +512,7 @@ class ToolHandlerService {
           subAgentAnalysisGuard.record(name, args, result);
         }
         return result ??
-            '{"ok":false,"error":"tool_unavailable","message":"子代理的工具 $name 当前不可用"}';
+            '{"ok":false,"error":"tool_unavailable","message":"Subagent tool $name is currently unavailable"}';
       },
       definitionFor: LocalToolsService.definitionFor,
     );
@@ -548,13 +555,13 @@ $prompt''';
     // 会话模式（输入框斜杠命令 /plan /goal）决定模型看到的工具面：
     // PLAN 与未设目标的 GOAL 会把变更类工具摘掉（执行期兜底在
     // LocalToolsService.tryHandleToolCall 的同一处咽喉）。
-    final solabLocalTools =
-        SessionModeRuntime.policyFor(conversationId).filterDefinitions(
-              LocalToolsService.buildToolDefinitions(
-                assistant: assistant,
-                supportsTools: supportsTools,
-              ),
-            );
+    final solabLocalTools = SessionModeRuntime.policyFor(conversationId)
+        .filterDefinitions(
+          LocalToolsService.buildToolDefinitions(
+            assistant: assistant,
+            supportsTools: supportsTools,
+          ),
+        );
 
     // Local tools（已按会话模式 /plan /goal 过滤，见上方 solabLocalTools）
     toolDefs.addAll(solabLocalTools);
@@ -698,6 +705,7 @@ $prompt''';
       return null;
     }
   }
+
   ToolCallHandler? buildToolCallHandler(
     SettingsProvider settings,
     Assistant? assistant, {
@@ -787,6 +795,8 @@ $prompt''';
 
     return (name, args, {toolCallId}) async {
       try {
+        // Capture l10n before any await (BuildContext across async gaps).
+        final l10n = AppLocalizations.of(contextProvider);
         if (workspaceContext != null &&
             workspaceTools != null &&
             WorkspaceToolsService.toolNames.contains(name)) {
@@ -865,7 +875,11 @@ $prompt''';
         }
         final solabBudget = solabApkGuard.before(name, args);
         if (!solabBudget.allowed) {
-          return apkGuardBlockEnvelope(solabBudget, name);
+          return apkGuardBlockEnvelope(
+            solabBudget,
+            name,
+            l10n: l10n,
+          );
         }
 
         // Local tools
@@ -1132,13 +1146,10 @@ $prompt''';
 /// 工作流引擎的宿主适配（SoLab 自研）：把引擎的 `generateText/runCommand`
 /// 接到本进程已装配好的 provider/model 上。
 class _WorkflowToolHost implements WorkflowExecutorHost {
-  const _WorkflowToolHost({
-    required this.onGenerate,
-    required this.onCommand,
-  });
+  const _WorkflowToolHost({required this.onGenerate, required this.onCommand});
 
   final Future<String> Function({required String prompt, String? system})
-      onGenerate;
+  onGenerate;
   final Future<String> Function(String command) onCommand;
 
   /// App 侧的沙盒命令通道还没接到引擎（onCommand 是明确的未接线错误），

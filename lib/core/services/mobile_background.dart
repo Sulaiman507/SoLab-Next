@@ -73,7 +73,7 @@ class MobileBackgroundCoordinator extends ChangeNotifier
   static String Function() notificationModeLabel = _defaultModeLabel;
 
   static String _defaultModeLabel() =>
-      McpHttpServer.instance.isRunning ? 'MCP 模式' : 'Agent 模式';
+      McpHttpServer.instance.isRunning ? 'MCP mode' : 'Agent mode';
   final MethodChannel _channel;
   final ChatCompletionNotificationSender _notificationSender;
   final Map<String, _BackgroundTask> _tasks = {};
@@ -133,6 +133,9 @@ class MobileBackgroundCoordinator extends ChangeNotifier
         _l10n?.localeName != l10n.localeName;
     _settings = settings;
     _l10n = l10n;
+    notificationModeLabel = () => McpHttpServer.instance.isRunning
+        ? l10n.mobileBackgroundModeMcp
+        : l10n.mobileBackgroundModeAgent;
     await initialize();
     if (changed) {
       if (platform == TargetPlatform.iOS &&

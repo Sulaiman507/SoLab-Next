@@ -90,14 +90,14 @@ abstract final class MemoryTools {
         'type': 'function',
         'function': {
           'name': 'create_memory',
-          'description': zh ? '新增一条记忆记录。' : 'Create a memory record.',
+          'description': zh ? 'Add a new memory record.' : 'Create a memory record.',
           'parameters': {
             'type': 'object',
             'properties': {
               'content': {
                 'type': 'string',
                 'description': zh
-                    ? '记忆记录的内容。'
+                    ? 'The content of the memory record.'
                     : 'The content of the memory record.',
               },
             },
@@ -110,7 +110,7 @@ abstract final class MemoryTools {
         'function': {
           'name': 'edit_memory',
           'description': zh
-              ? '更新一条已有的记忆记录。'
+              ? 'Update an existing memory record.'
               : 'Update an existing memory record.',
           'parameters': {
             'type': 'object',
@@ -118,13 +118,13 @@ abstract final class MemoryTools {
               'id': {
                 'type': 'integer',
                 'description': zh
-                    ? '记忆记录的 id。'
+                    ? 'The id of the memory record.'
                     : 'The id of the memory record.',
               },
               'content': {
                 'type': 'string',
                 'description': zh
-                    ? '记忆记录的内容。'
+                    ? 'The content of the memory record.'
                     : 'The content of the memory record.',
               },
             },
@@ -136,14 +136,14 @@ abstract final class MemoryTools {
         'type': 'function',
         'function': {
           'name': 'delete_memory',
-          'description': zh ? '删除一条记忆记录。' : 'Delete a memory record.',
+          'description': zh ? 'Delete a memory record.' : 'Delete a memory record.',
           'parameters': {
             'type': 'object',
             'properties': {
               'id': {
                 'type': 'integer',
                 'description': zh
-                    ? '记忆记录的 id。'
+                    ? 'The id of the memory record.'
                     : 'The id of the memory record.',
               },
             },
@@ -930,7 +930,7 @@ abstract final class MemoryTools {
       'function': {
         'name': memoryRead,
         'description': zh
-            ? '读取用户的通用长期记忆。type 可选：identity、workflow、voice、instruction。不传 type 则返回全部类型。用 limit 和 offset 分页；结果 total 为筛选后的总条数，has_more 为 true 时保持筛选不变、把 next_offset 作为下次 offset，最后一页 next_offset 为 null。'
+            ? 'Read the user\'s general long-term memory. type is optional: identity, workflow, voice, instruction. Omit type to return all types. Use limit and offset for pagination; total in the result is the filtered total count, and when has_more is true, keep the filter unchanged and pass next_offset as the next offset; on the last page next_offset is null.'
             : 'Read generic long-term memory. Optional type: identity, workflow, voice, instruction. Omit type to return all types. Paginate with limit and offset. total counts all entries matching the filters; when has_more is true keep the same filters and pass next_offset as offset; next_offset is null on the last page.',
         'parameters': {
           'type': 'object',
@@ -939,13 +939,13 @@ abstract final class MemoryTools {
               'type': 'string',
               'enum': ['identity', 'workflow', 'voice', 'instruction'],
               'description': zh
-                  ? '只返回该类型的记忆。省略则返回全部类型。'
+                  ? 'Only return memories of this type. Omit to return all types.'
                   : 'Return only memories of this type. Omit to return all types.',
             },
             'include_archived': {
               'type': 'boolean',
               'description': zh
-                  ? '是否包含已归档的记忆。默认 false。'
+                  ? 'Whether to include archived memories. Default false.'
                   : 'Whether to include archived memories. Default false.',
             },
             'limit': {
@@ -953,14 +953,14 @@ abstract final class MemoryTools {
               'minimum': 1,
               'maximum': 100,
               'description': zh
-                  ? '最多返回多少条，默认 50。'
+                  ? 'Maximum number of records to return, default 50.'
                   : 'Maximum number of entries to return. Default 50.',
             },
             'offset': {
               'type': 'integer',
               'minimum': 0,
               'description': zh
-                  ? '跳过筛选结果的条数，默认 0。从上一页的 next_offset 继续读取。'
+                  ? 'Number of filtered results to skip, default 0. Continue reading from the previous page\'s next_offset.'
                   : 'Number of matching entries to skip. Default 0. Use next_offset from the previous page to continue.',
             },
           },
@@ -980,13 +980,13 @@ abstract final class MemoryTools {
         'type': 'string',
         'enum': ['identity', 'workflow', 'voice', 'instruction'],
         'description': zh
-            ? 'identity 身份信息；workflow 做事方式、工具偏好或可跨会话续做的项目状态；voice 表达风格；instruction 用户对你的明确要求。'
+            ? 'identity: identity information; workflow: how the user works, tool preferences, or project state that can continue across sessions; voice: expression style; instruction: the user\'s explicit requirements for you.'
             : 'identity: identity facts; workflow: ways of working, tool preferences, or project state that can continue across sessions; voice: expression style; instruction: explicit requests to you.',
       },
       'content': {
         'type': 'string',
         'description': zh
-            ? '一条完整、自包含的第三人称陈述句。例如「用户偏好直接、可落地的中文说明」。保存项目状态时必须写全“项目/约束；已验证结果或产物；下一步”，不能只写工具名、数量或“已完成”。'
+            ? 'A complete, self-contained third-person statement. For example: "The user prefers direct, actionable explanations in Chinese." When saving project state, always write the full "project/constraints; verified results or artifacts; next steps" — never just a tool name, a count, or "done".'
             : 'One complete, self-contained third-person statement. For project state, include project/constraint, verified outcome or artifact, and next action; never save only a tool name, count, or “done”.',
       },
     };
@@ -996,7 +996,7 @@ abstract final class MemoryTools {
         'type': 'string',
         'enum': ['global', 'assistant'],
         'description': zh
-            ? 'global 对所有助手可见；assistant 只对当前助手可见。省略时按用户设置的默认值。'
+            ? 'global: visible to all assistants; assistant: visible only to the current assistant. When omitted, the user\'s configured default applies.'
             : 'global is visible to all assistants; assistant is visible only to the current assistant. When omitted, uses the user\'s configured default.',
       };
     }
@@ -1005,7 +1005,7 @@ abstract final class MemoryTools {
       'function': {
         'name': memoryUpdate,
         'description': zh
-            ? '写入或合并用户长期记忆。同一个 APP、软件或项目只保留一条同类型记忆，新结论必须并入旧条目。workflow 可保存用户明确要求跨会话续做的项目最终状态；必须带可执行依据和下一步，不保存临时排查流水。'
+            ? 'Write or merge the user\'s long-term memory. Keep only one memory of the same type per app, program, or project; new conclusions must be merged into the existing entry. workflow may store the final state of a project the user explicitly asked to continue across sessions; it must include actionable evidence and next steps — never save temporary troubleshooting logs.'
             : 'Write or merge long-term user memory. Keep only one entry of the same type per app, software product, or project, merging new conclusions into it. Workflow may store final project state the user expects to continue across sessions; include usable evidence and the next action, not a temporary investigation log.',
         'parameters': {
           'type': 'object',
@@ -1023,7 +1023,7 @@ abstract final class MemoryTools {
       'function': {
         'name': memorySearchProfile,
         'description': zh
-            ? '搜索用户的长期记忆。记忆内容默认不注入对话（只注入类型+条数索引），需要某个特定信息或按主题回忆时使用。按关键词匹配，多个关键词之间是「且」关系。'
+            ? 'Search the user\'s long-term memory. Memory contents are not injected into the conversation by default (only the type + count index is injected); use this when you need a specific piece of information or want to recall by topic. Matches by keywords; multiple keywords are combined with AND.'
             : 'Search the user\'s long-term memory. Memory content is NOT injected into the conversation (only a type+count index is); use this to look up a specific fact or recall by topic. Keyword match; multiple keywords are ANDed.',
         'parameters': {
           'type': 'object',
@@ -1031,14 +1031,14 @@ abstract final class MemoryTools {
             'query': {
               'type': 'string',
               'description': zh
-                  ? '关键词，多个用空格分隔。中文可以直接写连续短语。'
+                  ? 'Keywords, separated by spaces. Chinese can be written as a continuous phrase.'
                   : 'Keywords separated by spaces. Continuous Chinese phrases can be used as-is.',
             },
             'type': {
               'type': 'string',
               'enum': ['identity', 'workflow', 'voice', 'instruction'],
               'description': zh
-                  ? '只在该类型内搜索。省略则搜索全部类型。'
+                  ? 'Search only within this type. Omit to search all types.'
                   : 'Search only within this type. Omit to search all types.',
             },
             'limit': {
@@ -1046,7 +1046,7 @@ abstract final class MemoryTools {
               'minimum': 1,
               'maximum': 20,
               'description': zh
-                  ? '最多返回多少条，默认 10。'
+                  ? 'Maximum number of records to return, default 10.'
                   : 'Maximum number of entries to return. Default 10.',
             },
           },
@@ -1063,7 +1063,7 @@ abstract final class MemoryTools {
       'function': {
         'name': memoryEdit,
         'description': zh
-            ? '修改一条已有记忆的内容。需要先用 memory_read 或 memory_search_profile 拿到条目 id（形如 mem_xxxxxxxx）。只在记忆内容确实过时或有错时使用；补充新信息请用 memory_update。'
+            ? 'Modify the content of an existing memory. First get the entry id (like mem_xxxxxxxx) via memory_read or memory_search_profile. Use only when the memory content is genuinely outdated or wrong; to add new information, use memory_update.'
             : 'Edit the content of an existing memory. First obtain the entry id (e.g. mem_xxxxxxxx) via memory_read or memory_search_profile. Use only when content is outdated or wrong; for new information use memory_update.',
         'parameters': {
           'type': 'object',
@@ -1071,13 +1071,13 @@ abstract final class MemoryTools {
             'id': {
               'type': 'string',
               'description': zh
-                  ? '条目 id，形如 mem_a1b2c3d4。'
+                  ? 'Entry id, like mem_a1b2c3d4.'
                   : 'Entry id, e.g. mem_a1b2c3d4.',
             },
             'content': {
               'type': 'string',
               'description': zh
-                  ? '修改后的完整内容，会整体替换原内容。'
+                  ? 'The complete modified content; it fully replaces the original content.'
                   : 'The full replacement content.',
             },
           },
@@ -1094,7 +1094,7 @@ abstract final class MemoryTools {
       'function': {
         'name': memoryDelete,
         'description': zh
-            ? '归档一条记忆（软删除）。归档后不再出现在记忆摘要和搜索结果里，用户仍可以在设置中看到并恢复。需要先用 memory_read 或 memory_search_profile 拿到条目 id。只在用户明确表示某条记忆不再成立时使用。'
+            ? 'Archive a memory (soft delete). After archiving it no longer appears in memory summaries or search results, but the user can still see and restore it in Settings. First get the entry id via memory_read or memory_search_profile. Use only when the user explicitly says a memory no longer holds.'
             : 'Archive a memory (soft delete). Archived entries disappear from the memory summary and search results, but the user can still see and restore them in settings. First obtain the entry id via memory_read or memory_search_profile. Use only when the user clearly says a memory no longer holds.',
         'parameters': {
           'type': 'object',
@@ -1102,7 +1102,7 @@ abstract final class MemoryTools {
             'id': {
               'type': 'string',
               'description': zh
-                  ? '条目 id，形如 mem_a1b2c3d4。'
+                  ? 'Entry id, like mem_a1b2c3d4.'
                   : 'Entry id, e.g. mem_a1b2c3d4.',
             },
           },
@@ -1119,27 +1119,27 @@ abstract final class MemoryTools {
       'function': {
         'name': updateUserProfile,
         'description': zh
-            ? '更新用户画像字段。这些是最稳定的身份信息。不确定的时候不要写。'
+            ? 'Update user profile fields. These are the most stable identity details. Do not write anything you are unsure about.'
             : 'Update user profile fields. These are the most stable identity facts. Do not write when uncertain.',
         'parameters': {
           'type': 'object',
           'properties': {
             'fields': {
               'type': 'array',
-              'description': zh ? '要更新的字段列表。' : 'List of fields to update.',
+              'description': zh ? 'The list of fields to update.' : 'List of fields to update.',
               'items': {
                 'type': 'object',
                 'properties': {
                   'key': {
                     'type': 'string',
                     'description': zh
-                        ? '可用字段：preferred_name（用户希望你怎么称呼他）、gender、pronouns、preferred_language、timezone、occupation、location。其他稳定字段用 custom.<名称>，名称只能是字母、数字、下划线或连字符。'
+                        ? 'Available fields: preferred_name (how the user wants you to address them), gender, pronouns, preferred_language, timezone, occupation, location. Other stable fields use custom.<name>, where the name may only contain letters, digits, underscores, or hyphens.'
                         : 'Allowed keys: preferred_name (how the user wants to be addressed), gender, pronouns, preferred_language, timezone, occupation, location. Other stable fields use custom.<name> where name is letters, digits, underscore, or hyphen only.',
                   },
                   'value': {
                     'type': 'string',
                     'description': zh
-                        ? '字段取值。传空字符串表示清除该字段。'
+                        ? 'The field value. Pass an empty string to clear the field.'
                         : 'Field value. An empty string clears the field.',
                   },
                 },
@@ -1160,7 +1160,7 @@ abstract final class MemoryTools {
       'function': {
         'name': chatSearch,
         'description': zh
-            ? '在历史对话中按关键词搜索消息内容（仅当前助手的会话，以及没有归属助手的旧会话）。需要回忆之前聊过什么，或者用户提到「上次」「之前说的」「我们讨论过」时，优先使用这个工具。默认不搜索当前对话，因为当前对话的内容已经在上下文里。'
+            ? 'Search message content in past conversations by keyword (only this assistant\'s conversations, plus old conversations with no assistant). Prefer this tool when you need to recall what was discussed before, or when the user mentions "last time", "what we said before", or "we discussed". The current conversation is not searched by default because its content is already in context.'
             : 'Search message content in this assistant\'s past conversations (and unowned older chats) by keywords. Prefer this when recalling prior discussion, or when the user mentions "last time", "earlier", or "we discussed". By default the current conversation is excluded because it is already in context.',
         'parameters': {
           'type': 'object',
@@ -1168,7 +1168,7 @@ abstract final class MemoryTools {
             'query': {
               'type': 'string',
               'description': zh
-                  ? '关键词，多个用空格分隔。'
+                  ? 'Keywords, separated by spaces.'
                   : 'Keywords separated by spaces.',
             },
             'limit': {
@@ -1176,13 +1176,13 @@ abstract final class MemoryTools {
               'minimum': 1,
               'maximum': 20,
               'description': zh
-                  ? '最多返回多少条，默认 10。'
+                  ? 'Maximum number of records to return, default 10.'
                   : 'Maximum number of results. Default 10.',
             },
             'conversation_id': {
               'type': 'string',
               'description': zh
-                  ? '只在指定会话内搜索。省略则搜索除当前会话外、当前助手可见的会话。'
+                  ? 'Search only within the specified conversation. Omit to search all conversations visible to the current assistant except the current one.'
                   : 'Search only within this conversation. Omit to search this assistant\'s visible conversations except the current one.',
             },
           },

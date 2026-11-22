@@ -37,14 +37,17 @@ class GoalTools {
     if (id.isEmpty) {
       return _encode(const <String, dynamic>{
         'error': 'CONVERSATION_REQUIRED',
-        'message': '目标按会话保存，需要 conversationId。',
+        'message': 'Goals are saved per session; a conversationId is required.',
       });
     }
     return switch (toolName) {
       LocalToolNames.goalGet => _encode(await _snapshot(id)),
       LocalToolNames.goalCreate => _create(id, args),
       LocalToolNames.goalUpdate => _update(id, args),
-      _ => _encode(<String, dynamic>{'error': 'UNKNOWN_TOOL', 'tool': toolName}),
+      _ => _encode(<String, dynamic>{
+        'error': 'UNKNOWN_TOOL',
+        'tool': toolName,
+      }),
     };
   }
 
@@ -60,7 +63,8 @@ class GoalTools {
     return _encode(<String, dynamic>{
       ...await _snapshot(conversationId),
       'created': true,
-      'note': '已进入目标模式：不再逐工具审批，请按目标自行推进并汇报证据。',
+      'note':
+          'Entered goal mode: tools are no longer approved one by one. Advance toward the goal on your own and report evidence.',
     });
   }
 
@@ -72,7 +76,7 @@ class GoalTools {
     if (!actions.contains(action)) {
       return _encode(<String, dynamic>{
         'error': 'INVALID_ARGUMENT',
-        'message': 'action 必须是 ${actions.join(' / ')} 之一。',
+        'message': 'action must be one of ${actions.join(' / ')}.',
         'action': action,
       });
     }
@@ -107,20 +111,21 @@ class GoalTools {
 
   static const Map<String, dynamic> _noGoal = <String, dynamic>{
     'error': 'NO_GOAL',
-    'message': '当前没有目标；先用 create_goal 建立目标。',
+    'message': 'No goal set yet; create one with create_goal first.',
   };
 
   Map<String, dynamic>? _validateObjective(String objective) {
     if (objective.isEmpty) {
       return const <String, dynamic>{
         'error': 'INVALID_ARGUMENT',
-        'message': 'objective 不能为空。',
+        'message': 'objective must not be empty.',
       };
     }
     if (objective.length > maxObjectiveLength) {
       return <String, dynamic>{
         'error': 'INVALID_ARGUMENT',
-        'message': 'objective 过长（上限 $maxObjectiveLength 字符）。',
+        'message':
+            'objective is too long (max $maxObjectiveLength characters).',
         'length': objective.length,
       };
     }
@@ -158,9 +163,9 @@ class GoalTools {
       // goalSet 显式给出目标有无，hint 说明两字段分工。
       'goalSet': goal.isNotEmpty,
       'hint': goal.isEmpty
-          ? '当前没有设定目标（mode=build 只是默认工作档位，不代表在构建）。'
-              '目标按会话生效；用户可用 /goal、/build、/plan 直接切换。'
-          : '目标按会话生效；用户可用 /goal、/build、/plan 直接切换。',
+          ? 'No goal is set (mode=build is just the default working mode, it does not mean building).'
+                'Goals apply per session; the user can switch directly with /goal, /build, /plan.'
+          : 'Goals apply per session; the user can switch directly with /goal, /build, /plan.',
     };
   }
 

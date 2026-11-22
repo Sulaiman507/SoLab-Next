@@ -25003,6 +25003,3790 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Execute in-scope requests directly; no authorization commentary, no repeated confirmations the tool layer already gates. Out-of-scope work gets one line: exact reason plus the closest executable alternative (built-in reverse-engineering assistant only).'**
   String get assistantOperatorConventionsHint;
+
+  /// No description provided for @sessionModePlanBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan mode · research only, step-by-step plan'**
+  String get sessionModePlanBanner;
+
+  /// No description provided for @sessionModeGoalBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal mode'**
+  String get sessionModeGoalBanner;
+
+  /// No description provided for @sessionModeGoalBannerWithGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal mode · {goal}'**
+  String sessionModeGoalBannerWithGoal(String goal);
+
+  /// No description provided for @sessionModeExitTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit mode (back to normal)'**
+  String get sessionModeExitTooltip;
+
+  /// No description provided for @workspaceCardNoDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'No working directory set · tap here to pick one'**
+  String get workspaceCardNoDirectory;
+
+  /// No description provided for @workspaceNeedsAllFilesAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'All files access permission is required to pick a directory'**
+  String get workspaceNeedsAllFilesAccess;
+
+  /// No description provided for @contextCompacting.
+  ///
+  /// In en, this message translates to:
+  /// **'Compressing context…'**
+  String get contextCompacting;
+
+  /// No description provided for @contextCompacted.
+  ///
+  /// In en, this message translates to:
+  /// **'Context compressed'**
+  String get contextCompacted;
+
+  /// No description provided for @contextNoCompressibleMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'No older messages to compress yet'**
+  String get contextNoCompressibleMessages;
+
+  /// No description provided for @contextCompactFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Context compression did not finish: {error}'**
+  String contextCompactFailed(String error);
+
+  /// No description provided for @apkSignatureBypassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Default signature bypass'**
+  String get apkSignatureBypassTitle;
+
+  /// No description provided for @apkSignatureBypassOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get apkSignatureBypassOff;
+
+  /// No description provided for @apkSignatureBypassNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal bypass'**
+  String get apkSignatureBypassNormal;
+
+  /// No description provided for @apkSignatureBypassOriginalApk.
+  ///
+  /// In en, this message translates to:
+  /// **'Original-package bypass'**
+  String get apkSignatureBypassOriginalApk;
+
+  /// No description provided for @apkSignatureBypassDpatch.
+  ///
+  /// In en, this message translates to:
+  /// **'DPatch bypass'**
+  String get apkSignatureBypassDpatch;
+
+  /// No description provided for @fieldRefsIndexModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'FieldRefs index mode'**
+  String get fieldRefsIndexModeTitle;
+
+  /// No description provided for @fieldRefsModeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive (recommended)'**
+  String get fieldRefsModeAuto;
+
+  /// No description provided for @fieldRefsModeAutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive (recommended): starts scanning on cold start, builds an index automatically on repeated queries'**
+  String get fieldRefsModeAutoDesc;
+
+  /// No description provided for @fieldRefsModeAlwaysIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Always pre-build index'**
+  String get fieldRefsModeAlwaysIndex;
+
+  /// No description provided for @fieldRefsModeAlwaysScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Always scan'**
+  String get fieldRefsModeAlwaysScan;
+
+  /// No description provided for @fieldRefsModeAlwaysScanDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Always scan (no index)'**
+  String get fieldRefsModeAlwaysScanDesc;
+
+  /// No description provided for @semanticIndexSkipNoisyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic index skips noisy subtrees'**
+  String get semanticIndexSkipNoisyLabel;
+
+  /// No description provided for @semanticIndexSkipOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On (takes effect after rebuild)'**
+  String get semanticIndexSkipOn;
+
+  /// No description provided for @semanticIndexSkipOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off (default)'**
+  String get semanticIndexSkipOff;
+
+  /// No description provided for @apkSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'APK settings'**
+  String get apkSettingsTitle;
+
+  /// No description provided for @apkCustomFeaturesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom features'**
+  String get apkCustomFeaturesLabel;
+
+  /// No description provided for @apkCustomFeaturesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad-feature rule library: browse by category / sync subscriptions / vendor switches'**
+  String get apkCustomFeaturesDetail;
+
+  /// No description provided for @apkMemoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory (experiences / notes)'**
+  String get apkMemoryLabel;
+
+  /// No description provided for @apkMemoryDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'APK experiences and edit notes are merged into the memory system and managed together'**
+  String get apkMemoryDetail;
+
+  /// No description provided for @apkDistillLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize and distill experiences'**
+  String get apkDistillLabel;
+
+  /// No description provided for @apkDistillBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating a merge draft…'**
+  String get apkDistillBusy;
+
+  /// No description provided for @apkDistillDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge scattered experiences of the same app into a single one'**
+  String get apkDistillDetail;
+
+  /// No description provided for @apkAnalysisDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis complete · {stage}'**
+  String apkAnalysisDone(String stage);
+
+  /// No description provided for @apkAnalysisProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing {percent}% · {stage}'**
+  String apkAnalysisProgress(int percent, String stage);
+
+  /// No description provided for @aboutAuthorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Software author'**
+  String get aboutAuthorLabel;
+
+  /// No description provided for @aboutFeatureAiInfraDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'World books, assistant memory, instruction injection, built-in SoLab assistant'**
+  String get aboutFeatureAiInfraDesc;
+
+  /// No description provided for @aboutFeatureAiInfraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI infrastructure'**
+  String get aboutFeatureAiInfraTitle;
+
+  /// No description provided for @aboutFeatureApkWorkbenchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpack, analyze, modify, and re-sign authorized APKs; outputs are generated separately in the working directory.'**
+  String get aboutFeatureApkWorkbenchDesc;
+
+  /// No description provided for @aboutFeatureApkWorkbenchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'APK Workbench'**
+  String get aboutFeatureApkWorkbenchTitle;
+
+  /// No description provided for @aboutFeatureChatDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Built on the open-source Kelivo framework'**
+  String get aboutFeatureChatDesc;
+
+  /// No description provided for @aboutFeatureChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI chat & multi-model access'**
+  String get aboutFeatureChatTitle;
+
+  /// No description provided for @aboutFeatureDexDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'methods/fields location, smali read/write, cross-references, obfuscated-class lookup'**
+  String get aboutFeatureDexDesc;
+
+  /// No description provided for @aboutFeatureDexTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DEX analysis & patching engine'**
+  String get aboutFeatureDexTitle;
+
+  /// No description provided for @aboutFeatureFlutterAotDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in isolated runner with automatic version matching; builds object-pool, string, and function indexes, falls back to native disassembly when a function body is missing, and can write back to libapp.so after verification.'**
+  String get aboutFeatureFlutterAotDesc;
+
+  /// No description provided for @aboutFeatureFlutterAotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Flutter AOT parsing tool'**
+  String get aboutFeatureFlutterAotTitle;
+
+  /// No description provided for @aboutFeatureMcpServerDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional LAN HTTP MCP service; local agent tools pause while it is on.'**
+  String get aboutFeatureMcpServerDesc;
+
+  /// No description provided for @aboutFeatureMcpServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'In-process MCP server'**
+  String get aboutFeatureMcpServerTitle;
+
+  /// No description provided for @aboutFeatureReportDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'reportSourceApk / boundApk consistency and reportFreshness freshness checks'**
+  String get aboutFeatureReportDesc;
+
+  /// No description provided for @aboutFeatureReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis report system'**
+  String get aboutFeatureReportTitle;
+
+  /// No description provided for @aboutFeatureRuleLibraryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad SDK signatures, quick vendor toggles, and optional subscription sync'**
+  String get aboutFeatureRuleLibraryDesc;
+
+  /// No description provided for @aboutFeatureRuleLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Feature rule library'**
+  String get aboutFeatureRuleLibraryTitle;
+
+  /// No description provided for @aboutFeatureSoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'ELF parsing, function/control-flow/crypto identification, disassembly, emulated execution'**
+  String get aboutFeatureSoDesc;
+
+  /// No description provided for @aboutFeatureSoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SO analysis engine'**
+  String get aboutFeatureSoTitle;
+
+  /// No description provided for @aboutSolabAuthorizedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only handle APKs you own or are explicitly authorized for. Licenses, actual components, and historical sources are listed in groups below.'**
+  String get aboutSolabAuthorizedOnly;
+
+  /// No description provided for @aboutSolabIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuing from Kelivo; the project code is released under AGPL-3.0.'**
+  String get aboutSolabIntro;
+
+  /// No description provided for @aboutSolabTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About SoLab'**
+  String get aboutSolabTitle;
+
+  /// No description provided for @androidBackgroundAgentMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent mode'**
+  String get androidBackgroundAgentMode;
+
+  /// No description provided for @androidBackgroundCallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep-alive service call failed: {error}'**
+  String androidBackgroundCallFailed(String error);
+
+  /// No description provided for @androidBackgroundDefaultText.
+  ///
+  /// In en, this message translates to:
+  /// **'Background task keeping alive'**
+  String get androidBackgroundDefaultText;
+
+  /// No description provided for @androidBackgroundInitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Initialization failed: {error}'**
+  String androidBackgroundInitFailed(String error);
+
+  /// No description provided for @androidBackgroundMcpMode.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP mode'**
+  String get androidBackgroundMcpMode;
+
+  /// No description provided for @androidBackgroundPortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get androidBackgroundPortLabel;
+
+  /// No description provided for @androidBackgroundStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Foreground service failed to start (if the app is in the background, Android 12+ restricts background starts - please return to the foreground and retry)'**
+  String get androidBackgroundStartFailed;
+
+  /// No description provided for @apkBudgetAdd40.
+  ///
+  /// In en, this message translates to:
+  /// **'Add 40 more'**
+  String get apkBudgetAdd40;
+
+  /// No description provided for @apkBudgetAdd80.
+  ///
+  /// In en, this message translates to:
+  /// **'Add 80 more'**
+  String get apkBudgetAdd80;
+
+  /// No description provided for @apkBudgetQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'The APK analysis budget is used up. Authorize an extra budget to keep locating?'**
+  String get apkBudgetQuestion;
+
+  /// No description provided for @apkBudgetStopReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and report'**
+  String get apkBudgetStopReport;
+
+  /// No description provided for @apkCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get apkCancel;
+
+  /// No description provided for @apkDistillDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Organized {count} apps; each app now keeps a single complete experience'**
+  String apkDistillDone(int count);
+
+  /// No description provided for @apkDistillDoneWithFailures.
+  ///
+  /// In en, this message translates to:
+  /// **'Organized {count}; {failedCount} failed (original entries unchanged): {titles}'**
+  String apkDistillDoneWithFailures(int count, int failedCount, String titles);
+
+  /// No description provided for @apkDistillFailedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Distillation failed: no merge drafts were produced.'**
+  String get apkDistillFailedEmpty;
+
+  /// No description provided for @apkDistillMergeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {checked}/{total} groups'**
+  String apkDistillMergeButton(int checked, int total);
+
+  /// No description provided for @apkDistillNoEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'No APK experiences to organize yet.'**
+  String get apkDistillNoEntries;
+
+  /// No description provided for @apkDistillNoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'(No title)'**
+  String get apkDistillNoTitle;
+
+  /// No description provided for @apkDistillNothingToDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to organize: every APP already has only one experience.'**
+  String get apkDistillNothingToDo;
+
+  /// No description provided for @apkDistillNothingToDoReasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to organize: {reasons}.'**
+  String apkDistillNothingToDoReasons(String reasons);
+
+  /// No description provided for @apkDistillPreviewDeterministic.
+  ///
+  /// In en, this message translates to:
+  /// **'No memory model configured; using deterministic full merge'**
+  String get apkDistillPreviewDeterministic;
+
+  /// No description provided for @apkDistillPreviewGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries → {solution}'**
+  String apkDistillPreviewGroup(int count, String solution);
+
+  /// No description provided for @apkDistillPreviewLlm.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged by the memory model; after confirming, only one complete memory is kept'**
+  String get apkDistillPreviewLlm;
+
+  /// No description provided for @apkDistillPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Distillation preview ({count} groups)'**
+  String apkDistillPreviewTitle(int count);
+
+  /// No description provided for @apkDistillReasonDegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries have degraded fingerprints (no vendor / no packer / no fingerprint)'**
+  String apkDistillReasonDegenerate(int count);
+
+  /// No description provided for @apkDistillReasonNoAppId.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries lack a package name (cannot tell if they are the same APP, so they are conservatively not merged)'**
+  String apkDistillReasonNoAppId(int count);
+
+  /// No description provided for @apkDistillReasonSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} apps have only one experience each'**
+  String apkDistillReasonSingle(int count);
+
+  /// No description provided for @apkDistillSkippedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'; {count} more groups could not be merged and were skipped'**
+  String apkDistillSkippedNote(int count);
+
+  /// No description provided for @apkDistillTitlesMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{titles}, etc. ({count} in total)'**
+  String apkDistillTitlesMore(int count, String titles);
+
+  /// No description provided for @apkFieldRefsSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to switch FieldRefs mode'**
+  String get apkFieldRefsSwitchFailed;
+
+  /// No description provided for @apkInstallVerifyBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn\'t work'**
+  String get apkInstallVerifyBroken;
+
+  /// No description provided for @apkInstallVerifyQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and run the finished build — did the modification work?'**
+  String get apkInstallVerifyQuestion;
+
+  /// No description provided for @apkInstallVerifyWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'Works'**
+  String get apkInstallVerifyWorks;
+
+  /// No description provided for @apkRuleAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get apkRuleAddAction;
+
+  /// No description provided for @apkRuleAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to add: {error}'**
+  String apkRuleAddFailed(String error);
+
+  /// No description provided for @apkRuleAddSubscriptionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to add: {error}'**
+  String apkRuleAddSubscriptionFailed(String error);
+
+  /// No description provided for @apkRuleAddSubscriptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subscription source'**
+  String get apkRuleAddSubscriptionTitle;
+
+  /// No description provided for @apkRuleAddSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules sync automatically to the native rule library after being added'**
+  String get apkRuleAddSubtitle;
+
+  /// No description provided for @apkRuleAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rule'**
+  String get apkRuleAddTitle;
+
+  /// No description provided for @apkRuleAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule added and synced to the rule library'**
+  String get apkRuleAdded;
+
+  /// No description provided for @apkRuleCategoryAdActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad activities'**
+  String get apkRuleCategoryAdActivities;
+
+  /// No description provided for @apkRuleCategoryAdAssetFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad asset files'**
+  String get apkRuleCategoryAdAssetFiles;
+
+  /// No description provided for @apkRuleCategoryAdAssetPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset paths (ad_asset_paths)'**
+  String get apkRuleCategoryAdAssetPaths;
+
+  /// No description provided for @apkRuleCategoryAdKeyStrings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad key strings'**
+  String get apkRuleCategoryAdKeyStrings;
+
+  /// No description provided for @apkRuleCategoryAdPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad permissions'**
+  String get apkRuleCategoryAdPermissions;
+
+  /// No description provided for @apkRuleCategoryAdReceivers.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad receivers'**
+  String get apkRuleCategoryAdReceivers;
+
+  /// No description provided for @apkRuleCategoryAdServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad services'**
+  String get apkRuleCategoryAdServices;
+
+  /// No description provided for @apkRuleCategoryAdViewNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad view names'**
+  String get apkRuleCategoryAdViewNames;
+
+  /// No description provided for @apkRuleCategoryAssetKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset filename keywords'**
+  String get apkRuleCategoryAssetKeywords;
+
+  /// No description provided for @apkRuleCategoryClassKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Class keywords'**
+  String get apkRuleCategoryClassKeywords;
+
+  /// No description provided for @apkRuleCategoryDetectionDebug.
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-debugging keywords'**
+  String get apkRuleCategoryDetectionDebug;
+
+  /// No description provided for @apkRuleCategoryDetectionEmulator.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator detection keywords'**
+  String get apkRuleCategoryDetectionEmulator;
+
+  /// No description provided for @apkRuleCategoryDetectionRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Root detection keywords'**
+  String get apkRuleCategoryDetectionRoot;
+
+  /// No description provided for @apkRuleCategoryDetectionVpn.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN detection keywords'**
+  String get apkRuleCategoryDetectionVpn;
+
+  /// No description provided for @apkRuleCategoryFlutterStringPatterns.
+  ///
+  /// In en, this message translates to:
+  /// **'Flutter AOT ad strings'**
+  String get apkRuleCategoryFlutterStringPatterns;
+
+  /// No description provided for @apkRuleCategoryForceFalseMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad methods (force false)'**
+  String get apkRuleCategoryForceFalseMethods;
+
+  /// No description provided for @apkRuleCategoryForceTrueMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Membership methods (force true)'**
+  String get apkRuleCategoryForceTrueMethods;
+
+  /// No description provided for @apkRuleCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get apkRuleCategoryLabel;
+
+  /// No description provided for @apkRuleCategoryLibFileKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad native library names'**
+  String get apkRuleCategoryLibFileKeywords;
+
+  /// No description provided for @apkRuleCategoryMethodNeutralizeKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Method neutralization keywords'**
+  String get apkRuleCategoryMethodNeutralizeKeywords;
+
+  /// No description provided for @apkRuleCategoryMethodPatterns.
+  ///
+  /// In en, this message translates to:
+  /// **'Method patterns'**
+  String get apkRuleCategoryMethodPatterns;
+
+  /// No description provided for @apkRuleCategoryResLayoutKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout filename keywords'**
+  String get apkRuleCategoryResLayoutKeywords;
+
+  /// No description provided for @apkRuleCategoryRootFileKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Root directory file keywords'**
+  String get apkRuleCategoryRootFileKeywords;
+
+  /// No description provided for @apkRuleCategorySdkPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'SDK packages'**
+  String get apkRuleCategorySdkPackages;
+
+  /// No description provided for @apkRuleCategoryShellSignatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Packer signatures (libxxx.so = packer name)'**
+  String get apkRuleCategoryShellSignatures;
+
+  /// No description provided for @apkRuleCategoryTimeMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Time hijack methods'**
+  String get apkRuleCategoryTimeMethods;
+
+  /// No description provided for @apkRuleCategoryUrlPatterns.
+  ///
+  /// In en, this message translates to:
+  /// **'URL patterns'**
+  String get apkRuleCategoryUrlPatterns;
+
+  /// No description provided for @apkRuleDbNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Database not ready'**
+  String get apkRuleDbNotReady;
+
+  /// No description provided for @apkRuleDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get apkRuleDeleteAction;
+
+  /// No description provided for @apkRuleDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete rule \"{name}\"? It will sync to the native rule library after deletion.'**
+  String apkRuleDeleteConfirm(String name);
+
+  /// No description provided for @apkRuleDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete: {error}'**
+  String apkRuleDeleteFailed(String error);
+
+  /// No description provided for @apkRuleDeleteSubscriptionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete subscription \"{name}\"?\nRules already synced into the library will be kept and not deleted with it.'**
+  String apkRuleDeleteSubscriptionConfirm(String name);
+
+  /// No description provided for @apkRuleDeleteSubscriptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete subscription'**
+  String get apkRuleDeleteSubscriptionTitle;
+
+  /// No description provided for @apkRuleDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete rule'**
+  String get apkRuleDeleteTitle;
+
+  /// No description provided for @apkRuleDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted rule \"{name}\"'**
+  String apkRuleDeleted(String name);
+
+  /// No description provided for @apkRuleDeselectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get apkRuleDeselectAll;
+
+  /// No description provided for @apkRuleEmptyCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No rules in this category yet'**
+  String get apkRuleEmptyCategory;
+
+  /// No description provided for @apkRuleImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get apkRuleImportAction;
+
+  /// No description provided for @apkRuleImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Import complete: {added} new entries added, existing entries skipped automatically'**
+  String apkRuleImportDone(int added);
+
+  /// No description provided for @apkRuleImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed: {error}'**
+  String apkRuleImportFailed(String error);
+
+  /// No description provided for @apkRuleImportJsonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste content in ad_patterns_default.json format: sdk_packages, class_keywords, ...'**
+  String get apkRuleImportJsonHint;
+
+  /// No description provided for @apkRuleImportJsonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import rules JSON'**
+  String get apkRuleImportJsonTitle;
+
+  /// No description provided for @apkRuleImportTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Import JSON'**
+  String get apkRuleImportTooltip;
+
+  /// No description provided for @apkRuleLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync {time} · {count} in library'**
+  String apkRuleLastSync(int count, String time);
+
+  /// No description provided for @apkRuleNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (leave empty to use the match content)'**
+  String get apkRuleNameLabel;
+
+  /// No description provided for @apkRuleNetworkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Network request failed: {text}'**
+  String apkRuleNetworkFailed(String text);
+
+  /// No description provided for @apkRuleNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get apkRuleNeverSynced;
+
+  /// No description provided for @apkRuleNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No rules matching \"{query}\"'**
+  String apkRuleNoMatch(String query);
+
+  /// No description provided for @apkRuleNoSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscription sources yet'**
+  String get apkRuleNoSubscriptions;
+
+  /// No description provided for @apkRuleNoSubscriptionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe to an online ad feature library; after syncing it merges into the library automatically\nTap \"+\" at the bottom right to add an online feature library'**
+  String get apkRuleNoSubscriptionsHint;
+
+  /// No description provided for @apkRulePageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom features'**
+  String get apkRulePageTitle;
+
+  /// No description provided for @apkRulePatternEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Match content must not be empty'**
+  String get apkRulePatternEmpty;
+
+  /// No description provided for @apkRulePatternLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Match content (e.g. com.example.ad.Sdk)'**
+  String get apkRulePatternLabel;
+
+  /// No description provided for @apkRulePatternRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter the match content'**
+  String get apkRulePatternRequired;
+
+  /// No description provided for @apkRuleRequestTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Request timed out, please try again later'**
+  String get apkRuleRequestTimeout;
+
+  /// No description provided for @apkRuleRiskHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High risk'**
+  String get apkRuleRiskHigh;
+
+  /// No description provided for @apkRuleRiskLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk level'**
+  String get apkRuleRiskLabel;
+
+  /// No description provided for @apkRuleRiskLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low risk'**
+  String get apkRuleRiskLow;
+
+  /// No description provided for @apkRuleRiskMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium risk'**
+  String get apkRuleRiskMedium;
+
+  /// No description provided for @apkRuleSaveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get apkRuleSaveAction;
+
+  /// No description provided for @apkRuleSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search rules in {category}'**
+  String apkRuleSearchHint(String category);
+
+  /// No description provided for @apkRuleSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get apkRuleSelectAll;
+
+  /// No description provided for @apkRuleSourceCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get apkRuleSourceCustom;
+
+  /// No description provided for @apkRuleSourceImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get apkRuleSourceImport;
+
+  /// No description provided for @apkRuleSourceSeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get apkRuleSourceSeed;
+
+  /// No description provided for @apkRuleSourceSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get apkRuleSourceSubscription;
+
+  /// No description provided for @apkRuleStatCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories covered'**
+  String get apkRuleStatCategories;
+
+  /// No description provided for @apkRuleStatEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get apkRuleStatEnabled;
+
+  /// No description provided for @apkRuleStatTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total rules'**
+  String get apkRuleStatTotal;
+
+  /// No description provided for @apkRuleSubscriptionBadFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription source format is incorrect (ad_patterns.json structure required)'**
+  String get apkRuleSubscriptionBadFormat;
+
+  /// No description provided for @apkRuleSubscriptionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription source is empty or has no recognizable rules'**
+  String get apkRuleSubscriptionEmpty;
+
+  /// No description provided for @apkRuleSubscriptionManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule subscription management'**
+  String get apkRuleSubscriptionManage;
+
+  /// No description provided for @apkRuleSubscriptionManageDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Add / sync online feature libraries; multiple subscription sources managed independently'**
+  String get apkRuleSubscriptionManageDetail;
+
+  /// No description provided for @apkRuleSubscriptionNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (leave empty to use the URL)'**
+  String get apkRuleSubscriptionNameLabel;
+
+  /// No description provided for @apkRuleSubscriptionUrlInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription URL is invalid (an http/https link is required)'**
+  String get apkRuleSubscriptionUrlInvalid;
+
+  /// No description provided for @apkRuleSubscriptionUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription URL (ad_patterns.json format)'**
+  String get apkRuleSubscriptionUrlLabel;
+
+  /// No description provided for @apkRuleSubscriptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule subscriptions'**
+  String get apkRuleSubscriptionsTitle;
+
+  /// No description provided for @apkRuleSyncAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription synced: {added} new rules added'**
+  String apkRuleSyncAdded(int added);
+
+  /// No description provided for @apkRuleSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed: {error}'**
+  String apkRuleSyncFailed(String error);
+
+  /// No description provided for @apkRuleSyncNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule changes sync automatically to the native rule library; switch the tabs above to view rules by category'**
+  String get apkRuleSyncNote;
+
+  /// No description provided for @apkRuleSyncTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get apkRuleSyncTooltip;
+
+  /// No description provided for @apkRuleSyncUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription synced: the rule library is already up to date'**
+  String get apkRuleSyncUpToDate;
+
+  /// No description provided for @apkRuleTabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get apkRuleTabOverview;
+
+  /// No description provided for @apkRuleTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to toggle · long-press to delete'**
+  String get apkRuleTapHint;
+
+  /// No description provided for @apkRuleVendorBaidu.
+  ///
+  /// In en, this message translates to:
+  /// **'Baidu Union'**
+  String get apkRuleVendorBaidu;
+
+  /// No description provided for @apkRuleVendorBeizi.
+  ///
+  /// In en, this message translates to:
+  /// **'Beizi'**
+  String get apkRuleVendorBeizi;
+
+  /// No description provided for @apkRuleVendorJdAd.
+  ///
+  /// In en, this message translates to:
+  /// **'JD Ads'**
+  String get apkRuleVendorJdAd;
+
+  /// No description provided for @apkRuleVendorKuaishou.
+  ///
+  /// In en, this message translates to:
+  /// **'Kuaishou'**
+  String get apkRuleVendorKuaishou;
+
+  /// No description provided for @apkRuleVendorMoqi.
+  ///
+  /// In en, this message translates to:
+  /// **'Moqi'**
+  String get apkRuleVendorMoqi;
+
+  /// No description provided for @apkRuleVendorPangle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pangle'**
+  String get apkRuleVendorPangle;
+
+  /// No description provided for @apkRuleVendorSectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to enable all rules for that vendor\'s SDK in bulk; tap again to disable them all'**
+  String get apkRuleVendorSectionHint;
+
+  /// No description provided for @apkRuleVendorSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick toggle by vendor'**
+  String get apkRuleVendorSectionTitle;
+
+  /// No description provided for @apkRuleVendorTencentGdt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tencent GDT (YouLiangHui)'**
+  String get apkRuleVendorTencentGdt;
+
+  /// No description provided for @apkRuleVendorXiaomi.
+  ///
+  /// In en, this message translates to:
+  /// **'Xiaomi'**
+  String get apkRuleVendorXiaomi;
+
+  /// No description provided for @apkSemanticIndexSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to switch the semantic index subtree policy'**
+  String get apkSemanticIndexSwitchFailed;
+
+  /// No description provided for @apkSkipNoisyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The semantic index will no longer index localized copy, highlight word lists, intl messages, generated code and similar files, so the index size and build time will drop.\n\nCost: these files will not be found in semantic search; when needed, scan the raw text with search scope=asm fullScan=true. After switching, the index will be rebuilt once with the new scope.'**
+  String get apkSkipNoisyBody;
+
+  /// No description provided for @apkSkipNoisyEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get apkSkipNoisyEnable;
+
+  /// No description provided for @apkSkipNoisyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip data/generated-code subtrees?'**
+  String get apkSkipNoisyTitle;
+
+  /// No description provided for @assistantEditLocalToolAgentRuntimeGuideSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the injections, memory, world books, and tools enabled this run'**
+  String get assistantEditLocalToolAgentRuntimeGuideSubtitle;
+
+  /// No description provided for @assistantEditLocalToolAgentRuntimeGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime Capability List'**
+  String get assistantEditLocalToolAgentRuntimeGuideTitle;
+
+  /// No description provided for @assistantEditLocalToolApkAnalyzeWorkspaceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically analyze and save the current report'**
+  String get assistantEditLocalToolApkAnalyzeWorkspaceSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkAnalyzeWorkspaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace APK Analysis'**
+  String get assistantEditLocalToolApkAnalyzeWorkspaceTitle;
+
+  /// No description provided for @assistantEditLocalToolApkArchiveSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse pages, preview entries, and read signing certificates'**
+  String get assistantEditLocalToolApkArchiveSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'APK File Browser'**
+  String get assistantEditLocalToolApkArchiveTitle;
+
+  /// No description provided for @assistantEditLocalToolApkCleanupBuildsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear cache and orphaned intermediate artifacts (needs preview + confirmation)'**
+  String get assistantEditLocalToolApkCleanupBuildsSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkCleanupBuildsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifact Cleanup'**
+  String get assistantEditLocalToolApkCleanupBuildsTitle;
+
+  /// No description provided for @assistantEditLocalToolApkExportReportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the current analysis report to the working directory'**
+  String get assistantEditLocalToolApkExportReportSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkExportReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export APK Report'**
+  String get assistantEditLocalToolApkExportReportTitle;
+
+  /// No description provided for @assistantEditLocalToolApkKnowledgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read enabled knowledge entries by routing topic'**
+  String get assistantEditLocalToolApkKnowledgeSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkKnowledgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'APK Knowledge'**
+  String get assistantEditLocalToolApkKnowledgeTitle;
+
+  /// No description provided for @assistantEditLocalToolApkListBuildsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'List generated intermediate packages'**
+  String get assistantEditLocalToolApkListBuildsSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkListBuildsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifact List'**
+  String get assistantEditLocalToolApkListBuildsTitle;
+
+  /// No description provided for @assistantEditLocalToolApkListWorkspaceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'List APKs in the working directory'**
+  String get assistantEditLocalToolApkListWorkspaceSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkListWorkspaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace APK List'**
+  String get assistantEditLocalToolApkListWorkspaceTitle;
+
+  /// No description provided for @assistantEditLocalToolApkNoteReadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the current session\'s pending-verification modifications'**
+  String get assistantEditLocalToolApkNoteReadSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkNoteReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Patch Notes'**
+  String get assistantEditLocalToolApkNoteReadTitle;
+
+  /// No description provided for @assistantEditLocalToolApkNoteWriteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record conclusions about modification locations'**
+  String get assistantEditLocalToolApkNoteWriteSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkNoteWriteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write Patch Notes'**
+  String get assistantEditLocalToolApkNoteWriteTitle;
+
+  /// No description provided for @assistantEditLocalToolApkPatchDexStringsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Second-fast const-string text/URL replacement (needs preview + confirmation)'**
+  String get assistantEditLocalToolApkPatchDexStringsSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkPatchDexStringsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DEX String Replacement'**
+  String get assistantEditLocalToolApkPatchDexStringsTitle;
+
+  /// No description provided for @assistantEditLocalToolApkPatchDexSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty/flip methods, timestamps, etc. (needs preview + confirmation)'**
+  String get assistantEditLocalToolApkPatchDexSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkPatchDexTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DEX Modification'**
+  String get assistantEditLocalToolApkPatchDexTitle;
+
+  /// No description provided for @assistantEditLocalToolApkPatchManifestSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission cleanup and component adjustments (needs preview + confirmation)'**
+  String get assistantEditLocalToolApkPatchManifestSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkPatchManifestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manifest Modification'**
+  String get assistantEditLocalToolApkPatchManifestTitle;
+
+  /// No description provided for @assistantEditLocalToolApkPatchMemorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match past experience by vendor + packer + engine fingerprint'**
+  String get assistantEditLocalToolApkPatchMemorySubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkPatchMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Patch Experience Lookup'**
+  String get assistantEditLocalToolApkPatchMemoryTitle;
+
+  /// No description provided for @assistantEditLocalToolApkProjectInfoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that the report\'s source APK matches the workspace-bound APK'**
+  String get assistantEditLocalToolApkProjectInfoSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkProjectInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'APK Project Info'**
+  String get assistantEditLocalToolApkProjectInfoTitle;
+
+  /// No description provided for @assistantEditLocalToolApkRebuildSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full APKEditor rebuild'**
+  String get assistantEditLocalToolApkRebuildSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkRebuildTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'APK Rebuild'**
+  String get assistantEditLocalToolApkRebuildTitle;
+
+  /// No description provided for @assistantEditLocalToolApkRecordPatchVerificationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record whether install verification passed or failed'**
+  String get assistantEditLocalToolApkRecordPatchVerificationSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkRecordPatchVerificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Verification Result'**
+  String get assistantEditLocalToolApkRecordPatchVerificationTitle;
+
+  /// No description provided for @assistantEditLocalToolApkReportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the locally saved analysis result from the workbench on demand'**
+  String get assistantEditLocalToolApkReportSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Current APK Report'**
+  String get assistantEditLocalToolApkReportTitle;
+
+  /// No description provided for @assistantEditLocalToolApkRulesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'List APK feature rules'**
+  String get assistantEditLocalToolApkRulesSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule Library'**
+  String get assistantEditLocalToolApkRulesTitle;
+
+  /// No description provided for @assistantEditLocalToolApkSavePatchMemorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'After success, record the minimal change in one sentence'**
+  String get assistantEditLocalToolApkSavePatchMemorySubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkSavePatchMemoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Patch Experience'**
+  String get assistantEditLocalToolApkSavePatchMemoryTitle;
+
+  /// No description provided for @assistantEditLocalToolApkSignSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in keys v1/v2/v3'**
+  String get assistantEditLocalToolApkSignSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkSignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'APK Signing'**
+  String get assistantEditLocalToolApkSignTitle;
+
+  /// No description provided for @assistantEditLocalToolApkSignatureBypassSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Standalone signature-compatibility injection (normal / original-package mode)'**
+  String get assistantEditLocalToolApkSignatureBypassSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkSignatureBypassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature Check Bypass'**
+  String get assistantEditLocalToolApkSignatureBypassTitle;
+
+  /// No description provided for @assistantEditLocalToolApkSkillSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the built-in analysis, rule-review, and modification-plan flows'**
+  String get assistantEditLocalToolApkSkillSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkSkillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SoLab Skill'**
+  String get assistantEditLocalToolApkSkillTitle;
+
+  /// No description provided for @assistantEditLocalToolApkToolMapSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Capabilities and trigger signals of all local APK tools'**
+  String get assistantEditLocalToolApkToolMapSubtitle;
+
+  /// No description provided for @assistantEditLocalToolApkToolMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool Map'**
+  String get assistantEditLocalToolApkToolMapTitle;
+
+  /// No description provided for @assistantEditLocalToolArtifactReadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read artifact files in the task workspace (large files get a continuation token)'**
+  String get assistantEditLocalToolArtifactReadSubtitle;
+
+  /// No description provided for @assistantEditLocalToolArtifactReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Artifact'**
+  String get assistantEditLocalToolArtifactReadTitle;
+
+  /// No description provided for @assistantEditLocalToolClassOutlineSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse obfuscated classes'**
+  String get assistantEditLocalToolClassOutlineSubtitle;
+
+  /// No description provided for @assistantEditLocalToolClassOutlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Class Outline'**
+  String get assistantEditLocalToolClassOutlineTitle;
+
+  /// No description provided for @assistantEditLocalToolCollectDeliverySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'List finished products, compute hashes, summarize unverified items'**
+  String get assistantEditLocalToolCollectDeliverySubtitle;
+
+  /// No description provided for @assistantEditLocalToolCollectDeliveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare Delivery'**
+  String get assistantEditLocalToolCollectDeliveryTitle;
+
+  /// No description provided for @assistantEditLocalToolDexSearchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DexKit anti-obfuscation lookup'**
+  String get assistantEditLocalToolDexSearchSubtitle;
+
+  /// No description provided for @assistantEditLocalToolDexSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dex Lookup'**
+  String get assistantEditLocalToolDexSearchTitle;
+
+  /// No description provided for @assistantEditLocalToolDexXrefSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who calls me / who I call'**
+  String get assistantEditLocalToolDexXrefSubtitle;
+
+  /// No description provided for @assistantEditLocalToolDexXrefTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DEX Call Graph'**
+  String get assistantEditLocalToolDexXrefTitle;
+
+  /// No description provided for @assistantEditLocalToolDryRunPatchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry-run a registered plan (real modification is blocked if it fails)'**
+  String get assistantEditLocalToolDryRunPatchSubtitle;
+
+  /// No description provided for @assistantEditLocalToolDryRunPatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-Modification Check'**
+  String get assistantEditLocalToolDryRunPatchTitle;
+
+  /// No description provided for @assistantEditLocalToolEvidenceQuerySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up registered evidence and sources by level'**
+  String get assistantEditLocalToolEvidenceQuerySubtitle;
+
+  /// No description provided for @assistantEditLocalToolEvidenceQueryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Query Evidence'**
+  String get assistantEditLocalToolEvidenceQueryTitle;
+
+  /// No description provided for @assistantEditLocalToolFileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Working-directory file operations'**
+  String get assistantEditLocalToolFileSubtitle;
+
+  /// No description provided for @assistantEditLocalToolFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get assistantEditLocalToolFileTitle;
+
+  /// No description provided for @assistantEditLocalToolFridaSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gadget fetch / injected APK (no root)'**
+  String get assistantEditLocalToolFridaSubtitle;
+
+  /// No description provided for @assistantEditLocalToolFridaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Frida Dynamic Instrumentation'**
+  String get assistantEditLocalToolFridaTitle;
+
+  /// No description provided for @assistantEditLocalToolGoalCreateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a goal and enter goal mode (executes without review)'**
+  String get assistantEditLocalToolGoalCreateSubtitle;
+
+  /// No description provided for @assistantEditLocalToolGoalCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Goal'**
+  String get assistantEditLocalToolGoalCreateTitle;
+
+  /// No description provided for @assistantEditLocalToolGoalGetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read back the current session\'s goal and status'**
+  String get assistantEditLocalToolGoalGetSubtitle;
+
+  /// No description provided for @assistantEditLocalToolGoalGetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Goal'**
+  String get assistantEditLocalToolGoalGetTitle;
+
+  /// No description provided for @assistantEditLocalToolGoalUpdateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change goal / pause / resume / complete'**
+  String get assistantEditLocalToolGoalUpdateSubtitle;
+
+  /// No description provided for @assistantEditLocalToolGoalUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance Goal'**
+  String get assistantEditLocalToolGoalUpdateTitle;
+
+  /// No description provided for @assistantEditLocalToolInstalledSkillsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the supplementary instruction skills the user installed'**
+  String get assistantEditLocalToolInstalledSkillsSubtitle;
+
+  /// No description provided for @assistantEditLocalToolInstalledSkillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed Skills'**
+  String get assistantEditLocalToolInstalledSkillsTitle;
+
+  /// No description provided for @assistantEditLocalToolJadxDecompileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DEX to Java source'**
+  String get assistantEditLocalToolJadxDecompileSubtitle;
+
+  /// No description provided for @assistantEditLocalToolJadxDecompileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jadx Decompile'**
+  String get assistantEditLocalToolJadxDecompileTitle;
+
+  /// No description provided for @assistantEditLocalToolPatchPlanSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Structured plan: goal / actions / basis / preview / risks / rollback'**
+  String get assistantEditLocalToolPatchPlanSubtitle;
+
+  /// No description provided for @assistantEditLocalToolPatchPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Register Modification Plan'**
+  String get assistantEditLocalToolPatchPlanTitle;
+
+  /// No description provided for @assistantEditLocalToolPhoneControlSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility screen reading and tapping (needs system authorization)'**
+  String get assistantEditLocalToolPhoneControlSubtitle;
+
+  /// No description provided for @assistantEditLocalToolPhoneControlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Control'**
+  String get assistantEditLocalToolPhoneControlTitle;
+
+  /// No description provided for @assistantEditLocalToolPlanProbesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank the next probes by the most-missing evidence (with cost)'**
+  String get assistantEditLocalToolPlanProbesSubtitle;
+
+  /// No description provided for @assistantEditLocalToolPlanProbesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Probe Suggestions'**
+  String get assistantEditLocalToolPlanProbesTitle;
+
+  /// No description provided for @assistantEditLocalToolRequestConfirmationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for confirmation on high risk / unclear goal / conflicting evidence'**
+  String get assistantEditLocalToolRequestConfirmationSubtitle;
+
+  /// No description provided for @assistantEditLocalToolRequestConfirmationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request User Confirmation'**
+  String get assistantEditLocalToolRequestConfirmationTitle;
+
+  /// No description provided for @assistantEditLocalToolRouteTaskSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool / skill / memory decisions'**
+  String get assistantEditLocalToolRouteTaskSubtitle;
+
+  /// No description provided for @assistantEditLocalToolRouteTaskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task Router'**
+  String get assistantEditLocalToolRouteTaskTitle;
+
+  /// No description provided for @assistantEditLocalToolRunTaskCommandSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Class-B fixed-chain programmatic probes (FIELD_STATE_LOCATE)'**
+  String get assistantEditLocalToolRunTaskCommandSubtitle;
+
+  /// No description provided for @assistantEditLocalToolRunTaskCommandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task Command Runner'**
+  String get assistantEditLocalToolRunTaskCommandTitle;
+
+  /// No description provided for @assistantEditLocalToolRunWorkflowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Run a saved workflow (AI-generated / HTTP / text orchestration)'**
+  String get assistantEditLocalToolRunWorkflowSubtitle;
+
+  /// No description provided for @assistantEditLocalToolRunWorkflowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow'**
+  String get assistantEditLocalToolRunWorkflowTitle;
+
+  /// No description provided for @assistantEditLocalToolSmaliReadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read smali by method'**
+  String get assistantEditLocalToolSmaliReadSubtitle;
+
+  /// No description provided for @assistantEditLocalToolSmaliReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smali Reader'**
+  String get assistantEditLocalToolSmaliReadTitle;
+
+  /// No description provided for @assistantEditLocalToolSoAnalyzeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rizin / LIEF / Unidbg engines'**
+  String get assistantEditLocalToolSoAnalyzeSubtitle;
+
+  /// No description provided for @assistantEditLocalToolSoAnalyzeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SO Analysis'**
+  String get assistantEditLocalToolSoAnalyzeTitle;
+
+  /// No description provided for @assistantEditLocalToolSoPatchIntoApkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write patch artifacts back into the APK in one step'**
+  String get assistantEditLocalToolSoPatchIntoApkSubtitle;
+
+  /// No description provided for @assistantEditLocalToolSoPatchIntoApkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SO Write-Back'**
+  String get assistantEditLocalToolSoPatchIntoApkTitle;
+
+  /// No description provided for @assistantEditLocalToolStringScanSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive information'**
+  String get assistantEditLocalToolStringScanSubtitle;
+
+  /// No description provided for @assistantEditLocalToolStringScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'String Scan'**
+  String get assistantEditLocalToolStringScanTitle;
+
+  /// No description provided for @assistantEditLocalToolSubagentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delegate one standalone task to a subagent (research / review / re-check)'**
+  String get assistantEditLocalToolSubagentSubtitle;
+
+  /// No description provided for @assistantEditLocalToolSubagentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent'**
+  String get assistantEditLocalToolSubagentTitle;
+
+  /// No description provided for @assistantEditLocalToolTaskStatusSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See phase, remaining budget, evidence, and open conflicts'**
+  String get assistantEditLocalToolTaskStatusSubtitle;
+
+  /// No description provided for @assistantEditLocalToolTaskStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task Status'**
+  String get assistantEditLocalToolTaskStatusTitle;
+
+  /// No description provided for @assistantEditLocalToolTaskUpdateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a phase advance (the system decides whether it truly advances, per entry conditions)'**
+  String get assistantEditLocalToolTaskUpdateSubtitle;
+
+  /// No description provided for @assistantEditLocalToolTaskUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance Task Status'**
+  String get assistantEditLocalToolTaskUpdateTitle;
+
+  /// No description provided for @assistantEditLocalToolTodoReadSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read back the current session\'s task list'**
+  String get assistantEditLocalToolTodoReadSubtitle;
+
+  /// No description provided for @assistantEditLocalToolTodoReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task List (Read)'**
+  String get assistantEditLocalToolTodoReadTitle;
+
+  /// No description provided for @assistantEditLocalToolTodoWriteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the current session\'s whole task list'**
+  String get assistantEditLocalToolTodoWriteSubtitle;
+
+  /// No description provided for @assistantEditLocalToolTodoWriteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task List (Write)'**
+  String get assistantEditLocalToolTodoWriteTitle;
+
+  /// No description provided for @assistantEditLocalToolValueCalcSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radix/bitwise ops, byte order, encoding/decoding'**
+  String get assistantEditLocalToolValueCalcSubtitle;
+
+  /// No description provided for @assistantEditLocalToolValueCalcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Numeric Calculation'**
+  String get assistantEditLocalToolValueCalcTitle;
+
+  /// No description provided for @assistantEditLocalToolVerifyApkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifact parseable / SHA-256 / signature / installable; mark NOT VERIFIED when not achievable'**
+  String get assistantEditLocalToolVerifyApkSubtitle;
+
+  /// No description provided for @assistantEditLocalToolVerifyApkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Engineering Verification'**
+  String get assistantEditLocalToolVerifyApkTitle;
+
+  /// No description provided for @assistantEditLocalToolWorkspaceCleanupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear intermediate artifacts (keep the original APK and finished products)'**
+  String get assistantEditLocalToolWorkspaceCleanupSubtitle;
+
+  /// No description provided for @assistantEditLocalToolWorkspaceCleanupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean Workspace'**
+  String get assistantEditLocalToolWorkspaceCleanupTitle;
+
+  /// No description provided for @assistantEditLocalToolWorkspacePolicySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which paths can be touched and which need confirmation'**
+  String get assistantEditLocalToolWorkspacePolicySubtitle;
+
+  /// No description provided for @assistantEditLocalToolWorkspacePolicyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace Policy'**
+  String get assistantEditLocalToolWorkspacePolicyTitle;
+
+  /// No description provided for @backupCherryImportExperimentalWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature is still experimental.\nCurrently it can only import assistants, conversations, providers, and files.\nSome providers need /v1 or /v1beta appended after the base URL. \nTo keep your data safe, it is recommended to back up before importing.\nDo you understand and want to continue to choose a file?'**
+  String get backupCherryImportExperimentalWarning;
+
+  /// No description provided for @chatAutoRetryDelayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost; auto-resending in {seconds}s ({attempt}/{maxRetries})…'**
+  String chatAutoRetryDelayed(int seconds, int attempt, int maxRetries);
+
+  /// No description provided for @chatAutoRetryLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost; auto-resend reached its limit ({maxRetries} attempts). You can retry manually.'**
+  String chatAutoRetryLimitReached(int maxRetries);
+
+  /// No description provided for @chatAutoRetrySoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost; auto-resending now ({attempt}/{maxRetries})…'**
+  String chatAutoRetrySoon(int attempt, int maxRetries);
+
+  /// No description provided for @chatErrorAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or unauthorized API key. Check the key in Settings → Model services.'**
+  String get chatErrorAuth;
+
+  /// No description provided for @chatErrorAuthStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or unauthorized API key (401). Check in Settings → Model services that the key is correct and not expired.'**
+  String get chatErrorAuthStatus;
+
+  /// No description provided for @chatErrorBadRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected the request as invalid ({status}). Common causes: unsupported model name, the model does not accept the selected thinking level, or the context is too long.'**
+  String chatErrorBadRequest(int status);
+
+  /// No description provided for @chatErrorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Server denied access (403). The key may lack permission, be region-restricted, or the model may not be enabled.'**
+  String get chatErrorForbidden;
+
+  /// No description provided for @chatErrorHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed (HTTP {status}).'**
+  String chatErrorHttp(int status);
+
+  /// No description provided for @chatErrorModelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Model name unavailable. Pick a valid model from the list in Settings → Model services.'**
+  String get chatErrorModelUnavailable;
+
+  /// No description provided for @chatErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint or model not found (404). Check the Base URL (it usually needs to end with /v1) and the model name.'**
+  String get chatErrorNotFound;
+
+  /// No description provided for @chatErrorQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota insufficient or rate-limited. Check your account balance/plan.'**
+  String get chatErrorQuota;
+
+  /// No description provided for @chatErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests too frequent or quota exhausted (429). Retry later, or check your balance and rate limits.'**
+  String get chatErrorRateLimited;
+
+  /// No description provided for @chatErrorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server error ({status}). This is not a problem with your configuration; just retry later.'**
+  String chatErrorServer(int status);
+
+  /// No description provided for @chatHistoryDateFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'MMM d, yyyy HH:mm:ss'**
+  String get chatHistoryDateFormat;
+
+  /// No description provided for @evidenceLevelCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'Candidate'**
+  String get evidenceLevelCandidate;
+
+  /// No description provided for @evidenceLevelCorrelated.
+  ///
+  /// In en, this message translates to:
+  /// **'Correlated'**
+  String get evidenceLevelCorrelated;
+
+  /// No description provided for @evidenceLevelObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed'**
+  String get evidenceLevelObserved;
+
+  /// No description provided for @evidenceLevelVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get evidenceLevelVerified;
+
+  /// No description provided for @fileUploadNeedsWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'These files need a working directory before the AI can analyze them: {files}. Set up a working directory in Settings → Workspace first, then retry.'**
+  String fileUploadNeedsWorkspace(String files);
+
+  /// No description provided for @fileUploadPlacedInWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed in the working directory: {files} (the AI can analyze them directly)'**
+  String fileUploadPlacedInWorkspace(String files);
+
+  /// No description provided for @goalAutoCapReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-advance reached its limit ({maxRounds} rounds); send a message to continue'**
+  String goalAutoCapReached(int maxRounds);
+
+  /// No description provided for @goalAutoDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached; auto-advance stopped (send a message to continue, /build to exit goal mode)'**
+  String get goalAutoDone;
+
+  /// No description provided for @goalAutoEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-entered goal mode and continuing: {goal}'**
+  String goalAutoEntered(String goal);
+
+  /// No description provided for @goalAutoPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal-mode auto-advance paused (send a message after switching back to this conversation to resume)'**
+  String get goalAutoPaused;
+
+  /// No description provided for @goalAutoStuck.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal blocked; auto-advance stopped'**
+  String get goalAutoStuck;
+
+  /// No description provided for @goalAutoStuckHint.
+  ///
+  /// In en, this message translates to:
+  /// **'(send a message with a new lead to continue)'**
+  String get goalAutoStuckHint;
+
+  /// No description provided for @goalAutoStuckReason.
+  ///
+  /// In en, this message translates to:
+  /// **': {reason}'**
+  String goalAutoStuckReason(String reason);
+
+  /// No description provided for @jsonErrorInvalidFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid JSON format{where}'**
+  String jsonErrorInvalidFormat(String where);
+
+  /// No description provided for @jsonErrorInvalidFormatWithMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid JSON format{where}: {message}'**
+  String jsonErrorInvalidFormatWithMessage(String where, String message);
+
+  /// No description provided for @jsonErrorPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'(line {line}, column {column})'**
+  String jsonErrorPosition(int line, int column);
+
+  /// No description provided for @licenseApkMultiplexingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SoLab uses the ApkDataMultiplexing component for original-package data multiplexing and V2/V3 signing. The upstream repository currently has no LICENSE file, so the source is given here with an explicit note, and it is not mislabeled as an open-source license.'**
+  String get licenseApkMultiplexingBody;
+
+  /// No description provided for @licenseApkMultiplexingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'APK data multiplexing & V2/V3 signing · L-JINBIN'**
+  String get licenseApkMultiplexingSummary;
+
+  /// No description provided for @licenseApkSigKillerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SoLab references ApkSignatureKillerEx\'s demonstration of how MT removes signature verification and the countermeasures against it. The previously recorded repository address no longer works, so it has been replaced with an accessible upstream repository. That repository currently has no LICENSE.'**
+  String get licenseApkSigKillerBody;
+
+  /// No description provided for @licenseApkSigKillerSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Original-package signature verification reference · Author: L-JINBIN'**
+  String get licenseApkSigKillerSummary;
+
+  /// No description provided for @licenseAssetApachePpTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Apache-2.0 license (PPTool)'**
+  String get licenseAssetApachePpTool;
+
+  /// No description provided for @licenseAssetGpl3Xuanxing.
+  ///
+  /// In en, this message translates to:
+  /// **'GPL-3.0 text shipped with the reference material'**
+  String get licenseAssetGpl3Xuanxing;
+
+  /// No description provided for @licenseAssetMitBlutter.
+  ///
+  /// In en, this message translates to:
+  /// **'MIT license (Blutter)'**
+  String get licenseAssetMitBlutter;
+
+  /// No description provided for @licenseBadgeComponentMtForum.
+  ///
+  /// In en, this message translates to:
+  /// **'Component source record · MT Forum'**
+  String get licenseBadgeComponentMtForum;
+
+  /// No description provided for @licenseBadgeComponentUnlicensed.
+  ///
+  /// In en, this message translates to:
+  /// **'Component in use · no license declared'**
+  String get licenseBadgeComponentUnlicensed;
+
+  /// No description provided for @licenseBadgeHistoryUnlicensed.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical source · no license declared'**
+  String get licenseBadgeHistoryUnlicensed;
+
+  /// No description provided for @licenseBadgePayloadUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Bundled payload · source undetermined'**
+  String get licenseBadgePayloadUncertain;
+
+  /// No description provided for @licenseBadgeReferenceGpl3.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference material · ships with GPL-3.0'**
+  String get licenseBadgeReferenceGpl3;
+
+  /// No description provided for @licenseBadgeReferenceUnlicensed.
+  ///
+  /// In en, this message translates to:
+  /// **'Engineering reference · no license declared'**
+  String get licenseBadgeReferenceUnlicensed;
+
+  /// No description provided for @licenseBlutterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Blutter was developed by Worawit Wangwarunyoo (@worawit) to parse Flutter Dart AOT artifacts and produce object pools, assembly, cross-references, and similar information. SoLab\'s Flutter AOT analysis capability uses this project\'s technology and components.'**
+  String get licenseBlutterBody;
+
+  /// No description provided for @licenseBlutterSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Flutter AOT reverse-analysis engine · worawit'**
+  String get licenseBlutterSummary;
+
+  /// No description provided for @licenseBlutterTermuxBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The libblutter_<Dart version>.so runner built into SoLab is produced by this branch: it ports Blutter to Termux/Android (fmt replacing std::format, an ICU compatibility layer, cross-compilation to arm64-v8a) and provided single-snapshot support for Dart 3.13 early. The branch inherits the upstream MIT license, and copyright belongs to the original author, Worawit Wangwarunyoo.'**
+  String get licenseBlutterTermuxBody;
+
+  /// No description provided for @licenseBlutterTermuxSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Blutter\'s Termux/Android port branch · dedshit'**
+  String get licenseBlutterTermuxSummary;
+
+  /// No description provided for @licenseBlutterTermuxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blutter Termux (Android precompiled Runner)'**
+  String get licenseBlutterTermuxTitle;
+
+  /// No description provided for @licenseDafeiyuBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The \'Big Fat Fish\' character in SoLab\'s floating window uses frame-by-frame animation assets from dsh-dafeiyu (actions such as idle/thinking/success/error/dragging/poke/eat_token, over 1,300 frames), distributed with the package under the MIT license. The character comes from a DeepSeek fan creation, \'Whale Girl · Big Fat Fish\'; the early three-view static assets came from 1190fasheqi/dafeiyu-pet (no longer distributed with the package — listed here only as a source note).'**
+  String get licenseDafeiyuBody;
+
+  /// No description provided for @licenseDafeiyuSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating-window anime assets · QCYTSN'**
+  String get licenseDafeiyuSummary;
+
+  /// No description provided for @licenseDpatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The payload required by DPatch mode is carried with the package as-is, solely for source auditing and compatibility purposes. This material came from the internet, and the delivered material provides no reproducible original link, author information, or license — this is only a source declaration, claiming no copyright and no redistribution authorization. Before publicly releasing any binary containing this payload, permission must be obtained from the rights holder, or it must be replaced with an implementation that has a clear license.'**
+  String get licenseDpatchBody;
+
+  /// No description provided for @licenseDpatchSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Payload required for signature compatibility (DPatch mode)'**
+  String get licenseDpatchSummary;
+
+  /// No description provided for @licenseDpatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DPatch payload (pandora_loader.dex / libpandora.so)'**
+  String get licenseDpatchTitle;
+
+  /// No description provided for @licenseFlutterToolBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Building on the original mobile Flutter parsing tool, SoLab reworked version matching, isolated runner scheduling, result caching, and object-pool/string/function indexes; when Blutter cannot restore a function body it automatically falls back to native disassembly, and location, verification, and libapp.so write-back are integrated into the unified workspace. Blutter\'s upstream code is MIT; the wrapper app and precompiled runner sources are still recorded separately.'**
+  String get licenseFlutterToolBody;
+
+  /// No description provided for @licenseFlutterToolSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile Blutter wrapper · com.ayue.flutter'**
+  String get licenseFlutterToolSummary;
+
+  /// No description provided for @licenseFlutterToolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Flutter parsing tool (Blutter wrapper)'**
+  String get licenseFlutterToolTitle;
+
+  /// No description provided for @licenseKelivoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SoLab\'s foundational framework for AI chat, multi-model access, assistants, and messages comes from Kelivo. The LICENSE of the current Kelivo repository is AGPL-3.0.'**
+  String get licenseKelivoBody;
+
+  /// No description provided for @licenseKelivoSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream AI chat framework · Chevey339'**
+  String get licenseKelivoSummary;
+
+  /// No description provided for @licenseLinkAgpl30.
+  ///
+  /// In en, this message translates to:
+  /// **'AGPL-3.0 license'**
+  String get licenseLinkAgpl30;
+
+  /// No description provided for @licenseLinkGithubAnimationAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub source (animation assets)'**
+  String get licenseLinkGithubAnimationAssets;
+
+  /// No description provided for @licenseLinkGithubSource.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub source'**
+  String get licenseLinkGithubSource;
+
+  /// No description provided for @licenseLinkMit.
+  ///
+  /// In en, this message translates to:
+  /// **'MIT license'**
+  String get licenseLinkMit;
+
+  /// No description provided for @licenseLinkMtForumPost.
+  ///
+  /// In en, this message translates to:
+  /// **'MT Forum thread'**
+  String get licenseLinkMtForumPost;
+
+  /// No description provided for @licenseLinkMtForumProject.
+  ///
+  /// In en, this message translates to:
+  /// **'MT Forum project thread'**
+  String get licenseLinkMtForumProject;
+
+  /// No description provided for @licenseLinkOfficialWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Official website'**
+  String get licenseLinkOfficialWebsite;
+
+  /// No description provided for @licenseLinkOriginalCharacterProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Original character project (three-view source)'**
+  String get licenseLinkOriginalCharacterProject;
+
+  /// No description provided for @licenseLinkUpstreamBlutter.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream repository (worawit/blutter)'**
+  String get licenseLinkUpstreamBlutter;
+
+  /// No description provided for @licenseMermaidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When SoLab renders Mermaid diagrams, it distributes mermaid\'s minified build artifact (assets/mermaid.min.js) with the package, used under the upstream MIT license.'**
+  String get licenseMermaidBody;
+
+  /// No description provided for @licenseMermaidSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app chart rendering (assets/mermaid.min.js) · mermaid-js'**
+  String get licenseMermaidSummary;
+
+  /// No description provided for @licensePpToolBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PPTool locates the load addresses of Dart objects in libapp.so from object-pool offsets. SoLab uses it as an engineering reference for its object-pool reference location approach.'**
+  String get licensePpToolBody;
+
+  /// No description provided for @licensePpToolSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dart object-pool reference location · Kirlif'**
+  String get licensePpToolSummary;
+
+  /// No description provided for @licenseSectionComponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Components actually used'**
+  String get licenseSectionComponents;
+
+  /// No description provided for @licenseSectionHistoryReference.
+  ///
+  /// In en, this message translates to:
+  /// **'History & engineering references'**
+  String get licenseSectionHistoryReference;
+
+  /// No description provided for @licenseSectionProjectUpstream.
+  ///
+  /// In en, this message translates to:
+  /// **'This project & upstream'**
+  String get licenseSectionProjectUpstream;
+
+  /// No description provided for @licenseSolabBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SoLab is developed by Coolapk user Chooseu (MT Forum: Yongxian Jushi), continuing from Kelivo. The project code is released under the GNU Affero General Public License v3.0. The full license text is in the LICENSE file at the source root.\n\nThird-party components remain under their own licenses; materials used only as historical or engineering references, or without a declared license, are marked separately, and do not automatically gain redistribution permission just because SoLab uses AGPL-3.0.'**
+  String get licenseSolabBody;
+
+  /// No description provided for @licenseSolabSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'This project · Coolapk Chooseu / MT Yongxian Jushi'**
+  String get licenseSolabSummary;
+
+  /// No description provided for @licenseSomcpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SoLab referenced SOMCP\'s approach to aggregating an MCP gateway and reverse-engineering engines. The LICENSE of SOMCP\'s current public repository is AGPL-3.0; earlier notes that labeled it GPL-3.0 have been corrected.'**
+  String get licenseSomcpBody;
+
+  /// No description provided for @licenseSomcpSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP gateway & reverse-engineering aggregation reference · sjlz'**
+  String get licenseSomcpSummary;
+
+  /// No description provided for @licenseXiaonaipingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Xiaonaiping project is one of the historical sources of SoLab\'s APK-tool capabilities. The MT Forum project thread is now given as the accurate source, instead of linking to an incorrect GitHub repository.'**
+  String get licenseXiaonaipingBody;
+
+  /// No description provided for @licenseXiaonaipingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical APK-tool project · MT Forum source'**
+  String get licenseXiaonaipingSummary;
+
+  /// No description provided for @licenseXuanxingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SoLab referenced the tool organization and MCP gateway engineering practices in the local XuanXing NieHe source material. That material ships with a GPL-3.0 LICENSE, but its notes label SOMCP as GPL-3.0; SOMCP\'s current public repository is actually AGPL-3.0, so the two are listed separately, and the GPL text is not used as a substitute for SOMCP\'s license.'**
+  String get licenseXuanxingBody;
+
+  /// No description provided for @licenseXuanxingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse-tool aggregation & MCP gateway engineering reference'**
+  String get licenseXuanxingSummary;
+
+  /// No description provided for @markdownCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get markdownCodeLabel;
+
+  /// No description provided for @mcpAddressCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection address copied'**
+  String get mcpAddressCopied;
+
+  /// No description provided for @mcpAddressLan.
+  ///
+  /// In en, this message translates to:
+  /// **'LAN'**
+  String get mcpAddressLan;
+
+  /// No description provided for @mcpAddressLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get mcpAddressLocal;
+
+  /// No description provided for @mcpAgentStopFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to stop agent tasks: {error}'**
+  String mcpAgentStopFailed(String error);
+
+  /// No description provided for @mcpAllowSubagents.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow subagents'**
+  String get mcpAllowSubagents;
+
+  /// No description provided for @mcpAuthDisableConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'After turning it off, devices on the same LAN can access this device’s MCP tool surface without a token. Turn it off?'**
+  String get mcpAuthDisableConfirm;
+
+  /// No description provided for @mcpAuthOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Access protection off'**
+  String get mcpAuthOff;
+
+  /// No description provided for @mcpAuthOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Access protection on'**
+  String get mcpAuthOn;
+
+  /// No description provided for @mcpAuthOpenDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'LAN devices can connect directly'**
+  String get mcpAuthOpenDetail;
+
+  /// No description provided for @mcpAuthOpenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'LAN clients can connect directly'**
+  String get mcpAuthOpenNote;
+
+  /// No description provided for @mcpAuthRequiredDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'An access token is required to connect'**
+  String get mcpAuthRequiredDetail;
+
+  /// No description provided for @mcpAvailableAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} addresses available'**
+  String mcpAvailableAddresses(int count);
+
+  /// No description provided for @mcpBatteryOptimizationWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery optimization is not exempted: the system may freeze the app in the background, disabling MCP tools'**
+  String get mcpBatteryOptimizationWarning;
+
+  /// No description provided for @mcpClientsAndPort.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions} clients · port {port}'**
+  String mcpClientsAndPort(int sessions, int port);
+
+  /// No description provided for @mcpConnectionGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection guide'**
+  String get mcpConnectionGuideTitle;
+
+  /// No description provided for @mcpConnectionInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection info'**
+  String get mcpConnectionInfo;
+
+  /// No description provided for @mcpExitConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get mcpExitConfirm;
+
+  /// No description provided for @mcpExitConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Exiting closes the on-device tool surface immediately and disconnects connected external AI. Exit?'**
+  String get mcpExitConfirmBody;
+
+  /// No description provided for @mcpExitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Exiting restores the app; external AI will disconnect'**
+  String get mcpExitHint;
+
+  /// No description provided for @mcpExitMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit MCP mode'**
+  String get mcpExitMode;
+
+  /// No description provided for @mcpExternalClientsConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions} external clients connected · in-app agent tools paused'**
+  String mcpExternalClientsConnected(int sessions);
+
+  /// No description provided for @mcpGuideDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop'**
+  String get mcpGuideDesktop;
+
+  /// No description provided for @mcpGuideThreeSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect in three steps'**
+  String get mcpGuideThreeSteps;
+
+  /// No description provided for @mcpHostEnableLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable MCP tool server'**
+  String get mcpHostEnableLabel;
+
+  /// No description provided for @mcpHostEnabledLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP tool server on'**
+  String get mcpHostEnabledLabel;
+
+  /// No description provided for @mcpHostGuideStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect the computer and this device to the same LAN (a phone hotspot works too)'**
+  String get mcpHostGuideStep1;
+
+  /// No description provided for @mcpHostGuideStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'In a client such as Claude Code or Cursor, add an MCP server and use any address from the connection info below'**
+  String get mcpHostGuideStep2;
+
+  /// No description provided for @mcpHostGuideStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'When access protection is on, also fill in the access token from “Security”'**
+  String get mcpHostGuideStep3;
+
+  /// No description provided for @mcpHostIdleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device agent available'**
+  String get mcpHostIdleDetail;
+
+  /// No description provided for @mcpHostRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool server running'**
+  String get mcpHostRunning;
+
+  /// No description provided for @mcpHostRunningDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Service running; in-app agent tools paused'**
+  String get mcpHostRunningDetail;
+
+  /// No description provided for @mcpHostSheetDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When on, the app opens the MCP full-screen page and external AI can call all tools.'**
+  String get mcpHostSheetDesc;
+
+  /// No description provided for @mcpHostStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Service stopped'**
+  String get mcpHostStopped;
+
+  /// No description provided for @mcpHostStoppedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit, check the port, then turn it on again'**
+  String get mcpHostStoppedHint;
+
+  /// No description provided for @mcpJsonConfigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'JSON config'**
+  String get mcpJsonConfigTitle;
+
+  /// No description provided for @mcpJsonDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current edits are not saved yet; closing will lose them.'**
+  String get mcpJsonDiscardBody;
+
+  /// No description provided for @mcpJsonDiscardButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get mcpJsonDiscardButton;
+
+  /// No description provided for @mcpJsonDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsaved changes?'**
+  String get mcpJsonDiscardTitle;
+
+  /// No description provided for @mcpJsonImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed: {error}'**
+  String mcpJsonImportFailed(String error);
+
+  /// No description provided for @mcpJsonSaveConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The current JSON will replace the entire on-device MCP server config.'**
+  String get mcpJsonSaveConfirmBody;
+
+  /// No description provided for @mcpJsonSaveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the whole config?'**
+  String get mcpJsonSaveConfirmTitle;
+
+  /// No description provided for @mcpKeepAliveStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Background keep-alive failed to start; MCP mode was not enabled'**
+  String get mcpKeepAliveStartFailed;
+
+  /// No description provided for @mcpNoOnlineClients.
+  ///
+  /// In en, this message translates to:
+  /// **'No clients online (last request {time}) · in-app agent tools paused'**
+  String mcpNoOnlineClients(String time);
+
+  /// No description provided for @mcpOperatorConventions.
+  ///
+  /// In en, this message translates to:
+  /// **'Work conventions'**
+  String get mcpOperatorConventions;
+
+  /// No description provided for @mcpPortOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port}'**
+  String mcpPortOnly(int port);
+
+  /// No description provided for @mcpPortRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'The port must be an integer between 1024 and 65535'**
+  String get mcpPortRangeError;
+
+  /// No description provided for @mcpQuotaToolsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'When “Allow subagents” is on, MCP clients can call subagent and run_workflow — they use the model quota configured on this device (the tokens in your app). When “Work conventions” is on, the instructions sent on connect also include a workbench convention: act directly within scope, say it once and offer an alternative when out of scope, and deliver with artifact paths and receipt evidence. Turning them off leaves both unchanged.'**
+  String get mcpQuotaToolsNote;
+
+  /// No description provided for @mcpSecuritySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get mcpSecuritySection;
+
+  /// No description provided for @mcpServiceNotRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Service is not running; no addresses available'**
+  String get mcpServiceNotRunning;
+
+  /// No description provided for @mcpTokenCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Access token copied'**
+  String get mcpTokenCopied;
+
+  /// No description provided for @mcpTokenRegenerateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The old token stops working immediately; clients must enter the new one'**
+  String get mcpTokenRegenerateHint;
+
+  /// No description provided for @mcpTokenRegenerateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate token'**
+  String get mcpTokenRegenerateLabel;
+
+  /// No description provided for @mcpTokenRegenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'New access token generated; the old token is now invalid'**
+  String get mcpTokenRegenerated;
+
+  /// No description provided for @mcpTokenRotateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The old token stops working immediately; every connected or configured client must enter the new token.'**
+  String get mcpTokenRotateBody;
+
+  /// No description provided for @mcpTokenRotateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate the access token?'**
+  String get mcpTokenRotateTitle;
+
+  /// No description provided for @mcpToolPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool permissions'**
+  String get mcpToolPermissions;
+
+  /// No description provided for @mcpUsageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use'**
+  String get mcpUsageTitle;
+
+  /// No description provided for @mcpWaitingExternalClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an external AI client to connect · in-app agent tools paused'**
+  String get mcpWaitingExternalClient;
+
+  /// No description provided for @memoryApkNotesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} change points'**
+  String memoryApkNotesCount(int count);
+
+  /// No description provided for @memoryApkOutcomeUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get memoryApkOutcomeUnverified;
+
+  /// No description provided for @memoryApkOutcomeVerifiedFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified failure'**
+  String get memoryApkOutcomeVerifiedFailure;
+
+  /// No description provided for @memoryApkOutcomeVerifiedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified success'**
+  String get memoryApkOutcomeVerifiedSuccess;
+
+  /// No description provided for @memoryApkPitfall.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitfall: {pitfall}'**
+  String memoryApkPitfall(String pitfall);
+
+  /// No description provided for @memoryApkTargetsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} change points'**
+  String memoryApkTargetsCount(int count);
+
+  /// No description provided for @memoryFilterApkGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'APK memories'**
+  String get memoryFilterApkGroup;
+
+  /// No description provided for @memoryFilterApkGroupDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'APK memories (experience · notes · failures)'**
+  String get memoryFilterApkGroupDetail;
+
+  /// No description provided for @memoryTypeApkExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'APK experience'**
+  String get memoryTypeApkExperience;
+
+  /// No description provided for @memoryTypeApkFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'APK failures'**
+  String get memoryTypeApkFailure;
+
+  /// No description provided for @memoryTypeApkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'APK notes'**
+  String get memoryTypeApkNote;
+
+  /// No description provided for @mobileBackgroundModeAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent mode'**
+  String get mobileBackgroundModeAgent;
+
+  /// No description provided for @mobileBackgroundModeMcp.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP mode'**
+  String get mobileBackgroundModeMcp;
+
+  /// No description provided for @notificationChannelBackgroundGenerationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifies you when SoLab finishes generating a chat reply in the background'**
+  String get notificationChannelBackgroundGenerationDescription;
+
+  /// No description provided for @notificationChannelBackgroundGenerationName.
+  ///
+  /// In en, this message translates to:
+  /// **'SoLab background generation'**
+  String get notificationChannelBackgroundGenerationName;
+
+  /// No description provided for @providerDetailApiRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'API route'**
+  String get providerDetailApiRoute;
+
+  /// No description provided for @providerDetailMaruCodeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A small community-run API that occasionally offers freebies, with its own account pool, mainly providing mainstream models such as Codex, Claude Code, and GPT Image. Supports the WebSocket protocol, with clear published pricing (Codex 0.25x, CC 1.5x) and a transparent 1:1 exchange rate; new users get \$2 on registration.'**
+  String get providerDetailMaruCodeDescription;
+
+  /// No description provided for @providerDetailOfficialWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Official website: '**
+  String get providerDetailOfficialWebsite;
+
+  /// No description provided for @providerDetailSiliconFlowFreeModelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Free SiliconFlow models are built in — no API key needed. For more powerful models, apply for your own API key and configure it here.'**
+  String get providerDetailSiliconFlowFreeModelNote;
+
+  /// No description provided for @providerDetailSuixiangDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A reliable, efficient API relay service offering Claude, Codex, Gemini, and other relays. Privacy-focused — no data reselling, no model dilution; top-ups at a 1:1 rate, pay-as-you-go. Multi-line redundancy, cross-region disaster recovery, and automatic failover keep long SSE streams uninterrupted.'**
+  String get providerDetailSuixiangDescription;
+
+  /// No description provided for @providerDetailTensdaqDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A revolutionary auction-based AI MaaS platform where prices are set by market supply and demand — no more high fixed prices.'**
+  String get providerDetailTensdaqDescription;
+
+  /// No description provided for @providersPageSuixiangName.
+  ///
+  /// In en, this message translates to:
+  /// **'Suixiang AI Relay'**
+  String get providersPageSuixiangName;
+
+  /// No description provided for @quickPhraseScopeCurrentAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Current assistant'**
+  String get quickPhraseScopeCurrentAssistant;
+
+  /// No description provided for @quickPhraseScopeGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Global'**
+  String get quickPhraseScopeGlobal;
+
+  /// No description provided for @sessionModeBuildSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve per each tool\'s own settings'**
+  String get sessionModeBuildSubtitle;
+
+  /// No description provided for @sessionModeBuildTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get sessionModeBuildTitle;
+
+  /// No description provided for @sessionModeGoalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive toward the goal autonomously (no approval needed)'**
+  String get sessionModeGoalSubtitle;
+
+  /// No description provided for @sessionModeGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get sessionModeGoalTitle;
+
+  /// No description provided for @sessionModePlanSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft a step-by-step plan first, then execute after confirmation'**
+  String get sessionModePlanSubtitle;
+
+  /// No description provided for @sessionModePlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get sessionModePlanTitle;
+
+  /// No description provided for @sessionModeTokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} mode'**
+  String sessionModeTokenLabel(String mode);
+
+  /// No description provided for @sherpaModelParaformerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese first, with simple English support; download ≈ 78 MB'**
+  String get sherpaModelParaformerDescription;
+
+  /// No description provided for @sherpaModelParaformerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Paraformer Chinese Small Model'**
+  String get sherpaModelParaformerName;
+
+  /// No description provided for @sherpaModelSenseVoiceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Supports Chinese, English, Cantonese, Japanese, and Korean; download ≈ 166 MB'**
+  String get sherpaModelSenseVoiceDescription;
+
+  /// No description provided for @sherpaModelSenseVoiceName.
+  ///
+  /// In en, this message translates to:
+  /// **'SenseVoice int8 Multilingual Model'**
+  String get sherpaModelSenseVoiceName;
+
+  /// No description provided for @sherpaModelZipformerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese–English bilingual streaming recognition; download ≈ 347 MB'**
+  String get sherpaModelZipformerDescription;
+
+  /// No description provided for @sherpaModelZipformerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Zipformer Chinese–English Mobile'**
+  String get sherpaModelZipformerName;
+
+  /// No description provided for @slashCommandClearDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Session tool snapshots and preview tokens cleared'**
+  String get slashCommandClearDone;
+
+  /// No description provided for @slashCommandClearNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This page does not support clearing context'**
+  String get slashCommandClearNotSupported;
+
+  /// No description provided for @slashCommandClearSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this session\'s tool snapshots and preview tokens, keep the chat history'**
+  String get slashCommandClearSubtitle;
+
+  /// No description provided for @slashCommandClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear session context'**
+  String get slashCommandClearTitle;
+
+  /// No description provided for @slashCommandDismissNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss this notice'**
+  String get slashCommandDismissNotice;
+
+  /// No description provided for @slashCommandFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'/{command} failed: {error}'**
+  String slashCommandFailed(String command, String error);
+
+  /// No description provided for @slashCommandGoalCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal cleared, exited goal mode: {goal}'**
+  String slashCommandGoalCleared(String goal);
+
+  /// No description provided for @slashCommandGoalEnteredNoSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered goal mode (no approval needed): {goal}; this page cannot send automatically, the goal is saved'**
+  String slashCommandGoalEnteredNoSend(String goal);
+
+  /// No description provided for @slashCommandGoalEnteredSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered goal mode and sent the goal as a message: {goal}'**
+  String slashCommandGoalEnteredSent(String goal);
+
+  /// No description provided for @slashCommandGoalNeedsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal mode needs a goal: type /goal <goal>'**
+  String get slashCommandGoalNeedsText;
+
+  /// No description provided for @slashCommandGoalNoGoalToClear.
+  ///
+  /// In en, this message translates to:
+  /// **'No goal is set for this session, nothing to clear (send /goal <goal> to enter goal mode)'**
+  String get slashCommandGoalNoGoalToClear;
+
+  /// No description provided for @slashCommandGoalResumed.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal mode enabled, keeping the existing goal: {goal} (send /goal <new goal> to replace it, /goal clear to clear it)'**
+  String slashCommandGoalResumed(String goal);
+
+  /// No description provided for @slashCommandHelpNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Type / to pick a command; mode commands change the tool surface for later turns.'**
+  String get slashCommandHelpNotice;
+
+  /// No description provided for @slashCommandHelpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'List all slash commands'**
+  String get slashCommandHelpSubtitle;
+
+  /// No description provided for @slashCommandHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get slashCommandHelpTitle;
+
+  /// No description provided for @slashCommandListSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get slashCommandListSeparator;
+
+  /// No description provided for @slashCommandMoreIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **' etc.'**
+  String get slashCommandMoreIndicator;
+
+  /// No description provided for @slashCommandPlanSwitched.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to Plan mode: research only, produce a step-by-step plan, do not touch artifacts'**
+  String get slashCommandPlanSwitched;
+
+  /// No description provided for @slashCommandReviewStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Review requested'**
+  String get slashCommandReviewStarted;
+
+  /// No description provided for @slashCommandReviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the current working directory and recent artifacts'**
+  String get slashCommandReviewSubtitle;
+
+  /// No description provided for @slashCommandReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get slashCommandReviewTitle;
+
+  /// No description provided for @slashCommandRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running /{command}…'**
+  String slashCommandRunning(String command);
+
+  /// No description provided for @slashCommandSendNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This page does not support sending messages directly'**
+  String get slashCommandSendNotSupported;
+
+  /// No description provided for @slashCommandSkillRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill requested: {name}'**
+  String slashCommandSkillRequested(String name);
+
+  /// No description provided for @slashCommandSkillSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'/skill <skill name> — have the assistant follow that skill\'s method'**
+  String get slashCommandSkillSubtitle;
+
+  /// No description provided for @slashCommandSkillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use skill'**
+  String get slashCommandSkillTitle;
+
+  /// No description provided for @slashCommandSkillUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage: /skill <skill name> (or type / and pick from the panel)'**
+  String get slashCommandSkillUsage;
+
+  /// No description provided for @slashCommandSkillsNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This page does not support opening the skills panel'**
+  String get slashCommandSkillsNotSupported;
+
+  /// No description provided for @slashCommandSkillsOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills panel opened'**
+  String get slashCommandSkillsOpened;
+
+  /// No description provided for @slashCommandSkillsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the skills panel'**
+  String get slashCommandSkillsSubtitle;
+
+  /// No description provided for @slashCommandSkillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get slashCommandSkillsTitle;
+
+  /// No description provided for @slashCommandSubagentDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent \"{agent}\" finished'**
+  String slashCommandSubagentDone(String agent);
+
+  /// No description provided for @slashCommandSubagentDoneWithSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent \"{agent}\" finished ({steps} steps{tools})'**
+  String slashCommandSubagentDoneWithSteps(
+    String agent,
+    int steps,
+    String tools,
+  );
+
+  /// No description provided for @slashCommandSubagentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent dispatch failed: {error}'**
+  String slashCommandSubagentFailed(String error);
+
+  /// No description provided for @slashCommandSubagentFailedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent did not complete'**
+  String get slashCommandSubagentFailedGeneric;
+
+  /// No description provided for @slashCommandSubagentIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent incomplete: {message}{hint}'**
+  String slashCommandSubagentIncomplete(String message, String hint);
+
+  /// No description provided for @slashCommandSubagentNoConclusion.
+  ///
+  /// In en, this message translates to:
+  /// **'{head}: no conclusion given'**
+  String slashCommandSubagentNoConclusion(String head);
+
+  /// No description provided for @slashCommandSubagentNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This page does not support dispatching subagents'**
+  String get slashCommandSubagentNotSupported;
+
+  /// No description provided for @slashCommandSubagentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'/subagent [agent] <task> — have an independent instance research or review'**
+  String get slashCommandSubagentSubtitle;
+
+  /// No description provided for @slashCommandSubagentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispatch subagent'**
+  String get slashCommandSubagentTitle;
+
+  /// No description provided for @slashCommandSubagentToolsUsed.
+  ///
+  /// In en, this message translates to:
+  /// **', using {tools}{more}'**
+  String slashCommandSubagentToolsUsed(String tools, String more);
+
+  /// No description provided for @slashCommandSubagentUnstructured.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent returned (unstructured result)'**
+  String get slashCommandSubagentUnstructured;
+
+  /// No description provided for @slashCommandSubagentUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage: /subagent [agent] <task> (without an agent, the built-in general is used)'**
+  String get slashCommandSubagentUsage;
+
+  /// No description provided for @slashCommandSubagentWithPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{head}: {preview}'**
+  String slashCommandSubagentWithPreview(String head, String preview);
+
+  /// No description provided for @slashCommandSwitchToModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to {modeTitle} mode'**
+  String slashCommandSwitchToModeTitle(String modeTitle);
+
+  /// No description provided for @slashCommandSwitchedNoSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to {modeTitle} mode; this page cannot send automatically, the text stays in the input box'**
+  String slashCommandSwitchedNoSend(String modeTitle);
+
+  /// No description provided for @slashCommandSwitchedToMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to {modeTitle} mode ({modeSubtitle})'**
+  String slashCommandSwitchedToMode(String modeTitle, String modeSubtitle);
+
+  /// No description provided for @slashCommandSwitchedWithMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to {modeTitle} mode and sent the following text as a message'**
+  String slashCommandSwitchedWithMessage(String modeTitle);
+
+  /// No description provided for @slashCommandTeamStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Expert team dispatched'**
+  String get slashCommandTeamStarted;
+
+  /// No description provided for @slashCommandTeamSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'/team <task> — an expert team (analyze → act → verify) collaborates to finish it'**
+  String get slashCommandTeamSubtitle;
+
+  /// No description provided for @slashCommandTeamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expert team'**
+  String get slashCommandTeamTitle;
+
+  /// No description provided for @slashCommandTeamUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage: /team <task> (uses the preset expert team: research/analyze → act → verify)'**
+  String get slashCommandTeamUsage;
+
+  /// No description provided for @slashCommandTodoRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Task list update requested'**
+  String get slashCommandTodoRequested;
+
+  /// No description provided for @slashCommandTodoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Have the assistant maintain the current task list with the todo tools'**
+  String get slashCommandTodoSubtitle;
+
+  /// No description provided for @slashCommandTodoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task list'**
+  String get slashCommandTodoTitle;
+
+  /// No description provided for @slashPaletteSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to search commands, skills, or subagents'**
+  String get slashPaletteSearchHint;
+
+  /// No description provided for @slashPaletteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands'**
+  String get slashPaletteTitle;
+
+  /// No description provided for @subagentMemberAnalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze'**
+  String get subagentMemberAnalyze;
+
+  /// No description provided for @subagentMemberImplement.
+  ///
+  /// In en, this message translates to:
+  /// **'Implement'**
+  String get subagentMemberImplement;
+
+  /// No description provided for @subagentMemberModify.
+  ///
+  /// In en, this message translates to:
+  /// **'Modify'**
+  String get subagentMemberModify;
+
+  /// No description provided for @subagentMemberResearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Research'**
+  String get subagentMemberResearch;
+
+  /// No description provided for @subagentMemberReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get subagentMemberReview;
+
+  /// No description provided for @subagentPresetAnalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse analysis'**
+  String get subagentPresetAnalyze;
+
+  /// No description provided for @subagentPresetImplement.
+  ///
+  /// In en, this message translates to:
+  /// **'Implement'**
+  String get subagentPresetImplement;
+
+  /// No description provided for @subagentPresetPatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Patch'**
+  String get subagentPresetPatch;
+
+  /// No description provided for @subagentPresetResearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Research'**
+  String get subagentPresetResearch;
+
+  /// No description provided for @subagentPresetReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get subagentPresetReview;
+
+  /// No description provided for @subagentTeamApkName.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse-engineering expert team'**
+  String get subagentTeamApkName;
+
+  /// No description provided for @subagentTeamDevName.
+  ///
+  /// In en, this message translates to:
+  /// **'Development expert team'**
+  String get subagentTeamDevName;
+
+  /// No description provided for @subagentTeamWaitsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'(waiting for {names})'**
+  String subagentTeamWaitsFor(String names);
+
+  /// No description provided for @subagentsEnabledSkillsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. so-lab, com.example.pack, separated by commas'**
+  String get subagentsEnabledSkillsHint;
+
+  /// No description provided for @subagentsEnabledSkillsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled skills (optional)'**
+  String get subagentsEnabledSkillsLabel;
+
+  /// No description provided for @subagentsEnabledSkillsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If set, these skills are named in this subagent\'s prompt and the skill-reading tools (get_solab_skill / get_installed_skills) are granted; leave empty to enable none. Skills are workflow suggestions only and never bypass read-only or approval boundaries.'**
+  String get subagentsEnabledSkillsNote;
+
+  /// No description provided for @taskStatusAnalyzed.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzed'**
+  String get taskStatusAnalyzed;
+
+  /// No description provided for @taskStatusBuilt.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebuilt'**
+  String get taskStatusBuilt;
+
+  /// No description provided for @taskStatusCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get taskStatusCreated;
+
+  /// No description provided for @taskStatusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get taskStatusDelivered;
+
+  /// No description provided for @taskStatusDryRunVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry-run verified'**
+  String get taskStatusDryRunVerified;
+
+  /// No description provided for @taskStatusFailedRecoverable.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed (recoverable)'**
+  String get taskStatusFailedRecoverable;
+
+  /// No description provided for @taskStatusFailedTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed (unrecoverable)'**
+  String get taskStatusFailedTerminal;
+
+  /// No description provided for @taskStatusLocated.
+  ///
+  /// In en, this message translates to:
+  /// **'Located'**
+  String get taskStatusLocated;
+
+  /// No description provided for @taskStatusModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified'**
+  String get taskStatusModified;
+
+  /// No description provided for @taskStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get taskStatusPaused;
+
+  /// No description provided for @taskStatusPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get taskStatusPlanned;
+
+  /// No description provided for @taskStatusPrepared.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get taskStatusPrepared;
+
+  /// No description provided for @taskStatusSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed'**
+  String get taskStatusSigned;
+
+  /// No description provided for @taskStatusVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get taskStatusVerified;
+
+  /// No description provided for @taskStatusWaitingConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation'**
+  String get taskStatusWaitingConfirmation;
+
+  /// No description provided for @themePaletteBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Aether Blue'**
+  String get themePaletteBlue;
+
+  /// No description provided for @themePaletteCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get themePaletteCustom;
+
+  /// No description provided for @themePaletteDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get themePaletteDefault;
+
+  /// No description provided for @themePaletteDocTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Verdant Mint'**
+  String get themePaletteDocTheme;
+
+  /// No description provided for @themePaletteGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Bamboo Green'**
+  String get themePaletteGreen;
+
+  /// No description provided for @themePaletteMonochrome.
+  ///
+  /// In en, this message translates to:
+  /// **'Frost Gray'**
+  String get themePaletteMonochrome;
+
+  /// No description provided for @themePalettePurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Twilight Purple'**
+  String get themePalettePurple;
+
+  /// No description provided for @themePaletteSmokyRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoky Rose'**
+  String get themePaletteSmokyRose;
+
+  /// No description provided for @themePaletteTerracotta.
+  ///
+  /// In en, this message translates to:
+  /// **'Terracotta Clay'**
+  String get themePaletteTerracotta;
+
+  /// No description provided for @themePaletteYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber Gold'**
+  String get themePaletteYellow;
+
+  /// No description provided for @workflowAiNodeNeedsModel.
+  ///
+  /// In en, this message translates to:
+  /// **'AI nodes need a model: neither the current assistant nor the global default model is set. Pick a chat model for the assistant first.'**
+  String get workflowAiNodeNeedsModel;
+
+  /// No description provided for @workflowCommandNotWired.
+  ///
+  /// In en, this message translates to:
+  /// **'Command nodes need a sandbox environment, which is not wired up yet (coming in a later batch)'**
+  String get workflowCommandNotWired;
+
+  /// No description provided for @workflowConditionJudged.
+  ///
+  /// In en, this message translates to:
+  /// **'Judged {output} (upstream text passed through unchanged to downstream)'**
+  String workflowConditionJudged(String output);
+
+  /// No description provided for @workflowEditorClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The editor is closed; generation cannot continue'**
+  String get workflowEditorClosed;
+
+  /// No description provided for @workflowEditorNoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'No model is available: neither the assistant’s chat model nor the global default model is configured. Pick a model for the current assistant (or configure a default model).'**
+  String get workflowEditorNoModel;
+
+  /// No description provided for @workflowEngineRunCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Run cancelled'**
+  String get workflowEngineRunCancelled;
+
+  /// No description provided for @workflowGenerateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation failed: {error}'**
+  String workflowGenerateFailed(String error);
+
+  /// No description provided for @workflowGenerateFailedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation failed'**
+  String get workflowGenerateFailedGeneric;
+
+  /// No description provided for @workflowGenerationIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The workflow structure is incomplete (missing nodes)'**
+  String get workflowGenerationIncomplete;
+
+  /// No description provided for @workflowGenerationJsonNotObject.
+  ///
+  /// In en, this message translates to:
+  /// **'The workflow JSON is not an object'**
+  String get workflowGenerationJsonNotObject;
+
+  /// No description provided for @workflowGenerationJsonParseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to parse the workflow JSON'**
+  String get workflowGenerationJsonParseFailed;
+
+  /// No description provided for @workflowGenerationNoJson.
+  ///
+  /// In en, this message translates to:
+  /// **'No JSON workflow definition was found in the model output'**
+  String get workflowGenerationNoJson;
+
+  /// No description provided for @workflowGenerationRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Network hiccup, retrying ({attempt}/{maxRetries})…'**
+  String workflowGenerationRetrying(int attempt, int maxRetries);
+
+  /// No description provided for @workflowGenerationValidationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The generated workflow failed validation: {message}'**
+  String workflowGenerationValidationFailed(String message);
+
+  /// No description provided for @workflowHttpInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid HTTP URL: {url}'**
+  String workflowHttpInvalidUrl(String url);
+
+  /// No description provided for @workflowHttpNoUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'The HTTP node has no URL configured'**
+  String get workflowHttpNoUrl;
+
+  /// No description provided for @workflowNoModelAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No chat model is available'**
+  String get workflowNoModelAvailable;
+
+  /// No description provided for @workflowStepLimitExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Node execution exceeded the {maxSteps}-step limit and was stopped (check whether the graph has a cycle or fans out too much)'**
+  String workflowStepLimitExceeded(int maxSteps);
+
+  /// No description provided for @workflowValidationCommandNotWired.
+  ///
+  /// In en, this message translates to:
+  /// **'“{nodeName}” is a command node and needs a sandbox environment (not wired up in the current environment)'**
+  String workflowValidationCommandNotWired(String nodeName);
+
+  /// No description provided for @workflowValidationConditionNoBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition node “{nodeName}” has neither its true nor its false exit connected; the flow stops here'**
+  String workflowValidationConditionNoBranch(String nodeName);
+
+  /// No description provided for @workflowValidationCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'The workflow contains a cycle: {name} loops back to itself'**
+  String workflowValidationCycle(String name);
+
+  /// No description provided for @workflowValidationDuplicateNodeId.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate node id: {id}'**
+  String workflowValidationDuplicateNodeId(String id);
+
+  /// No description provided for @workflowValidationEdgeUnknownNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Link {edgeId} points to a node that does not exist ({nodeId})'**
+  String workflowValidationEdgeUnknownNode(String edgeId, String nodeId);
+
+  /// No description provided for @workflowValidationEmptyGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'The workflow has no nodes'**
+  String get workflowValidationEmptyGraph;
+
+  /// No description provided for @workflowValidationMissingConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'“{nodeName}” is missing “{configKey}”'**
+  String workflowValidationMissingConfig(String nodeName, String configKey);
+
+  /// No description provided for @workflowValidationMissingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The workflow is missing a “Start” node'**
+  String get workflowValidationMissingStart;
+
+  /// No description provided for @workflowValidationMultipleStart.
+  ///
+  /// In en, this message translates to:
+  /// **'There are {count} “Start” nodes; each will run its own chain'**
+  String workflowValidationMultipleStart(int count);
+
+  /// No description provided for @workflowValidationNoInputPort.
+  ///
+  /// In en, this message translates to:
+  /// **'“{nodeName}” has no input port {port}'**
+  String workflowValidationNoInputPort(String nodeName, String port);
+
+  /// No description provided for @workflowValidationNoOutputPort.
+  ///
+  /// In en, this message translates to:
+  /// **'“{nodeName}” has no output port {port}'**
+  String workflowValidationNoOutputPort(String nodeName, String port);
+
+  /// No description provided for @workflowValidationSelfEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Link {edgeId} connects “{nodeName}” to itself'**
+  String workflowValidationSelfEdge(String edgeId, String nodeName);
+
+  /// No description provided for @workflowValidationUnreachableNode.
+  ///
+  /// In en, this message translates to:
+  /// **'“{nodeName}” cannot be reached from the Start node and will not run'**
+  String workflowValidationUnreachableNode(String nodeName);
+
+  /// No description provided for @workspaceEnvDependencyBinutilsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Binary analysis'**
+  String get workspaceEnvDependencyBinutilsTitle;
+
+  /// No description provided for @workspaceEnvDependencyBuildDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'GCC · G++ · make (about 300MB, for native modules / small C tools)'**
+  String get workspaceEnvDependencyBuildDetail;
+
+  /// No description provided for @workspaceEnvDependencyBuildTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Native build'**
+  String get workspaceEnvDependencyBuildTitle;
+
+  /// No description provided for @workspaceEnvDependencyJavaDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'java · javac (about 200MB, for JVM/Gradle builds)'**
+  String get workspaceEnvDependencyJavaDetail;
+
+  /// No description provided for @workspaceEnvDependencySearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Code search'**
+  String get workspaceEnvDependencySearchTitle;
+
+  /// No description provided for @workspaceEnvRootfsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The rootfs directory does not exist:\n{path}\nPlease install or reinstall the Linux environment from \'Environment\' above first.'**
+  String workspaceEnvRootfsMissing(String path);
+
+  /// No description provided for @workspaceSettingsApkSection.
+  ///
+  /// In en, this message translates to:
+  /// **'APK settings'**
+  String get workspaceSettingsApkSection;
+
+  /// No description provided for @workspaceSettingsApkWorkbenchSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'APK workbench settings'**
+  String get workspaceSettingsApkWorkbenchSettings;
+
+  /// No description provided for @workspaceSettingsApkWorkbenchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Default signature bypass · FieldRefs · rule library · memory organization'**
+  String get workspaceSettingsApkWorkbenchSubtitle;
+
+  /// No description provided for @workspacesPageAppPrivateDirUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'App private directory (not set)'**
+  String get workspacesPageAppPrivateDirUnset;
+
+  /// No description provided for @workspacesPageMountLinuxEnv.
+  ///
+  /// In en, this message translates to:
+  /// **'Mount Linux environment (sandbox)'**
+  String get workspacesPageMountLinuxEnv;
+
+  /// No description provided for @workspacesPageWorkDirLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Working directory'**
+  String get workspacesPageWorkDirLabel;
 }
 
 class _AppLocalizationsDelegate

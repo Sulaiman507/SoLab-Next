@@ -69,7 +69,7 @@ class ApkPatchNoteService {
       type: MemoryType.apkNote,
       content: notes.length == 1
           ? (notes.first['summary'] ?? '').toString()
-          : '${notes.length} 个修改点: ${(notes.first['summary'] ?? '').toString()}',
+          : '${notes.length} modification points: ${(notes.first['summary'] ?? '').toString()}',
       source: MemorySource.tool,
       extraJson: {
         'apkId': apkId,
@@ -170,10 +170,10 @@ class ApkPatchNoteService {
       'modified': notes,
       if (hasOperationOnly) 'needsRelocation': true,
       'hint': notes.isEmpty
-          ? '暂无已修改标记。修改成功后可用 apk_note_write 记录，跨会话避免重复改。'
+          ? 'No modification markers yet. After a successful modification, record it with apk_note_write to avoid repeating the change across sessions.'
           : hasOperationOnly
-          ? '含 auto: 操作级旧笔记：它没有真实方法定位符，不能直接复用或验证。先重新定位并用工具结果补齐真实 locator；其余带 details 的笔记可用于恢复输入、产物、结果和下一步。'
-          : '以下定位已改过。先核对 details 中的输入、产物和结果，再避免重复修改或漏改。',
+          ? 'Contains auto: operation-level old notes: they have no real method locator and cannot be reused or verified directly. Re-locate first and fill in the real locator from tool results; other notes with details can be used to restore inputs, builds, results and next steps.'
+          : 'The following locators were already modified. Check the inputs, builds and results in details first, then avoid modifying them again or missing a change.',
     });
   }
 

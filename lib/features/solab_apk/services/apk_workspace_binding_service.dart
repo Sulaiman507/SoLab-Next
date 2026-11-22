@@ -403,10 +403,10 @@ class ApkWorkspaceBindingService {
         ? Map<String, dynamic>.from(inputArtifact!['pendingMemoryDraft'] as Map)
         : {
             'title': pendingChanges.isEmpty
-                ? '待验证 APK 修改'
-                : '待验证 APK 修改: ${pendingChanges.map((e) => e['operation']).whereType<String>().toSet().join('、')}',
+                ? 'Pending verification APK modification'
+                : 'Pending verification APK modification: ${pendingChanges.map((e) => e['operation']).whereType<String>().toSet().join(', ')}',
             'solution': pendingChanges.isEmpty
-                ? '签名成品已生成，等待用户安装验证。'
+                ? 'Signed build generated; waiting for the user to install and verify.'
                 : pendingChanges
                       .map((e) {
                         final locators = (e['locators'] as List? ?? const [])
@@ -674,9 +674,9 @@ class ApkWorkspaceBindingService {
       builds[index]['verificationInherited'] = true;
       builds[index]['verificationInheritedFrom'] = source;
       builds[index]['verificationInheritedNote'] =
-          '同一方案（appId+改点+方案文本一致）此前已经用户验证通过，本次仅重新签名/打包，'
-          '按单向迁移继承该结论，不再要求重复验证；如需针对本产物单独复核，'
-          '用 record_apk_patch_verification 显式登记新的验证结果。';
+          'The same plan (same appId, change points and plan text) was already verified by the user; this run only re-signed/repackaged it, '
+          'so the verdict is inherited via one-way migration and no repeat verification is required. '
+          'To re-check this specific build, register a new verification result explicitly with record_apk_patch_verification.';
       await _writeBuilds(builds);
       return {
         'status': 'committed_after_user_verification',
@@ -773,7 +773,7 @@ class ApkWorkspaceBindingService {
       return {
         'ok': false,
         'error': 'original_apk_missing',
-        'message': '没有找到可确认的原包，已停止清理，避免误删当前工作区。',
+        'message': 'No confirmable original APK found; cleanup stopped to avoid deleting files in the current workspace by mistake.',
       };
     }
 
@@ -990,7 +990,7 @@ class ApkWorkspaceBindingService {
       if (reusablePreserved.isNotEmpty) 'preservedReusable': reusablePreserved,
       if (reusableDropped.isNotEmpty) 'droppedReusable': reusableDropped,
       if (reusableDropped.isNotEmpty)
-        'droppedReusableReason': '源包内容已变（sha256 不同），旧缓存对新源包无效，已删除以免读到错证据。',
+        'droppedReusableReason': 'The source package changed (different sha256); the old cache is invalid for the new source package and was deleted to avoid reading wrong evidence.',
       if (failed.isNotEmpty) 'failed': failed,
       // 命名像中间包但台账无归属、因而**故意没删**的根级文件（越界删数防护）。
       if (skippedUnowned.isNotEmpty) 'skippedUnownedGenerated': skippedUnowned,
@@ -1860,8 +1860,8 @@ class ApkWorkspaceBindingService {
         // 签名准备）"，不是续做闸——修改工具接受显式 path，签名成品
         // 本身就能当输入。缺这个说明时 agent 会误读成"不可续做"。
         item['nextInputHint'] =
-            '本产物可直接作为后续修改工具的显式 path 输入；'
-            'eligibleAsNextInput 仅表示签名准备是否可跳过，不代表禁止续做。';
+            'This build can be passed directly as the explicit path input of later modification tools; '
+            'eligibleAsNextInput only says whether the signing preparation can be skipped, it does not forbid continuing.';
       }
       // 自描述标注：input/source 指向的中间包可能已被 autoClean 删除
       // （删文件即剪条目，但存活条目的 input 字段仍指向死路径——实测
@@ -1882,8 +1882,8 @@ class ApkWorkspaceBindingService {
           if (lookedGenerated) {
             item['inputAutoCleaned'] = true;
             item['inputMissingSince'] =
-                '本条目 output 自身存在且可用（exists/state 描述的是 output）；'
-                '被清理的是它的上一步输入中间包，不影响本条目的续用。';
+                'This entry\'s output itself exists and is usable (exists/state describe the output); '
+                'what was cleaned up is its previous-step input intermediate package, which does not affect reusing this entry.';
           } else {
             item['inputMissing'] = true;
           }
@@ -1891,9 +1891,9 @@ class ApkWorkspaceBindingService {
               changeCount > 0 &&
               (rootExistsProbe[rootSource] ?? false)) {
             item['replayHint'] =
-                '输入中间包已被自动清理（删文件即剪台账）。本条目的 '
-                'pendingChanges（$changeCount 项）完整记录了补丁链，'
-                '从 rootSource（原包）重开链即可重放；不要直接访问 input 路径。';
+                'The input intermediate package was auto-cleaned (deleting the file removes its ledger entry). This entry\'s '
+                'pendingChanges ($changeCount items) fully record the patch chain; '
+                'replay by restarting the chain from rootSource (the original package). Do not access the input path directly.';
           }
         }
       }

@@ -443,8 +443,8 @@ class ApkWorkspaceService {
       return jsonEncode({
         'error': 'no_apk_selected',
         'message':
-            '当前没有可用的 APK 分析报告。请先调用 analyze_apk_workspace 分析目标 APK'
-            '（工作目录未设置时需先在 APK 工作台设置统一工作目录）。',
+            'No usable APK analysis report is available. Call analyze_apk_workspace to analyze the target APK first '
+            '(if no working directory is set, set a unified working directory in the APK workbench first).',
       });
     }
     final scopedActive = await ApkWorkspaceBindingService.activeApkPath();
@@ -467,7 +467,7 @@ class ApkWorkspaceService {
       return jsonEncode({
         'error': 'stale_report_discarded',
         'message':
-            '旧分析报告已失效并自动清理（原因: ${freshness['fileReason'] ?? '引擎规则版本升级'}）。请直接 analyze_apk_workspace 分析当前 APK，禁止沿用旧报告结论。',
+            'The old analysis report expired and was auto-cleaned (reason: ${freshness['fileReason'] ?? 'engine rule version upgrade'}). Analyze the current APK directly with analyze_apk_workspace; do not reuse conclusions from the old report.',
         'discardReason': freshness['fileReason'],
       });
     }
@@ -490,9 +490,9 @@ class ApkWorkspaceService {
       'ads' => {
         'packageName': report['packageName'],
         'adSdkMatches': report['adSdkMatches'],
-        'adSdkMatchesSemantics': '已由 DEX 类定义或 Manifest 组件确认的广告 SDK 包名。',
+        'adSdkMatchesSemantics': 'Ad SDK package names confirmed by DEX class definitions or Manifest components.',
         'adSdkStringMatches': report['adSdkStringMatches'],
-        'adSdkStringMatchesSemantics': '仅字符串命中，可能是应用市场包名、文档或常量，不得单独判定广告 SDK。',
+        'adSdkStringMatchesSemantics': 'String hits only; they may be app-store package names, documentation or constants, and must not be used alone to judge an ad SDK.',
         'adUrlMatches': report['adUrlMatches'],
         'adClassMatches': report['adClassMatches'],
         'adMethodMatches': report['adMethodMatches'],
@@ -531,7 +531,7 @@ class ApkWorkspaceService {
       'adSdkMatchSample': _take(report['adSdkMatches'], 12),
       'adSdkMatchTotal': ((report['adSdkMatches'] as List?) ?? const []).length,
       'adSdkMatchesSemantics':
-          '由 DEX 类定义或 Manifest 组件确认的 SDK 包名；全量用 section=ads 读取。',
+          'SDK package names confirmed by DEX class definitions or Manifest components; read the full list with section=ads.',
       'adSdkStringCandidateSample': _take(report['adSdkStringMatches'], 12),
       'adEntryMethodStringCandidates': _take(
         report['adEntryMethodMatches'],
@@ -545,9 +545,9 @@ class ApkWorkspaceService {
         'vipMethodStringCandidatesInvalidFor': 'dart_aot_business_logic',
       if (_flutterDetected(report))
         'vipMethodStringCandidatesNote':
-            'flutterApp.detected=true：以上是 DEX 层字符串命中，对 Dart 会员/试用判定无效'
-            '（多为三方 SDK 同名串，如微信开放平台、Google Billing）。请勿据此 dex_search；'
-            '改走 Dart 层：blutterAction=search(scope=pp) → blutterAction=pool → so_analyze(action=disasm)。',
+            'flutterApp.detected=true: the above are DEX-layer string hits and are invalid for Dart membership/trial judgement '
+            '(mostly same-named strings from third-party SDKs such as WeChat Open Platform and Google Billing). Do not dex_search based on them; '
+            'use the Dart layer instead: blutterAction=search(scope=pp) → blutterAction=pool → so_analyze(action=disasm).',
       'timeMethodStringCandidates': _take(report['timeMethodCandidates'], 12),
       'dexPatternMatchCounts': [
         for (final e in ((report['dexPatternMatches'] as List?) ?? const []))
@@ -558,7 +558,7 @@ class ApkWorkspaceService {
             },
       ],
       'dexPatternMatchesSemantics':
-          'per-dex 规则命中计数；pattern 明细用 section=ads 读取（dexPatternMatches 字段）。',
+          'Per-dex rule hit counts; read pattern details with section=ads (dexPatternMatches field).',
       'dangerousPermissions': _take(report['dangerousPermissions'], 8),
       // 签名校验检测：命中说明重打包签名后可能闪退，修改前必须预警。
       if (report['signatureCheck'] is Map)
@@ -569,24 +569,24 @@ class ApkWorkspaceService {
     'reportFreshness': await reportFreshnessOf(report),
     // 语义标注（缺陷 5/6 修复）：字符串/规则命中 ≠ 可执行的目标，执行前必须方法级定位。
     'signalSemantics': [
-      '所有 *StringCandidates（adEntryMethodMatches/adMethodMatches/vipMethodCandidates/timeMethodCandidates）来自字符串扫描（规则词命中），不代表真实方法定义，不可直接作为 patch 目标。',
+      'All *StringCandidates (adEntryMethodMatches/adMethodMatches/vipMethodCandidates/timeMethodCandidates) come from string scanning (rule-word hits); they do not represent real method definitions and must not be used directly as patch targets.',
       if (_flutterDetected(report))
-        'vipMethodCandidates / timeMethodCandidates 是 **DEX 层**字符串命中，对本包（flutterApp.detected=true）的业务判定无效：'
-            '会员/试用等状态在 Dart AOT 里，DEX 命中通常来自微信开放平台、Google Billing 等三方 SDK 的同名串。'
-            '不要对它们做 dex_search 或改用 dex 补丁——直接走 Dart 层：so_analyze(action=blutter, blutterAction=search scope=pp) 找池偏移 → blutterAction=pool 读对象原文 → so_analyze(action=disasm) 读引用点原始反汇编。',
+        'vipMethodCandidates / timeMethodCandidates are **DEX-layer** string hits and are invalid for this package (flutterApp.detected=true) for business judgement: '
+            'membership/trial state lives in Dart AOT, and DEX hits usually come from same-named strings in third-party SDKs such as WeChat Open Platform and Google Billing. '
+            'Do not dex_search them or patch via dex — use the Dart layer directly: so_analyze(action=blutter, blutterAction=search scope=pp) to find pool offsets → blutterAction=pool to read the original object text → so_analyze(action=disasm) to read the raw disassembly at the reference points.',
       if (_flutterDetected(report))
-        'flutterApp.detected=true 时，analyzer_* / run_task_command(FIELD_STATE_LOCATE) 这类词表/字段名匹配能力对 Dart AOT 混淆包结构性不适用，预期返回 not_applicable，不要把它当作"未找到"再重试。',
-      '执行前的定位依据：先用 dex_search 找候选类，再用 class_outline 或 dex_xref 获取 qualifiedId，并以 smali_read 验证；把 qualifiedId 原样传给 patch_apk_dex_methods（不要改写大小写，L 前缀必须大写）。',
-      'candidateCount 是文件级精简候选数量（字符串命中），与广告方法命中无关；真实可修改目标数需 methods 模块确认。',
-      'patch_apk_dex_methods 的 dryRun 返回 warning(type=no_method_hits) 时，必须先完成方法定位再执行，禁止猜测方法名。',
-      'signatureCheck.detected=true 时，修改前必须向用户预警：重打包签名后可能闪退（签名校验），确认可接受风险再继续。',
+        'When flutterApp.detected=true, wordlist/field-name matching abilities such as analyzer_* / run_task_command(FIELD_STATE_LOCATE) are structurally unsuitable for Dart AOT obfuscated packages; the expected return is not_applicable — do not treat it as "not found" and retry.',
+      'Location basis before patching: first use dex_search to find candidate classes, then use class_outline or dex_xref to get the qualifiedId, and verify with smali_read; pass the qualifiedId to patch_apk_dex_methods exactly as-is (do not change its case; the L prefix must be uppercase).',
+      'candidateCount is a file-level condensed candidate count (string hits) and is unrelated to ad-method hits; the real number of modifiable targets must be confirmed by the methods module.',
+      'When patch_apk_dex_methods dryRun returns warning(type=no_method_hits), complete method location first before executing; do not guess method names.',
+      'When signatureCheck.detected=true, warn the user before modifying: the app may crash on launch after repackaging and re-signing (signature check); continue only after confirming the risk is acceptable.',
     ],
     'decisionRules': const [
-      '先以命中 DEX、规则命中、权限、组件和候选文件为目标，禁止没有依据地逐个文件猜测。',
-      '需要具体细节时只读取对应报告分段；报告没有证据时，明确标为待验证。',
-      '修改建议必须写出分析依据、目标范围、风险和验证方法。',
-      '所有修改类工具必须先 dryRun=true 预览；dryRun 返回 no_method_hits warning 时必须先按 dex_search → class_outline/dex_xref → smali_read 完成方法定位再重试。',
-      '报告按当前对话隔离；只补当前任务缺少的分区或产物，不读取其他对话的旧结论。',
+      'Target DEX hits, rule hits, permissions, components and candidate files first; do not guess file by file without evidence.',
+      'When details are needed, read only the corresponding report section; when the report has no evidence, mark it explicitly as pending verification.',
+      'Modification suggestions must state the analysis basis, target scope, risks and verification method.',
+      'All modification tools must first preview with dryRun=true; when dryRun returns a no_method_hits warning, complete method location via dex_search → class_outline/dex_xref → smali_read before retrying.',
+      'Reports are isolated per conversation; only fill in the sections or artifacts missing for the current task, and do not read old conclusions from other conversations.',
     ],
   };
 
@@ -768,12 +768,9 @@ class ApkWorkspaceService {
       if (fileFingerprint != null) 'fileFingerprint': fileFingerprint,
       if (status == 'stale')
         'action': fileReason == 'source_content_changed'
-            ? '⚠️ 当前文件内容指纹与报告记录不一致（mtime/size 未变但内容被'
-                '替换——很可能是本工具链产物拷回同名路径）。禁止把该文件当'
-                '原包沿用旧报告；先确认文件身份（get_apk_project_info 的 '
-                'artifactIdentity 或 get_apk_patch_memory lookupArtifactPath），'
-                '再决定 analyze 重建报告或换回真正原包。'
-            : '报告引擎版本或 APK 文件指纹已变化。必须先 analyze_apk_workspace 重新分析后再执行任何修改，禁止采信旧报告结论。',
+            ? '⚠️ The current file content fingerprint does not match the report record (mtime/size unchanged but content replaced — most likely a toolchain product copied back to the same path). Do not treat this file as the original package and reuse the old report; confirm the file identity first (get_apk_project_info artifactIdentity or get_apk_patch_memory lookupArtifactPath), '
+                'then decide whether to rebuild the report with analyze or switch back to the real original package.'
+            : 'The report engine version or APK file fingerprint changed. Re-analyze with analyze_apk_workspace before any modification; do not trust conclusions from the old report.',
       if (fileReason == null && normalizedCurrentPath != normalizedSourcePath)
         'resumableLineage': true,
     };
@@ -837,8 +834,8 @@ class ApkWorkspaceService {
     'adSdkMatches': _take(report['adSdkMatches'], 12),
     'adSdkMatchCount': _length(report['adSdkMatches']),
     'adSdkMatchesSemantics':
-        '由 DEX 类定义或 Manifest 组件确认的广告 SDK 包名。'
-        '摘要仅含前 12 条，全量用 get_current_apk_report(section=ads) 读取。',
+        'Ad SDK package names confirmed by DEX class definitions or Manifest components. '
+        'The summary contains only the first 12; read the full list with get_current_apk_report(section=ads).',
     'adSdkStringMatches': _take(report['adSdkStringMatches'], 12),
     'adClassMatches': _take(report['adClassMatches'], 12),
     'adEntryMethodMatches': _take(report['adEntryMethodMatches'], 12),

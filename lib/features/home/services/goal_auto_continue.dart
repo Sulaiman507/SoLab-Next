@@ -1,3 +1,4 @@
+import '../../../l10n/app_localizations.dart';
 import 'session_mode.dart';
 
 /// 目标模式的**自动推进循环**（2026-10-03，对齐参考 CLI 的 goal 循环）。
@@ -35,10 +36,13 @@ class GoalAutoContinue {
   void resetAll() => _rounds.clear();
 
   /// 一轮回答收尾后的判定；调用方据 [GoalTurnDecision] 决定是否续跑。
+  ///
+  /// [l10n] 为空时提示回落到内嵌中文（单测沿用旧行为）；UI 调用方应传入。
   Future<GoalTurnDecision> onTurnCompleted({
     required String conversationId,
     required String replyText,
     required bool isActiveConversation,
+    AppLocalizations? l10n,
   }) async {
     final id = conversationId.trim();
     if (id.isEmpty) return const GoalTurnDecision();
@@ -62,7 +66,9 @@ class GoalAutoContinue {
       goal = requestedGoal;
       _rounds[id] = 0;
       return GoalTurnDecision(
-        notice: '已自动进入目标模式并接续推进：$requestedGoal',
+        notice:
+            l10n?.goalAutoEntered(requestedGoal) ??
+            '已自动进入目标模式并接续推进：$requestedGoal',
         continueNow: true,
         continuationMessage: _continuation(1),
         round: 1,
@@ -75,8 +81,8 @@ class GoalAutoContinue {
     //    /build、横幅 X 退出）。
     if (outcome.done) {
       _rounds.remove(id);
-      return const GoalTurnDecision(
-        notice: '目标已完成，自动推进停止（发消息可继续，/build 退出目标模式）',
+      return GoalTurnDecision(
+        notice: l10n?.goalAutoDone ?? '目标已完成，自动推进停止（发消息可继续，/build 退出目标模式）',
         terminal: true,
       );
     }
@@ -84,9 +90,12 @@ class GoalAutoContinue {
       _rounds.remove(id);
       final reason = outcome.stuckReason;
       return GoalTurnDecision(
-        notice: '目标受阻，自动推进停止'
-            '${reason == null || reason.isEmpty ? '' : '：$reason'}'
-            '（发消息给出新线索可继续）',
+        notice:
+            (l10n?.goalAutoStuck ?? '目标受阻，自动推进停止') +
+            (reason == null || reason.isEmpty
+                ? ''
+                : l10n?.goalAutoStuckReason(reason) ?? '：$reason') +
+            (l10n?.goalAutoStuckHint ?? '（发消息给出新线索可继续）'),
         terminal: true,
       );
     }
@@ -94,8 +103,8 @@ class GoalAutoContinue {
     // ③ 仍在推进中：自动接续。
     if (!isActiveConversation) {
       _rounds.remove(id);
-      return const GoalTurnDecision(
-        notice: '目标模式自动推进已暂停（切回该会话后发消息即可续跑）',
+      return GoalTurnDecision(
+        notice: l10n?.goalAutoPaused ?? '目标模式自动推进已暂停（切回该会话后发消息即可续跑）',
         terminal: true,
       );
     }
@@ -103,7 +112,9 @@ class GoalAutoContinue {
     if (next > maxAutoRounds) {
       _rounds.remove(id);
       return GoalTurnDecision(
-        notice: '自动推进已达上限（$maxAutoRounds 轮），发送消息可继续',
+        notice:
+            l10n?.goalAutoCapReached(maxAutoRounds) ??
+            '自动推进已达上限（$maxAutoRounds 轮），发送消息可继续',
         terminal: true,
       );
     }
@@ -116,8 +127,10 @@ class GoalAutoContinue {
   }
 
   String _continuation(int round) =>
-      '${GoalLoopProtocol.autoContinue} $round/$maxAutoRounds 继续推进目标；'
-      '已完成输出 ${GoalLoopProtocol.done}，受阻输出 ${GoalLoopProtocol.stuck}。';
+      '${GoalLoopProtocol.autoContinue} $round/$maxAutoRounds Keep advancing '
+      'toward the goal; '
+      'when done output ${GoalLoopProtocol.done}, when blocked output '
+      '${GoalLoopProtocol.stuck}.';
 }
 
 /// 一次收尾判定的结果。

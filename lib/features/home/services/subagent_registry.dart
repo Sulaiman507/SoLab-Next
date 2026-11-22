@@ -14,9 +14,9 @@ import 'session_mode.dart';
 /// 子代理可用的工具类别（对齐 Rikkahub-Next 的 READ/WRITE/SHELL 白名单设计：
 /// 用类别而不是逐个工具名，工具增删时不必改每个子代理定义）。
 enum SubAgentCategory {
-  read('read', '只读：读文件、检索、分析'),
-  write('write', '写入：改动文件与产物'),
-  shell('shell', '执行：沙盒 shell（需 Linux 环境）');
+  read('read', 'Read-only: read files, search, analyze'),
+  write('write', 'Write: change files and artifacts'),
+  shell('shell', 'Execute: sandbox shell (needs a Linux environment)');
 
   const SubAgentCategory(this.wireName, this.title);
 
@@ -36,9 +36,9 @@ enum SubAgentCategory {
 /// 不是权限开关——权限一律由「类别 ∩ 当前助手自己的工具」实时算出；这个字段
 /// 只用来在派发前给出人话错误、并在界面里分组（开发助手派逆向子代理必然缺工具）。
 enum SubAgentDomain {
-  any('any', '通用'),
-  dev('dev', '开发'),
-  apk('apk', '逆向');
+  any('any', 'General'),
+  dev('dev', 'Development'),
+  apk('apk', 'Reverse engineering');
 
   const SubAgentDomain(this.wireName, this.title);
 
@@ -242,9 +242,11 @@ class SubAgentRegistry {
   static const SubAgentDefinition general = SubAgentDefinition(
     id: generalId,
     name: 'general',
-    description: 'General（通用）：一次性的调研/审核/独立复核任务；调用时可指定工具类别。',
-    systemPrompt: '你是被主代理派出的独立子代理：只对交给你的任务负责，'
-        '给出证据与结论；不要改动画之外的东西，不要把未验证的推测说成结论。',
+    description:
+        'General-purpose: one-off research / review / independent cross-check tasks; tool categories can be specified when dispatching.',
+    systemPrompt:
+        'You are an independent subagent dispatched by the main agent: responsible only for the task you were given. '
+        'Give evidence and conclusions; do not change anything outside the task, and do not present unverified speculation as conclusions.',
     categories: <SubAgentCategory>{SubAgentCategory.read},
     requiresApproval: false,
     builtIn: true,
@@ -254,7 +256,8 @@ class SubAgentRegistry {
   static const SubAgentDefinition devResearcher = SubAgentDefinition(
     id: 'builtin-dev-researcher',
     name: 'researcher',
-    description: 'Research（调研）：读现有实现与文档，给出证据、来源与结论，不改任何东西。',
+    description:
+        'Research: read the existing implementation and docs, give evidence, sources and conclusions; do not change anything.',
     systemPrompt: researcherPromptExample,
     categories: <SubAgentCategory>{SubAgentCategory.read},
     domain: SubAgentDomain.dev,
@@ -264,7 +267,8 @@ class SubAgentRegistry {
   static const SubAgentDefinition devImplementer = SubAgentDefinition(
     id: 'builtin-dev-implementer',
     name: 'implementer',
-    description: 'Implement（实现）：按给定目标改代码/文档，先读后写、diff 尽量小，报告改了哪些文件。',
+    description:
+        'Implementation: change code/docs toward the given goal, read before writing, keep the diff minimal, report which files changed.',
     systemPrompt: implementerPromptExample,
     categories: <SubAgentCategory>{SubAgentCategory.read, SubAgentCategory.write},
     domain: SubAgentDomain.dev,
@@ -274,7 +278,8 @@ class SubAgentRegistry {
   static const SubAgentDefinition devReviewer = SubAgentDefinition(
     id: 'builtin-dev-reviewer',
     name: 'reviewer',
-    description: 'Review（复核）：独立复核找缺陷与风险，逐条给证据与修法，不改动任何东西。',
+    description:
+        'Review: independently review for defects and risks, giving evidence and fixes for each item; do not change anything.',
     systemPrompt: reviewerPromptExample,
     categories: <SubAgentCategory>{SubAgentCategory.read},
     domain: SubAgentDomain.dev,
@@ -285,7 +290,8 @@ class SubAgentRegistry {
   static const SubAgentDefinition apkAnalyst = SubAgentDefinition(
     id: 'builtin-apk-analyst',
     name: 'analyst',
-    description: 'Analyze（逆向分析）：DEX/SO/资源检索与交叉引用，产出带证据的结论，不改包。',
+    description:
+        'Analysis (reverse engineering): DEX/SO/resource search and cross-references, produce conclusions with evidence; do not modify the package.',
     systemPrompt: apkAnalystPromptExample,
     categories: <SubAgentCategory>{SubAgentCategory.read},
     domain: SubAgentDomain.apk,
@@ -295,7 +301,8 @@ class SubAgentRegistry {
   static const SubAgentDefinition apkPatcher = SubAgentDefinition(
     id: 'builtin-apk-patcher',
     name: 'patcher',
-    description: 'Patch（补丁）：按已确认的目标做改动/补丁/重签，改动前后都要能回读同一处证据。',
+    description:
+        'Patch: make changes/patches/re-signing toward the confirmed goal; re-read the same location before and after to prove the change landed.',
     systemPrompt: apkPatcherPromptExample,
     categories: <SubAgentCategory>{SubAgentCategory.read, SubAgentCategory.write},
     domain: SubAgentDomain.apk,
@@ -305,7 +312,8 @@ class SubAgentRegistry {
   static const SubAgentDefinition apkVerifier = SubAgentDefinition(
     id: 'builtin-apk-verifier',
     name: 'verifier',
-    description: 'Verify（改包复核）：对改动后的产物做独立复核——签名、补丁是否真生效、有没有误伤。',
+    description:
+        'Verification (modified-package review): independently verify the modified artifact — signature, whether the patch really took effect, and whether anything else was harmed.',
     systemPrompt: apkVerifierPromptExample,
     categories: <SubAgentCategory>{SubAgentCategory.read},
     domain: SubAgentDomain.apk,

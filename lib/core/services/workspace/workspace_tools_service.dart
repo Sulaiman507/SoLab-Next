@@ -900,11 +900,11 @@ class WorkspaceToolsService {
           tool: tool,
           error: 'invalid_cwd',
           message:
-              'cwd 不在沙盒可见分区内：$requestedCwd。可用分区：'
-              '/workspace（工作区）、/chat（会话目录）、/tmp、/skills、'
-              '/mounts/<外部挂载>。',
+              'cwd is not inside a sandbox-visible partition: $requestedCwd. Available partitions:'
+              '/workspace (workspace), /chat (conversation directory), /tmp, /skills, '
+              '/mounts/<external mount>.',
           instruction:
-              '传分区内路径，或省略 cwd 用默认工作目录；不要传 rootfs 里的系统路径（/etc、/usr）。',
+              'Pass a path inside a partition, or omit cwd to use the default working directory; do not pass system paths from the rootfs (/etc, /usr).',
           meta: WorkspaceToolMetadata(
             tool: tool,
             status: 'error',
@@ -921,8 +921,8 @@ class WorkspaceToolsService {
           return _errorResult(
             tool: tool,
             error: 'cwd_not_found',
-            message: 'cwd 目录不存在：$requestedCwd（解析为 $cwd）',
-            instruction: '先用 list_dir 确认目录，或省略 cwd 用默认工作目录。',
+            message: 'cwd directory does not exist: $requestedCwd (resolved to $cwd)',
+            instruction: 'Confirm the directory with list_dir first, or omit cwd to use the default working directory.',
             meta: WorkspaceToolMetadata(
               tool: tool,
               status: 'error',
@@ -935,8 +935,8 @@ class WorkspaceToolsService {
           return _errorResult(
             tool: tool,
             error: 'cwd_not_a_directory',
-            message: 'cwd 不是目录：$requestedCwd（解析为 $cwd）',
-            instruction: '传目录路径；读文件用 read_file。',
+            message: 'cwd is not a directory: $requestedCwd (resolved to $cwd)',
+            instruction: 'Pass a directory path; use read_file to read a file.',
             meta: WorkspaceToolMetadata(
               tool: tool,
               status: 'error',
@@ -950,7 +950,7 @@ class WorkspaceToolsService {
         return _errorResult(
           tool: tool,
           error: 'invalid_cwd',
-          message: 'cwd 无法解析到沙盒分区：$requestedCwd',
+          message: 'cwd could not be resolved to a sandbox partition: $requestedCwd',
           meta: WorkspaceToolMetadata(
             tool: tool,
             status: 'error',
@@ -1144,14 +1144,14 @@ class WorkspaceToolsService {
       payload['timeout_seconds_requested'] = requestedTimeout;
       payload['timeout_clamped'] = true;
       payload['timeout_note'] =
-          'timeout_seconds 被钳到 [$timeoutSeconds]（允许范围 1..3600）。';
+          'timeout_seconds was clamped to [$timeoutSeconds] (allowed range 1..3600).';
     }
     if (offload.offloadHostPath != null) {
       payload['output_file_bytes'] = offload.fileBytes;
       payload['output_file_truncated'] = offload.fileTruncated;
       payload['output_file_note'] = offload.fileTruncated
-          ? '落盘件为完整输出的前 ${ToolOutputOffloader.maxFileBytes} 字节，文件内已标注省略量。'
-          : '落盘件为完整输出（stdout 与 stderr 顺序拼接）。';
+          ? 'The spilled file holds the first ${ToolOutputOffloader.maxFileBytes} bytes of the full output, with the omitted amount noted inside the file.'
+          : 'The spilled file holds the full output (stdout and stderr concatenated in order).';
     }
     payload['duration_ms'] = exited.duration.inMilliseconds;
     payload['timed_out'] = exited.timedOut;
@@ -1724,7 +1724,7 @@ class WorkspaceToolsService {
     ToolCallCancellation.current?.throwIfCancelled();
     if (!needed) return null;
     final name = (workspaceName ?? '').trim();
-    final where = name.isEmpty ? '该工作区' : '工作区「$name」';
+    final where = name.isEmpty ? 'this workspace' : 'workspace "$name"';
     if (approvalService == null) {
       // MCP 面没有批准通道。过去这里回 approval_denied + "User denied the
       // tool call"，把「没人可问」说成「你拒绝了」——真机实测调用方据此误判
@@ -1732,9 +1732,9 @@ class WorkspaceToolsService {
       return _deniedResult(
         tool: toolName,
         error: 'approval_unavailable',
-        message: '$where 设置了「运行终端命令前询问」，但当前调用面（MCP）'
-            '没有批准通道，无法弹出确认框。请到 设置 → 工作区 → $where 里'
-            '关闭该开关后重试，或改用应用内对话执行本工具。',
+        message: '$where has "Ask before running terminal commands" enabled, but the current caller (MCP)'
+            'has no approval channel, so no confirmation dialog can be shown. Turn off that switch in Settings → Workspace → $where and'
+            'retry, or run this tool from the in-app chat instead.',
         path: path,
       );
     }

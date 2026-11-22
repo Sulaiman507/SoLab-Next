@@ -98,9 +98,9 @@ class FailureRecord {
       };
 
   static FailureRecord fromJson(Object? raw) {
-    if (raw is! Map) throw const FormatException('failure 不是对象');
+    if (raw is! Map) throw const FormatException('failure is not an object');
     final id = raw['id']?.toString() ?? '';
-    if (id.isEmpty) throw const FormatException('failure 缺少 id');
+    if (id.isEmpty) throw const FormatException('failure is missing id');
     return FailureRecord(
       id: id,
       taskId: raw['taskId']?.toString() ?? '',

@@ -1,10 +1,13 @@
+library;
+
 /// 任务状态机与任务契约（对应设计文档 §6.3 / §13）。
 ///
 /// 设计要点：
 /// - 状态只能由 Runtime 或验证器推进，模型不能直接改（§13.4）。
 /// - 主链路是线性的，一次只能走一格；异常态可从任意非终态进入。
 /// - 状态推进必须有事件依据（见 TaskRuntime.advance）。
-library;
+
+import '../../../l10n/app_localizations.dart';
 
 /// 任务主状态（§13.1 状态流转）。
 ///
@@ -12,23 +15,23 @@ library;
 /// dryRunVerified → modified → built → signed → verified → delivered。
 /// 其余为异常态，不参与线性推进。
 enum TaskStatus {
-  created('Created', '任务已创建'),
-  prepared('Prepared', '输入 APK 身份确认，工作区建立'),
-  analyzed('Analyzed', '基础结构分析完成，产物可用'),
-  located('Located', '存在与目标相关的证据链'),
-  planned('Planned', '修改目标、范围和风险明确'),
-  dryRunVerified('DryRunVerified', '修改可预览，目标区域正确'),
-  modified('Modified', '修改已写入工作副本'),
-  built('Built', 'APK 构建成功'),
-  signed('Signed', '签名成功，签名信息可读取'),
-  verified('Verified', '安装性和关键验证完成'),
-  delivered('Delivered', '成品和报告已交付'),
+  created('Created', 'Task created'),
+  prepared('Prepared', 'Input APK identity confirmed, workspace ready'),
+  analyzed('Analyzed', 'Basic structural analysis done, artifacts available'),
+  located('Located', 'Evidence chain related to the target exists'),
+  planned('Planned', 'Modification target, scope and risks are clear'),
+  dryRunVerified('DryRunVerified', 'Modification is previewable, target region is correct'),
+  modified('Modified', 'Modification written to the working copy'),
+  built('Built', 'APK built successfully'),
+  signed('Signed', 'Signed successfully, signature info readable'),
+  verified('Verified', 'Installability and key checks complete'),
+  delivered('Delivered', 'Artifacts and report delivered'),
 
   // 异常态（§13.3）
-  paused('Paused', '任务暂停，可恢复'),
-  waitingConfirmation('WaitingConfirmation', '等待用户确认'),
-  failedRecoverable('FailedRecoverable', '失败可恢复'),
-  failedTerminal('FailedTerminal', '失败不可恢复');
+  paused('Paused', 'Task paused, resumable'),
+  waitingConfirmation('WaitingConfirmation', 'Waiting for user confirmation'),
+  failedRecoverable('FailedRecoverable', 'Failed, recoverable'),
+  failedTerminal('FailedTerminal', 'Failed, unrecoverable');
 
   const TaskStatus(this.label, this.description);
 
@@ -36,29 +39,27 @@ enum TaskStatus {
   /// Analyzed / DryRunVerified 这类英文。
   final String label;
 
-  /// 中文说明，UI 用。
+  /// English explanation, used in the model-facing `statusText` field.
   final String description;
 
-  /// 界面显示用的中文状态名。
-  ///
-  /// 与 [label] 分开：label 是持久化契约（改了旧任务记录会读不回来），
-  /// 这里只做展示映射，措辞可随时调整。
-  String get displayName => switch (this) {
-        TaskStatus.created => '已创建',
-        TaskStatus.prepared => '已就绪',
-        TaskStatus.analyzed => '已分析',
-        TaskStatus.located => '已定位',
-        TaskStatus.planned => '已定方案',
-        TaskStatus.dryRunVerified => '方案已验',
-        TaskStatus.modified => '已修改',
-        TaskStatus.built => '已重打包',
-        TaskStatus.signed => '已签名',
-        TaskStatus.verified => '已验证',
-        TaskStatus.delivered => '已交付',
-        TaskStatus.paused => '已暂停',
-        TaskStatus.waitingConfirmation => '等待确认',
-        TaskStatus.failedRecoverable => '失败（可恢复）',
-        TaskStatus.failedTerminal => '失败（不可恢复）',
+  /// Localized display name for the UI (via ARB; [label] stays the
+  /// English persistence contract and must not change).
+  String displayName(AppLocalizations l10n) => switch (this) {
+        TaskStatus.created => l10n.taskStatusCreated,
+        TaskStatus.prepared => l10n.taskStatusPrepared,
+        TaskStatus.analyzed => l10n.taskStatusAnalyzed,
+        TaskStatus.located => l10n.taskStatusLocated,
+        TaskStatus.planned => l10n.taskStatusPlanned,
+        TaskStatus.dryRunVerified => l10n.taskStatusDryRunVerified,
+        TaskStatus.modified => l10n.taskStatusModified,
+        TaskStatus.built => l10n.taskStatusBuilt,
+        TaskStatus.signed => l10n.taskStatusSigned,
+        TaskStatus.verified => l10n.taskStatusVerified,
+        TaskStatus.delivered => l10n.taskStatusDelivered,
+        TaskStatus.paused => l10n.taskStatusPaused,
+        TaskStatus.waitingConfirmation => l10n.taskStatusWaitingConfirmation,
+        TaskStatus.failedRecoverable => l10n.taskStatusFailedRecoverable,
+        TaskStatus.failedTerminal => l10n.taskStatusFailedTerminal,
       };
 
   /// 主链路顺序（不含异常态）。
@@ -118,11 +119,11 @@ enum TaskStatus {
 ///
 /// 与状态的区别：状态是「走到哪一步」，阶段是「此刻该给模型哪些工具」。
 enum TaskPhase {
-  prepare('prepare', '准备'),
-  analyze('analyze', '分析'),
-  locate('locate', '定位'),
-  modify('modify', '修改'),
-  deliver('deliver', '交付');
+  prepare('prepare', 'Prepare'),
+  analyze('analyze', 'Analyze'),
+  locate('locate', 'Locate'),
+  modify('modify', 'Modify'),
+  deliver('deliver', 'Deliver');
 
   const TaskPhase(this.id, this.label);
 
@@ -437,10 +438,10 @@ class Task {
 
   static Task fromJson(Object? raw) {
     if (raw is! Map) {
-      throw const FormatException('task json 不是对象');
+      throw const FormatException('task json is not an object');
     }
     final id = raw['id']?.toString() ?? '';
-    if (id.isEmpty) throw const FormatException('task 缺少 id');
+    if (id.isEmpty) throw const FormatException('task is missing id');
     return Task(
       id: id,
       title: raw['title']?.toString() ?? id,

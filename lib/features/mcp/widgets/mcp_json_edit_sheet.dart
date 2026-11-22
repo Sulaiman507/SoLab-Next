@@ -47,6 +47,7 @@ class _McpJsonEditSheetState extends State<_McpJsonEditSheet> {
 
   /// 破坏性操作前的一次确认（整份覆盖 / 丢弃未保存内容）。
   Future<bool> _confirm(String title, String content, String okLabel) async {
+    final l10n = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -55,7 +56,7 @@ class _McpJsonEditSheetState extends State<_McpJsonEditSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('取消'),
+            child: Text(l10n.mcpPageCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -79,7 +80,7 @@ class _McpJsonEditSheetState extends State<_McpJsonEditSheet> {
       // Quick JSON check before provider import for immediate feedback
       jsonDecode(_controller.text);
     } catch (e) {
-      setState(() => _error = describeJsonError(e));
+      setState(() => _error = describeJsonError(e, l10n));
       showAppSnackBar(
         context,
         message: l10n.mcpJsonEditParseFailed,
@@ -89,9 +90,9 @@ class _McpJsonEditSheetState extends State<_McpJsonEditSheet> {
     }
     // 保存是"整份覆盖"现有服务器配置：改错了会一次性丢掉所有条目，先确认。
     if (!await _confirm(
-      '保存整份配置？',
-      '将用当前 JSON 整份替换本机 MCP 服务器配置。',
-      '保存',
+      l10n.mcpJsonSaveConfirmTitle,
+      l10n.mcpJsonSaveConfirmBody,
+      l10n.mcpServerEditSheetSave,
     )) {
       return;
     }
@@ -102,7 +103,7 @@ class _McpJsonEditSheetState extends State<_McpJsonEditSheet> {
       Navigator.of(context).maybePop();
       showAppSnackBar(context, message: l10n.mcpJsonEditSavedApplied);
     } catch (e) {
-      final friendly = describeJsonError(e);
+      final friendly = describeJsonError(e, l10n);
       setState(() => _error = friendly);
       if (!mounted) return;
       showAppSnackBar(
@@ -115,6 +116,7 @@ class _McpJsonEditSheetState extends State<_McpJsonEditSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     // Resolve user-preferred code font family (local/system)
     final settings = context.watch<SettingsProvider>();
@@ -156,9 +158,9 @@ class _McpJsonEditSheetState extends State<_McpJsonEditSheet> {
                     onPressed: () async {
                       if (_controller.text != _originalText) {
                         final discard = await _confirm(
-                          '放弃未保存的修改？',
-                          '当前编辑内容尚未保存，关闭后会丢失。',
-                          '放弃',
+                          l10n.mcpJsonDiscardTitle,
+                          l10n.mcpJsonDiscardBody,
+                          l10n.mcpJsonDiscardButton,
                         );
                         if (!discard || !context.mounted) return;
                       }

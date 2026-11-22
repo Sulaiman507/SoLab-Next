@@ -46,12 +46,12 @@ abstract final class FridaReadiness {
     String mm(String v) => v.split(RegExp(r'[.\-+]')).take(2).join('.');
     final pinned = (pinnedVersion ?? '').trim();
     final client = (clientVersion ?? '').trim();
-    final versionSkew = (pinned.isNotEmpty &&
-            client.isNotEmpty &&
-            mm(pinned) != mm(client))
-        ? '版本错配：pinned gadget $pinned vs 沙盒 python 客户端 $client'
-              '（major.minor 不同）——frida 协议可能不兼容，优先把两侧对齐到同一版本，'
-              '不要假设能配对工作。'
+    final versionSkew =
+        (pinned.isNotEmpty && client.isNotEmpty && mm(pinned) != mm(client))
+        ? 'Version mismatch: pinned gadget $pinned vs sandbox python client $client'
+              ' (major.minor differ) — the frida protocol may be incompatible; '
+              'align both sides to the same version first, '
+              'do not assume they can pair up.'
         : null;
     return <String, Object?>{
       'verdict': verdict,
@@ -65,10 +65,11 @@ abstract final class FridaReadiness {
       'archivePresent': archivePresent,
       'sides': const <String, Object?>{
         'deviceGadget':
-            '设备侧：注入进目标 APK 的 libfrida-gadget.so，由 install_gadget + inject 提供',
+            'Device side: libfrida-gadget.so injected into the target APK, provided by install_gadget + inject',
         'sandboxClient':
-            '沙盒侧：rootfs 里的 python frida 客户端，负责 open/hook/call/read/backtrace/close',
-        'note': '两侧互相独立：装客户端不会得到 gadget，装 gadget 也不会装客户端。',
+            'Sandbox side: the python frida client in rootfs, handling open/hook/call/read/backtrace/close',
+        'note':
+            'The two sides are independent: installing the client does not give you the gadget, and installing the gadget does not install the client.',
       },
       'summary': _summaryFor(
         verdict,
@@ -86,21 +87,22 @@ abstract final class FridaReadiness {
     bool archivePresent = false,
   }) {
     final client = (clientVersion ?? '').isNotEmpty
-        ? '沙盒侧 python 客户端已是 $clientVersion'
-        : '沙盒侧 python 客户端版本未知';
+        ? 'Sandbox python client is already $clientVersion'
+        : 'Sandbox python client version unknown';
     return switch (verdict) {
-      verdictReady => '两侧都就绪：gadget 已在宿主，$client；可走 inject → apk_sign → 安装。',
+      verdictReady =>
+        'Both sides ready: gadget is on the host, $client; proceed with inject → apk_sign → install.',
       verdictNeedGadget =>
         archivePresent
-            ? '缺**设备侧 gadget**，但安装归档已在本地：直接 install_gadget(localPath=<归档路径>) '
-                  '解压即可，不要再走网络下载。注意：$client，与 gadget 是独立两条链路。'
-            : '缺**设备侧 gadget**（宿主未安装）。注意：rootfs 里那套 python frida 客户端'
-                  '（$client）不能替代它——两者是独立的两条链路。',
+            ? 'Missing **device-side gadget**, but the install archive is already local: just run install_gadget(localPath=<archive path>) '
+                  'to extract it — do not download over the network again. Note: $client; the gadget is a separate chain.'
+            : 'Missing **device-side gadget** (not installed on the host). Note: the python frida client in rootfs '
+                  '($client) cannot replace it — they are two independent chains.',
       verdictNeedSandbox =>
-        'gadget 已就绪，但**沙盒未就绪**：open/hook/call 等运行期动作需要 Linux '
-            '环境；宿主侧的 inject / apk_sign 不受影响，可现在就用。',
+        'Gadget is ready, but the **sandbox is not ready**: runtime actions like open/hook/call need a Linux '
+            'environment; the host-side inject / apk_sign are unaffected and can be used now.',
       _ =>
-        '两侧都缺：先装设备侧 gadget，再装 Linux 沙盒（顺序无关，但两者都要）。',
+        'Both sides missing: install the device-side gadget first, then the Linux sandbox (order does not matter, but both are needed).',
     };
   }
 
@@ -108,25 +110,26 @@ abstract final class FridaReadiness {
     String verdict, {
     bool archivePresent = false,
   }) => switch (verdict) {
-    verdictNeedGadget => archivePresent
-        ? <String>[
-            '归档已在本地：frida(action=install_gadget, localPath=<回执 archive.path>) 直接解压',
-            '解压后：frida(action=inject, apkPath=…) → apk_sign → 安装到设备',
-          ]
-        : <String>[
-            'frida(action=install_gadget)：自动按镜像候选下载并校验 sha256',
-            '若 GitHub 与镜像都不可达：手动下载 ${FridaGadgetSources.canonicalUrl.split('/').last} '
-                '后 frida(action=install_gadget, localPath=<本地 .xz>)',
-            '拿到 gadget 后：frida(action=inject, apkPath=…) → apk_sign → 安装到设备',
-          ],
+    verdictNeedGadget =>
+      archivePresent
+          ? <String>[
+              'Archive is already local: frida(action=install_gadget, localPath=<archive.path from the receipt>) extracts it directly',
+              'After extracting: frida(action=inject, apkPath=…) → apk_sign → install on the device',
+            ]
+          : <String>[
+              'frida(action=install_gadget): downloads from mirror candidates automatically and verifies sha256',
+              'If neither GitHub nor the mirrors are reachable: manually download ${FridaGadgetSources.canonicalUrl.split('/').last} '
+                  'then frida(action=install_gadget, localPath=<local .xz>)',
+              'Once you have the gadget: frida(action=inject, apkPath=…) → apk_sign → install on the device',
+            ],
     verdictNeedSandbox => <String>[
-      '在「设置 → 工作区」安装 Linux 环境（rootfs）后重试运行期动作',
-      '只需静态结论时不必等沙盒：inject + apk_sign 已经能产出可安装的注入版',
+      'Install the Linux environment (rootfs) in "Settings → Workspace", then retry the runtime actions',
+      'If you only need a static conclusion, do not wait for the sandbox: inject + apk_sign already produce an installable injected build',
     ],
     _ => <String>[
-      '先 frida(action=install_gadget)（可用 source=镜像 或 localPath 兜底）',
-      '再装 Linux 沙盒环境以启用运行期动作',
-      '两侧都就绪后：inject → apk_sign → 安装 → 运行期 open/hook',
+      'Run frida(action=install_gadget) first (source=mirror or localPath as a fallback)',
+      'Then install the Linux sandbox environment to enable runtime actions',
+      'Once both sides are ready: inject → apk_sign → install → runtime open/hook',
     ],
   };
 }

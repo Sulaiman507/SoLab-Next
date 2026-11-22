@@ -60,14 +60,14 @@ class MemoryQuality {
   /// 返回 null 表示通过；否则为拒绝原因（面向用户/日志的文案）。
   static String? validate(String content) {
     final text = content.trim();
-    if (text.isEmpty) return '记忆内容不能为空';
-    if (text.length < minLength) return '记忆内容过短（< $minLength 字符），无信息量';
-    if (text.length > maxLength) return '记忆内容过长（> $maxLength 字符），请拆分或精简';
+    if (text.isEmpty) return 'Memory content must not be empty';
+    if (text.length < minLength) return 'Memory content too short (< $minLength characters), no information';
+    if (text.length > maxLength) return 'Memory content too long (> $maxLength characters); split or shorten it';
     // 控制字符 / 纯标点垃圾
     final printable = text.runes.where((r) => r >= 0x20 && r != 0x7f).length;
-    if (printable < text.runes.length * 3 ~/ 4) return '记忆内容包含大量控制字符，疑似垃圾';
+    if (printable < text.runes.length * 3 ~/ 4) return 'Memory content contains many control characters; looks like garbage';
     if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(text)) {
-      return '记忆内容无可读文字（纯符号/标点）';
+      return 'Memory content has no readable text (only symbols/punctuation)';
     }
 
     // ① 强形态：文本带 JSON 花括号（工具信封长相）时，键/赋值或信封字段一律判噪音。
@@ -80,8 +80,8 @@ class MemoryQuality {
       for (final pattern in <RegExp>[_traceValuePattern, _traceEnvelopePattern]) {
         final hit = pattern.firstMatch(text);
         if (hit != null) {
-          return '命中噪音形态「${_clip(hit.group(0))}」：这是工具调用痕迹/中间状态，'
-              '不写入记忆。想留下结论请改写成完整句子（不要贴参数键值片段）。';
+          return 'Matched a noise pattern "${_clip(hit.group(0))}": this is a tool-call trace / intermediate state;'
+              'not written to memory. To keep the conclusion, rewrite it as a full sentence (do not paste parameter key-value fragments).';
         }
       }
     }
@@ -89,18 +89,18 @@ class MemoryQuality {
     // ② 弱形态：痕迹字段名多次共现 + 结构化标点（≥3 次命中且至少 3 个等号），
     //    散装参数串也拦得住。
     if (hits >= _traceTokenMinHits && equalsCount >= 3) {
-      return '命中噪音形态（痕迹字段名出现 $hits 次且含 $equalsCount 个赋值片段）：'
-          '疑似工具调用痕迹，不写入记忆。';
+      return 'Matched a noise pattern (trace field names appeared $hits times with $equalsCount assignment fragments):'
+          'Looks like a tool-call trace; not written to memory.';
     }
 
     // ③ 痕迹口吻与时间戳前缀。
     final phrase = _tracePhrasePattern.firstMatch(text);
     if (phrase != null) {
-      return '命中噪音形态「${_clip(phrase.group(0))}」（工具调用痕迹不写入记忆）';
+      return 'Matched a noise pattern "${_clip(phrase.group(0))}" (tool-call traces are not written to memory)';
     }
     final stamp = _timestampPrefixPattern.firstMatch(text);
     if (stamp != null) {
-      return '命中噪音形态「${_clip(stamp.group(0))}」（时间戳前缀属一次性中间状态）';
+      return 'Matched a noise pattern "${_clip(stamp.group(0))}" (a timestamp prefix is one-off intermediate state)';
     }
     return null;
   }

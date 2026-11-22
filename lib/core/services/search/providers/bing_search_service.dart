@@ -85,8 +85,8 @@ class BingSearchService extends SearchService<BingLocalOptions> {
           degradation: SearchDegradation(
             code: 'parse_failed',
             message:
-                'Bing 返回 200 但未解析出任何结果（页面结构变化或被反爬拦截）：本次外部搜索按失败处理，'
-                '不要据此判断"网上没有相关信息"。',
+                'Bing returned 200 but no results could be parsed (page structure changed or blocked by anti-scraping): this web search is treated as failed;'
+                'Do not conclude from this that "there is no relevant information online".',
             provider: name,
             retryable: false,
           ),

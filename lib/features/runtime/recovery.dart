@@ -271,212 +271,212 @@ class RecoveryEngine {
         return RecoveryPlan(
           pattern: pattern,
           strategy: allowed.isEmpty
-              ? '状态机拒绝推进${current.isEmpty ? '' : '（当前 $current）'}：'
-                    '该目标在当前阶段不可达——先按错误正文补齐前置动作，再用 task_status 复核；'
-                    '不要原样重发被拒的目标'
-              : '状态机拒绝推进（当前 $current）：允许推进到 ${allowed.join(' / ')}——'
-                    '从允许集里重挑目标；不要原样重发被拒的值',
+              ? 'State machine rejected advancing${current.isEmpty ? '' : ' (current $current)'}:'
+                    'That target is unreachable in the current phase - first complete the prerequisite actions per the error text, then re-check with task_status;'
+                    'Do not resend the rejected target as-is'
+              : 'State machine rejected advancing (current $current): allowed to advance to ${allowed.join(' / ')}——'
+                    'Pick a different target from the allowed set; do not resend the rejected value as-is',
           nextActions: const <String>['task_status'],
           stayOnRoute: false,
-          lesson: '状态推进要按当前阶段的允许集选目标（允许集见信封 allowedNext）',
+          lesson: 'Status advances must pick a target from the allowed set of the current phase (see the envelope allowedNext)',
         );
 
       case FailurePattern.paramError:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '修正参数后重试同一个工具，不要急着换路线',
+          strategy: 'Fix the parameters, then retry the same tool; do not rush to change routes',
           nextActions: [tool.isEmpty ? 'task_status' : tool],
-          lesson: '参数错误先改参数，换路线只是掩盖问题',
+          lesson: 'For a parameter error, fix the parameters first; changing routes only hides the problem',
         );
 
       case FailurePattern.outputTruncated:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '用 continuation 续读，或改用更精准的区间读取',
+          strategy: 'Continue reading with continuation, or use a more precise range read',
           nextActions: [tool.isEmpty ? 'artifact_read' : tool],
-          lesson: '截断的结果不算完整结果，必须续读完再用',
+          lesson: 'A truncated result is not a complete result; you must finish reading it before using it',
         );
 
       case FailurePattern.unsupportedArtifact:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '换一个支持该产物的能力；DEX 走 DEX 工具，SO 走原生工具',
+          strategy: 'Switch to a capability that supports this artifact; DEX goes through DEX tools, SO through native tools',
           nextActions: const ['list_lib_entries', 'so_analyze'],
           stayOnRoute: false,
-          lesson: '分析器与产物类型要匹配，硬套会一直失败',
+          lesson: 'The analyzer must match the artifact type; forcing a mismatch keeps failing',
         );
 
       case FailurePattern.noEvidenceOnRoute:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '当前路线没有新证据，先重新路由再看别的入口',
+          strategy: 'The current route has no new evidence; re-route first, then look at other entries',
           nextActions: const ['route_task', 'plan_probes'],
           stayOnRoute: false,
-          lesson: '一条路线搜不到就换路线，别在同一条路上反复搜',
+          lesson: 'If one route finds nothing, switch routes; do not keep searching the same route',
         );
 
       case FailurePattern.indexFailure:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '回退到局部解析，索引只是加速器不是前置依赖',
+          strategy: 'Fall back to local parsing; the index is only an accelerator, not a prerequisite',
           nextActions: const ['dex_search', 'class_outline'],
-          lesson: '索引失败不影响分析本身，退回局部解析即可',
+          lesson: 'An index failure does not affect the analysis itself; just fall back to local parsing',
         );
 
       case FailurePattern.previewMismatch:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '阻止执行，重新确认目标位置后再评估',
+          strategy: 'Stop execution; re-confirm the target location, then re-evaluate',
           blockProgress: true,
-          lesson: '预览与实际不一致时必须停下，不能带着疑问改包',
+          lesson: 'When the preview differs from reality, you must stop; never modify a package while in doubt',
         );
 
       case FailurePattern.dryRunFailed:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '禁止修改，重新评估 Patch Plan（目标是否唯一、片段是否匹配）',
+          strategy: 'Modification forbidden; re-evaluate the patch plan (is the target unique, do the snippets match)',
           nextActions: const ['patch_plan', 'smali_read'],
           blockProgress: true,
-          lesson: 'Dry Run 不通过就绝不能改，改完的包没有可信度',
+          lesson: 'If the dry run fails, never modify; a modified package would have no credibility',
         );
 
       case FailurePattern.buildFailure:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '读结构化错误定位到具体产物，再决定回退还是修正',
+          strategy: 'Read the structured error to locate the specific artifact, then decide whether to roll back or fix',
           nextActions: const ['apk_rebuild', 'get_current_apk_report'],
-          lesson: '构建失败要看错误内容，不要盲目重试同一条命令',
+          lesson: 'For a build failure, read the error content; do not blindly retry the same command',
         );
 
       case FailurePattern.signFailure:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '检查输入包是否完整、签名工具是否可用，再重试',
+          strategy: 'Check that the input package is complete and the signing tool is available, then retry',
           nextActions: const ['scan_signature_check', 'apk_sign'],
-          lesson: '签名失败多半是输入包或密钥问题，先查再重试',
+          lesson: 'A signing failure is usually an input-package or key problem; check first, then retry',
         );
 
       case FailurePattern.verifyFailure:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '标记为未完成，不得虚报成功',
+          strategy: 'Mark it incomplete; never falsely report success',
           blockProgress: true,
-          lesson: '验证没过就只能如实报告未完成',
+          lesson: 'If verification fails, honestly report it as incomplete',
         );
 
       case FailurePattern.highRiskDenied:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '用 request_confirmation 向用户要授权；用户拒绝了就换方案',
+          strategy: 'Ask the user for authorization via request_confirmation; if the user refuses, switch approaches',
           nextActions: const ['request_confirmation'],
           requiresUser: true,
-          lesson: '高风险操作被拒不是错误，是要用户点头',
+          lesson: 'A rejected high-risk operation is not an error; it needs the user to approve',
         );
 
       case FailurePattern.multiDexIncomplete:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '继续搜剩下的 DEX 或扩大查询范围，不要当成「没找到」',
+          strategy: 'Keep searching the remaining DEX files or widen the query; do not treat it as "not found"',
           nextActions: [tool.isEmpty ? 'dex_search' : tool],
-          lesson: '多 DEX 没搜完时，「没找到」是不可信的结论',
+          lesson: 'While multiple DEX files are unsearched, "not found" is not a credible conclusion',
         );
 
       case FailurePattern.evidenceConflict:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '记录冲突并标记未决，用第三个独立来源裁决',
+          strategy: 'Record the conflict, mark it unresolved, and decide with a third independent source',
           nextActions: const ['plan_probes'],
           requiresUser: true,
-          lesson: '证据打架时不能挑一个顺眼的，要第三个来源',
+          lesson: 'When evidence conflicts, do not pick the one you like; get a third source',
         );
 
       case FailurePattern.budgetExhausted:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '预算用尽：先汇报已有结论与未完成部分，别再试探针',
+          strategy: 'Budget exhausted: first report the conclusions and unfinished parts; do not try more probes',
           nextActions: const ['task_status', 'collect_delivery'],
           requiresUser: true,
           blockProgress: true,
-          lesson: '预算耗尽要如实收口，而不是继续烧',
+          lesson: 'When the budget is exhausted, wrap up honestly instead of burning more',
         );
 
       case FailurePattern.toolException:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: '工具内部异常：可重试一次；再失败就换同类工具',
+          strategy: 'Tool internal error: retry once; if it fails again, switch to a similar tool',
           nextActions: const ['task_status'],
-          lesson: '工具崩了先重试一次，连续失败就换实现方式',
+          lesson: 'If a tool crashes, retry once first; on repeated failure, change the implementation',
         );
 
       case FailurePattern.memoryPressure:
         return RecoveryPlan(
           pattern: pattern,
           strategy:
-              '服务进程内存水位越线：清理与 GC 有释放延迟，先等一会再原样重试一次；'
-              '仍被拒就改用更小粒度的入口（逐 dex / 单条目流式改写）或重启 App 清空进程',
+              'Service process memory watermark exceeded: cleanup and GC release with a delay, so wait a while, then retry as-is once;'
+              'If still rejected, switch to a finer-grained entry (per-dex / single-entry streaming rewrite) or restart the app to clear the process',
           nextActions: const ['task_status'],
-          lesson: '水位越线是进程级状态：重试要么等清理生效，要么降粒度，不要连续硬撞',
+          lesson: 'A watermark breach is process-level state: retry only after cleanup takes effect, or reduce granularity; do not keep hammering it',
         );
 
       case FailurePattern.inputTooLarge:
         return RecoveryPlan(
           pattern: pattern,
           strategy:
-              '本次进堆数据超预算：降粒度——jadx 传 dexName 逐 dex、'
-              'dex_search 替代整包扫描、SO 回填走 so_patch_into_apk；'
-              '确需整包执行再显式带 allowOversize 一次性放行',
-          lesson: '超预算先降粒度，原样重试不会改变预算',
+              'This heap input exceeds the budget: reduce granularity - pass dexName to jadx per dex,'
+              'use dex_search instead of whole-package scans, and so_patch_into_apk for SO backfill;'
+              'only run the whole package with an explicit one-time allowOversize',
+          lesson: 'When over budget, reduce granularity first; retrying as-is will not change the budget',
         );
 
       case FailurePattern.targetMissing:
         return RecoveryPlan(
           pattern: pattern,
           strategy:
-              '错误里点名的目标标识不存在：先用反查拿到真实 qualifiedId / locator / '
-              '条目名（dex_search / class_outline / analyzer_global_search / apk_archive），'
-              '再对同工具重试；不要换路线，也不要原样重发',
+              'The target identifier named in the error does not exist: first reverse-lookup the real qualifiedId / locator / '
+              'entry name (dex_search / class_outline / analyzer_global_search / apk_archive),'
+              'then retry the same tool; do not change routes, and do not resend as-is',
           nextActions: [tool.isEmpty ? 'dex_search' : tool, 'dex_search'],
           arguments: _targetLookupArguments(args),
-          lesson: '「没找到」先怀疑标识写法，不是方案不对',
+          lesson: 'For "not found", suspect the identifier spelling first, not the approach',
         );
 
       case FailurePattern.stateNotReady:
         return RecoveryPlan(
           pattern: pattern,
           strategy:
-              '前置状态缺失或已失效：按错误正文补齐前置步骤（open / edit_open / '
-              'analyze / 重新 dryRun 拿新 previewToken），再执行原操作',
+              'Prerequisite state is missing or expired: complete the prerequisite steps per the error text (open / edit_open / '
+              'analyze / re-run dryRun for a new previewToken), then execute the original operation',
           nextActions: [tool.isEmpty ? 'task_status' : tool],
-          lesson: '前置没就绪时重试必然再败，先把状态补上',
+          lesson: 'Retrying while prerequisites are unready will fail again; complete the state first',
         );
 
       case FailurePattern.repeatedCall:
         return RecoveryPlan(
           pattern: pattern,
           strategy:
-              '同参在滑窗内已执行过：直接使用已有结果，或换参数/地址/分页游标/'
-              '分析路径——换证据维度，而不是重复同一份证据',
+              'The same parameters already ran inside the sliding window: reuse the existing result, or change parameters/address/page cursor/'
+              'analysis path - change the evidence dimension instead of repeating the same evidence',
           nextActions: const [],
-          lesson: '重复同一调用不产生新证据',
+          lesson: 'Repeating the same call produces no new evidence',
         );
 
       case FailurePattern.toolUnavailable:
         return RecoveryPlan(
           pattern: pattern,
           strategy:
-              '该工具在当前调用面不可用：先取可用工具名单与全量参数声明，'
-              '再改用已声明的同类入口；不要编造工具名或参数',
+              'This tool is unavailable on the current call surface: first fetch the available tool list and full parameter declarations,'
+              'then switch to a declared equivalent entry; do not invent tool names or parameters',
           nextActions: const ['get_solab_tool_map'],
           stayOnRoute: false,
-          lesson: '工具缺席是环境约束，换已声明入口即可',
+          lesson: 'A missing tool is an environment constraint; switching to a declared entry is enough',
         );
 
       default:
         return const RecoveryPlan(
           pattern: FailurePattern.unknown,
           strategy:
-              '未分类失败：先读 error.message 里的具体原因，再决定是改参数、'
-              '补前置还是换路线；不要原样重发',
+              'Unclassified failure: first read the specific cause in error.message, then decide whether to fix parameters,'
+              'add prerequisites, or change routes; do not resend as-is',
           nextActions: ['task_status'],
         );
     }
@@ -662,7 +662,7 @@ class AuditRecord {
   };
 
   static AuditRecord fromJson(Object? raw) {
-    if (raw is! Map) throw const FormatException('audit 不是对象');
+    if (raw is! Map) throw const FormatException('audit is not an object');
     return AuditRecord(
       id: raw['id']?.toString() ?? '',
       taskId: raw['taskId']?.toString() ?? '',

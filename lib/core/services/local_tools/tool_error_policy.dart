@@ -108,10 +108,10 @@ abstract final class ToolErrorPolicy {
     'error': <String, dynamic>{
       'code': 'missing_error_code',
       'message':
-          '工具以失败收尾（ok=false）但没有返回机器可读错误码'
+          'The tool ended in failure (ok=false) but returned no machine-readable error code'
           '${tool == null || tool.isEmpty ? '' : '（tool=$tool）'}：'
-          '这是工具实现缺口，不要根据其它字段猜恢复动作；'
-          '请把本回执原文连同调用参数报给维护者。',
+          'This is a gap in the tool implementation; do not guess a recovery action from other fields;'
+          'Report this receipt verbatim, together with the call arguments, to the maintainer.',
       'recoverable': false,
       'retrySameArguments': false,
     },
@@ -243,7 +243,7 @@ abstract final class ToolErrorPolicy {
         ? originalTop
         : nestedTop.isNotEmpty
         ? nestedTop
-        : '工具执行失败（$normalized），未提供细节';
+        : 'Tool execution failed ($normalized); no details provided';
     errMap['message'] = message;
     errMap['severity'] ??= 'error';
     final recoverable = errMap['recoverable'] is bool

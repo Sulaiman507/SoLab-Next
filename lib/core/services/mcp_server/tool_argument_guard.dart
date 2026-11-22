@@ -82,12 +82,12 @@ abstract final class ToolArgumentGuard {
         if (missing) {
           return ToolArgumentFault(
             code: 'missing_argument',
-            message: '缺少必填参数 $key。',
+            message: 'Missing required parameter $key.',
             parameter: key,
             expected: (props[key] is Map)
                 ? ((props[key] as Map)['type']?.toString() ?? 'value')
                 : 'value',
-            suggestion: '补上 $key 后重试；参数含义见 get_solab_tool_map(tool=...) 全量声明。',
+            suggestion: 'Add $key and retry; see the full declaration in get_solab_tool_map(tool=...) for what each parameter means.',
           );
         }
       }
@@ -117,7 +117,7 @@ abstract final class ToolArgumentGuard {
         if (acceptedTypes.contains(typeName)) continue;
         if (!acceptedTypes.contains(type) ||
             (typeName != 'string' && typeName != 'number')) {
-          return _typeFault(key, acceptedTypes.join(' 或 '), value);
+          return _typeFault(key, acceptedTypes.join(' or '), value);
         }
       }
 
@@ -163,13 +163,13 @@ abstract final class ToolArgumentGuard {
         return ToolArgumentFault(
           code: 'invalid_argument_value',
           message:
-              '参数 $key 取值不在允许集合内：${_describe(args[key])}。'
-              '允许值：${allowed.join(' / ')}',
+              'Parameter $key has a value outside the allowed set: ${_describe(args[key])}.'
+              'Allowed values: ${allowed.join(' / ')}',
           parameter: key,
           expected: allowed.map((e) => e.toString()).join(' / '),
           actual: _describe(args[key]),
           allowedValues: List<Object?>.from(allowed),
-          suggestion: '改用允许值之一后重试；不要原样重发。',
+          suggestion: 'Retry with one of the allowed values; do not resend as-is.',
         );
       }
     }
@@ -183,13 +183,13 @@ abstract final class ToolArgumentGuard {
   ) =>
       ToolArgumentFault(
         code: 'invalid_argument_type',
-        message: '参数 $key 类型不符：期望 $expected，实际 ${_describe(value)}。',
+        message: 'Parameter $key has the wrong type: expected $expected, got ${_describe(value)}.',
         parameter: key,
         expected: expected,
         actual: value.runtimeType.toString(),
         suggestion: expected == 'integer' || expected == 'number'
-            ? '传数字（如 20），不要传 "20" 之外的非数字字符串。'
-            : '按参数类型传值后重试。',
+            ? 'Pass a number (e.g. 20), not a non-numeric string other than "20".'
+            : 'Retry passing a value of the parameter type.',
       );
 
   static int? _asInt(Object value) {
@@ -244,10 +244,10 @@ abstract final class ToolArgumentGuard {
   }
 
   static String _describe(Object? value) {
-    if (value is String) return '"$value"（字符串）';
+    if (value is String) return '"$value" (string)';
     if (value is num || value is bool) return '$value';
-    if (value is List) return '数组(${value.length} 项)';
-    if (value is Map) return '对象(${value.length} 键)';
+    if (value is List) return 'array (${value.length} items)';
+    if (value is Map) return 'object (${value.length} keys)';
     return value.runtimeType.toString();
   }
 }

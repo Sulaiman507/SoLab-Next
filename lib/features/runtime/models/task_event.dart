@@ -56,9 +56,9 @@ class TaskEvent {
       };
 
   static TaskEvent fromJson(Object? raw) {
-    if (raw is! Map) throw const FormatException('task event 不是对象');
+    if (raw is! Map) throw const FormatException('task event is not an object');
     final id = raw['id']?.toString() ?? '';
-    if (id.isEmpty) throw const FormatException('task event 缺少 id');
+    if (id.isEmpty) throw const FormatException('task event is missing id');
     return TaskEvent(
       id: id,
       taskId: raw['taskId']?.toString() ?? '',

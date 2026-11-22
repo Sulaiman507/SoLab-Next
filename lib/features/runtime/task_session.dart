@@ -297,8 +297,8 @@ class TaskSession {
             'carried': true,
             'carriedFrom': from.id,
             'carriedReason':
-                '目标产物变更导致任务重建；同一产物链上的基础分析结论沿用，'
-                '分析事件随之迁移。',
+                'The target artifact changed, so the task was rebuilt; the basic analysis conclusions from the same artifact chain carry over,'
+                'and the analysis events migrate with it.',
             'carriedEvidenceCount': analyzed.length,
           },
           createdAt: DateTime.now().millisecondsSinceEpoch,
@@ -332,7 +332,7 @@ class TaskSession {
               rawRef: <String, Object?>{
                 ...e.rawRef,
                 'carriedFrom': from.id,
-                'carriedReason': '目标产物变更导致任务重建；证据随产物链迁移。',
+                'carriedReason': 'The target artifact changed, so the task was rebuilt; the evidence migrates with the artifact chain.',
               },
               relations: e.relations,
               toolCallId: e.toolCallId,
@@ -462,7 +462,7 @@ class TaskSession {
     final target = advanceTargetFor(tool);
     if (target == null) return;
     try {
-      await runtime.advance(task.id, target, reason: '$tool 执行成功');
+      await runtime.advance(task.id, target, reason: '$tool executed successfully');
     } on AdvanceRejection {
       // 守卫不通过：不是错误，只是还没到那一步
     } catch (_) {

@@ -116,7 +116,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
     return AnalyzerResult(
       query: query,
       summary:
-          'APK_CONTEXT_MISMATCH: 当前入口打开的是 ${index.apkId}，请求绑定 $requested。请重新 open，或不传 apkId 使用当前目标。',
+          'APK_CONTEXT_MISMATCH: the currently open entry is ${index.apkId}, but the request binds $requested. Re-open, or omit apkId to use the current target.',
       score: 0,
       confidence: ConfidenceLevel.high,
       evidenceLevel: EvidenceLevel.l0,
@@ -179,7 +179,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
     if (_lastOpenedApkPath == apkPath && index.apkId != 'unbound') {
       return AnalyzerResult(
         query: 'workspace.open($apkPath)',
-        summary: '已打开（${index.apkId}），按需分析就绪。',
+        summary: 'Opened (${index.apkId}); on-demand analysis is ready.',
         score: 1,
         confidence: ConfidenceLevel.high,
         evidenceLevel: EvidenceLevel.l0,
@@ -227,7 +227,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
 
     return AnalyzerResult(
       query: 'workspace.open($apkPath)',
-      summary: '已打开 APK（$apkId）。按需分析模式：无需预建索引，直接用 locate/trace 定位。',
+      summary: 'APK opened ($apkId). On-demand analysis mode: no prebuilt index needed; locate directly with locate/trace.',
       score: 1,
       confidence: ConfidenceLevel.high,
       evidenceLevel: EvidenceLevel.l0,
@@ -281,7 +281,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
       index: index,
       query: 'global_search($query)',
       hits: hits,
-      summary: '内存索引命中 ${hits.length} 项',
+      summary: 'Memory index hit ${hits.length} items',
     );
   }
 
@@ -322,10 +322,10 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
         return AnalyzerResult(
           query: 'global_search($query)',
           summary: _unbound
-              ? 'DEX 类名、方法名与字符串均未命中。⚠️ 当前 analyzer 未绑定任何 '
-                  'APK（unbound）——空结果可能因未绑定而非目标不存在。先 '
-                  'analyzer_open(apkPath=...) 或 analyze_apk_workspace 再查。'
-              : 'DEX 类名、方法名与字符串均未命中',
+              ? 'No hits in DEX class names, method names, or strings. ⚠️ The current analyzer is not bound to any '
+                  'APK (unbound) — an empty result may be caused by the missing binding, not by the target being absent. First '
+                  'run analyzer_open(apkPath=...) or analyze_apk_workspace, then search again.'
+              : 'No hits in DEX class names, method names, or strings',
           score: 0,
           confidence: ConfidenceLevel.high,
           evidenceLevel: EvidenceLevel.l0,
@@ -348,7 +348,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
           AnalyzerCandidate(
             locator: locator,
             score: 0.6,
-            reason: '$action 命中 "$query"',
+            reason: '$action hit "$query"',
           ),
         );
         evidence.add(<String, dynamic>{
@@ -362,7 +362,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
       final classTotal = (data['classTotal'] as num?)?.toInt() ?? 0;
       return AnalyzerResult(
         query: 'global_search($query)',
-        summary: 'dex_search(auto) 命中 $total 个方法 / $classTotal 个类',
+        summary: 'dex_search(auto) hit $total methods / $classTotal classes',
         score: candidates.isEmpty ? 0 : 0.6,
         confidence: ConfidenceLevel.high,
         evidenceLevel: EvidenceLevel.l0,
@@ -428,18 +428,18 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
     final conclusion = refs.isEmpty
         ? _fieldRefSource == 'native_xref'
               ? _unbound
-                    ? '字段 $fieldLocator 未发现读写引用。⚠️ 当前 analyzer 未绑定'
-                        ' APK（unbound）——空结果可能因未绑定，先 analyzer_open 或 '
-                        'analyze_apk_workspace 再确认'
-                    : '字段 $fieldLocator 的实时扫描未发现读写引用'
-              : '字段 $fieldLocator 暂无可验证读写引用（扫描不可用）'
+                    ? 'No read/write references found for field $fieldLocator. ⚠️ The current analyzer is not bound'
+                        ' to an APK (unbound) — the empty result may be caused by the missing binding; run analyzer_open or '
+                        'analyze_apk_workspace first to confirm'
+                    : 'Live scan found no read/write references for field $fieldLocator'
+              : 'Field $fieldLocator has no verifiable read/write references yet (scan unavailable)'
         : writer != null
-        ? '$fieldLocator 的权威写入方是 ${writer.methodLocator}'
-        : '$fieldLocator 只有读取、无写入方';
+        ? 'The authoritative writer of $fieldLocator is ${writer.methodLocator}'
+        : '$fieldLocator has only reads and no writer';
 
     return AnalyzerResult(
       query: 'find_field_usage($fieldLocator)',
-      summary: '$conclusion；$reads 读 $writes 写',
+      summary: '$conclusion; $reads reads, $writes writes',
       score: refs.isEmpty ? 0 : 0.7,
       confidence: refs.isEmpty ? ConfidenceLevel.medium : ConfidenceLevel.high,
       evidenceLevel: refs.isEmpty
@@ -471,8 +471,8 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
       uncertainties: writes > 1
           ? <dynamic>[
               <String, dynamic>{
-                'reason': '字段有 $writes 个写入方，需 trace_backward 确认权威路径',
-                'impact': '写入方候选不止一个',
+                'reason': 'The field has $writes writers; use trace_backward to confirm the authoritative path',
+                'impact': 'There is more than one writer candidate',
               },
             ]
           : const <dynamic>[],
@@ -494,7 +494,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
                 '',
               ),
             },
-            description: '读该消费点的 smali 字节码，确认逻辑后再改',
+            description: 'Read the smali bytecode of that consumption site and confirm the logic before modifying',
           ),
         if (writer != null)
           AnalyzerNextAction(
@@ -504,7 +504,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
               'target': writer.methodLocator.replaceFirst('dex_method:', ''),
               'direction': 'to',
             },
-            description: '按需查看权威写入方的上游调用者，避免修改无关下游判断',
+            description: 'Check the upstream callers of the authoritative writer as needed, to avoid modifying unrelated downstream checks',
           ),
       ],
       recommendedAction: refs.isEmpty
@@ -778,10 +778,10 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
           final answer = AnalyzerResult(
             query: 'analyze_business_state($targetKeyword, $domain)',
             summary: writer != null
-                ? '$domain 状态字段 dex_field:$field：${writers.length} 写 ${readers.length} 读，'
-                      '权威写入方 ${writer.methodLocator}'
-                : '$domain 状态字段 dex_field:$field：${readers.length} 读 0 写'
-                      '（字段由反射/反序列化填充，无 iput 写入点，需逐读取点修改）',
+                ? '$domain status field dex_field:$field: ${writers.length} writes, ${readers.length} reads;'
+                      'authoritative writer ${writer.methodLocator}'
+                : '$domain status field dex_field:$field: ${readers.length} reads, 0 writes'
+                      '(the field is filled via reflection/deserialization with no iput write site; modify it at each read site)',
             // 缺陷修复：fuzzyOnly（无 exact 命中）时降分降置信——
             // 名字沾边不等于业务字段，0.9 + HIGH 会诱导下游直接把网络层
             // 字段当会员状态去 patch。
@@ -807,7 +807,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
                   // 权威写入方只有在 exact 命中时才配 0.95。
                   score: fuzzyOnly ? 0.45 : 0.95,
                   reason: fuzzyOnly
-                      ? 'authoritative writer (WRITE_FIELD) — 字段名与目标关键词仅弱匹配，需人工确认是否业务字段'
+                      ? 'authoritative writer (WRITE_FIELD) — the field name only weakly matches the target keyword; confirm manually whether it is a business field'
                       : 'authoritative writer (WRITE_FIELD)',
                 ),
               for (final r in readers.take(5))
@@ -829,16 +829,16 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
               if (fuzzyOnly)
                 <String, dynamic>{
                   'reason':
-                      '字段名 "${top['name'] ?? field}" 与目标关键词 "$targetKeyword" '
-                      '仅弱匹配（无精确分段命中）',
+                      'Field name "${top['name'] ?? field}" matches the target keyword "$targetKeyword" '
+                      'only weakly (no exact segment hit)',
                   'impact':
-                      '该字段可能是同名无关字段（如网络层 isProxy 之于关键词 isPro），'
-                      'patch 前必须 smali_read 确认它确为业务状态字段',
+                      'This field may be an unrelated same-named field (e.g. network-layer isProxy vs. keyword isPro),'
+                      'before patching, smali_read must confirm it is really a business status field',
                 },
               if (writers.length > 1)
                 <String, dynamic>{
-                  'reason': '字段有 ${writers.length} 个写入方',
-                  'impact': '需 trace_backward 确认权威路径',
+                  'reason': 'The field has ${writers.length} writers',
+                  'impact': 'Use trace_backward to confirm the authoritative path',
                 },
             ],
             nextBestActions: patchTargets.take(3).toList(),
@@ -848,7 +848,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
                   tool: 'smali_read',
                   purpose: 'inspect',
                   arguments: <String, dynamic>{'qualifiedId': m},
-                  description: '读消费点 smali，确认逻辑后定位 patch 目标',
+                  description: 'Read the consumption-site smali, confirm the logic, then locate the patch target',
                 ),
             ],
             recommendedAction: 'INSPECT_ENTITIES',
@@ -917,16 +917,16 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
       query: 'analyze_business_state($targetKeyword, $domain)',
       summary: writer == null
           ? (notEvaluated
-                ? '$domain 状态字段 $targetKeyword：**未评估**'
-                      '（主数据源 ${primaryFailed ? _lastPrimarySourceNote : "不可用"}'
-                      '${memoryIndexReady ? "" : "，内存索引为空"}）。'
-                      '这不是"字段不存在"的证据——请按 nextActions 换手段定位'
-                      '（qid 直查 / 字符串交叉确认）。'
-                      '${obfuscatedCandidates ? " 候选名疑似 R8 混淆（如 ${_lastPrimaryCandidateNames.take(3).join("、")}），按名匹配天然无效。" : ""}'
-                : '未定位 $domain 字段 $targetKeyword'
-                      '（数据源：内存索引${memoryIndexReady ? '' : '，索引为空'}）')
-          : '$domain 状态字段 ${field?.canonicalLocator}：写入方 ${writer.methodLocator}'
-                '（数据源：内存索引，未经工作区扫描确认）',
+                ? '$domain status field $targetKeyword: **not evaluated**'
+                      '(primary source ${primaryFailed ? _lastPrimarySourceNote : "unavailable"}'
+                      '${memoryIndexReady ? "" : ", memory index is empty"}).'
+                      'This is not evidence that the field "does not exist" — switch methods per nextActions to locate it'
+                      '(direct qid lookup / string cross-check).'
+                      '${obfuscatedCandidates ? " Candidate names look R8-obfuscated (e.g. ${_lastPrimaryCandidateNames.take(3).join(", ")}); matching by name is inherently ineffective." : ""}'
+                : 'Could not locate the $domain field $targetKeyword'
+                      '(source: memory index${memoryIndexReady ? '' : ', the index is empty'})')
+          : '$domain status field ${field?.canonicalLocator}: writer ${writer.methodLocator}'
+                '(source: memory index, not confirmed by a workspace scan)',
       // 内存索引命中不是权威证据：0.75 上限，且明确降置信。
       score: writer == null ? 0 : 0.75,
       confidence: ConfidenceLevel.medium,
@@ -944,8 +944,8 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
           AnalyzerCandidate(
             locator: writer.methodLocator,
             score: 0.75,
-            reason: 'writer candidate (WRITE_FIELD) — 来自内存索引，'
-                '未经工作区扫描确认，需 smali_read 复核',
+            reason: 'writer candidate (WRITE_FIELD) — from the memory index,'
+                'not confirmed by a workspace scan; re-check with smali_read',
           ),
       ],
       evidenceGraph: <String, dynamic>{
@@ -961,24 +961,24 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
         if (writer == null && !memoryIndexReady)
           <String, dynamic>{
             'reason': _unbound
-                ? 'analyzer 未绑定任何 APK，且字段模块未产出可用候选'
-                : '按需分析模式下不预建字段索引，且字段模块未产出可匹配候选',
-            'impact': '本次空结果**不能**推断 APK 中不存在该字段；'
-                '先按 primary_source 判断是模块失败还是词表未召回，'
-                '再决定改用 dex_search / string_scan 交叉确认',
+                ? 'The analyzer is not bound to any APK, and the field module produced no usable candidates'
+                : 'On-demand analysis does not prebuild a field index, and the field module produced no matchable candidates',
+            'impact': 'This empty result **cannot** imply that the field does not exist in the APK;'
+                'First check primary_source to tell whether the module failed or the vocabulary simply did not recall it,'
+                'then decide whether to cross-check with dex_search / string_scan',
           },
         if (notEvaluated && memoryIndexReady)
           <String, dynamic>{
-            'reason': '主数据源失败（$_lastPrimarySourceNote），本次属**未评估**'
-                '${obfuscatedCandidates ? "；且候选名疑似 R8 混淆，按名匹配天然无效" : ""}',
-            'impact': '不得据此判断字段/业务逻辑不存在。'
-                '改用 run_task_command(FIELD_STATE_LOCATE, className+field 或全量 qid)'
-                ' 或 string_scan 交叉确认',
+            'reason': 'The primary source failed ($_lastPrimarySourceNote); this run is **not evaluated**'
+                '${obfuscatedCandidates ? "; candidate names also look R8-obfuscated, so matching by name is inherently ineffective" : ""}',
+            'impact': 'Do not use this to judge that the field/business logic does not exist.'
+                'Switch to run_task_command(FIELD_STATE_LOCATE, className+field or a full qid)'
+                ' or cross-check with string_scan',
           },
         if (writer != null)
           <String, dynamic>{
-            'reason': '写入方来自内存索引，非工作区实时扫描',
-            'impact': '权威性未确认，patch 前须 smali_read 复核',
+            'reason': 'The writer comes from the memory index, not a live workspace scan',
+            'impact': 'Authority is unconfirmed; re-check with smali_read before patching',
           },
       ],
       nextBestActions: <String>[
@@ -986,8 +986,8 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
         if (writer == null) 'dex_search(keyword="$targetKeyword", action="auto")',
         if (writer == null) 'string_scan(query="$targetKeyword")',
         if (notEvaluated)
-          'run_task_command(command="FIELD_STATE_LOCATE", className="<类名>", field="<字段名>")'
-              ' — 按 qid 直查，不依赖字段名词表',
+          'run_task_command(command="FIELD_STATE_LOCATE", className="<class name>", field="<field name>")'
+              ' — direct lookup by qid, independent of the field-name vocabulary',
       ],
       nextActions: <AnalyzerNextAction>[
         if (writer != null)
@@ -1000,7 +1000,7 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
                 '',
               ),
             },
-            description: '读候选写入方 smali',
+            description: 'Read the candidate writer\'s smali',
           ),
         if (writer == null)
           AnalyzerNextAction(
@@ -1012,15 +1012,15 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
               'matchType': 'Contains',
               'ignoreCase': true,
             },
-            description: '字段模块未召回该关键词时，改用 dex_search 交叉确认'
-                '（R8 混淆后字段名可能已被重命名，字段模块词表匹配不到）',
+            description: 'When the field module does not recall this keyword, cross-check with dex_search'
+                '(after R8 obfuscation the field name may have been renamed, so the field module\'s vocabulary cannot match it)',
           ),
         if (writer == null)
           AnalyzerNextAction(
             tool: 'string_scan',
             purpose: 'cross_check',
             arguments: <String, dynamic>{'query': targetKeyword},
-            description: '确认该关键词是否以字符串形式存在于 APK 条目中',
+            description: 'Confirm whether this keyword exists as a string in the APK entries',
           ),
       ],
       recommendedAction: writer == null ? 'LOCATE_SYMBOL' : 'INSPECT_ENTITIES',
@@ -1036,8 +1036,8 @@ class DefaultAnalyzerGateway implements AnalyzerGateway {
         'fallback_reason': _lastPrimarySourceNote.startsWith(
           'analyze_module_fields_failed',
         )
-            ? '主数据源 analyzeModule(fields) 失败或无数据，已回退内存索引'
-            : '主数据源未命中该关键词，已回退内存索引',
+            ? 'The primary source analyzeModule(fields) failed or returned no data; fell back to the memory index'
+            : 'The primary source did not hit this keyword; fell back to the memory index',
       },
     );
   }

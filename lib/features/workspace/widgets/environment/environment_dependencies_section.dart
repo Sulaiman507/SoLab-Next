@@ -27,10 +27,11 @@ String _title(AppLocalizations l10n, EnvironmentDependency dependency) =>
       EnvironmentDependency.network => l10n.workspaceEnvDependencyNetwork,
       EnvironmentDependency.archive => l10n.workspaceEnvDependencyArchive,
       EnvironmentDependency.json => 'JSON CLI',
-      EnvironmentDependency.search => '代码检索',
-      EnvironmentDependency.build => '本机编译',
+      EnvironmentDependency.search => l10n.workspaceEnvDependencySearchTitle,
+      EnvironmentDependency.build => l10n.workspaceEnvDependencyBuildTitle,
       EnvironmentDependency.java => 'OpenJDK',
-      EnvironmentDependency.binutils => '二进制分析',
+      EnvironmentDependency.binutils =>
+        l10n.workspaceEnvDependencyBinutilsTitle,
     };
 String _detail(AppLocalizations l10n, EnvironmentDependency dependency) =>
     switch (dependency) {
@@ -42,8 +43,8 @@ String _detail(AppLocalizations l10n, EnvironmentDependency dependency) =>
       EnvironmentDependency.archive => 'zip · unzip',
       EnvironmentDependency.json => 'jq',
       EnvironmentDependency.search => 'ripgrep (rg)',
-      EnvironmentDependency.build => 'GCC · G++ · make（约 300MB，原生模块/小型 C 工具）',
-      EnvironmentDependency.java => 'java · javac（约 200MB，JVM/Gradle 构建用）',
+      EnvironmentDependency.build => l10n.workspaceEnvDependencyBuildDetail,
+      EnvironmentDependency.java => l10n.workspaceEnvDependencyJavaDetail,
       EnvironmentDependency.binutils => 'readelf · objdump',
     };
 IconData _icon(EnvironmentDependency dependency) => switch (dependency) {

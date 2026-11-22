@@ -245,8 +245,8 @@ class MemoryPipelineService {
     List<ChatMessage> window,
     MemoryPromptLang lang,
   ) {
-    final userPrefix = lang == MemoryPromptLang.zh ? '用户：' : 'User: ';
-    final assistantPrefix = lang == MemoryPromptLang.zh ? '助手：' : 'Assistant: ';
+    final userPrefix = lang == MemoryPromptLang.zh ? 'User: ' : 'User: ';
+    final assistantPrefix = lang == MemoryPromptLang.zh ? 'Assistant: ' : 'Assistant: ';
     final lines = <String>[];
     for (final m in window) {
       String prefix;

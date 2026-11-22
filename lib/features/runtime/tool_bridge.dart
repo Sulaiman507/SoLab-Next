@@ -52,7 +52,7 @@ class ToolBridge {
       return ToolEnvelope.failure(
         tool: tool,
         code: 'NO_TASK',
-        message: '任务不存在，无法执行工具',
+        message: 'Task does not exist; cannot execute the tool',
       );
     }
 
@@ -94,9 +94,9 @@ class ToolBridge {
         tool: tool,
         code: 'PERMISSION_DENIED',
         message: confirmTool == null
-            ? '$denial\n（这是授权决策，不是工具执行故障；请让用户确认后再试，勿直接重试）'
-            : '$denial\n（这是授权决策，不是工具执行故障；'
-                  '如需继续请走 $confirmTool，勿直接重试）',
+            ? '$denial\n(This is an authorization decision, not a tool execution failure; ask the user to confirm before retrying; do not retry directly)'
+            : '$denial\n(This is an authorization decision, not a tool execution failure;'
+                  'to continue, go through $confirmTool; do not retry directly)',
         suggestedActions: confirmTool == null
             ? const <String>[]
             : <String>[confirmTool],
@@ -108,8 +108,8 @@ class ToolBridge {
       final env = ToolEnvelope.failure(
         tool: tool,
         code: 'BUDGET_EXHAUSTED',
-        message: '任务预算已用尽（工具 ${task.budget.usedToolCalls}/'
-            '${task.budget.maxToolCalls}，成本 ${task.budget.usedCost}/'
+        message: 'Task budget exhausted (tools ${task.budget.usedToolCalls}/'
+            '${task.budget.maxToolCalls}, cost ${task.budget.usedCost}/'
             '${task.budget.maxCost}）',
       );
       return _attachRecovery(env, task: task, tool: tool, args: args, mcpFace: mcpFace);
@@ -139,9 +139,9 @@ class ToolBridge {
       return ToolEnvelope.failure(
         tool: tool,
         code: 'TOOL_BUSY_TIMEOUT',
-        message: '工具未在时限内完成：可能在重型任务队列中排队等待，'
-            '也可能执行耗时较长。这不是执行故障，原生任务仍在继续；'
-            '稍候片刻后可用相同参数重试。',
+        message: 'The tool did not finish in time: it may be queued behind heavy tasks,'
+            'or it may just take a while. This is not an execution failure; the native task is still running;'
+            'retry with the same parameters after a short wait.',
         retryable: true,
         meta: ToolMeta(durationMs: sw.elapsedMilliseconds),
       );
@@ -283,7 +283,7 @@ class ToolBridge {
       if (plan.requiresUser && confirmTool != null && !actions.contains(confirmTool))
         ToolNextAction(
           action: confirmTool,
-          reason: '需要用户介入：${plan.strategy}',
+          reason: 'User intervention needed: ${plan.strategy}',
         ),
     ]);
   }
@@ -396,7 +396,7 @@ class ToolBridge {
   static ToolEnvelope normalize(String raw, {required String tool}) {
     final text = raw.trim();
     if (text.isEmpty) {
-      return ToolEnvelope.success(tool: tool, summary: '（空结果）');
+      return ToolEnvelope.success(tool: tool, summary: '(empty result)');
     }
 
     Object? decoded;
@@ -477,7 +477,7 @@ class ToolBridge {
       return ToolError.fromJson(rawError);
     }
     final code = rawError?.toString() ?? 'tool_error';
-    final msg = (message ?? rawError)?.toString() ?? '工具执行失败';
+    final msg = (message ?? rawError)?.toString() ?? 'Tool execution failed';
     return ToolError(code: code, message: msg, retryable: false);
   }
 
@@ -512,7 +512,7 @@ class ToolBridge {
       final v = data[key];
       if (v is num) return '$key=$v';
     }
-    if (data.isEmpty) return '（无数据）';
+    if (data.isEmpty) return '(no data)';
     return data.keys.take(4).join(', ');
   }
 
@@ -637,9 +637,9 @@ class ToolBridge {
     final base = env.summary.trim();
     final samples = _analyzerLocators(env.data);
     if (samples.isEmpty) {
-      return base.isEmpty ? 'analyzer 返回了可核对的事实' : _clip(base, 180);
+      return base.isEmpty ? 'analyzer returned verifiable facts' : _clip(base, 180);
     }
-    final body = samples.join('、');
+    final body = samples.join(', ');
     return _clip(base.isEmpty ? body : '$base（$body）', 180);
   }
 
@@ -714,15 +714,15 @@ class ToolBridge {
     // 证据台账（「A、B 共 2 处」而实际几十处）。计数不比样本多时不写这个子句
     // ——数字要么是事实，要么就别写。
     final count = MultiDexGuard.hitsOf(data);
-    final tail = where.isEmpty ? '' : '（$where）';
+    final tail = where.isEmpty ? '' : '($where)';
     if (samples.isNotEmpty) {
       final more = count > samples.length;
-      final body = more ? '${samples.join('、')} 等' : samples.join('、');
-      final total = more ? ' 共 $count 处' : '';
+      final body = more ? '${samples.join(', ')} and more' : samples.join(', ');
+      final total = more ? ' ($count total)' : '';
       return _clip('$body$total$tail', 180);
     }
-    if (target.isNotEmpty) return _clip('命中「$target」$tail', 180);
-    return '$tool 返回了可核对的事实';
+    if (target.isNotEmpty) return _clip('Hit "$target"$tail', 180);
+    return '$tool returned verifiable facts';
   }
 
   /// 从返回数据取前 2 个命中样本。不同工具的列表字段名不一致，按常见

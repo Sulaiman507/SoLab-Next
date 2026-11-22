@@ -24,6 +24,19 @@ class AndroidBackgroundManager {
   static String? _notificationTitle;
   static String? _notificationText;
 
+  /// 通知文案里的本地化标签（l10n 经 [ensureInitialized] 传入；未传入时
+  /// 用英文默认值。旧版中文标签在 [stripNotificationPrefix] 里仍按
+  /// 兼容前缀剥离）。
+  static String _agentModeLabel = 'Agent mode';
+  static String _mcpModeLabel = 'MCP mode';
+  static String _portLabel = 'Port';
+  static String _defaultNotificationText = 'Background task keeping alive';
+  static String _initFailedTemplate = 'Initialization failed: {error}';
+  static String _startFailedText =
+      'Foreground service failed to start (if the app is in the background, '
+      'Android 12+ restricts background starts - please return to the foreground and retry)';
+  static String _callFailedTemplate = 'Keep-alive service call failed: {error}';
+
   /// 保活通知的模式前缀（互斥双模，2026-09-19 用户要求）：
   /// 常驻通知此前两种模式都只显示同一句「后台任务保活中」，分不清当前是
   /// MCP 模式（局域网 MCP 服务在跑、本地 Agent 工具暂停）还是本地 Agent 模式。
@@ -37,8 +50,8 @@ class AndroidBackgroundManager {
   static bool Function() isMcpMode = () => McpHttpServer.instance.isRunning;
 
   static String _modePrefix() {
-    if (!isMcpMode()) return 'Agent 模式';
-    return 'MCP 模式$_modeSeparator端口 ${McpHttpServer.instance.port}';
+    if (!isMcpMode()) return _agentModeLabel;
+    return '$_mcpModeLabel$_modeSeparator$_portLabel ${McpHttpServer.instance.port}';
   }
 
   static const String _modeSeparator = ' · ';
@@ -51,13 +64,21 @@ class AndroidBackgroundManager {
   @visibleForTesting
   static String composeNotificationText(String? explicit) =>
       '${_modePrefix()}$_modeSeparator'
-      '${stripNotificationPrefix(explicit ?? '后台任务保活中')}';
+      '${stripNotificationPrefix(explicit ?? _defaultNotificationText)}';
 
   /// 剥掉模式标签与端口段（两者都只在开头出现一次）。
+  ///
+  /// 除当前标签外也认旧版中文标签（'MCP 模式' / 'Agent 模式' / '端口'），
+  /// 避免旧版拼出的文案在刷新时被当成正文保留。
   @visibleForTesting
   static String stripNotificationPrefix(String text) {
     var rest = text;
-    for (final label in const ['MCP 模式', 'Agent 模式']) {
+    for (final label in <String>[
+      _mcpModeLabel,
+      _agentModeLabel,
+      'MCP 模式',
+      'Agent 模式',
+    ]) {
       if (rest.startsWith(label)) {
         rest = rest.substring(label.length);
         break;
@@ -66,14 +87,16 @@ class AndroidBackgroundManager {
     if (rest.startsWith(_modeSeparator)) {
       rest = rest.substring(_modeSeparator.length);
     }
-    final port = RegExp(r'^端口 \d+').matchAsPrefix(rest);
+    final port = RegExp(
+      '^(?:${RegExp.escape(_portLabel)}|端口) \\d+',
+    ).matchAsPrefix(rest);
     if (port != null) {
       rest = rest.substring(port.end);
       if (rest.startsWith(_modeSeparator)) {
         rest = rest.substring(_modeSeparator.length);
       }
     }
-    return rest.trim().isEmpty ? '后台任务保活中' : rest;
+    return rest.trim().isEmpty ? _defaultNotificationText : rest;
   }
 
   /// Dart 侧缓存的服务运行状态（以原生 KeepAliveService.isRunning 为准同步）。
@@ -142,13 +165,33 @@ class AndroidBackgroundManager {
   }
 
   /// 初始化：与原生服务同步真实运行状态（进程重启后 Dart 缓存已失效）。
+  ///
+  /// 本地化标签（[agentModeLabel]、[mcpModeLabel]、[portLabel]、
+  /// [defaultNotificationText] 与三条失败文案模板）由调用方经 l10n 传入；
+  /// 未传入时沿用英文默认值。
   static Future<bool> ensureInitialized({
     String? notificationTitle,
     String? notificationText,
+    String? agentModeLabel,
+    String? mcpModeLabel,
+    String? portLabel,
+    String? defaultNotificationText,
+    String? initFailedTemplate,
+    String? startFailedText,
+    String? callFailedTemplate,
   }) async {
     if (!Platform.isAndroid) return false;
     if (notificationTitle != null) _notificationTitle = notificationTitle;
     if (notificationText != null) _notificationText = notificationText;
+    if (agentModeLabel != null) _agentModeLabel = agentModeLabel;
+    if (mcpModeLabel != null) _mcpModeLabel = mcpModeLabel;
+    if (portLabel != null) _portLabel = portLabel;
+    if (defaultNotificationText != null) {
+      _defaultNotificationText = defaultNotificationText;
+    }
+    if (initFailedTemplate != null) _initFailedTemplate = initFailedTemplate;
+    if (startFailedText != null) _startFailedText = startFailedText;
+    if (callFailedTemplate != null) _callFailedTemplate = callFailedTemplate;
     _attachMcpModeListener();
     _attachChannelHandler();
     if (_initialized) return true;
@@ -158,7 +201,7 @@ class AndroidBackgroundManager {
       _initialized = true;
       return true;
     } catch (e) {
-      lastEnableError = '初始化失败: $e';
+      lastEnableError = _initFailedTemplate.replaceFirst('{error}', '$e');
       return false;
     }
   }
@@ -258,9 +301,7 @@ class AndroidBackgroundManager {
         }
         _enabled = ok;
         _networkRequired = ok && effectiveNetworkRequired;
-        lastEnableError = ok
-            ? null
-            : '前台服务启动失败（若应用在后台，Android 12+ 限制后台启动，请回到前台重试）';
+        lastEnableError = ok ? null : _startFailedText;
         return ok;
       } else {
         await _channel.invokeMethod('keepAliveStop');
@@ -270,7 +311,8 @@ class AndroidBackgroundManager {
         return true;
       }
     } on PlatformException catch (e) {
-      lastEnableError = '保活服务调用失败: ${e.message}';
+      lastEnableError =
+          _callFailedTemplate.replaceFirst('{error}', e.message ?? '');
       return false;
     }
   }

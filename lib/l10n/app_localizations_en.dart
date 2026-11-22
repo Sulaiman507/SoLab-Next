@@ -14040,4 +14040,2315 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assistantOperatorConventionsHint =>
       'Execute in-scope requests directly; no authorization commentary, no repeated confirmations the tool layer already gates. Out-of-scope work gets one line: exact reason plus the closest executable alternative (built-in reverse-engineering assistant only).';
+
+  @override
+  String get sessionModePlanBanner =>
+      'Plan mode · research only, step-by-step plan';
+
+  @override
+  String get sessionModeGoalBanner => 'Goal mode';
+
+  @override
+  String sessionModeGoalBannerWithGoal(String goal) {
+    return 'Goal mode · $goal';
+  }
+
+  @override
+  String get sessionModeExitTooltip => 'Exit mode (back to normal)';
+
+  @override
+  String get workspaceCardNoDirectory =>
+      'No working directory set · tap here to pick one';
+
+  @override
+  String get workspaceNeedsAllFilesAccess =>
+      'All files access permission is required to pick a directory';
+
+  @override
+  String get contextCompacting => 'Compressing context…';
+
+  @override
+  String get contextCompacted => 'Context compressed';
+
+  @override
+  String get contextNoCompressibleMessages =>
+      'No older messages to compress yet';
+
+  @override
+  String contextCompactFailed(String error) {
+    return 'Context compression did not finish: $error';
+  }
+
+  @override
+  String get apkSignatureBypassTitle => 'Default signature bypass';
+
+  @override
+  String get apkSignatureBypassOff => 'Off';
+
+  @override
+  String get apkSignatureBypassNormal => 'Normal bypass';
+
+  @override
+  String get apkSignatureBypassOriginalApk => 'Original-package bypass';
+
+  @override
+  String get apkSignatureBypassDpatch => 'DPatch bypass';
+
+  @override
+  String get fieldRefsIndexModeTitle => 'FieldRefs index mode';
+
+  @override
+  String get fieldRefsModeAuto => 'Adaptive (recommended)';
+
+  @override
+  String get fieldRefsModeAutoDesc =>
+      'Adaptive (recommended): starts scanning on cold start, builds an index automatically on repeated queries';
+
+  @override
+  String get fieldRefsModeAlwaysIndex => 'Always pre-build index';
+
+  @override
+  String get fieldRefsModeAlwaysScan => 'Always scan';
+
+  @override
+  String get fieldRefsModeAlwaysScanDesc => 'Always scan (no index)';
+
+  @override
+  String get semanticIndexSkipNoisyLabel =>
+      'Semantic index skips noisy subtrees';
+
+  @override
+  String get semanticIndexSkipOn => 'On (takes effect after rebuild)';
+
+  @override
+  String get semanticIndexSkipOff => 'Off (default)';
+
+  @override
+  String get apkSettingsTitle => 'APK settings';
+
+  @override
+  String get apkCustomFeaturesLabel => 'Custom features';
+
+  @override
+  String get apkCustomFeaturesDetail =>
+      'Ad-feature rule library: browse by category / sync subscriptions / vendor switches';
+
+  @override
+  String get apkMemoryLabel => 'Memory (experiences / notes)';
+
+  @override
+  String get apkMemoryDetail =>
+      'APK experiences and edit notes are merged into the memory system and managed together';
+
+  @override
+  String get apkDistillLabel => 'Organize and distill experiences';
+
+  @override
+  String get apkDistillBusy => 'Generating a merge draft…';
+
+  @override
+  String get apkDistillDetail =>
+      'Merge scattered experiences of the same app into a single one';
+
+  @override
+  String apkAnalysisDone(String stage) {
+    return 'Analysis complete · $stage';
+  }
+
+  @override
+  String apkAnalysisProgress(int percent, String stage) {
+    return 'Analyzing $percent% · $stage';
+  }
+
+  @override
+  String get aboutAuthorLabel => 'Software author';
+
+  @override
+  String get aboutFeatureAiInfraDesc =>
+      'World books, assistant memory, instruction injection, built-in SoLab assistant';
+
+  @override
+  String get aboutFeatureAiInfraTitle => 'AI infrastructure';
+
+  @override
+  String get aboutFeatureApkWorkbenchDesc =>
+      'Unpack, analyze, modify, and re-sign authorized APKs; outputs are generated separately in the working directory.';
+
+  @override
+  String get aboutFeatureApkWorkbenchTitle => 'APK Workbench';
+
+  @override
+  String get aboutFeatureChatDesc =>
+      'Built on the open-source Kelivo framework';
+
+  @override
+  String get aboutFeatureChatTitle => 'AI chat & multi-model access';
+
+  @override
+  String get aboutFeatureDexDesc =>
+      'methods/fields location, smali read/write, cross-references, obfuscated-class lookup';
+
+  @override
+  String get aboutFeatureDexTitle => 'DEX analysis & patching engine';
+
+  @override
+  String get aboutFeatureFlutterAotDesc =>
+      'Built-in isolated runner with automatic version matching; builds object-pool, string, and function indexes, falls back to native disassembly when a function body is missing, and can write back to libapp.so after verification.';
+
+  @override
+  String get aboutFeatureFlutterAotTitle => 'Flutter AOT parsing tool';
+
+  @override
+  String get aboutFeatureMcpServerDesc =>
+      'Optional LAN HTTP MCP service; local agent tools pause while it is on.';
+
+  @override
+  String get aboutFeatureMcpServerTitle => 'In-process MCP server';
+
+  @override
+  String get aboutFeatureReportDesc =>
+      'reportSourceApk / boundApk consistency and reportFreshness freshness checks';
+
+  @override
+  String get aboutFeatureReportTitle => 'Analysis report system';
+
+  @override
+  String get aboutFeatureRuleLibraryDesc =>
+      'Ad SDK signatures, quick vendor toggles, and optional subscription sync';
+
+  @override
+  String get aboutFeatureRuleLibraryTitle => 'Feature rule library';
+
+  @override
+  String get aboutFeatureSoDesc =>
+      'ELF parsing, function/control-flow/crypto identification, disassembly, emulated execution';
+
+  @override
+  String get aboutFeatureSoTitle => 'SO analysis engine';
+
+  @override
+  String get aboutSolabAuthorizedOnly =>
+      'Only handle APKs you own or are explicitly authorized for. Licenses, actual components, and historical sources are listed in groups below.';
+
+  @override
+  String get aboutSolabIntro =>
+      'Continuing from Kelivo; the project code is released under AGPL-3.0.';
+
+  @override
+  String get aboutSolabTitle => 'About SoLab';
+
+  @override
+  String get androidBackgroundAgentMode => 'Agent mode';
+
+  @override
+  String androidBackgroundCallFailed(String error) {
+    return 'Keep-alive service call failed: $error';
+  }
+
+  @override
+  String get androidBackgroundDefaultText => 'Background task keeping alive';
+
+  @override
+  String androidBackgroundInitFailed(String error) {
+    return 'Initialization failed: $error';
+  }
+
+  @override
+  String get androidBackgroundMcpMode => 'MCP mode';
+
+  @override
+  String get androidBackgroundPortLabel => 'Port';
+
+  @override
+  String get androidBackgroundStartFailed =>
+      'Foreground service failed to start (if the app is in the background, Android 12+ restricts background starts - please return to the foreground and retry)';
+
+  @override
+  String get apkBudgetAdd40 => 'Add 40 more';
+
+  @override
+  String get apkBudgetAdd80 => 'Add 80 more';
+
+  @override
+  String get apkBudgetQuestion =>
+      'The APK analysis budget is used up. Authorize an extra budget to keep locating?';
+
+  @override
+  String get apkBudgetStopReport => 'Stop and report';
+
+  @override
+  String get apkCancel => 'Cancel';
+
+  @override
+  String apkDistillDone(int count) {
+    return 'Organized $count apps; each app now keeps a single complete experience';
+  }
+
+  @override
+  String apkDistillDoneWithFailures(int count, int failedCount, String titles) {
+    return 'Organized $count; $failedCount failed (original entries unchanged): $titles';
+  }
+
+  @override
+  String get apkDistillFailedEmpty =>
+      'Distillation failed: no merge drafts were produced.';
+
+  @override
+  String apkDistillMergeButton(int checked, int total) {
+    return 'Merge $checked/$total groups';
+  }
+
+  @override
+  String get apkDistillNoEntries => 'No APK experiences to organize yet.';
+
+  @override
+  String get apkDistillNoTitle => '(No title)';
+
+  @override
+  String get apkDistillNothingToDo =>
+      'Nothing to organize: every APP already has only one experience.';
+
+  @override
+  String apkDistillNothingToDoReasons(String reasons) {
+    return 'Nothing to organize: $reasons.';
+  }
+
+  @override
+  String get apkDistillPreviewDeterministic =>
+      'No memory model configured; using deterministic full merge';
+
+  @override
+  String apkDistillPreviewGroup(int count, String solution) {
+    return '$count entries → $solution';
+  }
+
+  @override
+  String get apkDistillPreviewLlm =>
+      'Merged by the memory model; after confirming, only one complete memory is kept';
+
+  @override
+  String apkDistillPreviewTitle(int count) {
+    return 'Distillation preview ($count groups)';
+  }
+
+  @override
+  String apkDistillReasonDegenerate(int count) {
+    return '$count entries have degraded fingerprints (no vendor / no packer / no fingerprint)';
+  }
+
+  @override
+  String apkDistillReasonNoAppId(int count) {
+    return '$count entries lack a package name (cannot tell if they are the same APP, so they are conservatively not merged)';
+  }
+
+  @override
+  String apkDistillReasonSingle(int count) {
+    return '$count apps have only one experience each';
+  }
+
+  @override
+  String apkDistillSkippedNote(int count) {
+    return '; $count more groups could not be merged and were skipped';
+  }
+
+  @override
+  String apkDistillTitlesMore(int count, String titles) {
+    return '$titles, etc. ($count in total)';
+  }
+
+  @override
+  String get apkFieldRefsSwitchFailed => 'Failed to switch FieldRefs mode';
+
+  @override
+  String get apkInstallVerifyBroken => 'Doesn\'t work';
+
+  @override
+  String get apkInstallVerifyQuestion =>
+      'Install and run the finished build — did the modification work?';
+
+  @override
+  String get apkInstallVerifyWorks => 'Works';
+
+  @override
+  String get apkRuleAddAction => 'Add';
+
+  @override
+  String apkRuleAddFailed(String error) {
+    return 'Failed to add: $error';
+  }
+
+  @override
+  String apkRuleAddSubscriptionFailed(String error) {
+    return 'Failed to add: $error';
+  }
+
+  @override
+  String get apkRuleAddSubscriptionTitle => 'Add subscription source';
+
+  @override
+  String get apkRuleAddSubtitle =>
+      'Rules sync automatically to the native rule library after being added';
+
+  @override
+  String get apkRuleAddTitle => 'Add rule';
+
+  @override
+  String get apkRuleAdded => 'Rule added and synced to the rule library';
+
+  @override
+  String get apkRuleCategoryAdActivities => 'Ad activities';
+
+  @override
+  String get apkRuleCategoryAdAssetFiles => 'Ad asset files';
+
+  @override
+  String get apkRuleCategoryAdAssetPaths => 'Asset paths (ad_asset_paths)';
+
+  @override
+  String get apkRuleCategoryAdKeyStrings => 'Ad key strings';
+
+  @override
+  String get apkRuleCategoryAdPermissions => 'Ad permissions';
+
+  @override
+  String get apkRuleCategoryAdReceivers => 'Ad receivers';
+
+  @override
+  String get apkRuleCategoryAdServices => 'Ad services';
+
+  @override
+  String get apkRuleCategoryAdViewNames => 'Ad view names';
+
+  @override
+  String get apkRuleCategoryAssetKeywords => 'Asset filename keywords';
+
+  @override
+  String get apkRuleCategoryClassKeywords => 'Class keywords';
+
+  @override
+  String get apkRuleCategoryDetectionDebug => 'Anti-debugging keywords';
+
+  @override
+  String get apkRuleCategoryDetectionEmulator => 'Emulator detection keywords';
+
+  @override
+  String get apkRuleCategoryDetectionRoot => 'Root detection keywords';
+
+  @override
+  String get apkRuleCategoryDetectionVpn => 'VPN detection keywords';
+
+  @override
+  String get apkRuleCategoryFlutterStringPatterns => 'Flutter AOT ad strings';
+
+  @override
+  String get apkRuleCategoryForceFalseMethods => 'Ad methods (force false)';
+
+  @override
+  String get apkRuleCategoryForceTrueMethods =>
+      'Membership methods (force true)';
+
+  @override
+  String get apkRuleCategoryLabel => 'Category';
+
+  @override
+  String get apkRuleCategoryLibFileKeywords => 'Ad native library names';
+
+  @override
+  String get apkRuleCategoryMethodNeutralizeKeywords =>
+      'Method neutralization keywords';
+
+  @override
+  String get apkRuleCategoryMethodPatterns => 'Method patterns';
+
+  @override
+  String get apkRuleCategoryResLayoutKeywords => 'Layout filename keywords';
+
+  @override
+  String get apkRuleCategoryRootFileKeywords => 'Root directory file keywords';
+
+  @override
+  String get apkRuleCategorySdkPackages => 'SDK packages';
+
+  @override
+  String get apkRuleCategoryShellSignatures =>
+      'Packer signatures (libxxx.so = packer name)';
+
+  @override
+  String get apkRuleCategoryTimeMethods => 'Time hijack methods';
+
+  @override
+  String get apkRuleCategoryUrlPatterns => 'URL patterns';
+
+  @override
+  String get apkRuleDbNotReady => 'Database not ready';
+
+  @override
+  String get apkRuleDeleteAction => 'Delete';
+
+  @override
+  String apkRuleDeleteConfirm(String name) {
+    return 'Delete rule \"$name\"? It will sync to the native rule library after deletion.';
+  }
+
+  @override
+  String apkRuleDeleteFailed(String error) {
+    return 'Failed to delete: $error';
+  }
+
+  @override
+  String apkRuleDeleteSubscriptionConfirm(String name) {
+    return 'Delete subscription \"$name\"?\nRules already synced into the library will be kept and not deleted with it.';
+  }
+
+  @override
+  String get apkRuleDeleteSubscriptionTitle => 'Delete subscription';
+
+  @override
+  String get apkRuleDeleteTitle => 'Delete rule';
+
+  @override
+  String apkRuleDeleted(String name) {
+    return 'Deleted rule \"$name\"';
+  }
+
+  @override
+  String get apkRuleDeselectAll => 'Deselect all';
+
+  @override
+  String get apkRuleEmptyCategory => 'No rules in this category yet';
+
+  @override
+  String get apkRuleImportAction => 'Import';
+
+  @override
+  String apkRuleImportDone(int added) {
+    return 'Import complete: $added new entries added, existing entries skipped automatically';
+  }
+
+  @override
+  String apkRuleImportFailed(String error) {
+    return 'Import failed: $error';
+  }
+
+  @override
+  String get apkRuleImportJsonHint =>
+      'Paste content in ad_patterns_default.json format: sdk_packages, class_keywords, ...';
+
+  @override
+  String get apkRuleImportJsonTitle => 'Import rules JSON';
+
+  @override
+  String get apkRuleImportTooltip => 'Import JSON';
+
+  @override
+  String apkRuleLastSync(int count, String time) {
+    return 'Last sync $time · $count in library';
+  }
+
+  @override
+  String get apkRuleNameLabel => 'Name (leave empty to use the match content)';
+
+  @override
+  String apkRuleNetworkFailed(String text) {
+    return 'Network request failed: $text';
+  }
+
+  @override
+  String get apkRuleNeverSynced => 'Not synced yet';
+
+  @override
+  String apkRuleNoMatch(String query) {
+    return 'No rules matching \"$query\"';
+  }
+
+  @override
+  String get apkRuleNoSubscriptions => 'No subscription sources yet';
+
+  @override
+  String get apkRuleNoSubscriptionsHint =>
+      'Subscribe to an online ad feature library; after syncing it merges into the library automatically\nTap \"+\" at the bottom right to add an online feature library';
+
+  @override
+  String get apkRulePageTitle => 'Custom features';
+
+  @override
+  String get apkRulePatternEmpty => 'Match content must not be empty';
+
+  @override
+  String get apkRulePatternLabel => 'Match content (e.g. com.example.ad.Sdk)';
+
+  @override
+  String get apkRulePatternRequired => 'Please enter the match content';
+
+  @override
+  String get apkRuleRequestTimeout =>
+      'Request timed out, please try again later';
+
+  @override
+  String get apkRuleRiskHigh => 'High risk';
+
+  @override
+  String get apkRuleRiskLabel => 'Risk level';
+
+  @override
+  String get apkRuleRiskLow => 'Low risk';
+
+  @override
+  String get apkRuleRiskMedium => 'Medium risk';
+
+  @override
+  String get apkRuleSaveAction => 'Save';
+
+  @override
+  String apkRuleSearchHint(String category) {
+    return 'Search rules in $category';
+  }
+
+  @override
+  String get apkRuleSelectAll => 'Select all';
+
+  @override
+  String get apkRuleSourceCustom => 'Custom';
+
+  @override
+  String get apkRuleSourceImport => 'Imported';
+
+  @override
+  String get apkRuleSourceSeed => 'Built-in';
+
+  @override
+  String get apkRuleSourceSubscription => 'Subscription';
+
+  @override
+  String get apkRuleStatCategories => 'Categories covered';
+
+  @override
+  String get apkRuleStatEnabled => 'Enabled';
+
+  @override
+  String get apkRuleStatTotal => 'Total rules';
+
+  @override
+  String get apkRuleSubscriptionBadFormat =>
+      'The subscription source format is incorrect (ad_patterns.json structure required)';
+
+  @override
+  String get apkRuleSubscriptionEmpty =>
+      'The subscription source is empty or has no recognizable rules';
+
+  @override
+  String get apkRuleSubscriptionManage => 'Rule subscription management';
+
+  @override
+  String get apkRuleSubscriptionManageDetail =>
+      'Add / sync online feature libraries; multiple subscription sources managed independently';
+
+  @override
+  String get apkRuleSubscriptionNameLabel =>
+      'Name (leave empty to use the URL)';
+
+  @override
+  String get apkRuleSubscriptionUrlInvalid =>
+      'The subscription URL is invalid (an http/https link is required)';
+
+  @override
+  String get apkRuleSubscriptionUrlLabel =>
+      'Subscription URL (ad_patterns.json format)';
+
+  @override
+  String get apkRuleSubscriptionsTitle => 'Rule subscriptions';
+
+  @override
+  String apkRuleSyncAdded(int added) {
+    return 'Subscription synced: $added new rules added';
+  }
+
+  @override
+  String apkRuleSyncFailed(String error) {
+    return 'Sync failed: $error';
+  }
+
+  @override
+  String get apkRuleSyncNote =>
+      'Rule changes sync automatically to the native rule library; switch the tabs above to view rules by category';
+
+  @override
+  String get apkRuleSyncTooltip => 'Sync';
+
+  @override
+  String get apkRuleSyncUpToDate =>
+      'Subscription synced: the rule library is already up to date';
+
+  @override
+  String get apkRuleTabOverview => 'Overview';
+
+  @override
+  String get apkRuleTapHint => 'Tap to toggle · long-press to delete';
+
+  @override
+  String get apkRuleVendorBaidu => 'Baidu Union';
+
+  @override
+  String get apkRuleVendorBeizi => 'Beizi';
+
+  @override
+  String get apkRuleVendorJdAd => 'JD Ads';
+
+  @override
+  String get apkRuleVendorKuaishou => 'Kuaishou';
+
+  @override
+  String get apkRuleVendorMoqi => 'Moqi';
+
+  @override
+  String get apkRuleVendorPangle => 'Pangle';
+
+  @override
+  String get apkRuleVendorSectionHint =>
+      'Tap to enable all rules for that vendor\'s SDK in bulk; tap again to disable them all';
+
+  @override
+  String get apkRuleVendorSectionTitle => 'Quick toggle by vendor';
+
+  @override
+  String get apkRuleVendorTencentGdt => 'Tencent GDT (YouLiangHui)';
+
+  @override
+  String get apkRuleVendorXiaomi => 'Xiaomi';
+
+  @override
+  String get apkSemanticIndexSwitchFailed =>
+      'Failed to switch the semantic index subtree policy';
+
+  @override
+  String get apkSkipNoisyBody =>
+      'The semantic index will no longer index localized copy, highlight word lists, intl messages, generated code and similar files, so the index size and build time will drop.\n\nCost: these files will not be found in semantic search; when needed, scan the raw text with search scope=asm fullScan=true. After switching, the index will be rebuilt once with the new scope.';
+
+  @override
+  String get apkSkipNoisyEnable => 'Enable';
+
+  @override
+  String get apkSkipNoisyTitle => 'Skip data/generated-code subtrees?';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideSubtitle =>
+      'Confirm the injections, memory, world books, and tools enabled this run';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideTitle =>
+      'Runtime Capability List';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceSubtitle =>
+      'Automatically analyze and save the current report';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceTitle =>
+      'Workspace APK Analysis';
+
+  @override
+  String get assistantEditLocalToolApkArchiveSubtitle =>
+      'Browse pages, preview entries, and read signing certificates';
+
+  @override
+  String get assistantEditLocalToolApkArchiveTitle => 'APK File Browser';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsSubtitle =>
+      'Clear cache and orphaned intermediate artifacts (needs preview + confirmation)';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsTitle => 'Artifact Cleanup';
+
+  @override
+  String get assistantEditLocalToolApkExportReportSubtitle =>
+      'Save the current analysis report to the working directory';
+
+  @override
+  String get assistantEditLocalToolApkExportReportTitle => 'Export APK Report';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeSubtitle =>
+      'Read enabled knowledge entries by routing topic';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeTitle => 'APK Knowledge';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsSubtitle =>
+      'List generated intermediate packages';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsTitle => 'Artifact List';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceSubtitle =>
+      'List APKs in the working directory';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceTitle =>
+      'Workspace APK List';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadSubtitle =>
+      'Read the current session\'s pending-verification modifications';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadTitle => 'Read Patch Notes';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteSubtitle =>
+      'Record conclusions about modification locations';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteTitle => 'Write Patch Notes';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsSubtitle =>
+      'Second-fast const-string text/URL replacement (needs preview + confirmation)';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsTitle =>
+      'DEX String Replacement';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexSubtitle =>
+      'Empty/flip methods, timestamps, etc. (needs preview + confirmation)';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexTitle => 'DEX Modification';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestSubtitle =>
+      'Permission cleanup and component adjustments (needs preview + confirmation)';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestTitle =>
+      'Manifest Modification';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemorySubtitle =>
+      'Match past experience by vendor + packer + engine fingerprint';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemoryTitle =>
+      'Patch Experience Lookup';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoSubtitle =>
+      'Check that the report\'s source APK matches the workspace-bound APK';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoTitle => 'APK Project Info';
+
+  @override
+  String get assistantEditLocalToolApkRebuildSubtitle =>
+      'Full APKEditor rebuild';
+
+  @override
+  String get assistantEditLocalToolApkRebuildTitle => 'APK Rebuild';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationSubtitle =>
+      'Record whether install verification passed or failed';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationTitle =>
+      'Record Verification Result';
+
+  @override
+  String get assistantEditLocalToolApkReportSubtitle =>
+      'Read the locally saved analysis result from the workbench on demand';
+
+  @override
+  String get assistantEditLocalToolApkReportTitle => 'Read Current APK Report';
+
+  @override
+  String get assistantEditLocalToolApkRulesSubtitle => 'List APK feature rules';
+
+  @override
+  String get assistantEditLocalToolApkRulesTitle => 'Rule Library';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemorySubtitle =>
+      'After success, record the minimal change in one sentence';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemoryTitle =>
+      'Save Patch Experience';
+
+  @override
+  String get assistantEditLocalToolApkSignSubtitle => 'Built-in keys v1/v2/v3';
+
+  @override
+  String get assistantEditLocalToolApkSignTitle => 'APK Signing';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassSubtitle =>
+      'Standalone signature-compatibility injection (normal / original-package mode)';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassTitle =>
+      'Signature Check Bypass';
+
+  @override
+  String get assistantEditLocalToolApkSkillSubtitle =>
+      'Read the built-in analysis, rule-review, and modification-plan flows';
+
+  @override
+  String get assistantEditLocalToolApkSkillTitle => 'SoLab Skill';
+
+  @override
+  String get assistantEditLocalToolApkToolMapSubtitle =>
+      'Capabilities and trigger signals of all local APK tools';
+
+  @override
+  String get assistantEditLocalToolApkToolMapTitle => 'Tool Map';
+
+  @override
+  String get assistantEditLocalToolArtifactReadSubtitle =>
+      'Read artifact files in the task workspace (large files get a continuation token)';
+
+  @override
+  String get assistantEditLocalToolArtifactReadTitle => 'Read Artifact';
+
+  @override
+  String get assistantEditLocalToolClassOutlineSubtitle =>
+      'Browse obfuscated classes';
+
+  @override
+  String get assistantEditLocalToolClassOutlineTitle => 'Class Outline';
+
+  @override
+  String get assistantEditLocalToolCollectDeliverySubtitle =>
+      'List finished products, compute hashes, summarize unverified items';
+
+  @override
+  String get assistantEditLocalToolCollectDeliveryTitle => 'Prepare Delivery';
+
+  @override
+  String get assistantEditLocalToolDexSearchSubtitle =>
+      'DexKit anti-obfuscation lookup';
+
+  @override
+  String get assistantEditLocalToolDexSearchTitle => 'Dex Lookup';
+
+  @override
+  String get assistantEditLocalToolDexXrefSubtitle =>
+      'Who calls me / who I call';
+
+  @override
+  String get assistantEditLocalToolDexXrefTitle => 'DEX Call Graph';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchSubtitle =>
+      'Dry-run a registered plan (real modification is blocked if it fails)';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchTitle => 'Pre-Modification Check';
+
+  @override
+  String get assistantEditLocalToolEvidenceQuerySubtitle =>
+      'Look up registered evidence and sources by level';
+
+  @override
+  String get assistantEditLocalToolEvidenceQueryTitle => 'Query Evidence';
+
+  @override
+  String get assistantEditLocalToolFileSubtitle =>
+      'Working-directory file operations';
+
+  @override
+  String get assistantEditLocalToolFileTitle => 'Files';
+
+  @override
+  String get assistantEditLocalToolFridaSubtitle =>
+      'Gadget fetch / injected APK (no root)';
+
+  @override
+  String get assistantEditLocalToolFridaTitle =>
+      'Frida Dynamic Instrumentation';
+
+  @override
+  String get assistantEditLocalToolGoalCreateSubtitle =>
+      'Write a goal and enter goal mode (executes without review)';
+
+  @override
+  String get assistantEditLocalToolGoalCreateTitle => 'Create Goal';
+
+  @override
+  String get assistantEditLocalToolGoalGetSubtitle =>
+      'Read back the current session\'s goal and status';
+
+  @override
+  String get assistantEditLocalToolGoalGetTitle => 'Read Goal';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateSubtitle =>
+      'Change goal / pause / resume / complete';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateTitle => 'Advance Goal';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsSubtitle =>
+      'Read the supplementary instruction skills the user installed';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsTitle => 'Installed Skills';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileSubtitle =>
+      'DEX to Java source';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileTitle => 'Jadx Decompile';
+
+  @override
+  String get assistantEditLocalToolPatchPlanSubtitle =>
+      'Structured plan: goal / actions / basis / preview / risks / rollback';
+
+  @override
+  String get assistantEditLocalToolPatchPlanTitle =>
+      'Register Modification Plan';
+
+  @override
+  String get assistantEditLocalToolPhoneControlSubtitle =>
+      'Accessibility screen reading and tapping (needs system authorization)';
+
+  @override
+  String get assistantEditLocalToolPhoneControlTitle => 'Phone Control';
+
+  @override
+  String get assistantEditLocalToolPlanProbesSubtitle =>
+      'Rank the next probes by the most-missing evidence (with cost)';
+
+  @override
+  String get assistantEditLocalToolPlanProbesTitle => 'Probe Suggestions';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationSubtitle =>
+      'Wait for confirmation on high risk / unclear goal / conflicting evidence';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationTitle =>
+      'Request User Confirmation';
+
+  @override
+  String get assistantEditLocalToolRouteTaskSubtitle =>
+      'Tool / skill / memory decisions';
+
+  @override
+  String get assistantEditLocalToolRouteTaskTitle => 'Task Router';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandSubtitle =>
+      'Class-B fixed-chain programmatic probes (FIELD_STATE_LOCATE)';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandTitle => 'Task Command Runner';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowSubtitle =>
+      'Run a saved workflow (AI-generated / HTTP / text orchestration)';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowTitle => 'Workflow';
+
+  @override
+  String get assistantEditLocalToolSmaliReadSubtitle => 'Read smali by method';
+
+  @override
+  String get assistantEditLocalToolSmaliReadTitle => 'Smali Reader';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeSubtitle =>
+      'Rizin / LIEF / Unidbg engines';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeTitle => 'SO Analysis';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkSubtitle =>
+      'Write patch artifacts back into the APK in one step';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkTitle => 'SO Write-Back';
+
+  @override
+  String get assistantEditLocalToolStringScanSubtitle =>
+      'Sensitive information';
+
+  @override
+  String get assistantEditLocalToolStringScanTitle => 'String Scan';
+
+  @override
+  String get assistantEditLocalToolSubagentSubtitle =>
+      'Delegate one standalone task to a subagent (research / review / re-check)';
+
+  @override
+  String get assistantEditLocalToolSubagentTitle => 'Subagent';
+
+  @override
+  String get assistantEditLocalToolTaskStatusSubtitle =>
+      'See phase, remaining budget, evidence, and open conflicts';
+
+  @override
+  String get assistantEditLocalToolTaskStatusTitle => 'Task Status';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateSubtitle =>
+      'Request a phase advance (the system decides whether it truly advances, per entry conditions)';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateTitle => 'Advance Task Status';
+
+  @override
+  String get assistantEditLocalToolTodoReadSubtitle =>
+      'Read back the current session\'s task list';
+
+  @override
+  String get assistantEditLocalToolTodoReadTitle => 'Task List (Read)';
+
+  @override
+  String get assistantEditLocalToolTodoWriteSubtitle =>
+      'Replace the current session\'s whole task list';
+
+  @override
+  String get assistantEditLocalToolTodoWriteTitle => 'Task List (Write)';
+
+  @override
+  String get assistantEditLocalToolValueCalcSubtitle =>
+      'Radix/bitwise ops, byte order, encoding/decoding';
+
+  @override
+  String get assistantEditLocalToolValueCalcTitle => 'Numeric Calculation';
+
+  @override
+  String get assistantEditLocalToolVerifyApkSubtitle =>
+      'Artifact parseable / SHA-256 / signature / installable; mark NOT VERIFIED when not achievable';
+
+  @override
+  String get assistantEditLocalToolVerifyApkTitle => 'Engineering Verification';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupSubtitle =>
+      'Clear intermediate artifacts (keep the original APK and finished products)';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupTitle => 'Clean Workspace';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicySubtitle =>
+      'Which paths can be touched and which need confirmation';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicyTitle => 'Workspace Policy';
+
+  @override
+  String get backupCherryImportExperimentalWarning =>
+      'This feature is still experimental.\nCurrently it can only import assistants, conversations, providers, and files.\nSome providers need /v1 or /v1beta appended after the base URL. \nTo keep your data safe, it is recommended to back up before importing.\nDo you understand and want to continue to choose a file?';
+
+  @override
+  String chatAutoRetryDelayed(int seconds, int attempt, int maxRetries) {
+    return 'Connection lost; auto-resending in ${seconds}s ($attempt/$maxRetries)…';
+  }
+
+  @override
+  String chatAutoRetryLimitReached(int maxRetries) {
+    return 'Connection lost; auto-resend reached its limit ($maxRetries attempts). You can retry manually.';
+  }
+
+  @override
+  String chatAutoRetrySoon(int attempt, int maxRetries) {
+    return 'Connection lost; auto-resending now ($attempt/$maxRetries)…';
+  }
+
+  @override
+  String get chatErrorAuth =>
+      'Invalid or unauthorized API key. Check the key in Settings → Model services.';
+
+  @override
+  String get chatErrorAuthStatus =>
+      'Invalid or unauthorized API key (401). Check in Settings → Model services that the key is correct and not expired.';
+
+  @override
+  String chatErrorBadRequest(int status) {
+    return 'The server rejected the request as invalid ($status). Common causes: unsupported model name, the model does not accept the selected thinking level, or the context is too long.';
+  }
+
+  @override
+  String get chatErrorForbidden =>
+      'Server denied access (403). The key may lack permission, be region-restricted, or the model may not be enabled.';
+
+  @override
+  String chatErrorHttp(int status) {
+    return 'Request failed (HTTP $status).';
+  }
+
+  @override
+  String get chatErrorModelUnavailable =>
+      'Model name unavailable. Pick a valid model from the list in Settings → Model services.';
+
+  @override
+  String get chatErrorNotFound =>
+      'Endpoint or model not found (404). Check the Base URL (it usually needs to end with /v1) and the model name.';
+
+  @override
+  String get chatErrorQuota =>
+      'Quota insufficient or rate-limited. Check your account balance/plan.';
+
+  @override
+  String get chatErrorRateLimited =>
+      'Requests too frequent or quota exhausted (429). Retry later, or check your balance and rate limits.';
+
+  @override
+  String chatErrorServer(int status) {
+    return 'Server error ($status). This is not a problem with your configuration; just retry later.';
+  }
+
+  @override
+  String get chatHistoryDateFormat => 'MMM d, yyyy HH:mm:ss';
+
+  @override
+  String get evidenceLevelCandidate => 'Candidate';
+
+  @override
+  String get evidenceLevelCorrelated => 'Correlated';
+
+  @override
+  String get evidenceLevelObserved => 'Observed';
+
+  @override
+  String get evidenceLevelVerified => 'Verified';
+
+  @override
+  String fileUploadNeedsWorkspace(String files) {
+    return 'These files need a working directory before the AI can analyze them: $files. Set up a working directory in Settings → Workspace first, then retry.';
+  }
+
+  @override
+  String fileUploadPlacedInWorkspace(String files) {
+    return 'Placed in the working directory: $files (the AI can analyze them directly)';
+  }
+
+  @override
+  String goalAutoCapReached(int maxRounds) {
+    return 'Auto-advance reached its limit ($maxRounds rounds); send a message to continue';
+  }
+
+  @override
+  String get goalAutoDone =>
+      'Goal reached; auto-advance stopped (send a message to continue, /build to exit goal mode)';
+
+  @override
+  String goalAutoEntered(String goal) {
+    return 'Auto-entered goal mode and continuing: $goal';
+  }
+
+  @override
+  String get goalAutoPaused =>
+      'Goal-mode auto-advance paused (send a message after switching back to this conversation to resume)';
+
+  @override
+  String get goalAutoStuck => 'Goal blocked; auto-advance stopped';
+
+  @override
+  String get goalAutoStuckHint =>
+      '(send a message with a new lead to continue)';
+
+  @override
+  String goalAutoStuckReason(String reason) {
+    return ': $reason';
+  }
+
+  @override
+  String jsonErrorInvalidFormat(String where) {
+    return 'Invalid JSON format$where';
+  }
+
+  @override
+  String jsonErrorInvalidFormatWithMessage(String where, String message) {
+    return 'Invalid JSON format$where: $message';
+  }
+
+  @override
+  String jsonErrorPosition(int line, int column) {
+    return '(line $line, column $column)';
+  }
+
+  @override
+  String get licenseApkMultiplexingBody =>
+      'SoLab uses the ApkDataMultiplexing component for original-package data multiplexing and V2/V3 signing. The upstream repository currently has no LICENSE file, so the source is given here with an explicit note, and it is not mislabeled as an open-source license.';
+
+  @override
+  String get licenseApkMultiplexingSummary =>
+      'APK data multiplexing & V2/V3 signing · L-JINBIN';
+
+  @override
+  String get licenseApkSigKillerBody =>
+      'SoLab references ApkSignatureKillerEx\'s demonstration of how MT removes signature verification and the countermeasures against it. The previously recorded repository address no longer works, so it has been replaced with an accessible upstream repository. That repository currently has no LICENSE.';
+
+  @override
+  String get licenseApkSigKillerSummary =>
+      'Original-package signature verification reference · Author: L-JINBIN';
+
+  @override
+  String get licenseAssetApachePpTool => 'Apache-2.0 license (PPTool)';
+
+  @override
+  String get licenseAssetGpl3Xuanxing =>
+      'GPL-3.0 text shipped with the reference material';
+
+  @override
+  String get licenseAssetMitBlutter => 'MIT license (Blutter)';
+
+  @override
+  String get licenseBadgeComponentMtForum =>
+      'Component source record · MT Forum';
+
+  @override
+  String get licenseBadgeComponentUnlicensed =>
+      'Component in use · no license declared';
+
+  @override
+  String get licenseBadgeHistoryUnlicensed =>
+      'Historical source · no license declared';
+
+  @override
+  String get licenseBadgePayloadUncertain =>
+      'Bundled payload · source undetermined';
+
+  @override
+  String get licenseBadgeReferenceGpl3 =>
+      'Reference material · ships with GPL-3.0';
+
+  @override
+  String get licenseBadgeReferenceUnlicensed =>
+      'Engineering reference · no license declared';
+
+  @override
+  String get licenseBlutterBody =>
+      'Blutter was developed by Worawit Wangwarunyoo (@worawit) to parse Flutter Dart AOT artifacts and produce object pools, assembly, cross-references, and similar information. SoLab\'s Flutter AOT analysis capability uses this project\'s technology and components.';
+
+  @override
+  String get licenseBlutterSummary =>
+      'Flutter AOT reverse-analysis engine · worawit';
+
+  @override
+  String get licenseBlutterTermuxBody =>
+      'The libblutter_<Dart version>.so runner built into SoLab is produced by this branch: it ports Blutter to Termux/Android (fmt replacing std::format, an ICU compatibility layer, cross-compilation to arm64-v8a) and provided single-snapshot support for Dart 3.13 early. The branch inherits the upstream MIT license, and copyright belongs to the original author, Worawit Wangwarunyoo.';
+
+  @override
+  String get licenseBlutterTermuxSummary =>
+      'Blutter\'s Termux/Android port branch · dedshit';
+
+  @override
+  String get licenseBlutterTermuxTitle =>
+      'Blutter Termux (Android precompiled Runner)';
+
+  @override
+  String get licenseDafeiyuBody =>
+      'The \'Big Fat Fish\' character in SoLab\'s floating window uses frame-by-frame animation assets from dsh-dafeiyu (actions such as idle/thinking/success/error/dragging/poke/eat_token, over 1,300 frames), distributed with the package under the MIT license. The character comes from a DeepSeek fan creation, \'Whale Girl · Big Fat Fish\'; the early three-view static assets came from 1190fasheqi/dafeiyu-pet (no longer distributed with the package — listed here only as a source note).';
+
+  @override
+  String get licenseDafeiyuSummary => 'Floating-window anime assets · QCYTSN';
+
+  @override
+  String get licenseDpatchBody =>
+      'The payload required by DPatch mode is carried with the package as-is, solely for source auditing and compatibility purposes. This material came from the internet, and the delivered material provides no reproducible original link, author information, or license — this is only a source declaration, claiming no copyright and no redistribution authorization. Before publicly releasing any binary containing this payload, permission must be obtained from the rights holder, or it must be replaced with an implementation that has a clear license.';
+
+  @override
+  String get licenseDpatchSummary =>
+      'Payload required for signature compatibility (DPatch mode)';
+
+  @override
+  String get licenseDpatchTitle =>
+      'DPatch payload (pandora_loader.dex / libpandora.so)';
+
+  @override
+  String get licenseFlutterToolBody =>
+      'Building on the original mobile Flutter parsing tool, SoLab reworked version matching, isolated runner scheduling, result caching, and object-pool/string/function indexes; when Blutter cannot restore a function body it automatically falls back to native disassembly, and location, verification, and libapp.so write-back are integrated into the unified workspace. Blutter\'s upstream code is MIT; the wrapper app and precompiled runner sources are still recorded separately.';
+
+  @override
+  String get licenseFlutterToolSummary =>
+      'Mobile Blutter wrapper · com.ayue.flutter';
+
+  @override
+  String get licenseFlutterToolTitle =>
+      'Flutter parsing tool (Blutter wrapper)';
+
+  @override
+  String get licenseKelivoBody =>
+      'SoLab\'s foundational framework for AI chat, multi-model access, assistants, and messages comes from Kelivo. The LICENSE of the current Kelivo repository is AGPL-3.0.';
+
+  @override
+  String get licenseKelivoSummary => 'Upstream AI chat framework · Chevey339';
+
+  @override
+  String get licenseLinkAgpl30 => 'AGPL-3.0 license';
+
+  @override
+  String get licenseLinkGithubAnimationAssets =>
+      'GitHub source (animation assets)';
+
+  @override
+  String get licenseLinkGithubSource => 'GitHub source';
+
+  @override
+  String get licenseLinkMit => 'MIT license';
+
+  @override
+  String get licenseLinkMtForumPost => 'MT Forum thread';
+
+  @override
+  String get licenseLinkMtForumProject => 'MT Forum project thread';
+
+  @override
+  String get licenseLinkOfficialWebsite => 'Official website';
+
+  @override
+  String get licenseLinkOriginalCharacterProject =>
+      'Original character project (three-view source)';
+
+  @override
+  String get licenseLinkUpstreamBlutter =>
+      'Upstream repository (worawit/blutter)';
+
+  @override
+  String get licenseMermaidBody =>
+      'When SoLab renders Mermaid diagrams, it distributes mermaid\'s minified build artifact (assets/mermaid.min.js) with the package, used under the upstream MIT license.';
+
+  @override
+  String get licenseMermaidSummary =>
+      'In-app chart rendering (assets/mermaid.min.js) · mermaid-js';
+
+  @override
+  String get licensePpToolBody =>
+      'PPTool locates the load addresses of Dart objects in libapp.so from object-pool offsets. SoLab uses it as an engineering reference for its object-pool reference location approach.';
+
+  @override
+  String get licensePpToolSummary =>
+      'Dart object-pool reference location · Kirlif';
+
+  @override
+  String get licenseSectionComponents => 'Components actually used';
+
+  @override
+  String get licenseSectionHistoryReference =>
+      'History & engineering references';
+
+  @override
+  String get licenseSectionProjectUpstream => 'This project & upstream';
+
+  @override
+  String get licenseSolabBody =>
+      'SoLab is developed by Coolapk user Chooseu (MT Forum: Yongxian Jushi), continuing from Kelivo. The project code is released under the GNU Affero General Public License v3.0. The full license text is in the LICENSE file at the source root.\n\nThird-party components remain under their own licenses; materials used only as historical or engineering references, or without a declared license, are marked separately, and do not automatically gain redistribution permission just because SoLab uses AGPL-3.0.';
+
+  @override
+  String get licenseSolabSummary =>
+      'This project · Coolapk Chooseu / MT Yongxian Jushi';
+
+  @override
+  String get licenseSomcpBody =>
+      'SoLab referenced SOMCP\'s approach to aggregating an MCP gateway and reverse-engineering engines. The LICENSE of SOMCP\'s current public repository is AGPL-3.0; earlier notes that labeled it GPL-3.0 have been corrected.';
+
+  @override
+  String get licenseSomcpSummary =>
+      'MCP gateway & reverse-engineering aggregation reference · sjlz';
+
+  @override
+  String get licenseXiaonaipingBody =>
+      'The Xiaonaiping project is one of the historical sources of SoLab\'s APK-tool capabilities. The MT Forum project thread is now given as the accurate source, instead of linking to an incorrect GitHub repository.';
+
+  @override
+  String get licenseXiaonaipingSummary =>
+      'Historical APK-tool project · MT Forum source';
+
+  @override
+  String get licenseXuanxingBody =>
+      'SoLab referenced the tool organization and MCP gateway engineering practices in the local XuanXing NieHe source material. That material ships with a GPL-3.0 LICENSE, but its notes label SOMCP as GPL-3.0; SOMCP\'s current public repository is actually AGPL-3.0, so the two are listed separately, and the GPL text is not used as a substitute for SOMCP\'s license.';
+
+  @override
+  String get licenseXuanxingSummary =>
+      'Reverse-tool aggregation & MCP gateway engineering reference';
+
+  @override
+  String get markdownCodeLabel => 'Code';
+
+  @override
+  String get mcpAddressCopied => 'Connection address copied';
+
+  @override
+  String get mcpAddressLan => 'LAN';
+
+  @override
+  String get mcpAddressLocal => 'This device';
+
+  @override
+  String mcpAgentStopFailed(String error) {
+    return 'Failed to stop agent tasks: $error';
+  }
+
+  @override
+  String get mcpAllowSubagents => 'Allow subagents';
+
+  @override
+  String get mcpAuthDisableConfirm =>
+      'After turning it off, devices on the same LAN can access this device’s MCP tool surface without a token. Turn it off?';
+
+  @override
+  String get mcpAuthOff => 'Access protection off';
+
+  @override
+  String get mcpAuthOn => 'Access protection on';
+
+  @override
+  String get mcpAuthOpenDetail => 'LAN devices can connect directly';
+
+  @override
+  String get mcpAuthOpenNote => 'LAN clients can connect directly';
+
+  @override
+  String get mcpAuthRequiredDetail => 'An access token is required to connect';
+
+  @override
+  String mcpAvailableAddresses(int count) {
+    return '$count addresses available';
+  }
+
+  @override
+  String get mcpBatteryOptimizationWarning =>
+      'Battery optimization is not exempted: the system may freeze the app in the background, disabling MCP tools';
+
+  @override
+  String mcpClientsAndPort(int sessions, int port) {
+    return '$sessions clients · port $port';
+  }
+
+  @override
+  String get mcpConnectionGuideTitle => 'Connection guide';
+
+  @override
+  String get mcpConnectionInfo => 'Connection info';
+
+  @override
+  String get mcpExitConfirm => 'Exit';
+
+  @override
+  String get mcpExitConfirmBody =>
+      'Exiting closes the on-device tool surface immediately and disconnects connected external AI. Exit?';
+
+  @override
+  String get mcpExitHint =>
+      'Exiting restores the app; external AI will disconnect';
+
+  @override
+  String get mcpExitMode => 'Exit MCP mode';
+
+  @override
+  String mcpExternalClientsConnected(int sessions) {
+    return '$sessions external clients connected · in-app agent tools paused';
+  }
+
+  @override
+  String get mcpGuideDesktop => 'Desktop';
+
+  @override
+  String get mcpGuideThreeSteps => 'Connect in three steps';
+
+  @override
+  String get mcpHostEnableLabel => 'Enable MCP tool server';
+
+  @override
+  String get mcpHostEnabledLabel => 'MCP tool server on';
+
+  @override
+  String get mcpHostGuideStep1 =>
+      'Connect the computer and this device to the same LAN (a phone hotspot works too)';
+
+  @override
+  String get mcpHostGuideStep2 =>
+      'In a client such as Claude Code or Cursor, add an MCP server and use any address from the connection info below';
+
+  @override
+  String get mcpHostGuideStep3 =>
+      'When access protection is on, also fill in the access token from “Security”';
+
+  @override
+  String get mcpHostIdleDetail => 'On-device agent available';
+
+  @override
+  String get mcpHostRunning => 'Tool server running';
+
+  @override
+  String get mcpHostRunningDetail =>
+      'Service running; in-app agent tools paused';
+
+  @override
+  String get mcpHostSheetDesc =>
+      'When on, the app opens the MCP full-screen page and external AI can call all tools.';
+
+  @override
+  String get mcpHostStopped => 'Service stopped';
+
+  @override
+  String get mcpHostStoppedHint =>
+      'Exit, check the port, then turn it on again';
+
+  @override
+  String get mcpJsonConfigTitle => 'JSON config';
+
+  @override
+  String get mcpJsonDiscardBody =>
+      'Your current edits are not saved yet; closing will lose them.';
+
+  @override
+  String get mcpJsonDiscardButton => 'Discard';
+
+  @override
+  String get mcpJsonDiscardTitle => 'Discard unsaved changes?';
+
+  @override
+  String mcpJsonImportFailed(String error) {
+    return 'Import failed: $error';
+  }
+
+  @override
+  String get mcpJsonSaveConfirmBody =>
+      'The current JSON will replace the entire on-device MCP server config.';
+
+  @override
+  String get mcpJsonSaveConfirmTitle => 'Save the whole config?';
+
+  @override
+  String get mcpKeepAliveStartFailed =>
+      'Background keep-alive failed to start; MCP mode was not enabled';
+
+  @override
+  String mcpNoOnlineClients(String time) {
+    return 'No clients online (last request $time) · in-app agent tools paused';
+  }
+
+  @override
+  String get mcpOperatorConventions => 'Work conventions';
+
+  @override
+  String mcpPortOnly(int port) {
+    return 'Port $port';
+  }
+
+  @override
+  String get mcpPortRangeError =>
+      'The port must be an integer between 1024 and 65535';
+
+  @override
+  String get mcpQuotaToolsNote =>
+      'When “Allow subagents” is on, MCP clients can call subagent and run_workflow — they use the model quota configured on this device (the tokens in your app). When “Work conventions” is on, the instructions sent on connect also include a workbench convention: act directly within scope, say it once and offer an alternative when out of scope, and deliver with artifact paths and receipt evidence. Turning them off leaves both unchanged.';
+
+  @override
+  String get mcpSecuritySection => 'Security';
+
+  @override
+  String get mcpServiceNotRunning =>
+      'Service is not running; no addresses available';
+
+  @override
+  String get mcpTokenCopied => 'Access token copied';
+
+  @override
+  String get mcpTokenRegenerateHint =>
+      'The old token stops working immediately; clients must enter the new one';
+
+  @override
+  String get mcpTokenRegenerateLabel => 'Regenerate token';
+
+  @override
+  String get mcpTokenRegenerated =>
+      'New access token generated; the old token is now invalid';
+
+  @override
+  String get mcpTokenRotateBody =>
+      'The old token stops working immediately; every connected or configured client must enter the new token.';
+
+  @override
+  String get mcpTokenRotateTitle => 'Regenerate the access token?';
+
+  @override
+  String get mcpToolPermissions => 'Tool permissions';
+
+  @override
+  String get mcpUsageTitle => 'How to use';
+
+  @override
+  String get mcpWaitingExternalClient =>
+      'Waiting for an external AI client to connect · in-app agent tools paused';
+
+  @override
+  String memoryApkNotesCount(int count) {
+    return '$count change points';
+  }
+
+  @override
+  String get memoryApkOutcomeUnverified => 'Unverified';
+
+  @override
+  String get memoryApkOutcomeVerifiedFailure => 'Verified failure';
+
+  @override
+  String get memoryApkOutcomeVerifiedSuccess => 'Verified success';
+
+  @override
+  String memoryApkPitfall(String pitfall) {
+    return 'Pitfall: $pitfall';
+  }
+
+  @override
+  String memoryApkTargetsCount(int count) {
+    return '$count change points';
+  }
+
+  @override
+  String get memoryFilterApkGroup => 'APK memories';
+
+  @override
+  String get memoryFilterApkGroupDetail =>
+      'APK memories (experience · notes · failures)';
+
+  @override
+  String get memoryTypeApkExperience => 'APK experience';
+
+  @override
+  String get memoryTypeApkFailure => 'APK failures';
+
+  @override
+  String get memoryTypeApkNote => 'APK notes';
+
+  @override
+  String get mobileBackgroundModeAgent => 'Agent mode';
+
+  @override
+  String get mobileBackgroundModeMcp => 'MCP mode';
+
+  @override
+  String get notificationChannelBackgroundGenerationDescription =>
+      'Notifies you when SoLab finishes generating a chat reply in the background';
+
+  @override
+  String get notificationChannelBackgroundGenerationName =>
+      'SoLab background generation';
+
+  @override
+  String get providerDetailApiRoute => 'API route';
+
+  @override
+  String get providerDetailMaruCodeDescription =>
+      'A small community-run API that occasionally offers freebies, with its own account pool, mainly providing mainstream models such as Codex, Claude Code, and GPT Image. Supports the WebSocket protocol, with clear published pricing (Codex 0.25x, CC 1.5x) and a transparent 1:1 exchange rate; new users get \$2 on registration.';
+
+  @override
+  String get providerDetailOfficialWebsite => 'Official website: ';
+
+  @override
+  String get providerDetailSiliconFlowFreeModelNote =>
+      'Free SiliconFlow models are built in — no API key needed. For more powerful models, apply for your own API key and configure it here.';
+
+  @override
+  String get providerDetailSuixiangDescription =>
+      'A reliable, efficient API relay service offering Claude, Codex, Gemini, and other relays. Privacy-focused — no data reselling, no model dilution; top-ups at a 1:1 rate, pay-as-you-go. Multi-line redundancy, cross-region disaster recovery, and automatic failover keep long SSE streams uninterrupted.';
+
+  @override
+  String get providerDetailTensdaqDescription =>
+      'A revolutionary auction-based AI MaaS platform where prices are set by market supply and demand — no more high fixed prices.';
+
+  @override
+  String get providersPageSuixiangName => 'Suixiang AI Relay';
+
+  @override
+  String get quickPhraseScopeCurrentAssistant => 'Current assistant';
+
+  @override
+  String get quickPhraseScopeGlobal => 'Global';
+
+  @override
+  String get sessionModeBuildSubtitle =>
+      'Approve per each tool\'s own settings';
+
+  @override
+  String get sessionModeBuildTitle => 'Normal';
+
+  @override
+  String get sessionModeGoalSubtitle =>
+      'Drive toward the goal autonomously (no approval needed)';
+
+  @override
+  String get sessionModeGoalTitle => 'Goal';
+
+  @override
+  String get sessionModePlanSubtitle =>
+      'Draft a step-by-step plan first, then execute after confirmation';
+
+  @override
+  String get sessionModePlanTitle => 'Plan';
+
+  @override
+  String sessionModeTokenLabel(String mode) {
+    return '$mode mode';
+  }
+
+  @override
+  String get sherpaModelParaformerDescription =>
+      'Chinese first, with simple English support; download ≈ 78 MB';
+
+  @override
+  String get sherpaModelParaformerName => 'Paraformer Chinese Small Model';
+
+  @override
+  String get sherpaModelSenseVoiceDescription =>
+      'Supports Chinese, English, Cantonese, Japanese, and Korean; download ≈ 166 MB';
+
+  @override
+  String get sherpaModelSenseVoiceName => 'SenseVoice int8 Multilingual Model';
+
+  @override
+  String get sherpaModelZipformerDescription =>
+      'Chinese–English bilingual streaming recognition; download ≈ 347 MB';
+
+  @override
+  String get sherpaModelZipformerName => 'Zipformer Chinese–English Mobile';
+
+  @override
+  String get slashCommandClearDone =>
+      'Session tool snapshots and preview tokens cleared';
+
+  @override
+  String get slashCommandClearNotSupported =>
+      'This page does not support clearing context';
+
+  @override
+  String get slashCommandClearSubtitle =>
+      'Clear this session\'s tool snapshots and preview tokens, keep the chat history';
+
+  @override
+  String get slashCommandClearTitle => 'Clear session context';
+
+  @override
+  String get slashCommandDismissNotice => 'Dismiss this notice';
+
+  @override
+  String slashCommandFailed(String command, String error) {
+    return '/$command failed: $error';
+  }
+
+  @override
+  String slashCommandGoalCleared(String goal) {
+    return 'Goal cleared, exited goal mode: $goal';
+  }
+
+  @override
+  String slashCommandGoalEnteredNoSend(String goal) {
+    return 'Entered goal mode (no approval needed): $goal; this page cannot send automatically, the goal is saved';
+  }
+
+  @override
+  String slashCommandGoalEnteredSent(String goal) {
+    return 'Entered goal mode and sent the goal as a message: $goal';
+  }
+
+  @override
+  String get slashCommandGoalNeedsText =>
+      'Goal mode needs a goal: type /goal <goal>';
+
+  @override
+  String get slashCommandGoalNoGoalToClear =>
+      'No goal is set for this session, nothing to clear (send /goal <goal> to enter goal mode)';
+
+  @override
+  String slashCommandGoalResumed(String goal) {
+    return 'Goal mode enabled, keeping the existing goal: $goal (send /goal <new goal> to replace it, /goal clear to clear it)';
+  }
+
+  @override
+  String get slashCommandHelpNotice =>
+      'Type / to pick a command; mode commands change the tool surface for later turns.';
+
+  @override
+  String get slashCommandHelpSubtitle => 'List all slash commands';
+
+  @override
+  String get slashCommandHelpTitle => 'Help';
+
+  @override
+  String get slashCommandListSeparator => ', ';
+
+  @override
+  String get slashCommandMoreIndicator => ' etc.';
+
+  @override
+  String get slashCommandPlanSwitched =>
+      'Switched to Plan mode: research only, produce a step-by-step plan, do not touch artifacts';
+
+  @override
+  String get slashCommandReviewStarted => 'Review requested';
+
+  @override
+  String get slashCommandReviewSubtitle =>
+      'Review the current working directory and recent artifacts';
+
+  @override
+  String get slashCommandReviewTitle => 'Review';
+
+  @override
+  String slashCommandRunning(String command) {
+    return 'Running /$command…';
+  }
+
+  @override
+  String get slashCommandSendNotSupported =>
+      'This page does not support sending messages directly';
+
+  @override
+  String slashCommandSkillRequested(String name) {
+    return 'Skill requested: $name';
+  }
+
+  @override
+  String get slashCommandSkillSubtitle =>
+      '/skill <skill name> — have the assistant follow that skill\'s method';
+
+  @override
+  String get slashCommandSkillTitle => 'Use skill';
+
+  @override
+  String get slashCommandSkillUsage =>
+      'Usage: /skill <skill name> (or type / and pick from the panel)';
+
+  @override
+  String get slashCommandSkillsNotSupported =>
+      'This page does not support opening the skills panel';
+
+  @override
+  String get slashCommandSkillsOpened => 'Skills panel opened';
+
+  @override
+  String get slashCommandSkillsSubtitle => 'Open the skills panel';
+
+  @override
+  String get slashCommandSkillsTitle => 'Skills';
+
+  @override
+  String slashCommandSubagentDone(String agent) {
+    return 'Subagent \"$agent\" finished';
+  }
+
+  @override
+  String slashCommandSubagentDoneWithSteps(
+    String agent,
+    int steps,
+    String tools,
+  ) {
+    return 'Subagent \"$agent\" finished ($steps steps$tools)';
+  }
+
+  @override
+  String slashCommandSubagentFailed(String error) {
+    return 'Subagent dispatch failed: $error';
+  }
+
+  @override
+  String get slashCommandSubagentFailedGeneric => 'Subagent did not complete';
+
+  @override
+  String slashCommandSubagentIncomplete(String message, String hint) {
+    return 'Subagent incomplete: $message$hint';
+  }
+
+  @override
+  String slashCommandSubagentNoConclusion(String head) {
+    return '$head: no conclusion given';
+  }
+
+  @override
+  String get slashCommandSubagentNotSupported =>
+      'This page does not support dispatching subagents';
+
+  @override
+  String get slashCommandSubagentSubtitle =>
+      '/subagent [agent] <task> — have an independent instance research or review';
+
+  @override
+  String get slashCommandSubagentTitle => 'Dispatch subagent';
+
+  @override
+  String slashCommandSubagentToolsUsed(String tools, String more) {
+    return ', using $tools$more';
+  }
+
+  @override
+  String get slashCommandSubagentUnstructured =>
+      'Subagent returned (unstructured result)';
+
+  @override
+  String get slashCommandSubagentUsage =>
+      'Usage: /subagent [agent] <task> (without an agent, the built-in general is used)';
+
+  @override
+  String slashCommandSubagentWithPreview(String head, String preview) {
+    return '$head: $preview';
+  }
+
+  @override
+  String slashCommandSwitchToModeTitle(String modeTitle) {
+    return 'Switch to $modeTitle mode';
+  }
+
+  @override
+  String slashCommandSwitchedNoSend(String modeTitle) {
+    return 'Switched to $modeTitle mode; this page cannot send automatically, the text stays in the input box';
+  }
+
+  @override
+  String slashCommandSwitchedToMode(String modeTitle, String modeSubtitle) {
+    return 'Switched to $modeTitle mode ($modeSubtitle)';
+  }
+
+  @override
+  String slashCommandSwitchedWithMessage(String modeTitle) {
+    return 'Switched to $modeTitle mode and sent the following text as a message';
+  }
+
+  @override
+  String get slashCommandTeamStarted => 'Expert team dispatched';
+
+  @override
+  String get slashCommandTeamSubtitle =>
+      '/team <task> — an expert team (analyze → act → verify) collaborates to finish it';
+
+  @override
+  String get slashCommandTeamTitle => 'Expert team';
+
+  @override
+  String get slashCommandTeamUsage =>
+      'Usage: /team <task> (uses the preset expert team: research/analyze → act → verify)';
+
+  @override
+  String get slashCommandTodoRequested => 'Task list update requested';
+
+  @override
+  String get slashCommandTodoSubtitle =>
+      'Have the assistant maintain the current task list with the todo tools';
+
+  @override
+  String get slashCommandTodoTitle => 'Task list';
+
+  @override
+  String get slashPaletteSearchHint =>
+      'Type to search commands, skills, or subagents';
+
+  @override
+  String get slashPaletteTitle => 'Commands';
+
+  @override
+  String get subagentMemberAnalyze => 'Analyze';
+
+  @override
+  String get subagentMemberImplement => 'Implement';
+
+  @override
+  String get subagentMemberModify => 'Modify';
+
+  @override
+  String get subagentMemberResearch => 'Research';
+
+  @override
+  String get subagentMemberReview => 'Review';
+
+  @override
+  String get subagentPresetAnalyze => 'Reverse analysis';
+
+  @override
+  String get subagentPresetImplement => 'Implement';
+
+  @override
+  String get subagentPresetPatch => 'Patch';
+
+  @override
+  String get subagentPresetResearch => 'Research';
+
+  @override
+  String get subagentPresetReview => 'Review';
+
+  @override
+  String get subagentTeamApkName => 'Reverse-engineering expert team';
+
+  @override
+  String get subagentTeamDevName => 'Development expert team';
+
+  @override
+  String subagentTeamWaitsFor(String names) {
+    return '(waiting for $names)';
+  }
+
+  @override
+  String get subagentsEnabledSkillsHint =>
+      'e.g. so-lab, com.example.pack, separated by commas';
+
+  @override
+  String get subagentsEnabledSkillsLabel => 'Enabled skills (optional)';
+
+  @override
+  String get subagentsEnabledSkillsNote =>
+      'If set, these skills are named in this subagent\'s prompt and the skill-reading tools (get_solab_skill / get_installed_skills) are granted; leave empty to enable none. Skills are workflow suggestions only and never bypass read-only or approval boundaries.';
+
+  @override
+  String get taskStatusAnalyzed => 'Analyzed';
+
+  @override
+  String get taskStatusBuilt => 'Rebuilt';
+
+  @override
+  String get taskStatusCreated => 'Created';
+
+  @override
+  String get taskStatusDelivered => 'Delivered';
+
+  @override
+  String get taskStatusDryRunVerified => 'Dry-run verified';
+
+  @override
+  String get taskStatusFailedRecoverable => 'Failed (recoverable)';
+
+  @override
+  String get taskStatusFailedTerminal => 'Failed (unrecoverable)';
+
+  @override
+  String get taskStatusLocated => 'Located';
+
+  @override
+  String get taskStatusModified => 'Modified';
+
+  @override
+  String get taskStatusPaused => 'Paused';
+
+  @override
+  String get taskStatusPlanned => 'Planned';
+
+  @override
+  String get taskStatusPrepared => 'Ready';
+
+  @override
+  String get taskStatusSigned => 'Signed';
+
+  @override
+  String get taskStatusVerified => 'Verified';
+
+  @override
+  String get taskStatusWaitingConfirmation => 'Waiting for confirmation';
+
+  @override
+  String get themePaletteBlue => 'Aether Blue';
+
+  @override
+  String get themePaletteCustom => 'Custom';
+
+  @override
+  String get themePaletteDefault => 'Default';
+
+  @override
+  String get themePaletteDocTheme => 'Verdant Mint';
+
+  @override
+  String get themePaletteGreen => 'Bamboo Green';
+
+  @override
+  String get themePaletteMonochrome => 'Frost Gray';
+
+  @override
+  String get themePalettePurple => 'Twilight Purple';
+
+  @override
+  String get themePaletteSmokyRose => 'Smoky Rose';
+
+  @override
+  String get themePaletteTerracotta => 'Terracotta Clay';
+
+  @override
+  String get themePaletteYellow => 'Amber Gold';
+
+  @override
+  String get workflowAiNodeNeedsModel =>
+      'AI nodes need a model: neither the current assistant nor the global default model is set. Pick a chat model for the assistant first.';
+
+  @override
+  String get workflowCommandNotWired =>
+      'Command nodes need a sandbox environment, which is not wired up yet (coming in a later batch)';
+
+  @override
+  String workflowConditionJudged(String output) {
+    return 'Judged $output (upstream text passed through unchanged to downstream)';
+  }
+
+  @override
+  String get workflowEditorClosed =>
+      'The editor is closed; generation cannot continue';
+
+  @override
+  String get workflowEditorNoModel =>
+      'No model is available: neither the assistant’s chat model nor the global default model is configured. Pick a model for the current assistant (or configure a default model).';
+
+  @override
+  String get workflowEngineRunCancelled => 'Run cancelled';
+
+  @override
+  String workflowGenerateFailed(String error) {
+    return 'Generation failed: $error';
+  }
+
+  @override
+  String get workflowGenerateFailedGeneric => 'Generation failed';
+
+  @override
+  String get workflowGenerationIncomplete =>
+      'The workflow structure is incomplete (missing nodes)';
+
+  @override
+  String get workflowGenerationJsonNotObject =>
+      'The workflow JSON is not an object';
+
+  @override
+  String get workflowGenerationJsonParseFailed =>
+      'Failed to parse the workflow JSON';
+
+  @override
+  String get workflowGenerationNoJson =>
+      'No JSON workflow definition was found in the model output';
+
+  @override
+  String workflowGenerationRetrying(int attempt, int maxRetries) {
+    return 'Network hiccup, retrying ($attempt/$maxRetries)…';
+  }
+
+  @override
+  String workflowGenerationValidationFailed(String message) {
+    return 'The generated workflow failed validation: $message';
+  }
+
+  @override
+  String workflowHttpInvalidUrl(String url) {
+    return 'Invalid HTTP URL: $url';
+  }
+
+  @override
+  String get workflowHttpNoUrl => 'The HTTP node has no URL configured';
+
+  @override
+  String get workflowNoModelAvailable => 'No chat model is available';
+
+  @override
+  String workflowStepLimitExceeded(int maxSteps) {
+    return 'Node execution exceeded the $maxSteps-step limit and was stopped (check whether the graph has a cycle or fans out too much)';
+  }
+
+  @override
+  String workflowValidationCommandNotWired(String nodeName) {
+    return '“$nodeName” is a command node and needs a sandbox environment (not wired up in the current environment)';
+  }
+
+  @override
+  String workflowValidationConditionNoBranch(String nodeName) {
+    return 'Condition node “$nodeName” has neither its true nor its false exit connected; the flow stops here';
+  }
+
+  @override
+  String workflowValidationCycle(String name) {
+    return 'The workflow contains a cycle: $name loops back to itself';
+  }
+
+  @override
+  String workflowValidationDuplicateNodeId(String id) {
+    return 'Duplicate node id: $id';
+  }
+
+  @override
+  String workflowValidationEdgeUnknownNode(String edgeId, String nodeId) {
+    return 'Link $edgeId points to a node that does not exist ($nodeId)';
+  }
+
+  @override
+  String get workflowValidationEmptyGraph => 'The workflow has no nodes';
+
+  @override
+  String workflowValidationMissingConfig(String nodeName, String configKey) {
+    return '“$nodeName” is missing “$configKey”';
+  }
+
+  @override
+  String get workflowValidationMissingStart =>
+      'The workflow is missing a “Start” node';
+
+  @override
+  String workflowValidationMultipleStart(int count) {
+    return 'There are $count “Start” nodes; each will run its own chain';
+  }
+
+  @override
+  String workflowValidationNoInputPort(String nodeName, String port) {
+    return '“$nodeName” has no input port $port';
+  }
+
+  @override
+  String workflowValidationNoOutputPort(String nodeName, String port) {
+    return '“$nodeName” has no output port $port';
+  }
+
+  @override
+  String workflowValidationSelfEdge(String edgeId, String nodeName) {
+    return 'Link $edgeId connects “$nodeName” to itself';
+  }
+
+  @override
+  String workflowValidationUnreachableNode(String nodeName) {
+    return '“$nodeName” cannot be reached from the Start node and will not run';
+  }
+
+  @override
+  String get workspaceEnvDependencyBinutilsTitle => 'Binary analysis';
+
+  @override
+  String get workspaceEnvDependencyBuildDetail =>
+      'GCC · G++ · make (about 300MB, for native modules / small C tools)';
+
+  @override
+  String get workspaceEnvDependencyBuildTitle => 'Native build';
+
+  @override
+  String get workspaceEnvDependencyJavaDetail =>
+      'java · javac (about 200MB, for JVM/Gradle builds)';
+
+  @override
+  String get workspaceEnvDependencySearchTitle => 'Code search';
+
+  @override
+  String workspaceEnvRootfsMissing(String path) {
+    return 'The rootfs directory does not exist:\n$path\nPlease install or reinstall the Linux environment from \'Environment\' above first.';
+  }
+
+  @override
+  String get workspaceSettingsApkSection => 'APK settings';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSettings => 'APK workbench settings';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSubtitle =>
+      'Default signature bypass · FieldRefs · rule library · memory organization';
+
+  @override
+  String get workspacesPageAppPrivateDirUnset =>
+      'App private directory (not set)';
+
+  @override
+  String get workspacesPageMountLinuxEnv => 'Mount Linux environment (sandbox)';
+
+  @override
+  String get workspacesPageWorkDirLabel => 'Working directory';
 }

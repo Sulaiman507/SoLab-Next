@@ -10,6 +10,7 @@ import '../../../core/services/chat/chat_service.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/settings_section.dart';
+import '../../../l10n/app_localizations.dart';
 import '../services/apk_rule_service.dart';
 
 /// SoLab APK 规则库工作台二级页（Tab 版）。
@@ -21,17 +22,18 @@ import '../services/apk_rule_service.dart';
 ///
 /// 原本是订阅页的私有静态方法；删除规则也要给失败原因，故提为文件级函数
 /// （2026-09-29，顺带避免两处各写一份）。
-String _friendlyError(Object error) {
+String _friendlyError(AppLocalizations l10n, Object error) {
   final text = error.toString();
   if (text.contains('subscription_url_invalid')) {
-    return '订阅地址无效（需 http/https 链接）';
+    return l10n.apkRuleSubscriptionUrlInvalid;
   }
   if (text.contains('rules_json_shape')) {
-    return '订阅源格式不正确（需 ad_patterns.json 结构）';
+    return l10n.apkRuleSubscriptionBadFormat;
   }
-  if (text.contains('rules_json_empty')) return '订阅源为空或没有可识别的规则';
-  if (text.contains('HttpException')) return '网络请求失败：$text';
-  if (text.contains('TimeoutException')) return '请求超时，请稍后重试';
+  if (text.contains('rules_json_empty')) return l10n.apkRuleSubscriptionEmpty;
+  if (text.contains('匹配内容不能为空')) return l10n.apkRulePatternEmpty;
+  if (text.contains('HttpException')) return l10n.apkRuleNetworkFailed(text);
+  if (text.contains('TimeoutException')) return l10n.apkRuleRequestTimeout;
   return text;
 }
 
@@ -70,6 +72,7 @@ class _ApkRulePageState extends State<ApkRulePage> {
   }
 
   Future<void> _addRule() async {
+    final l10n = AppLocalizations.of(context)!;
     final service = _service;
     if (service == null) return;
     final form = await showModalBottomSheet<_RuleFormResult>(
@@ -86,42 +89,41 @@ class _ApkRulePageState extends State<ApkRulePage> {
         risk: form.risk,
       );
       if (!mounted) return;
-      showAppSnackBar(context, message: '规则已新增并同步到规则库', type: NotificationType.success);
+      showAppSnackBar(context, message: l10n.apkRuleAdded, type: NotificationType.success);
     } catch (error) {
       if (!mounted) return;
-      showAppSnackBar(context, message: '新增失败：$error', type: NotificationType.error);
+      showAppSnackBar(context, message: l10n.apkRuleAddFailed(_friendlyError(l10n, error)), type: NotificationType.error);
     }
   }
 
   Future<void> _importJson() async {
+    final l10n = AppLocalizations.of(context)!;
     final service = _service;
     if (service == null) return;
     final controller = TextEditingController();
     final pasted = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('导入规则 JSON'),
+        title: Text(l10n.apkRuleImportJsonTitle),
         content: SizedBox(
           width: 420,
           child: TextField(
             controller: controller,
             maxLines: 10,
-            decoration: const InputDecoration(
-              hintText:
-                  '粘贴 ad_patterns_default.json 格式内容\n'
-                  '（{"sdk_packages": ["..."], "class_keywords": [...], ...}）',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              hintText: l10n.apkRuleImportJsonHint,
+              border: const OutlineInputBorder(),
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
+            child: Text(l10n.apkCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('导入'),
+            child: Text(l10n.apkRuleImportAction),
           ),
         ],
       ),
@@ -131,32 +133,33 @@ class _ApkRulePageState extends State<ApkRulePage> {
     try {
       final added = await service.importJson(pasted);
       if (!mounted) return;
-      showAppSnackBar(context, message: '导入完成：新增 $added 条，已存在的条目自动跳过', type: NotificationType.success);
+      showAppSnackBar(context, message: l10n.apkRuleImportDone(added), type: NotificationType.success);
     } catch (error) {
       if (!mounted) return;
-      showAppSnackBar(context, message: '导入失败：$error', type: NotificationType.error);
+      showAppSnackBar(context, message: l10n.apkRuleImportFailed(_friendlyError(l10n, error)), type: NotificationType.error);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final service = _service;
     final categories = ApkRuleService.categoryKeys;
     return DefaultTabController(
       length: 1 + categories.length,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('自定义特征'),
+          title: Text(l10n.apkRulePageTitle),
           actions: [
             IconButton(
               icon: const Icon(Lucide.Plus),
-              tooltip: '新增规则',
+              tooltip: l10n.apkRuleAddTitle,
               onPressed: service == null ? null : _addRule,
             ),
             IconButton(
               icon: const Icon(Lucide.Upload),
-              tooltip: '导入 JSON',
+              tooltip: l10n.apkRuleImportTooltip,
               onPressed: service == null ? null : _importJson,
             ),
           ],
@@ -168,16 +171,16 @@ class _ApkRulePageState extends State<ApkRulePage> {
             unselectedLabelColor: cs.onSurfaceVariant,
             indicatorColor: cs.primary,
             tabs: [
-              const Tab(text: '概览'),
+              Tab(text: l10n.apkRuleTabOverview),
               for (final category in categories)
-                Tab(text: ApkRuleService.categoryLabels[category] ?? category),
+                Tab(text: ApkRuleService.categoryLabel(l10n, category)),
             ],
           ),
         ),
         body: service == null
             ? Center(
                 child: Text(
-                  '数据库未就绪',
+                  l10n.apkRuleDbNotReady,
                   style: TextStyle(color: cs.onSurfaceVariant),
                 ),
               )
@@ -207,21 +210,22 @@ class _ApkRulePageState extends State<ApkRulePage> {
   }
 
   Future<void> _confirmDelete(ModifyRuleRow rule) async {
+    final l10n = AppLocalizations.of(context)!;
     final service = _service;
     if (service == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('删除规则'),
-        content: Text('确定删除规则「${rule.name}」吗？删除后同步到原生规则库。'),
+        title: Text(l10n.apkRuleDeleteTitle),
+        content: Text(l10n.apkRuleDeleteConfirm(rule.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+            child: Text(l10n.apkCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('删除'),
+            child: Text(l10n.apkRuleDeleteAction),
           ),
         ],
       ),
@@ -232,14 +236,14 @@ class _ApkRulePageState extends State<ApkRulePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: '已删除规则「${rule.name}」',
+        message: l10n.apkRuleDeleted(rule.name),
         type: NotificationType.success,
       );
     } catch (error) {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: '删除失败：${_friendlyError(error)}',
+        message: l10n.apkRuleDeleteFailed(_friendlyError(l10n, error)),
         type: NotificationType.error,
       );
     }
@@ -257,6 +261,7 @@ class _OverviewTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final enabledCount = rules.where((rule) => rule.enabled).length;
     final usedCategories = rules.map((rule) => rule.category).toSet().length;
     return ListView(
@@ -270,17 +275,17 @@ class _OverviewTab extends StatelessWidget {
               child: Row(
                 children: [
                   _StatBlock(
-                    label: '规则总数',
+                    label: l10n.apkRuleStatTotal,
                     value: '${rules.length}',
                     color: cs.primary,
                   ),
                   _StatBlock(
-                    label: '已启用',
+                    label: l10n.apkRuleStatEnabled,
                     value: '$enabledCount',
                     color: context.appColors.success,
                   ),
                   _StatBlock(
-                    label: '覆盖分类',
+                    label: l10n.apkRuleStatCategories,
                     value: '$usedCategories',
                     color: cs.tertiary,
                   ),
@@ -290,8 +295,8 @@ class _OverviewTab extends StatelessWidget {
             settingsSectionDivider(context),
             SettingsActionRow(
               icon: Lucide.cloudDownload,
-              label: '规则订阅管理',
-              detailText: '添加 / 同步网络特征库，多订阅源独立管理',
+              label: l10n.apkRuleSubscriptionManage,
+              detailText: l10n.apkRuleSubscriptionManageDetail,
               trailing: const Icon(Lucide.ChevronRight, size: 18),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -307,7 +312,7 @@ class _OverviewTab extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            '规则修改后自动同步到原生规则库；各分类规则请切换上方 Tab 查看',
+            l10n.apkRuleSyncNote,
             style: TextStyle(
               fontSize: 12,
               color: cs.onSurface.withValues(alpha: 0.5),
@@ -375,44 +380,46 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
   String? _syncingId;
 
   Future<void> _sync(RuleSubscriptionRow row) async {
+    final l10n = AppLocalizations.of(context)!;
     setState(() => _syncingId = row.id);
     try {
       final added = await widget.service.refreshSubscription(row.id);
       if (!mounted) return;
-      showAppSnackBar(context, message: added > 0 ? '订阅已同步：新增 $added 条规则' : '订阅已同步：规则库已是最新的', type: NotificationType.success);
+      showAppSnackBar(context, message: added > 0 ? l10n.apkRuleSyncAdded(added) : l10n.apkRuleSyncUpToDate, type: NotificationType.success);
     } catch (error) {
       if (!mounted) return;
-      showAppSnackBar(context, message: '同步失败：${_friendlyError(error)}', type: NotificationType.error);
+      showAppSnackBar(context, message: l10n.apkRuleSyncFailed(_friendlyError(l10n, error)), type: NotificationType.error);
     } finally {
       if (mounted) setState(() => _syncingId = null);
     }
   }
 
   Future<void> _add() async {
+    final l10n = AppLocalizations.of(context)!;
     final nameController = TextEditingController();
     final urlController = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('添加订阅源'),
+        title: Text(l10n.apkRuleAddSubscriptionTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(
-                labelText: '名称（留空则用地址）',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.apkRuleSubscriptionNameLabel,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: urlController,
-              decoration: const InputDecoration(
-                labelText: '订阅地址（ad_patterns.json 格式）',
+              decoration: InputDecoration(
+                labelText: l10n.apkRuleSubscriptionUrlLabel,
                 hintText: 'https://example.com/ad_patterns.json',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
@@ -421,14 +428,14 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+            child: Text(l10n.apkCancel),
           ),
           FilledButton(
             onPressed: () {
               if (urlController.text.trim().isEmpty) return;
               Navigator.of(dialogContext).pop(true);
             },
-            child: const Text('添加'),
+            child: Text(l10n.apkRuleAddAction),
           ),
         ],
       ),
@@ -446,7 +453,7 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
       if (mounted) await _sync(row);
     } catch (error) {
       if (!mounted) return;
-      showAppSnackBar(context, message: '添加失败：${_friendlyError(error)}', type: NotificationType.error);
+      showAppSnackBar(context, message: l10n.apkRuleAddSubscriptionFailed(_friendlyError(l10n, error)), type: NotificationType.error);
     } finally {
       nameController.dispose();
       urlController.dispose();
@@ -454,19 +461,20 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
   }
 
   Future<void> _delete(RuleSubscriptionRow row) async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('删除订阅'),
-        content: Text('确定删除订阅「${row.name}」吗？\n已同步入库的规则会保留，不会随之删除。'),
+        title: Text(l10n.apkRuleDeleteSubscriptionTitle),
+        content: Text(l10n.apkRuleDeleteSubscriptionConfirm(row.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+            child: Text(l10n.apkCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('删除'),
+            child: Text(l10n.apkRuleDeleteAction),
           ),
         ],
       ),
@@ -478,8 +486,9 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('规则订阅')),
+      appBar: AppBar(title: Text(l10n.apkRuleSubscriptionsTitle)),
       floatingActionButton: FloatingActionButton(
         onPressed: _add,
         child: const Icon(Lucide.Plus),
@@ -505,7 +514,7 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            '暂无订阅源',
+                            l10n.apkRuleNoSubscriptions,
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: AppFontWeights.medium,
@@ -514,7 +523,7 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '从网络订阅广告特征库，同步后自动合并入库\n点击右下角「+」接入网络特征库',
+                            l10n.apkRuleNoSubscriptionsHint,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12,
@@ -580,9 +589,10 @@ class _SubscriptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final syncLabel = row.lastSyncAt == null
-        ? '尚未同步'
-        : '上次同步 ${_fmt(row.lastSyncAt!)} · 库内 ${row.lastRuleCount} 条';
+        ? l10n.apkRuleNeverSynced
+        : l10n.apkRuleLastSync(row.lastRuleCount, _fmt(row.lastSyncAt!));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       child: Row(
@@ -631,12 +641,12 @@ class _SubscriptionTile extends StatelessWidget {
           else
             IconButton(
               icon: Icon(Lucide.RefreshCw, size: 18, color: cs.primary),
-              tooltip: '同步',
+              tooltip: l10n.apkRuleSyncTooltip,
               onPressed: onSync,
             ),
           IconButton(
             icon: Icon(Lucide.Trash, size: 18, color: cs.error),
-            tooltip: '删除订阅',
+            tooltip: l10n.apkRuleDeleteSubscriptionTitle,
             onPressed: onDelete,
           ),
           IosSwitch(value: row.enabled, onChanged: onToggle),
@@ -657,6 +667,7 @@ class _VendorSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return SettingsSectionCard(
       children: [
         Padding(
@@ -667,7 +678,7 @@ class _VendorSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '按厂商快速开关',
+                  l10n.apkRuleVendorSectionTitle,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: AppFontWeights.semibold,
@@ -681,7 +692,7 @@ class _VendorSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: Text(
-            '点选批量启用其 SDK 相关规则，再次点击可整体停用',
+            l10n.apkRuleVendorSectionHint,
             style: TextStyle(
               fontSize: 12,
               color: cs.onSurface.withValues(alpha: 0.6),
@@ -696,7 +707,7 @@ class _VendorSection extends StatelessWidget {
             children: [
               for (final vendor in ApkRuleService.vendors.keys)
                 _VendorChip(
-                  label: ApkRuleService.vendorLabels[vendor] ?? vendor,
+                  label: ApkRuleService.vendorLabel(l10n, vendor),
                   patterns: ApkRuleService.vendors[vendor]!,
                   rules: rules,
                   onTap: () => service.setVendorEnabled(
@@ -813,6 +824,7 @@ class _CategoryTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final categoryRules = rules
         .where((rule) => rule.category == category)
         .toList(growable: false);
@@ -831,8 +843,9 @@ class _CategoryTab extends StatelessWidget {
                     controller: searchController,
                     onChanged: (_) {},
                     decoration: InputDecoration(
-                      hintText:
-                          '搜索${ApkRuleService.categoryLabels[category] ?? category}内的规则',
+                      hintText: l10n.apkRuleSearchHint(
+                        ApkRuleService.categoryLabel(l10n, category),
+                      ),
                       prefixIcon: const Icon(Lucide.Search),
                       suffixIcon: value.text.isEmpty
                           ? null
@@ -863,7 +876,7 @@ class _CategoryTab extends StatelessWidget {
                       : (allEnabled ? cs.onSurfaceVariant : cs.primary),
                 ),
                 label: Text(
-                  allEnabled ? '取消全选' : '全选',
+                  allEnabled ? l10n.apkRuleDeselectAll : l10n.apkRuleSelectAll,
                   style: TextStyle(
                     fontSize: 12.5,
                     color: categoryRules.isEmpty ? null : cs.primary,
@@ -879,7 +892,7 @@ class _CategoryTab extends StatelessWidget {
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                '点击切换启用 · 长按删除',
+                l10n.apkRuleTapHint,
                 style: TextStyle(
                   fontSize: 11.5,
                   color: cs.onSurface.withValues(alpha: 0.5),
@@ -909,7 +922,7 @@ class _CategoryTab extends StatelessWidget {
               if (filtered.isEmpty) {
                 return Center(
                   child: Text(
-                    query.isEmpty ? '该分类暂无规则' : '没有匹配「$query」的规则',
+                    query.isEmpty ? l10n.apkRuleEmptyCategory : l10n.apkRuleNoMatch(query),
                     style: TextStyle(
                       color: cs.onSurface.withValues(alpha: 0.5),
                       fontSize: 13,
@@ -956,6 +969,7 @@ class _RuleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final risk = rule.risk;
     final riskColor = switch (risk) {
       'high' => cs.error,
@@ -1005,10 +1019,10 @@ class _RuleTile extends StatelessWidget {
                   children: [
                     Text(
                       switch (rule.source) {
-                        'seed' => '内置',
-                        'import' => '导入',
-                        'subscription' => '订阅',
-                        _ => '自建',
+                        'seed' => l10n.apkRuleSourceSeed,
+                        'import' => l10n.apkRuleSourceImport,
+                        'subscription' => l10n.apkRuleSourceSubscription,
+                        _ => l10n.apkRuleSourceCustom,
                       },
                       style: TextStyle(
                         fontSize: 11,
@@ -1026,9 +1040,9 @@ class _RuleTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(switch (risk) {
-                        'high' => '高风险',
-                        'medium' => '中风险',
-                        _ => '低风险',
+                        'high' => l10n.apkRuleRiskHigh,
+                        'medium' => l10n.apkRuleRiskMedium,
+                        _ => l10n.apkRuleRiskLow,
                       }, style: TextStyle(fontSize: 10, color: riskColor)),
                     ),
                   ],
@@ -1084,7 +1098,10 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
   void _submit() {
     final pattern = _patternController.text.trim();
     if (pattern.isEmpty) {
-      setState(() => _patternError = '请填写匹配内容');
+      setState(
+        () => _patternError =
+            AppLocalizations.of(context)!.apkRulePatternRequired,
+      );
       return;
     }
     Navigator.of(context).pop(
@@ -1106,6 +1123,7 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -1134,7 +1152,7 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  '新增规则',
+                  l10n.apkRuleAddTitle,
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: AppFontWeights.semibold,
@@ -1143,7 +1161,7 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '规则入库后自动同步到原生规则库',
+                  l10n.apkRuleAddSubtitle,
                   style: TextStyle(
                     fontSize: 12,
                     color: cs.onSurface.withValues(alpha: 0.6),
@@ -1159,15 +1177,17 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
                         children: [
                           DropdownButtonFormField<String>(
                             initialValue: _category,
-                            decoration: _field('分类'),
+                            decoration: _field(l10n.apkRuleCategoryLabel),
                             items: [
                               for (final category
                                   in ApkRuleService.categoryKeys)
                                 DropdownMenuItem(
                                   value: category,
                                   child: Text(
-                                    ApkRuleService.categoryLabels[category] ??
-                                        category,
+                                    ApkRuleService.categoryLabel(
+                                      l10n,
+                                      category,
+                                    ),
                                   ),
                                 ),
                             ],
@@ -1183,30 +1203,30 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
                                 setState(() => _patternError = null);
                               }
                             },
-                            decoration: _field('匹配内容（如 com.example.ad.Sdk）')
+                            decoration: _field(l10n.apkRulePatternLabel)
                                 .copyWith(errorText: _patternError),
                           ),
                           const SizedBox(height: 12),
                           TextField(
                             controller: _nameController,
-                            decoration: _field('名称（留空则用匹配内容）'),
+                            decoration: _field(l10n.apkRuleNameLabel),
                           ),
                           const SizedBox(height: 12),
                           DropdownButtonFormField<String>(
                             initialValue: _risk,
-                            decoration: _field('风险等级'),
-                            items: const [
+                            decoration: _field(l10n.apkRuleRiskLabel),
+                            items: [
                               DropdownMenuItem(
                                 value: 'low',
-                                child: Text('低风险'),
+                                child: Text(l10n.apkRuleRiskLow),
                               ),
                               DropdownMenuItem(
                                 value: 'medium',
-                                child: Text('中风险'),
+                                child: Text(l10n.apkRuleRiskMedium),
                               ),
                               DropdownMenuItem(
                                 value: 'high',
-                                child: Text('高风险'),
+                                child: Text(l10n.apkRuleRiskHigh),
                               ),
                             ],
                             onChanged: (value) =>
@@ -1222,7 +1242,7 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: _submit,
-                    child: const Text('保存'),
+                    child: Text(l10n.apkRuleSaveAction),
                   ),
                 ),
               ],

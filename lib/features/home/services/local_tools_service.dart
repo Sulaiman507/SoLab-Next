@@ -176,7 +176,7 @@ class LocalToolsService {
     'apkPath': {
       'type': 'string',
       'description':
-          'Local APK path. Accepts either (1) an absolute path INSIDE the unified work directory (outside paths are rejected with PATH_OUTSIDE_WORKSPACE), or (2) a relative path / file name resolved against the work directory. If omitted, the latest patch output or analyzed source APK is used. Use file(action=list) to discover file names. If no work directory is set, stop and ask the user to set it in APK 工作台.',
+          'Local APK path. Accepts either (1) an absolute path INSIDE the unified work directory (outside paths are rejected with PATH_OUTSIDE_WORKSPACE), or (2) a relative path / file name resolved against the work directory. If omitted, the latest patch output or analyzed source APK is used. Use file(action=list) to discover file names. If no work directory is set, stop and ask the user to set it in the APK Workbench.',
     },
   };
 
@@ -445,10 +445,8 @@ class LocalToolsService {
       conversationId: _subAgentScope(context),
       assistant: context.assistant,
     ),
-    LocalToolNames.runWorkflow: (args, context) => _workflowHandler.handle(
-      args,
-      conversationId: _subAgentScope(context),
-    ),
+    LocalToolNames.runWorkflow: (args, context) =>
+        _workflowHandler.handle(args, conversationId: _subAgentScope(context)),
     LocalToolNames.file: (args, context) => _handleFileUnified(args),
     LocalToolNames.routeTask: _handleRouteTask,
     // 运行时控制面（§7.4 核心控制）：模型可见名 → RuntimeTools.handle。
@@ -567,7 +565,8 @@ class LocalToolsService {
         <String, dynamic>{
           'action': 'fix_argument',
           'tool': name,
-          'reason': '按 parameter/expected/allowedValues 修正参数后重试同工具。',
+          'reason':
+              'Fix the arguments according to parameter/expected/allowedValues, then retry the same tool.',
           'arguments': args,
         },
       ],

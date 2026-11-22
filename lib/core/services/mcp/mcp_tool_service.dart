@@ -237,8 +237,8 @@ class McpToolService extends ChangeNotifier {
               serverName: s.name,
               toolName: toolName,
               errorMessage:
-                  '外部 MCP 服务器不可用（${s.name}）：${error.toString().split('\n').first}。'
-                  '该能力已本地化，请改用本地工具（so_*/analyze_*/file_*/route_task），或检查服务器连接。',
+                  'External MCP server unavailable (${s.name}): ${error.toString().split('\n').first}. '
+                  'This capability is available locally — use the local tools (so_*/analyze_*/file_*/route_task) instead, or check the server connection.',
             ),
           );
         }

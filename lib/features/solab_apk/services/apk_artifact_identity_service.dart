@@ -73,16 +73,16 @@ class ApkArtifactIdentity {
   /// 禁止当原包重做）。
   String get guidance {
     if (!isProcessedArtifact) {
-      return '未检出本工具链处理痕迹，可按原包基线正常分析/修改。';
+      return 'No traces of this toolchain were detected; analyze/modify it normally as an original-package baseline.';
     }
-    return '⚠️ 该文件是本工具链处理过的产物（'
+    return '⚠️ This file is a product processed by this toolchain ('
         '${[
-          if (selfSignedByToolchain) '内置签名',
-          if (signatureProxyInjected) '签名代理注入',
-          if (verifiedArtifactMatches.isNotEmpty) '已验证成品指纹',
-        ].join(' + ')}）。'
-        '不要把它当第三方原包做「从原包重做」类操作；正确基线：'
-        '在其上叠加修改（它就是新基底），或换回真正的原始包。';
+          if (selfSignedByToolchain) 'built-in signature',
+          if (signatureProxyInjected) 'signature proxy injection',
+          if (verifiedArtifactMatches.isNotEmpty) 'verified build fingerprint',
+        ].join(' + ')}). '
+        'Do not treat it as a third-party original package for "redo from the original package" operations; the correct baseline is: '
+        'apply further modifications on top of it (it is the new base), or switch back to the real original package.';
   }
 }
 

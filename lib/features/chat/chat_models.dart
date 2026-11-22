@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 /// 聊天消息角色。
 enum MsgRole { user, assistant, system, tool }
 
@@ -20,7 +22,11 @@ class ChatMsg {
   Map<String, Object?> toApi() {
     switch (role) {
       case MsgRole.tool:
-        return {'role': 'tool', 'tool_call_id': toolCallId ?? '', 'content': content};
+        return {
+          'role': 'tool',
+          'tool_call_id': toolCallId ?? '',
+          'content': content,
+        };
       case MsgRole.user:
       case MsgRole.system:
         return {'role': role.name, 'content': content};
@@ -42,12 +48,12 @@ class ChatMsg {
   }
 
   ChatMsg copyWith({bool? isStreaming, String? content}) => ChatMsg(
-        role,
-        content ?? this.content,
-        toolCallId: toolCallId,
-        toolCalls: toolCalls,
-        isStreaming: isStreaming ?? this.isStreaming,
-      );
+    role,
+    content ?? this.content,
+    toolCallId: toolCallId,
+    toolCalls: toolCalls,
+    isStreaming: isStreaming ?? this.isStreaming,
+  );
 }
 
 /// 模型请求的工具调用（function calling）。
@@ -56,7 +62,11 @@ class ToolCall {
   final String name;
   final String arguments; // JSON 字符串
 
-  const ToolCall({required this.id, required this.name, required this.arguments});
+  const ToolCall({
+    required this.id,
+    required this.name,
+    required this.arguments,
+  });
 }
 
 /// 工具定义（function schema，发给模型）。
@@ -72,15 +82,15 @@ class ToolDef {
   });
 
   Map<String, Object?> toApi() => {
-        'type': 'function',
-        'function': {
-          'name': name,
-          // schema 精简（借鉴 kelivo）：描述截到 220 字。过长的描述
-          // 只会撑大请求体、拖慢首字，对模型选工具的帮助边际递减。
-          'description': _trim(description, 220),
-          'parameters': _slimSchema(parameters),
-        },
-      };
+    'type': 'function',
+    'function': {
+      'name': name,
+      // schema 精简（借鉴 kelivo）：描述截到 220 字。过长的描述
+      // 只会撑大请求体、拖慢首字，对模型选工具的帮助边际递减。
+      'description': _trim(description, 220),
+      'parameters': _slimSchema(parameters),
+    },
+  };
 
   static String _trim(String s, int max) =>
       s.length <= max ? s : '${s.substring(0, max)}…';
@@ -187,64 +197,101 @@ class ChatFailure implements Exception {
   const ChatFailure(this.kind, this.message, {this.detail, this.statusCode});
 
   /// 关键词 → 可读失败（服务商把错误写在 200 的 SSE 里时用）。
-  factory ChatFailure.fromMessage(String raw) {
+  ///
+  /// [l10n] 为空时回落到内嵌中文；UI 调用方应传入。
+  factory ChatFailure.fromMessage(String raw, {AppLocalizations? l10n}) {
     final lower = raw.toLowerCase();
     if (lower.contains('insufficient') ||
         lower.contains('quota') ||
         lower.contains('balance') ||
         lower.contains('额度')) {
-      return ChatFailure(ChatFailureKind.quota,
-          '额度不足或被限流。请检查账户余额/套餐。', detail: raw);
+      return ChatFailure(
+        ChatFailureKind.quota,
+        l10n?.chatErrorQuota ?? '额度不足或被限流。请检查账户余额/套餐。',
+        detail: raw,
+      );
     }
     if (lower.contains('invalid api key') ||
         lower.contains('unauthorized') ||
         lower.contains('authentication')) {
-      return ChatFailure(ChatFailureKind.auth,
-          'API Key 无效或未授权。请到「设置 → 模型服务」检查 Key。', detail: raw);
+      return ChatFailure(
+        ChatFailureKind.auth,
+        l10n?.chatErrorAuth ?? 'API Key 无效或未授权。请到「设置 → 模型服务」检查 Key。',
+        detail: raw,
+      );
     }
     if (lower.contains('model') && lower.contains('not')) {
-      return ChatFailure(ChatFailureKind.request,
-          '模型名不可用。请在「设置 → 模型服务」里从列表选一个有效模型。',
-          detail: raw);
+      return ChatFailure(
+        ChatFailureKind.request,
+        l10n?.chatErrorModelUnavailable ?? '模型名不可用。请在「设置 → 模型服务」里从列表选一个有效模型。',
+        detail: raw,
+      );
     }
     return ChatFailure(ChatFailureKind.unknown, raw, detail: raw);
   }
 
   /// 由 HTTP 状态码构造可读失败。
-  factory ChatFailure.fromStatus(int status, String body) {
+  factory ChatFailure.fromStatus(
+    int status,
+    String body, {
+    AppLocalizations? l10n,
+  }) {
     final snippet = body.length > 300 ? '${body.substring(0, 300)}…' : body;
     switch (status) {
       case 401:
-        return ChatFailure(ChatFailureKind.auth,
-            'API Key 无效或未授权（401）。请到「设置 → 模型服务」检查 Key 是否正确、是否已过期。',
-            detail: snippet, statusCode: status);
+        return ChatFailure(
+          ChatFailureKind.auth,
+          l10n?.chatErrorAuthStatus ??
+              'API Key 无效或未授权（401）。请到「设置 → 模型服务」检查 Key 是否正确、是否已过期。',
+          detail: snippet,
+          statusCode: status,
+        );
       case 403:
-        return ChatFailure(ChatFailureKind.auth,
-            '服务端拒绝访问（403）。可能是 Key 权限不足、区域限制，或该模型未开通。',
-            detail: snippet, statusCode: status);
+        return ChatFailure(
+          ChatFailureKind.auth,
+          l10n?.chatErrorForbidden ?? '服务端拒绝访问（403）。可能是 Key 权限不足、区域限制，或该模型未开通。',
+          detail: snippet,
+          statusCode: status,
+        );
       case 404:
-        return ChatFailure(ChatFailureKind.request,
-            '接口或模型不存在（404）。请检查 Base URL（通常需要以 /v1 结尾）与模型名。',
-            detail: snippet, statusCode: status);
+        return ChatFailure(
+          ChatFailureKind.request,
+          l10n?.chatErrorNotFound ??
+              '接口或模型不存在（404）。请检查 Base URL（通常需要以 /v1 结尾）与模型名。',
+          detail: snippet,
+          statusCode: status,
+        );
       case 429:
-        return ChatFailure(ChatFailureKind.quota,
-            '请求过于频繁或额度已用尽（429）。稍后重试，或检查账户余额与限速。',
-            detail: snippet, statusCode: status);
+        return ChatFailure(
+          ChatFailureKind.quota,
+          l10n?.chatErrorRateLimited ?? '请求过于频繁或额度已用尽（429）。稍后重试，或检查账户余额与限速。',
+          detail: snippet,
+          statusCode: status,
+        );
       case 400:
       case 422:
         return ChatFailure(
-            ChatFailureKind.request,
-            '服务端认为请求不合法（$status）。常见原因：模型名不支持、该模型不接受所选思维链档位、或上下文过长。',
-            detail: snippet,
-            statusCode: status);
+          ChatFailureKind.request,
+          l10n?.chatErrorBadRequest(status) ??
+              '服务端认为请求不合法（$status）。常见原因：模型名不支持、该模型不接受所选思维链档位、或上下文过长。',
+          detail: snippet,
+          statusCode: status,
+        );
       default:
         if (status >= 500) {
-          return ChatFailure(ChatFailureKind.server,
-              '服务端故障（$status）。这不是你的配置问题，稍后重试即可。',
-              detail: snippet, statusCode: status);
+          return ChatFailure(
+            ChatFailureKind.server,
+            l10n?.chatErrorServer(status) ?? '服务端故障（$status）。这不是你的配置问题，稍后重试即可。',
+            detail: snippet,
+            statusCode: status,
+          );
         }
-        return ChatFailure(ChatFailureKind.unknown, '请求失败（HTTP $status）。',
-            detail: snippet, statusCode: status);
+        return ChatFailure(
+          ChatFailureKind.unknown,
+          l10n?.chatErrorHttp(status) ?? '请求失败（HTTP $status）。',
+          detail: snippet,
+          statusCode: status,
+        );
     }
   }
 

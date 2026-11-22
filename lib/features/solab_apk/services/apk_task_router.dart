@@ -29,21 +29,21 @@ class ApkTaskRouter {
     }
 
     if (_containsAny(query, [
-      '广告',
+      'ads',
       'ad',
       'ads',
       'banner',
-      '开屏',
+      'Splash',
       'splash',
       'rewarded',
       'interstitial',
-      '信息流',
-      '原生广告',
+      'Feed',
+      'Native ads',
       'advert',
       'native ad',
     ])) {
       add(
-        name: '广告处理',
+        name: 'Ad handling',
         skill: 'apk_ad_review',
         sections: ['decision', 'ads', 'components'],
         tools: [
@@ -61,23 +61,23 @@ class ApkTaskRouter {
       tracks.last['knowledgeTopics'] = ['广告', '定位', '工具'];
     }
     if (_containsAny(query, [
-      '会员',
-      '权益',
+      'Premium',
+      'Benefits',
       'vip',
       'svip',
       'premium',
       'member',
       'membership',
       'pro',
-      '订阅',
+      'Subscription',
       'subscription',
-      '到期',
-      '过期',
+      'Expiry',
+      'Expired',
       'expiry',
       'lifetime',
     ])) {
       add(
-        name: '会员与检测',
+        name: 'Premium & detection',
         skill: 'apk_change_plan',
         sections: ['decision', 'ads'],
         tools: [
@@ -93,10 +93,10 @@ class ApkTaskRouter {
       tracks.last['knowledgeTopics'] = ['会员', '检测', '定位'];
     }
     if (_containsAny(query, [
-      '抓包',
-      '代理',
-      '证书',
-      '中间人',
+      'Packet capture',
+      'Proxy',
+      'Certificate',
+      'MITM',
       'vpn',
       'proxy',
       'pinning',
@@ -106,7 +106,7 @@ class ApkTaskRouter {
       'certificate',
     ])) {
       add(
-        name: '抓包与网络检测',
+        name: 'Packet capture & network detection',
         skill: 'apk_change_plan',
         sections: ['decision'],
         tools: [LocalToolNames.apkReport, LocalToolNames.soAnalyze],
@@ -114,16 +114,16 @@ class ApkTaskRouter {
       tracks.last['knowledgeTopics'] = ['抓包', '代理', '证书', '定位'];
     }
     if (_containsAny(query, [
-      '加密',
-      '解密',
+      'Encryption',
+      'Decryption',
       'crypto',
       'cipher',
       'aes',
       'rsa',
-      '签名校验',
+      'Signature verification',
     ])) {
       add(
-        name: '加解密实现审查',
+        name: 'Crypto implementation review',
         sections: ['decision'],
         tools: [LocalToolNames.soAnalyze, LocalToolNames.dexSearch, LocalToolNames.classOutline, LocalToolNames.dexXref],
       );
@@ -131,17 +131,17 @@ class ApkTaskRouter {
     }
     if (_containsAny(query, [
       'vpn',
-      '代理检测',
-      '模拟器',
-      '虚拟机',
-      '设备检测',
-      '截屏',
-      '录屏',
+      'Proxy detection',
+      'Emulator',
+      'Virtual machine',
+      'Device detection',
+      'Screenshot',
+      'Screen recording',
       'screen capture',
       'media projection',
     ])) {
       add(
-        name: '环境与屏幕策略审查',
+        name: 'Environment & screen policy review',
         sections: ['decision', 'components'],
         tools: [
           LocalToolNames.dexSearch,
@@ -154,60 +154,60 @@ class ApkTaskRouter {
       tracks.last['knowledgeTopics'] = ['设备检测', '屏幕策略', '定位'];
     }
     if (_containsAny(query, [
-      '公告',
-      '弹窗',
-      '更新',
-      '登录',
-      '登录页',
-      '强制更新',
+      'Announcement',
+      'Popup',
+      'Update',
+      'Login',
+      'Login page',
+      'Forced update',
       'dialog',
       'update',
       'login',
     ])) {
       add(
-        name: '界面与登录流程审查',
+        name: 'UI & login flow review',
         sections: ['decision', 'components'],
         tools: [LocalToolNames.dexSearch, LocalToolNames.classOutline, LocalToolNames.dexXref, LocalToolNames.smaliRead],
       );
       tracks.last['knowledgeTopics'] = ['公告', '弹窗', '更新', '登录', '定位'];
     }
     if (_containsAny(query, [
-      '脱壳',
-      '加固',
-      '壳',
+      'Unpacking',
+      'Hardening',
+      'Packer',
       'packer',
       'packed',
       'unpack',
       'shell',
     ])) {
       add(
-        name: '加固与运行时载荷审查',
+        name: 'Hardening & runtime payload review',
         sections: ['summary', 'files'],
         tools: [LocalToolNames.apkAnalyzeWorkspace, LocalToolNames.soAnalyze, LocalToolNames.dexSearch, LocalToolNames.file],
       );
       tracks.last['knowledgeTopics'] = ['加固壳', '动态加载', 'SO', '定位'];
     }
-    if (_containsAny(query, ['权限', '组件', 'manifest', '导出'])) {
+    if (_containsAny(query, ['Permissions', 'Components', 'manifest', 'Export'])) {
       add(
-        name: '组件与权限',
+        name: 'Components & permissions',
         skill: 'apk_permission_review',
         sections: ['decision', 'permissions', 'components'],
         tools: [LocalToolNames.apkPatchManifest],
       );
       tracks.last['knowledgeTopics'] = ['权限', '组件', '修改计划'];
     }
-    if (_containsAny(query, ['精简', '瘦身', '体积', 'abi', '资源'])) {
+    if (_containsAny(query, ['Slimming', 'Slimming', 'Size', 'abi', 'Resources'])) {
       add(
-        name: '安装包精简',
+        name: 'APK slimming',
         skill: 'apk_cleanup_review',
         sections: ['decision', 'files'],
         tools: [LocalToolNames.file, LocalToolNames.apkRebuild, LocalToolNames.apkSign],
       );
       tracks.last['knowledgeTopics'] = ['精简', '引用分析', 'SO'];
     }
-    if (_containsAny(query, ['签名', '安装', '闪退', '崩溃', '启动'])) {
+    if (_containsAny(query, ['Signature', 'Install', 'Crash', 'Crash', 'Launch'])) {
       add(
-        name: '签名与验证',
+        name: 'Signature & verification',
         skill: 'apk_verify_patch',
         sections: ['summary', 'components'],
         tools: [
@@ -220,18 +220,18 @@ class ApkTaskRouter {
       tracks.last['knowledgeTopics'] = ['签名', '验证', '加固', '去签'];
     }
     if (_containsAny(query, [
-      '逆向',
-      '反编译',
-      '混淆',
-      '代码定位',
-      '方法定位',
-      '字段定位',
+      'Reverse engineering',
+      'Decompilation',
+      'Obfuscation',
+      'Code locating',
+      'Method locating',
+      'Field locating',
       'reverse',
       'decompile',
       'obfuscation',
     ])) {
       add(
-        name: '逆向与混淆定位',
+        name: 'Reverse engineering & obfuscation locating',
         skill: 'apk_reverse_playbook',
         sections: ['decision'],
         tools: [
@@ -251,9 +251,9 @@ class ApkTaskRouter {
     // —— 非 APK 轨道（兑现 runtime guide 承诺的六类意图路由）——
     // 关键词刻意收窄：'so'/'dart' 等裸短词会误匹配英文子串，一律用带边界
     // 的 token（.so 后缀/中文词），宁可少命中交给基础分析兜底也不误路由。
-    if (_containsAny(query, ['.so', 'so文件', 'so库', 'native', 'elf', '动态库'])) {
+    if (_containsAny(query, ['.so', 'SO file', 'SO library', 'native', 'elf', 'Dynamic library'])) {
       add(
-        name: 'SO 分析',
+        name: 'SO analysis',
         // 2026-09-14：SO 轨道此前无技能绑定——三个 SO 方法论技能（符号恢复/
         // 结构体恢复/模拟执行预验证）来自 reverse-skills（MIT）改写，作为
         // 轨道默认技能激活；正文按需 get_solab_skill 读取。
@@ -279,20 +279,20 @@ class ApkTaskRouter {
     }
     if (_containsAny(query, ['flutter', 'libapp', 'blutter'])) {
       add(
-        name: 'Flutter 逆向',
+        name: 'Flutter reverse engineering',
         skill: 'apk_flutter_locate',
         sections: <String>[],
         tools: [LocalToolNames.soAnalyze],
       );
       tracks.last['knowledgeTopics'] = ['Flutter', 'Blutter', 'SO'];
     }
-    if (_containsAny(query, ['文件管理', '文件操作', '解压', '压缩', 'zip', '工作目录'])) {
-      add(name: '文件操作', sections: <String>[], tools: [LocalToolNames.file]);
+    if (_containsAny(query, ['File management', 'File operations', 'extract', 'compress', 'zip', 'Working directory'])) {
+      add(name: 'File operations', sections: <String>[], tools: [LocalToolNames.file]);
       tracks.last['knowledgeTopics'] = ['文件', '工作目录'];
     }
     if (tracks.isEmpty) {
       add(
-        name: '基础分析',
+        name: 'Basic analysis',
         skill: 'apk_base_analysis',
         sections: ['decision'],
         tools: [LocalToolNames.apkReport],
@@ -304,21 +304,21 @@ class ApkTaskRouter {
       'goal': goal,
       'executionMode': executionMode.name,
       'allowedBoundary': switch (executionMode) {
-        ApkExecutionMode.reportOnly => '只读取现有事实并输出报告, 不启动修改或产物流程。',
+        ApkExecutionMode.reportOnly => 'Read only existing facts and output a report; do not start any modification or artifact flow.',
         // F-47（2026-10-04）：这里只陈述**授权**，不断言工具面事实——写工具
         // 实际都已下发且带完整 schema（真机 v8 D12：同轮 get_solab_tool_map
         // (filter=write) 列出 11 个写工具全 declaredNow:true），旧文案「未下发」
         // 会让人误答「我现在没有改包工具」。能力清单以 get_solab_tool_map 为
         // 单一事实源。
         ApkExecutionMode.analyzeOnly =>
-          '本次 goal 为分析模式：只分析并输出结论，不预览或执行任何修改。'
-              '写类工具（写回/签名/去签）已下发但**本 goal 未授权调用**；'
-              '需要改包时把 route_task 的 goal 写成含「修改/写入/回填/重打包/签名」的目标重跑一次。',
-        ApkExecutionMode.modify => '可按证据执行用户明确要求的修改并生成产物。',
+          'This goal is analysis mode: only analyze and output conclusions; do not preview or execute any modification.'
+              'Write tools (write-back/signing/signature bypass) are available but **not authorized for this goal**;'
+              'To modify the package, re-run route_task with a goal that mentions modification/writing/backfill/repackaging/signing.',
+        ApkExecutionMode.modify => 'You may perform the modifications the user explicitly requested, based on evidence, and produce artifacts.',
       },
       'tracks': tracks,
       'executiveSummary':
-          '本次候选方向为 ${tracks.map((track) => track['name']).join('、')}。方向和工具都不是固定顺序，由当前产物中最有区分力的证据决定下一步。',
+          'Candidate directions for this run: ${tracks.map((track) => track['name']).join(', ')}. Directions and tools are not in a fixed order; the most discriminating evidence in the current artifacts decides the next step.',
       'actionPlan': [
         for (final track in tracks)
           {
@@ -334,21 +334,21 @@ class ApkTaskRouter {
         'version': ApkAgentPolicy.version,
         'mode': 'evidence_driven_composition',
         'rules': [
-          '把目标拆成可证伪假设，每次选择最便宜且最能区分假设的工具；preferredTools 只是候选，不是必经链。',
-          'DEX、Flutter、Native、资源和现有产物均可独立起步、独立收口，也可任意组合；已有精确 locator 时直接验证，不必补跑前置流程。',
-          '一个直接证据可定案：目标函数体或字段数据流明确表达目标行为。没有直接证据时，使用两个来源独立的间接证据交叉确认。',
-          '新结果只在能改变结论、候选排序或补丁手法时继续读取；否则停止探索。',
+          'Break the goal into falsifiable hypotheses; each time pick the cheapest tool that best discriminates between hypotheses; preferredTools are only candidates, not a mandatory chain.',
+          'DEX, Flutter, native, resources, and existing artifacts can each start and finish independently, or be combined freely; when a precise locator already exists, verify it directly without re-running prerequisite flows.',
+          'One direct piece of evidence settles it: the target function body or field data flow clearly expresses the target behavior. Without direct evidence, cross-confirm with two independent indirect sources.',
+          'Only keep reading new results when they can change the conclusion, candidate ranking, or patch approach; otherwise stop exploring.',
         ],
       },
       'evidenceRoutes': [
         {
-          'name': '字符串或资源锚点',
+          'name': 'String or resource anchors',
           'canStartAlone': true,
           'tools': [LocalToolNames.dexSearch, LocalToolNames.stringScan, 'so_analyze(search/xref)'],
-          'produces': ['字符串使用者', '对象池偏移', '资源到代码引用'],
+          'produces': ['String users', 'Object pool offsets', 'Resource-to-code references'],
         },
         {
-          'name': '结构与数据流',
+          'name': 'Structure & data flow',
           'canStartAlone': true,
           'tools': [
             LocalToolNames.classOutline,
@@ -356,66 +356,66 @@ class ApkTaskRouter {
             'analyzer_find_field_usage',
             LocalToolNames.smaliRead,
           ],
-          'produces': ['字段读写者', '调用关系', '返回类型与真实分支'],
+          'produces': ['Field readers/writers', 'Call relationships', 'Return types & real branches'],
         },
         {
-          'name': 'Flutter 与原生语义',
+          'name': 'Flutter & native semantics',
           'canStartAlone': true,
           'tools': ['so_analyze(locate/trace/values/xref/disasm/callers)'],
-          'produces': ['函数 VA', '字段读写链', '常量证据', '对象池引用', '调用方'],
+          'produces': ['Function VA', 'Field read/write chains', 'Constant evidence', 'Object pool references', 'Callers'],
         },
         {
-          'name': '产物或对照差异',
+          'name': 'Artifact or comparison diffs',
           'canStartAlone': true,
           'tools': [LocalToolNames.file, LocalToolNames.apkReport],
-          'produces': ['当前产物事实', '版本差异', '已有精确定位符'],
+          'produces': ['Current artifact facts', 'Version differences', 'Existing precise locators'],
         },
       ],
       'antiObfuscationPolicy': [
-        '名称只作弱线索；短类名、匿名闭包和同名函数必须按文件、函数地址、签名、字段形态和调用位置区分。',
-        '名称搜索失败时切换到字符串使用、资源 ID、常量、返回类型、字段 READ/WRITE、调用图或对象池引用，不重复改写同一个关键词。',
-        '不同工具产物是同一程序的不同投影，不要求文本一致；先映射 APK 条目、DEX qualifiedId、ELF VA、Dart functionVa 的身份，再比较行为。',
+        'Names are only weak clues; short class names, anonymous closures, and same-named functions must be distinguished by file, function address, signature, field shape, and call site.',
+        'When a name search fails, switch to string usage, resource IDs, constants, return types, field READ/WRITE, call graphs, or object-pool references; do not keep rewording the same keyword.',
+        'Different tools produce different projections of the same program; their text need not match. First map the identities of APK entries, DEX qualifiedIds, ELF VAs, and Dart functionVas, then compare behavior.',
       ],
       'conflictPolicy': [
-        '当前文件的函数体或字段数据流高于缓存报告和名称规则。',
-        '精确 locator 的证据高于包名、SDK 名和关键词命中。',
-        '两条强证据冲突时保留两个假设，选择第三种独立观察；不得用多数票或固定偏好强行裁决。',
-        '旧产物与当前 APK 冲突时先检查指纹和版本，不把不同构建误判成逻辑矛盾。',
+        'The function body or field data flow of the current file outranks cached reports and name rules.',
+        'Evidence from a precise locator outranks package names, SDK names, and keyword hits.',
+        'When two strong pieces of evidence conflict, keep both hypotheses and pick a third independent observation; never force a decision by majority vote or fixed preference.',
+        'When old artifacts conflict with the current APK, check fingerprints and versions first; do not mistake different builds for a logic contradiction.',
       ],
       'executionOrder': [
-        'route_task 只提供候选证据路线，不锁定执行顺序；若用户或现有产物已给出精确 locator，直接从对应验证工具开始。',
-        '没有足够上下文时读取最小报告分区；已有局部证据时不要为了形式完整重跑 analyze_apk_workspace。',
-        '任一证据路线可单独执行；结果不够区分假设时，再组合另一条独立路线。',
-        'Blutter 专项 report 可直接复用；REPORT_NOT_READY 时可 locate，确无成功索引时才 analyze。缓存规则只避免重复计算，不限制证据路线。',
-        '写入前只预览选中的工具；用户已授权精确修改时用 dryRun=true+applyAfterPreview=true 一次完成。纯预览则原样调用返回的 applyArguments，禁止重复 dryRun。',
-        '交付链路是 一次分析→修改→签名→成品；签名落地后中间包已自动清理。修改无效时直接在上一版成品上叠改（它就是新基底）：不重跑 analyze_apk_workspace、不重做签名兼容、不从原包重开。',
+        'route_task only provides candidate evidence routes and does not lock execution order; if the user or existing artifacts already give a precise locator, start directly with the matching verification tool.',
+        'When context is insufficient, read the smallest report section; when partial evidence already exists, do not re-run analyze_apk_workspace just for formal completeness.',
+        'Any evidence route can run alone; only combine it with another independent route when the result does not discriminate between hypotheses.',
+        'A Blutter report can be reused directly; when REPORT_NOT_READY, locate first and only analyze when no successful index exists. Cache rules only avoid recomputation; they do not restrict evidence routes.',
+        'Before writing, preview only the selected tools; when the user has authorized a precise modification, complete it in one call with dryRun=true+applyAfterPreview=true. For a pure preview, call the returned applyArguments as-is; do not repeat dryRun.',
+        'The delivery chain is one pass: analyze -> modify -> sign -> finished artifact; intermediate packages are auto-cleaned once signing lands. If a modification is ineffective, patch directly on top of the previous finished artifact (it is the new base): do not re-run analyze_apk_workspace, do not redo signature compatibility, and do not restart from the original package.',
       ],
       'performanceRule':
-          '默认只返回结论、定位符、关键证据和下一种可区分假设的动作。工具说明按需读取；长清单只在用户明确要求导出时分页。约${ApkAgentPolicy.maxEvidenceTokens} token结果文本是防失控上限，不是要求用满的步骤预算。',
-      'requiredRunStats': ['工具调用数', '结果token估算', '耗时', '最终结论'],
-      if (tracks.any((track) => track['name'] == '广告处理') &&
-          tracks.any((track) => track['name'] == '会员与检测'))
+          'By default return only the conclusion, locators, key evidence, and the next action that could discriminate between hypotheses. Read tool descriptions on demand; paginate long lists only when the user explicitly asks for an export. About ${ApkAgentPolicy.maxEvidenceTokens} tokens of result text is an anti-runaway cap, not a step budget to use up.',
+      'requiredRunStats': ['Tool call count', 'Result token estimate', 'Time spent', 'Final conclusion'],
+      if (tracks.any((track) => track['name'] == 'Ad handling') &&
+          tracks.any((track) => track['name'] == 'Premium & detection'))
         'dualTargetPolicy': {
           'shared': [
             LocalToolNames.routeTask,
             LocalToolNames.apkProjectInfo,
             'get_current_apk_report(section=decision)',
-            '同一 APK 的一次 Blutter analyze/index',
+            'One Blutter analyze/index per APK',
           ],
-          'separate': ['会员 locate/verify', '广告 locate/verify'],
-          'merge': '同一 SO/DEX 内的已验证改点合并到一次 build/写回/签名。',
+          'separate': ['Premium locate/verify', 'Ads locate/verify'],
+          'merge': 'Merge verified changes within the same SO/DEX into a single build/write-back/sign.',
         },
       'resourceFlow': [
-        '指令注入由应用自动提供；稳定记忆和历史对话按任务相关性通过运行时工具读取。',
-        'APK 世界书与用户安装 Skill 通过 get_apk_knowledge/get_installed_skills 按 knowledgeTopics 主动读取。',
-        '世界书保存可复用知识与流程，不复制到其他存储，也不自动全文注入；Skill 只补充说明，不改变工具权限或确认边界。',
-        '报告和工具结果是 APK 当前事实；只有缺少证据时才调用单点定位。',
+        'Instruction injection is provided automatically by the app; stable memory and past conversations are read via runtime tools by task relevance.',
+        'The APK world book and user-installed skills are read proactively via get_apk_knowledge/get_installed_skills using knowledgeTopics.',
+        'The world book stores reusable knowledge and flows; it is not copied to other storage and is not auto-injected in full. Skills only add explanation; they do not change tool permissions or confirmation boundaries.',
+        'Reports and tool results are the current facts of the APK; only call single-point locating when evidence is missing.',
       ],
       'repackPolicy': [
-        '所有同类 DEX 修改合并为一次 patch_apk_dex_methods 调用。',
-        '文件操作只处理当前工作目录中已确认的目标。',
-        'Manifest、DEX 和 SO 操作保留独立预览；执行后不自动串联输出 APK。',
-        '会员与广告同时命中同一 SO/DEX 时，共享一次分析并合并已验证改点，避免重复构建和签名。',
+        'Merge all same-kind DEX modifications into a single patch_apk_dex_methods call.',
+        'File operations only handle confirmed targets inside the current working directory.',
+        'Manifest, DEX, and SO operations keep separate previews; they do not auto-chain into an output APK after execution.',
+        'When premium and ads both hit the same SO/DEX, share one analysis and merge the verified changes to avoid repeated builds and signing.',
       ],
     };
   }

@@ -634,7 +634,9 @@ class ApkPatchMemoryService {
           // 于是「待验证 APK 修改」这条草稿标题会一直挂着，而 outcome 已经变成
           // verified_success（复验方看到的就是这个自相矛盾）。仅当旧标题更具体
           // （不是待验证草稿）且新标题是默认值时，才保留旧标题。
-          final oldTitleLooksPending = old.title.startsWith('待验证');
+          final oldTitleLooksPending =
+              old.title.startsWith('待验证') ||
+              old.title.startsWith('Pending verification');
           final merged = ApkPatchMemory(
             id: old.id,
             fingerprint: {
@@ -818,9 +820,9 @@ class ApkPatchMemoryService {
       if (missing.isNotEmpty) 'artifactMissingPaths': missing,
       if (missing.isNotEmpty)
         'artifactMissingNote':
-            '这条经验记的成品文件已不在工作目录（$missing）。**不要把它当成可用基线**：'
-            '当前工作区里没有对应产物，引用它之前先确认目标文件是否存在，'
-            '需要重放时按同 APP 的 rootSource 重新走一遍补丁流程（记忆里的方案与改点仍然有效）。',
+            'The finished files recorded in this experience are no longer in the working directory ($missing). **Do not treat them as a usable baseline**: '
+            'there is no corresponding build in the current workspace; confirm the target files exist before referencing them, '
+            'and to replay, redo the patch flow from the same APP\'s rootSource (the plan and change points in memory are still valid).',
     };
   }
 
@@ -858,13 +860,13 @@ class ApkPatchMemoryService {
         //    两者不一致时以 `outcome` 为准（标题保持历史原文，便于与当时对话对上）。
         'fieldSemantics': <String, String>{
           'versionName':
-              '验证当时分析报告（源包）的版本，非成品自读版本；空 = 当时报告未提供。',
-          'title': '首次登记时的草稿标题；验证结论看 outcome，不看标题措辞。',
-          'outcome': '本条经验的当前结论（verified_success / verified_failure 等）。',
+              'The version from the analysis report (source package) at verification time, not a version read from the build itself; empty = the report did not provide one at the time.',
+          'title': 'The draft title written at first registration; judge the verification verdict by outcome, not by the title wording.',
+          'outcome': 'The current verdict of this experience (verified_success / verified_failure, etc.).',
         },
         'hint':
-            '全部经验的简表。要看某条的完整方案/改点，按对应 APP 分析后用默认匹配模式读取；'
-            '不要盲目展开全部全文。',
+            'A brief table of all experiences. To see the full plan/change points of one entry, analyze the corresponding APP first and read it with the default matching mode; '
+            'do not blindly expand all full texts.',
       });
     }
     if (isDegenerateFingerprint(fingerprint)) {
@@ -872,9 +874,8 @@ class ApkPatchMemoryService {
         'fingerprint': fingerprint,
         'matchedMemories': const <Map<String, dynamic>>[],
         'hint':
-            '当前报告缺少类型信号（未检出广告厂商与壳）：无法判定同类，'
-            '不返回历史经验以免误导。此类 APK 的经验复用价值低，'
-            '安装验证后也只记录带明确指纹（厂商/壳命中）的经验。',
+            'The current report lacks type signals (no ad vendor or packer detected): similarity cannot be judged, so no historical experiences are returned to avoid misleading. '
+            'Such APKs have low experience-reuse value; after install verification, only experiences with a clear fingerprint (vendor/packer hits) are recorded.',
       });
     }
     final matched = await match(repo, fingerprint, exactAppOnly: true);
@@ -882,8 +883,8 @@ class ApkPatchMemoryService {
       return jsonEncode({
         'fingerprint': fingerprint,
         'matchedMemories': matched,
-        'hint': '这里只返回当前 APP 已确认的单条经验；其他 APP 或其他会话的待验证产物笔记不会返回。优先参考 outcome=verified_success；verified_failure 仅用于避坑，unverified_legacy 不能直接采信。'
-                '条目含 pitfall 字段时为易错点警示（怎么改才对），向用户展示时须与 solution 并列单独成行醒目呈现，不要淹没在方案长文本里。',
+        'hint': 'Only the single confirmed experience of the current APP is returned here; pending-verification build notes from other APPs or sessions are not returned. Prefer outcome=verified_success; verified_failure is only for avoiding pitfalls, and unverified_legacy must not be trusted directly. '
+                'When an entry has a pitfall field, it is a pitfall warning (how to do it right); when showing it to the user, present it on its own prominent line alongside the solution, not buried in the long plan text.',
       });
     }
     // 匹配为空 → 降级：同 APP 的 archived 旧版本经验（供新版本复查）
@@ -913,8 +914,8 @@ class ApkPatchMemoryService {
               },
           ],
           'hint':
-              '当前 APP 无 active 经验，以上为旧版本已归档经验（legacyForReference=true）：'
-              '作为假设起点先验证旧逻辑是否延续，确认后用 record_apk_patch_verification 更新为新版本方案。',
+              'The current APP has no active experience; the above are archived experiences from older versions (legacyForReference=true): '
+              'use them as a hypothesis starting point and first verify whether the old logic still holds, then update to the new-version plan with record_apk_patch_verification.',
         });
       }
     }
@@ -933,16 +934,15 @@ class ApkPatchMemoryService {
         'fingerprint': fingerprint,
         'matchedMemories': const <Map<String, dynamic>>[],
         'crossAppMethodology': methodology,
-        'hint': '当前 APP 无已验证经验。crossAppMethodology 是**其他 APP** 的同类（同引擎/同会员形态）'
-                '经验摘要——它只说明"这类包通常怎么做"，**不是本包证据**，具体 VA/字段/偏移一律不可复用，'
-                '必须在本包重新定位。用它的标题当检索线索（例如里面的类名/函数名形态）去 search/pool，'
-                '不要照搬补丁。',
+        'hint': 'The current APP has no verified experience. crossAppMethodology is a methodology summary of similar experiences from **other APPs** (same engine / same membership form) '
+                '— it only describes "how this kind of package is usually handled" and is **not evidence for this package**; specific VAs, fields and offsets must never be reused and must be re-located in this package. '
+                'Use its titles as search clues (e.g. the class/function name shapes inside) for search/pool; do not copy the patch as-is.',
       });
     }
     return jsonEncode({
       'fingerprint': fingerprint,
       'matchedMemories': const <Map<String, dynamic>>[],
-      'hint': '当前 APP 无已验证经验。安装验证后用 record_apk_patch_verification 记录结果。',
+      'hint': 'The current APP has no verified experience. After install verification, record the result with record_apk_patch_verification.',
     });
   }
 
@@ -1041,8 +1041,8 @@ class ApkPatchMemoryService {
         'outcome': best['outcome'] ?? '',
         'matchScore': best['score'],
         'targetsCount': (best['targets'] as List?)?.length ?? 0,
-        'hint': '当前 APP 存在已验证经验：完整方案/易错点/改点清单用 '
-            'get_apk_patch_memory 读取后再动手，不要凭标题复写。',
+        'hint': 'The current APP has verified experiences: read the full plan/pitfalls/change-point list with '
+            'get_apk_patch_memory before acting; do not reproduce from the title alone.',
       };
     }
     final app = appKey(fingerprint);
@@ -1061,8 +1061,8 @@ class ApkPatchMemoryService {
         'versionName':
             (archived.first.fingerprint['versionName'] ?? '').toString(),
         'outcome': archived.first.outcome,
-        'hint': '无 active 经验，但存在旧版本归档经验：先核实旧逻辑是否延续，'
-            '确认后用 get_apk_patch_memory 读取详情并更新。',
+        'hint': 'No active experience, but archived experiences from older versions exist: first verify whether the old logic still holds, '
+            'then read the details with get_apk_patch_memory and update.',
       };
     }
     // 精确/归档皆无 → 跨 APP 同类经验浮现（C1）
@@ -1072,9 +1072,9 @@ class ApkPatchMemoryService {
       'availability': 'similar',
       'appId': app,
       'similar': similar,
-      'hint': '本 APP 无已验证经验，但存在 ${similar.length} 条同类经验'
-          '（类型指纹命中，思路大概率可迁移）：用 get_apk_patch_memory'
-          '(listAll:true) 浏览后按 appId 读取对应详情，方案须先验证再采信。',
+      'hint': 'This APP has no verified experience, but ${similar.length} similar experiences exist '
+          '(type fingerprint hits; the approach is very likely transferable): browse with get_apk_patch_memory '
+          '(listAll:true), then read the corresponding details by appId; verify the plan before trusting it.',
     };
   }
 

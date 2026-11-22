@@ -91,38 +91,38 @@ abstract final class TaskChainVerdicts {
   /// 判定说明（`verdictMessage`）：必须写清「这不是功能不存在的证据」。
   static String messageFor(TaskChainVerdict verdict) => switch (verdict) {
     TaskChainVerdict.candidatesFound =>
-      '已产出字段候选，可据此走 FIELD_STATE_LOCATE 继续定位。',
+      'Field candidates produced; continue locating with FIELD_STATE_LOCATE.',
     TaskChainVerdict.inconclusive =>
-      '命中了候选类但拿不到字段体（可能是内联/混淆/接口字段）：证据不全，'
-          '本轮不能据此下结论，可补一次 FIELD_STATE_LOCATE 或换关键词重跑。',
+      'Hit candidate classes but could not read their field bodies (possibly inlined / obfuscated / interface fields): evidence is incomplete,'
+          'so no conclusion can be drawn this round; run FIELD_STATE_LOCATE once more or retry with different keywords.',
     TaskChainVerdict.probeUnavailable =>
-      '探针不可用（DexKit 未产出任何结果），因此无法判断该语义是否存在于本包。',
+      'Probe unavailable (DexKit produced no results), so it cannot be judged whether this semantic exists in this package.',
     TaskChainVerdict.notApplicable =>
-      '固定链跑完但本包内没有与该语义相关的字段名/字符串线索。'
-          '这不等于「功能不存在」：可能语义描述不够具体、目标 APK 绑错，'
-          '或该功能不靠字段名/文案暴露。',
+      'The fixed chain ran but found no field-name / string clues for this semantic in the package.'
+          'This does not mean the feature does not exist: the semantic description may be too vague, the target APK may be wrong,'
+          'or the feature may not be exposed through field names / text.',
   };
 
   /// 不可用/不适用时给调用方的可执行出口。
   static List<String> nextActionsFor(TaskChainVerdict verdict) =>
       switch (verdict) {
         TaskChainVerdict.probeUnavailable => const <String>[
-          '先确认环境与工作区就绪（analyze_apk_workspace / get_workspace_policy）后重跑本链',
-          '若环境正常仍失败，改用 route_task 自由探索或 dex_search 直接查关键词',
-          '不要把「探针失败」报告成「该语义不存在」',
+          'First confirm the environment and workspace are ready (analyze_apk_workspace / get_workspace_policy), then rerun this chain',
+          'If it still fails with a healthy environment, explore freely with route_task or search keywords directly with dex_search',
+          'Do not report a probe failure as "this semantic does not exist"',
         ],
         TaskChainVerdict.notApplicable => const <String>[
-          '补充更具体的语义描述（含界面文案/类名片段/开关名）后重跑本链',
-          '确认当前绑定 APK 就是目标包（get_apk_project_info 的 boundApk）',
-          '走 route_task 自由探索，或直接用 dex_search 查屏上文案/关键词',
-          '不要因为零候选就断言功能不存在，也不要编造字段',
+          'Add a more specific semantic description (including UI text / class-name fragments / switch names) and rerun this chain',
+          'Confirm the currently bound APK is the target package (boundApk from get_apk_project_info)',
+          'Explore freely with route_task, or search on-screen text / keywords directly with dex_search',
+          'Do not claim the feature does not exist just because there are zero candidates, and do not invent fields',
         ],
         TaskChainVerdict.inconclusive => const <String>[
-          '对候选类跑 FIELD_STATE_LOCATE（传 className）拿字段写入证据',
-          '换 2-3 个更贴近业务的关键词重跑本链',
+          'Run FIELD_STATE_LOCATE on the candidate class (pass className) to get field write evidence',
+          'Rerun this chain with 2-3 keywords closer to the business meaning',
         ],
         TaskChainVerdict.candidatesFound => const <String>[
-          '择一候选后改走 FIELD_STATE_LOCATE（className + field/fieldLocator）',
+          'Pick one candidate, then switch to FIELD_STATE_LOCATE (className + field/fieldLocator)',
         ],
       };
 }

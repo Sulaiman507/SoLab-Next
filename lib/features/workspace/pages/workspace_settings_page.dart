@@ -75,13 +75,13 @@ class _WorkspaceSettingsPageState extends State<WorkspaceSettingsPage> {
         children: [
           // 用户 2026-10-06：APK 设置排到**最上面**（原顺序是环境→工作区→APK，
           // 找它要划到最后）。
-          IosSectionHeader(text: 'APK 设置', first: true),
+          IosSectionHeader(text: l10n.workspaceSettingsApkSection, first: true),
           SectionCard(
             children: [
               IosNavRow(
                 icon: Lucide.package2,
-                label: 'APK 工作台设置',
-                subtitle: '默认去签名 · FieldRefs · 规则库 · 记忆整理',
+                label: l10n.workspaceSettingsApkWorkbenchSettings,
+                subtitle: l10n.workspaceSettingsApkWorkbenchSubtitle,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(

@@ -185,10 +185,10 @@ abstract final class ApkFailureMemoryService {
     required String detail,
     required String apkPath,
   }) {
-    final buf = StringBuffer('$command 在 $failureReason 处收束');
-    if (target.isNotEmpty) buf.write('（目标: $target）');
+    final buf = StringBuffer('$command converged at $failureReason');
+    if (target.isNotEmpty) buf.write(' (target: $target)');
     if (apkPath.isNotEmpty) buf.write(' · ${_apkKeyOf(apkPath)}');
-    buf.write('；已重复出现请勿重试同一探针');
+    buf.write('; repeated occurrence — do not retry the same probe');
     if (detail.isNotEmpty) buf.write(' · $detail');
     return buf.toString();
   }

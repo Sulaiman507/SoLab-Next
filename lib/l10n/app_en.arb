@@ -670,11 +670,11 @@
   "assistantSettingsDeleteDialogConfirm": "Delete",
   "assistantSettingsAtLeastOneAssistantRequired": "At least one assistant is required",
   "mcpAssistantSheetTitle": "MCP Servers",
-"mcpSessionRowLabel": "Session MCP servers",
-"mcpSessionTitle": "Session MCP servers",
-"mcpSessionHint": "Pick MCP servers for this conversation only. When nothing is picked the conversation follows the assistant MCP enabled list.",
-"mcpSessionFollowAssistant": "Follow assistant settings",
-"mcpSessionEmpty": "No connected MCP servers. Connect one in Settings first.",
+  "mcpSessionRowLabel": "Session MCP servers",
+  "mcpSessionTitle": "Session MCP servers",
+  "mcpSessionHint": "Pick MCP servers for this conversation only. When nothing is picked the conversation follows the assistant MCP enabled list.",
+  "mcpSessionFollowAssistant": "Follow assistant settings",
+  "mcpSessionEmpty": "No connected MCP servers. Connect one in Settings first.",
   "mcpAssistantSheetSubtitle": "Servers enabled for this assistant",
   "mcpAssistantSheetSelectAll": "Select All",
   "mcpAssistantSheetClearAll": "Clear",
@@ -1592,15 +1592,33 @@
   "workflowDeleteNode": "Delete node",
   "workflowDeleteConnection": "Delete connection",
   "workflowLinkHint": "Selected \"{name}\" → tap a target port or card to connect",
-  "@workflowLinkHint": {"placeholders": {"name": {"type": "String"}}},
+  "@workflowLinkHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "workflowLinkCancel": "Cancel",
   "workflowLinkConnected": "Connected",
   "workflowLinkSelf": "A node can't connect to itself",
   "workflowLinkNoInput": "\"{name}\" has no input — connect into it from another node",
-  "@workflowLinkNoInput": {"placeholders": {"name": {"type": "String"}}},
+  "@workflowLinkNoInput": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "workflowLinkBusy": "That input is already connected (one input takes one line; use a Merge node for several upstreams)",
   "workflowLinkSameSide": "Both ends point the same way — connect an output to an input",
-  "@workflowDeleteConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@workflowDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "workflowRename": "Rename",
   "workflowDuplicate": "Duplicate",
   "workflowCopySuffix": "{name} copy",
@@ -1660,11 +1678,41 @@
   "workflowFieldSeconds": "Seconds",
   "workflowFieldTemplate": "Output template",
   "workflowFieldSeparator": "Separator (optional)",
-  "@workflowCopySuffix": {"placeholders": {"name": {"type": "String"}}},
-  "@workflowNoConfig": {"placeholders": {"type": {"type": "String"}}},
-  "@workflowRunWarnings": {"placeholders": {"count": {"type": "int"}}},
-  "@workflowRunSkipped": {"placeholders": {"count": {"type": "int"}}},
-  "@workflowNodesCount": {"placeholders": {"count": {"type": "int"}}},
+  "@workflowCopySuffix": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@workflowNoConfig": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "@workflowRunWarnings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@workflowRunSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@workflowNodesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subagentQueueTitle": "Subagent queue",
   "subagentQueueEmpty": "No subagent runs yet",
   "subagentSectionRunning": "Running",
@@ -1672,9 +1720,30 @@
   "subagentTranscriptReasoning": "Thinking",
   "subagentTranscriptToolResult": "Tool result",
   "subagentViewTranscript": "View transcript",
-  "@subagentCardSteps": {"placeholders": {"steps": {"type": "int"}}},
-  "@subagentCardToolsUsed": {"placeholders": {"tools": {"type": "String"}}},
-  "@subagentCardMembersProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@subagentCardSteps": {
+    "placeholders": {
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "@subagentCardToolsUsed": {
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "@subagentCardMembersProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "chatInputBarInsertNewline": "Newline",
   "chatInputBarExpand": "Expand",
   "chatInputBarCollapse": "Collapse",
@@ -5059,13 +5128,17 @@
   "workspaceBindingRememberedDefault": "Remembered as the default workspace for “{assistant}”. New conversations will use it.",
   "@workspaceBindingRememberedDefault": {
     "placeholders": {
-      "assistant": { "type": "String" }
+      "assistant": {
+        "type": "String"
+      }
     }
   },
   "workspaceBindingSuggestDefault": "Use this workspace for future conversations with “{assistant}” too?",
   "@workspaceBindingSuggestDefault": {
     "placeholders": {
-      "assistant": { "type": "String" }
+      "assistant": {
+        "type": "String"
+      }
     }
   },
   "workspaceBindingUndoDefault": "Undo",
@@ -6007,8 +6080,20 @@
   "scheduledTasksShowPreviewTip": "Show the prepared result text in the notification, including on the lock screen if allowed by system settings. Turn this off to show a generic notice; the full result remains available in the chat. Global notification privacy settings also apply.",
   "scheduledTasksHours": "{count, plural, =1{1 hour} other{{count} hours}}",
   "scheduledTasksMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
-  "@scheduledTasksHours": {"placeholders": {"count": {"type": "int"}}},
-  "@scheduledTasksMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "@scheduledTasksHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@scheduledTasksMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "scheduledTasksPreparationOff": "Preparation off",
   "scheduledTasksPreparationQueued": "Queued",
   "scheduledTasksPreparationQueuedDetail": "Another task is being prepared. Eligible tasks continue in due-time order.",
@@ -6219,8 +6304,7 @@
   "subagentsTimeout": "Timeout (seconds)",
   "subagentsRequiresApproval": "Ask me before dispatching",
   "subagentsDelete": "Delete",
-  "subagentsSaved": "Saved"
-,
+  "subagentsSaved": "Saved",
   "subagentsSlugLabel": "Slug",
   "subagentsTaskLabel": "task",
   "subagentsDispatchLabel": "Dispatch",
@@ -6252,7 +6336,13 @@
   "subagentsSlugTaken": "That slug is already used by another subagent",
   "subagentsDeleteConfirmTitle": "Delete subagent",
   "subagentsDeleteConfirmBody": "The main assistant will no longer be able to dispatch it. This cannot be undone.",
-  "@subagentsToolsGranted": {"placeholders": {"count": {"type": "int"}}},
+  "@subagentsToolsGranted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subagentsUsageRules": "Two hard rules: (1) a subagent can only use tools the current assistant also has (dev-domain subagents can never touch APK tools, and vice versa); (2) a read-only subagent changes nothing - write actions are rejected on the spot.",
   "subagentsCapabilityTitle": "Actual capability",
   "subagentsCapabilityShellNote": "run by the main assistant through workspace tools (not granted to subagents)",
@@ -6270,7 +6360,7 @@
   "subagentsSwitchSubagentSubtitle": "Off removes the subagent tool from this assistant: the model no longer sees it and a call is refused. The MCP face is unchanged.",
   "subagentsSwitchTeamsTitle": "Allow expert teams (team)",
   "subagentsSwitchTeamsSubtitle": "Off keeps single jobs only: team / members disappear from the tool and are refused at dispatch.",
-    "subagentsSwitchTodoTitle": "Allow the task list",
+  "subagentsSwitchTodoTitle": "Allow the task list",
   "subagentsSwitchTodoSubtitle": "Off removes todo_write / todo_read from this assistant: the model no longer sees them and a call is refused. On, the list is the external memory for long jobs.",
   "subagentsSwitchSkillsTitle": "Allow skill loading",
   "subagentsSwitchSkillsSubtitle": "Off removes get_solab_skill / get_installed_skills: the model can no longer load a skill package and a call is refused.",
@@ -6323,5 +6413,1364 @@
   },
   "workspaceEnvInstallMissingBusy": "Installation in progress…",
   "assistantOperatorConventionsTitle": "Operator conventions",
-  "assistantOperatorConventionsHint": "Execute in-scope requests directly; no authorization commentary, no repeated confirmations the tool layer already gates. Out-of-scope work gets one line: exact reason plus the closest executable alternative (built-in reverse-engineering assistant only)."
+  "assistantOperatorConventionsHint": "Execute in-scope requests directly; no authorization commentary, no repeated confirmations the tool layer already gates. Out-of-scope work gets one line: exact reason plus the closest executable alternative (built-in reverse-engineering assistant only).",
+  "sessionModePlanBanner": "Plan mode · research only, step-by-step plan",
+  "sessionModeGoalBanner": "Goal mode",
+  "sessionModeGoalBannerWithGoal": "Goal mode · {goal}",
+  "@sessionModeGoalBannerWithGoal": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionModeExitTooltip": "Exit mode (back to normal)",
+  "workspaceCardNoDirectory": "No working directory set · tap here to pick one",
+  "workspaceNeedsAllFilesAccess": "All files access permission is required to pick a directory",
+  "contextCompacting": "Compressing context…",
+  "contextCompacted": "Context compressed",
+  "contextNoCompressibleMessages": "No older messages to compress yet",
+  "contextCompactFailed": "Context compression did not finish: {error}",
+  "@contextCompactFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkSignatureBypassTitle": "Default signature bypass",
+  "apkSignatureBypassOff": "Off",
+  "apkSignatureBypassNormal": "Normal bypass",
+  "apkSignatureBypassOriginalApk": "Original-package bypass",
+  "apkSignatureBypassDpatch": "DPatch bypass",
+  "fieldRefsIndexModeTitle": "FieldRefs index mode",
+  "fieldRefsModeAuto": "Adaptive (recommended)",
+  "fieldRefsModeAutoDesc": "Adaptive (recommended): starts scanning on cold start, builds an index automatically on repeated queries",
+  "fieldRefsModeAlwaysIndex": "Always pre-build index",
+  "fieldRefsModeAlwaysScan": "Always scan",
+  "fieldRefsModeAlwaysScanDesc": "Always scan (no index)",
+  "semanticIndexSkipNoisyLabel": "Semantic index skips noisy subtrees",
+  "semanticIndexSkipOn": "On (takes effect after rebuild)",
+  "semanticIndexSkipOff": "Off (default)",
+  "apkSettingsTitle": "APK settings",
+  "apkCustomFeaturesLabel": "Custom features",
+  "apkCustomFeaturesDetail": "Ad-feature rule library: browse by category / sync subscriptions / vendor switches",
+  "apkMemoryLabel": "Memory (experiences / notes)",
+  "apkMemoryDetail": "APK experiences and edit notes are merged into the memory system and managed together",
+  "apkDistillLabel": "Organize and distill experiences",
+  "apkDistillBusy": "Generating a merge draft…",
+  "apkDistillDetail": "Merge scattered experiences of the same app into a single one",
+  "apkAnalysisDone": "Analysis complete · {stage}",
+  "@apkAnalysisDone": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "apkAnalysisProgress": "Analyzing {percent}% · {stage}",
+  "@apkAnalysisProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAuthorLabel": "Software author",
+  "aboutFeatureAiInfraDesc": "World books, assistant memory, instruction injection, built-in SoLab assistant",
+  "aboutFeatureAiInfraTitle": "AI infrastructure",
+  "aboutFeatureApkWorkbenchDesc": "Unpack, analyze, modify, and re-sign authorized APKs; outputs are generated separately in the working directory.",
+  "aboutFeatureApkWorkbenchTitle": "APK Workbench",
+  "aboutFeatureChatDesc": "Built on the open-source Kelivo framework",
+  "aboutFeatureChatTitle": "AI chat & multi-model access",
+  "aboutFeatureDexDesc": "methods/fields location, smali read/write, cross-references, obfuscated-class lookup",
+  "aboutFeatureDexTitle": "DEX analysis & patching engine",
+  "aboutFeatureFlutterAotDesc": "Built-in isolated runner with automatic version matching; builds object-pool, string, and function indexes, falls back to native disassembly when a function body is missing, and can write back to libapp.so after verification.",
+  "aboutFeatureFlutterAotTitle": "Flutter AOT parsing tool",
+  "aboutFeatureMcpServerDesc": "Optional LAN HTTP MCP service; local agent tools pause while it is on.",
+  "aboutFeatureMcpServerTitle": "In-process MCP server",
+  "aboutFeatureReportDesc": "reportSourceApk / boundApk consistency and reportFreshness freshness checks",
+  "aboutFeatureReportTitle": "Analysis report system",
+  "aboutFeatureRuleLibraryDesc": "Ad SDK signatures, quick vendor toggles, and optional subscription sync",
+  "aboutFeatureRuleLibraryTitle": "Feature rule library",
+  "aboutFeatureSoDesc": "ELF parsing, function/control-flow/crypto identification, disassembly, emulated execution",
+  "aboutFeatureSoTitle": "SO analysis engine",
+  "aboutSolabAuthorizedOnly": "Only handle APKs you own or are explicitly authorized for. Licenses, actual components, and historical sources are listed in groups below.",
+  "aboutSolabIntro": "Continuing from Kelivo; the project code is released under AGPL-3.0.",
+  "aboutSolabTitle": "About SoLab",
+  "androidBackgroundAgentMode": "Agent mode",
+  "androidBackgroundCallFailed": "Keep-alive service call failed: {error}",
+  "@androidBackgroundCallFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "androidBackgroundDefaultText": "Background task keeping alive",
+  "androidBackgroundInitFailed": "Initialization failed: {error}",
+  "@androidBackgroundInitFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "androidBackgroundMcpMode": "MCP mode",
+  "androidBackgroundPortLabel": "Port",
+  "androidBackgroundStartFailed": "Foreground service failed to start (if the app is in the background, Android 12+ restricts background starts - please return to the foreground and retry)",
+  "apkBudgetAdd40": "Add 40 more",
+  "apkBudgetAdd80": "Add 80 more",
+  "apkBudgetQuestion": "The APK analysis budget is used up. Authorize an extra budget to keep locating?",
+  "apkBudgetStopReport": "Stop and report",
+  "apkCancel": "Cancel",
+  "apkDistillDone": "Organized {count} apps; each app now keeps a single complete experience",
+  "@apkDistillDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillDoneWithFailures": "Organized {count}; {failedCount} failed (original entries unchanged): {titles}",
+  "@apkDistillDoneWithFailures": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "failedCount": {
+        "type": "int"
+      },
+      "titles": {
+        "type": "String"
+      }
+    }
+  },
+  "apkDistillFailedEmpty": "Distillation failed: no merge drafts were produced.",
+  "apkDistillMergeButton": "Merge {checked}/{total} groups",
+  "@apkDistillMergeButton": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillNoEntries": "No APK experiences to organize yet.",
+  "apkDistillNoTitle": "(No title)",
+  "apkDistillNothingToDo": "Nothing to organize: every APP already has only one experience.",
+  "apkDistillNothingToDoReasons": "Nothing to organize: {reasons}.",
+  "@apkDistillNothingToDoReasons": {
+    "placeholders": {
+      "reasons": {
+        "type": "String"
+      }
+    }
+  },
+  "apkDistillPreviewDeterministic": "No memory model configured; using deterministic full merge",
+  "apkDistillPreviewGroup": "{count} entries → {solution}",
+  "@apkDistillPreviewGroup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "solution": {
+        "type": "String"
+      }
+    }
+  },
+  "apkDistillPreviewLlm": "Merged by the memory model; after confirming, only one complete memory is kept",
+  "apkDistillPreviewTitle": "Distillation preview ({count} groups)",
+  "@apkDistillPreviewTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillReasonDegenerate": "{count} entries have degraded fingerprints (no vendor / no packer / no fingerprint)",
+  "@apkDistillReasonDegenerate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillReasonNoAppId": "{count} entries lack a package name (cannot tell if they are the same APP, so they are conservatively not merged)",
+  "@apkDistillReasonNoAppId": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillReasonSingle": "{count} apps have only one experience each",
+  "@apkDistillReasonSingle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillSkippedNote": "; {count} more groups could not be merged and were skipped",
+  "@apkDistillSkippedNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillTitlesMore": "{titles}, etc. ({count} in total)",
+  "@apkDistillTitlesMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "titles": {
+        "type": "String"
+      }
+    }
+  },
+  "apkFieldRefsSwitchFailed": "Failed to switch FieldRefs mode",
+  "apkInstallVerifyBroken": "Doesn't work",
+  "apkInstallVerifyQuestion": "Install and run the finished build — did the modification work?",
+  "apkInstallVerifyWorks": "Works",
+  "apkRuleAddAction": "Add",
+  "apkRuleAddFailed": "Failed to add: {error}",
+  "@apkRuleAddFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleAddSubscriptionFailed": "Failed to add: {error}",
+  "@apkRuleAddSubscriptionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleAddSubscriptionTitle": "Add subscription source",
+  "apkRuleAddSubtitle": "Rules sync automatically to the native rule library after being added",
+  "apkRuleAddTitle": "Add rule",
+  "apkRuleAdded": "Rule added and synced to the rule library",
+  "apkRuleCategoryAdActivities": "Ad activities",
+  "apkRuleCategoryAdAssetFiles": "Ad asset files",
+  "apkRuleCategoryAdAssetPaths": "Asset paths (ad_asset_paths)",
+  "apkRuleCategoryAdKeyStrings": "Ad key strings",
+  "apkRuleCategoryAdPermissions": "Ad permissions",
+  "apkRuleCategoryAdReceivers": "Ad receivers",
+  "apkRuleCategoryAdServices": "Ad services",
+  "apkRuleCategoryAdViewNames": "Ad view names",
+  "apkRuleCategoryAssetKeywords": "Asset filename keywords",
+  "apkRuleCategoryClassKeywords": "Class keywords",
+  "apkRuleCategoryDetectionDebug": "Anti-debugging keywords",
+  "apkRuleCategoryDetectionEmulator": "Emulator detection keywords",
+  "apkRuleCategoryDetectionRoot": "Root detection keywords",
+  "apkRuleCategoryDetectionVpn": "VPN detection keywords",
+  "apkRuleCategoryFlutterStringPatterns": "Flutter AOT ad strings",
+  "apkRuleCategoryForceFalseMethods": "Ad methods (force false)",
+  "apkRuleCategoryForceTrueMethods": "Membership methods (force true)",
+  "apkRuleCategoryLabel": "Category",
+  "apkRuleCategoryLibFileKeywords": "Ad native library names",
+  "apkRuleCategoryMethodNeutralizeKeywords": "Method neutralization keywords",
+  "apkRuleCategoryMethodPatterns": "Method patterns",
+  "apkRuleCategoryResLayoutKeywords": "Layout filename keywords",
+  "apkRuleCategoryRootFileKeywords": "Root directory file keywords",
+  "apkRuleCategorySdkPackages": "SDK packages",
+  "apkRuleCategoryShellSignatures": "Packer signatures (libxxx.so = packer name)",
+  "apkRuleCategoryTimeMethods": "Time hijack methods",
+  "apkRuleCategoryUrlPatterns": "URL patterns",
+  "apkRuleDbNotReady": "Database not ready",
+  "apkRuleDeleteAction": "Delete",
+  "apkRuleDeleteConfirm": "Delete rule \"{name}\"? It will sync to the native rule library after deletion.",
+  "@apkRuleDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeleteFailed": "Failed to delete: {error}",
+  "@apkRuleDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeleteSubscriptionConfirm": "Delete subscription \"{name}\"?\nRules already synced into the library will be kept and not deleted with it.",
+  "@apkRuleDeleteSubscriptionConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeleteSubscriptionTitle": "Delete subscription",
+  "apkRuleDeleteTitle": "Delete rule",
+  "apkRuleDeleted": "Deleted rule \"{name}\"",
+  "@apkRuleDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeselectAll": "Deselect all",
+  "apkRuleEmptyCategory": "No rules in this category yet",
+  "apkRuleImportAction": "Import",
+  "apkRuleImportDone": "Import complete: {added} new entries added, existing entries skipped automatically",
+  "@apkRuleImportDone": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "apkRuleImportFailed": "Import failed: {error}",
+  "@apkRuleImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleImportJsonHint": "Paste content in ad_patterns_default.json format: sdk_packages, class_keywords, ...",
+  "apkRuleImportJsonTitle": "Import rules JSON",
+  "apkRuleImportTooltip": "Import JSON",
+  "apkRuleLastSync": "Last sync {time} · {count} in library",
+  "@apkRuleLastSync": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleNameLabel": "Name (leave empty to use the match content)",
+  "apkRuleNetworkFailed": "Network request failed: {text}",
+  "@apkRuleNetworkFailed": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleNeverSynced": "Not synced yet",
+  "apkRuleNoMatch": "No rules matching \"{query}\"",
+  "@apkRuleNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleNoSubscriptions": "No subscription sources yet",
+  "apkRuleNoSubscriptionsHint": "Subscribe to an online ad feature library; after syncing it merges into the library automatically\nTap \"+\" at the bottom right to add an online feature library",
+  "apkRulePageTitle": "Custom features",
+  "apkRulePatternEmpty": "Match content must not be empty",
+  "apkRulePatternLabel": "Match content (e.g. com.example.ad.Sdk)",
+  "apkRulePatternRequired": "Please enter the match content",
+  "apkRuleRequestTimeout": "Request timed out, please try again later",
+  "apkRuleRiskHigh": "High risk",
+  "apkRuleRiskLabel": "Risk level",
+  "apkRuleRiskLow": "Low risk",
+  "apkRuleRiskMedium": "Medium risk",
+  "apkRuleSaveAction": "Save",
+  "apkRuleSearchHint": "Search rules in {category}",
+  "@apkRuleSearchHint": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleSelectAll": "Select all",
+  "apkRuleSourceCustom": "Custom",
+  "apkRuleSourceImport": "Imported",
+  "apkRuleSourceSeed": "Built-in",
+  "apkRuleSourceSubscription": "Subscription",
+  "apkRuleStatCategories": "Categories covered",
+  "apkRuleStatEnabled": "Enabled",
+  "apkRuleStatTotal": "Total rules",
+  "apkRuleSubscriptionBadFormat": "The subscription source format is incorrect (ad_patterns.json structure required)",
+  "apkRuleSubscriptionEmpty": "The subscription source is empty or has no recognizable rules",
+  "apkRuleSubscriptionManage": "Rule subscription management",
+  "apkRuleSubscriptionManageDetail": "Add / sync online feature libraries; multiple subscription sources managed independently",
+  "apkRuleSubscriptionNameLabel": "Name (leave empty to use the URL)",
+  "apkRuleSubscriptionUrlInvalid": "The subscription URL is invalid (an http/https link is required)",
+  "apkRuleSubscriptionUrlLabel": "Subscription URL (ad_patterns.json format)",
+  "apkRuleSubscriptionsTitle": "Rule subscriptions",
+  "apkRuleSyncAdded": "Subscription synced: {added} new rules added",
+  "@apkRuleSyncAdded": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "apkRuleSyncFailed": "Sync failed: {error}",
+  "@apkRuleSyncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleSyncNote": "Rule changes sync automatically to the native rule library; switch the tabs above to view rules by category",
+  "apkRuleSyncTooltip": "Sync",
+  "apkRuleSyncUpToDate": "Subscription synced: the rule library is already up to date",
+  "apkRuleTabOverview": "Overview",
+  "apkRuleTapHint": "Tap to toggle · long-press to delete",
+  "apkRuleVendorBaidu": "Baidu Union",
+  "apkRuleVendorBeizi": "Beizi",
+  "apkRuleVendorJdAd": "JD Ads",
+  "apkRuleVendorKuaishou": "Kuaishou",
+  "apkRuleVendorMoqi": "Moqi",
+  "apkRuleVendorPangle": "Pangle",
+  "apkRuleVendorSectionHint": "Tap to enable all rules for that vendor's SDK in bulk; tap again to disable them all",
+  "apkRuleVendorSectionTitle": "Quick toggle by vendor",
+  "apkRuleVendorTencentGdt": "Tencent GDT (YouLiangHui)",
+  "apkRuleVendorXiaomi": "Xiaomi",
+  "apkSemanticIndexSwitchFailed": "Failed to switch the semantic index subtree policy",
+  "apkSkipNoisyBody": "The semantic index will no longer index localized copy, highlight word lists, intl messages, generated code and similar files, so the index size and build time will drop.\n\nCost: these files will not be found in semantic search; when needed, scan the raw text with search scope=asm fullScan=true. After switching, the index will be rebuilt once with the new scope.",
+  "apkSkipNoisyEnable": "Enable",
+  "apkSkipNoisyTitle": "Skip data/generated-code subtrees?",
+  "assistantEditLocalToolAgentRuntimeGuideSubtitle": "Confirm the injections, memory, world books, and tools enabled this run",
+  "assistantEditLocalToolAgentRuntimeGuideTitle": "Runtime Capability List",
+  "assistantEditLocalToolApkAnalyzeWorkspaceSubtitle": "Automatically analyze and save the current report",
+  "assistantEditLocalToolApkAnalyzeWorkspaceTitle": "Workspace APK Analysis",
+  "assistantEditLocalToolApkArchiveSubtitle": "Browse pages, preview entries, and read signing certificates",
+  "assistantEditLocalToolApkArchiveTitle": "APK File Browser",
+  "assistantEditLocalToolApkCleanupBuildsSubtitle": "Clear cache and orphaned intermediate artifacts (needs preview + confirmation)",
+  "assistantEditLocalToolApkCleanupBuildsTitle": "Artifact Cleanup",
+  "assistantEditLocalToolApkExportReportSubtitle": "Save the current analysis report to the working directory",
+  "assistantEditLocalToolApkExportReportTitle": "Export APK Report",
+  "assistantEditLocalToolApkKnowledgeSubtitle": "Read enabled knowledge entries by routing topic",
+  "assistantEditLocalToolApkKnowledgeTitle": "APK Knowledge",
+  "assistantEditLocalToolApkListBuildsSubtitle": "List generated intermediate packages",
+  "assistantEditLocalToolApkListBuildsTitle": "Artifact List",
+  "assistantEditLocalToolApkListWorkspaceSubtitle": "List APKs in the working directory",
+  "assistantEditLocalToolApkListWorkspaceTitle": "Workspace APK List",
+  "assistantEditLocalToolApkNoteReadSubtitle": "Read the current session's pending-verification modifications",
+  "assistantEditLocalToolApkNoteReadTitle": "Read Patch Notes",
+  "assistantEditLocalToolApkNoteWriteSubtitle": "Record conclusions about modification locations",
+  "assistantEditLocalToolApkNoteWriteTitle": "Write Patch Notes",
+  "assistantEditLocalToolApkPatchDexStringsSubtitle": "Second-fast const-string text/URL replacement (needs preview + confirmation)",
+  "assistantEditLocalToolApkPatchDexStringsTitle": "DEX String Replacement",
+  "assistantEditLocalToolApkPatchDexSubtitle": "Empty/flip methods, timestamps, etc. (needs preview + confirmation)",
+  "assistantEditLocalToolApkPatchDexTitle": "DEX Modification",
+  "assistantEditLocalToolApkPatchManifestSubtitle": "Permission cleanup and component adjustments (needs preview + confirmation)",
+  "assistantEditLocalToolApkPatchManifestTitle": "Manifest Modification",
+  "assistantEditLocalToolApkPatchMemorySubtitle": "Match past experience by vendor + packer + engine fingerprint",
+  "assistantEditLocalToolApkPatchMemoryTitle": "Patch Experience Lookup",
+  "assistantEditLocalToolApkProjectInfoSubtitle": "Check that the report's source APK matches the workspace-bound APK",
+  "assistantEditLocalToolApkProjectInfoTitle": "APK Project Info",
+  "assistantEditLocalToolApkRebuildSubtitle": "Full APKEditor rebuild",
+  "assistantEditLocalToolApkRebuildTitle": "APK Rebuild",
+  "assistantEditLocalToolApkRecordPatchVerificationSubtitle": "Record whether install verification passed or failed",
+  "assistantEditLocalToolApkRecordPatchVerificationTitle": "Record Verification Result",
+  "assistantEditLocalToolApkReportSubtitle": "Read the locally saved analysis result from the workbench on demand",
+  "assistantEditLocalToolApkReportTitle": "Read Current APK Report",
+  "assistantEditLocalToolApkRulesSubtitle": "List APK feature rules",
+  "assistantEditLocalToolApkRulesTitle": "Rule Library",
+  "assistantEditLocalToolApkSavePatchMemorySubtitle": "After success, record the minimal change in one sentence",
+  "assistantEditLocalToolApkSavePatchMemoryTitle": "Save Patch Experience",
+  "assistantEditLocalToolApkSignSubtitle": "Built-in keys v1/v2/v3",
+  "assistantEditLocalToolApkSignTitle": "APK Signing",
+  "assistantEditLocalToolApkSignatureBypassSubtitle": "Standalone signature-compatibility injection (normal / original-package mode)",
+  "assistantEditLocalToolApkSignatureBypassTitle": "Signature Check Bypass",
+  "assistantEditLocalToolApkSkillSubtitle": "Read the built-in analysis, rule-review, and modification-plan flows",
+  "assistantEditLocalToolApkSkillTitle": "SoLab Skill",
+  "assistantEditLocalToolApkToolMapSubtitle": "Capabilities and trigger signals of all local APK tools",
+  "assistantEditLocalToolApkToolMapTitle": "Tool Map",
+  "assistantEditLocalToolArtifactReadSubtitle": "Read artifact files in the task workspace (large files get a continuation token)",
+  "assistantEditLocalToolArtifactReadTitle": "Read Artifact",
+  "assistantEditLocalToolClassOutlineSubtitle": "Browse obfuscated classes",
+  "assistantEditLocalToolClassOutlineTitle": "Class Outline",
+  "assistantEditLocalToolCollectDeliverySubtitle": "List finished products, compute hashes, summarize unverified items",
+  "assistantEditLocalToolCollectDeliveryTitle": "Prepare Delivery",
+  "assistantEditLocalToolDexSearchSubtitle": "DexKit anti-obfuscation lookup",
+  "assistantEditLocalToolDexSearchTitle": "Dex Lookup",
+  "assistantEditLocalToolDexXrefSubtitle": "Who calls me / who I call",
+  "assistantEditLocalToolDexXrefTitle": "DEX Call Graph",
+  "assistantEditLocalToolDryRunPatchSubtitle": "Dry-run a registered plan (real modification is blocked if it fails)",
+  "assistantEditLocalToolDryRunPatchTitle": "Pre-Modification Check",
+  "assistantEditLocalToolEvidenceQuerySubtitle": "Look up registered evidence and sources by level",
+  "assistantEditLocalToolEvidenceQueryTitle": "Query Evidence",
+  "assistantEditLocalToolFileSubtitle": "Working-directory file operations",
+  "assistantEditLocalToolFileTitle": "Files",
+  "assistantEditLocalToolFridaSubtitle": "Gadget fetch / injected APK (no root)",
+  "assistantEditLocalToolFridaTitle": "Frida Dynamic Instrumentation",
+  "assistantEditLocalToolGoalCreateSubtitle": "Write a goal and enter goal mode (executes without review)",
+  "assistantEditLocalToolGoalCreateTitle": "Create Goal",
+  "assistantEditLocalToolGoalGetSubtitle": "Read back the current session's goal and status",
+  "assistantEditLocalToolGoalGetTitle": "Read Goal",
+  "assistantEditLocalToolGoalUpdateSubtitle": "Change goal / pause / resume / complete",
+  "assistantEditLocalToolGoalUpdateTitle": "Advance Goal",
+  "assistantEditLocalToolInstalledSkillsSubtitle": "Read the supplementary instruction skills the user installed",
+  "assistantEditLocalToolInstalledSkillsTitle": "Installed Skills",
+  "assistantEditLocalToolJadxDecompileSubtitle": "DEX to Java source",
+  "assistantEditLocalToolJadxDecompileTitle": "Jadx Decompile",
+  "assistantEditLocalToolPatchPlanSubtitle": "Structured plan: goal / actions / basis / preview / risks / rollback",
+  "assistantEditLocalToolPatchPlanTitle": "Register Modification Plan",
+  "assistantEditLocalToolPhoneControlSubtitle": "Accessibility screen reading and tapping (needs system authorization)",
+  "assistantEditLocalToolPhoneControlTitle": "Phone Control",
+  "assistantEditLocalToolPlanProbesSubtitle": "Rank the next probes by the most-missing evidence (with cost)",
+  "assistantEditLocalToolPlanProbesTitle": "Probe Suggestions",
+  "assistantEditLocalToolRequestConfirmationSubtitle": "Wait for confirmation on high risk / unclear goal / conflicting evidence",
+  "assistantEditLocalToolRequestConfirmationTitle": "Request User Confirmation",
+  "assistantEditLocalToolRouteTaskSubtitle": "Tool / skill / memory decisions",
+  "assistantEditLocalToolRouteTaskTitle": "Task Router",
+  "assistantEditLocalToolRunTaskCommandSubtitle": "Class-B fixed-chain programmatic probes (FIELD_STATE_LOCATE)",
+  "assistantEditLocalToolRunTaskCommandTitle": "Task Command Runner",
+  "assistantEditLocalToolRunWorkflowSubtitle": "Run a saved workflow (AI-generated / HTTP / text orchestration)",
+  "assistantEditLocalToolRunWorkflowTitle": "Workflow",
+  "assistantEditLocalToolSmaliReadSubtitle": "Read smali by method",
+  "assistantEditLocalToolSmaliReadTitle": "Smali Reader",
+  "assistantEditLocalToolSoAnalyzeSubtitle": "Rizin / LIEF / Unidbg engines",
+  "assistantEditLocalToolSoAnalyzeTitle": "SO Analysis",
+  "assistantEditLocalToolSoPatchIntoApkSubtitle": "Write patch artifacts back into the APK in one step",
+  "assistantEditLocalToolSoPatchIntoApkTitle": "SO Write-Back",
+  "assistantEditLocalToolStringScanSubtitle": "Sensitive information",
+  "assistantEditLocalToolStringScanTitle": "String Scan",
+  "assistantEditLocalToolSubagentSubtitle": "Delegate one standalone task to a subagent (research / review / re-check)",
+  "assistantEditLocalToolSubagentTitle": "Subagent",
+  "assistantEditLocalToolTaskStatusSubtitle": "See phase, remaining budget, evidence, and open conflicts",
+  "assistantEditLocalToolTaskStatusTitle": "Task Status",
+  "assistantEditLocalToolTaskUpdateSubtitle": "Request a phase advance (the system decides whether it truly advances, per entry conditions)",
+  "assistantEditLocalToolTaskUpdateTitle": "Advance Task Status",
+  "assistantEditLocalToolTodoReadSubtitle": "Read back the current session's task list",
+  "assistantEditLocalToolTodoReadTitle": "Task List (Read)",
+  "assistantEditLocalToolTodoWriteSubtitle": "Replace the current session's whole task list",
+  "assistantEditLocalToolTodoWriteTitle": "Task List (Write)",
+  "assistantEditLocalToolValueCalcSubtitle": "Radix/bitwise ops, byte order, encoding/decoding",
+  "assistantEditLocalToolValueCalcTitle": "Numeric Calculation",
+  "assistantEditLocalToolVerifyApkSubtitle": "Artifact parseable / SHA-256 / signature / installable; mark NOT VERIFIED when not achievable",
+  "assistantEditLocalToolVerifyApkTitle": "Engineering Verification",
+  "assistantEditLocalToolWorkspaceCleanupSubtitle": "Clear intermediate artifacts (keep the original APK and finished products)",
+  "assistantEditLocalToolWorkspaceCleanupTitle": "Clean Workspace",
+  "assistantEditLocalToolWorkspacePolicySubtitle": "Which paths can be touched and which need confirmation",
+  "assistantEditLocalToolWorkspacePolicyTitle": "Workspace Policy",
+  "backupCherryImportExperimentalWarning": "This feature is still experimental.\nCurrently it can only import assistants, conversations, providers, and files.\nSome providers need /v1 or /v1beta appended after the base URL. \nTo keep your data safe, it is recommended to back up before importing.\nDo you understand and want to continue to choose a file?",
+  "chatAutoRetryDelayed": "Connection lost; auto-resending in {seconds}s ({attempt}/{maxRetries})…",
+  "@chatAutoRetryDelayed": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "attempt": {
+        "type": "int"
+      },
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAutoRetryLimitReached": "Connection lost; auto-resend reached its limit ({maxRetries} attempts). You can retry manually.",
+  "@chatAutoRetryLimitReached": {
+    "placeholders": {
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAutoRetrySoon": "Connection lost; auto-resending now ({attempt}/{maxRetries})…",
+  "@chatAutoRetrySoon": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "chatErrorAuth": "Invalid or unauthorized API key. Check the key in Settings → Model services.",
+  "chatErrorAuthStatus": "Invalid or unauthorized API key (401). Check in Settings → Model services that the key is correct and not expired.",
+  "chatErrorBadRequest": "The server rejected the request as invalid ({status}). Common causes: unsupported model name, the model does not accept the selected thinking level, or the context is too long.",
+  "@chatErrorBadRequest": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "chatErrorForbidden": "Server denied access (403). The key may lack permission, be region-restricted, or the model may not be enabled.",
+  "chatErrorHttp": "Request failed (HTTP {status}).",
+  "@chatErrorHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "chatErrorModelUnavailable": "Model name unavailable. Pick a valid model from the list in Settings → Model services.",
+  "chatErrorNotFound": "Endpoint or model not found (404). Check the Base URL (it usually needs to end with /v1) and the model name.",
+  "chatErrorQuota": "Quota insufficient or rate-limited. Check your account balance/plan.",
+  "chatErrorRateLimited": "Requests too frequent or quota exhausted (429). Retry later, or check your balance and rate limits.",
+  "chatErrorServer": "Server error ({status}). This is not a problem with your configuration; just retry later.",
+  "@chatErrorServer": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "chatHistoryDateFormat": "MMM d, yyyy HH:mm:ss",
+  "evidenceLevelCandidate": "Candidate",
+  "evidenceLevelCorrelated": "Correlated",
+  "evidenceLevelObserved": "Observed",
+  "evidenceLevelVerified": "Verified",
+  "fileUploadNeedsWorkspace": "These files need a working directory before the AI can analyze them: {files}. Set up a working directory in Settings → Workspace first, then retry.",
+  "@fileUploadNeedsWorkspace": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "fileUploadPlacedInWorkspace": "Placed in the working directory: {files} (the AI can analyze them directly)",
+  "@fileUploadPlacedInWorkspace": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAutoCapReached": "Auto-advance reached its limit ({maxRounds} rounds); send a message to continue",
+  "@goalAutoCapReached": {
+    "placeholders": {
+      "maxRounds": {
+        "type": "int"
+      }
+    }
+  },
+  "goalAutoDone": "Goal reached; auto-advance stopped (send a message to continue, /build to exit goal mode)",
+  "goalAutoEntered": "Auto-entered goal mode and continuing: {goal}",
+  "@goalAutoEntered": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAutoPaused": "Goal-mode auto-advance paused (send a message after switching back to this conversation to resume)",
+  "goalAutoStuck": "Goal blocked; auto-advance stopped",
+  "goalAutoStuckHint": "(send a message with a new lead to continue)",
+  "goalAutoStuckReason": ": {reason}",
+  "@goalAutoStuckReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonErrorInvalidFormat": "Invalid JSON format{where}",
+  "@jsonErrorInvalidFormat": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonErrorInvalidFormatWithMessage": "Invalid JSON format{where}: {message}",
+  "@jsonErrorInvalidFormatWithMessage": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonErrorPosition": "(line {line}, column {column})",
+  "@jsonErrorPosition": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "licenseApkMultiplexingBody": "SoLab uses the ApkDataMultiplexing component for original-package data multiplexing and V2/V3 signing. The upstream repository currently has no LICENSE file, so the source is given here with an explicit note, and it is not mislabeled as an open-source license.",
+  "licenseApkMultiplexingSummary": "APK data multiplexing & V2/V3 signing · L-JINBIN",
+  "licenseApkSigKillerBody": "SoLab references ApkSignatureKillerEx's demonstration of how MT removes signature verification and the countermeasures against it. The previously recorded repository address no longer works, so it has been replaced with an accessible upstream repository. That repository currently has no LICENSE.",
+  "licenseApkSigKillerSummary": "Original-package signature verification reference · Author: L-JINBIN",
+  "licenseAssetApachePpTool": "Apache-2.0 license (PPTool)",
+  "licenseAssetGpl3Xuanxing": "GPL-3.0 text shipped with the reference material",
+  "licenseAssetMitBlutter": "MIT license (Blutter)",
+  "licenseBadgeComponentMtForum": "Component source record · MT Forum",
+  "licenseBadgeComponentUnlicensed": "Component in use · no license declared",
+  "licenseBadgeHistoryUnlicensed": "Historical source · no license declared",
+  "licenseBadgePayloadUncertain": "Bundled payload · source undetermined",
+  "licenseBadgeReferenceGpl3": "Reference material · ships with GPL-3.0",
+  "licenseBadgeReferenceUnlicensed": "Engineering reference · no license declared",
+  "licenseBlutterBody": "Blutter was developed by Worawit Wangwarunyoo (@worawit) to parse Flutter Dart AOT artifacts and produce object pools, assembly, cross-references, and similar information. SoLab's Flutter AOT analysis capability uses this project's technology and components.",
+  "licenseBlutterSummary": "Flutter AOT reverse-analysis engine · worawit",
+  "licenseBlutterTermuxBody": "The libblutter_<Dart version>.so runner built into SoLab is produced by this branch: it ports Blutter to Termux/Android (fmt replacing std::format, an ICU compatibility layer, cross-compilation to arm64-v8a) and provided single-snapshot support for Dart 3.13 early. The branch inherits the upstream MIT license, and copyright belongs to the original author, Worawit Wangwarunyoo.",
+  "licenseBlutterTermuxSummary": "Blutter's Termux/Android port branch · dedshit",
+  "licenseBlutterTermuxTitle": "Blutter Termux (Android precompiled Runner)",
+  "licenseDafeiyuBody": "The 'Big Fat Fish' character in SoLab's floating window uses frame-by-frame animation assets from dsh-dafeiyu (actions such as idle/thinking/success/error/dragging/poke/eat_token, over 1,300 frames), distributed with the package under the MIT license. The character comes from a DeepSeek fan creation, 'Whale Girl · Big Fat Fish'; the early three-view static assets came from 1190fasheqi/dafeiyu-pet (no longer distributed with the package — listed here only as a source note).",
+  "licenseDafeiyuSummary": "Floating-window anime assets · QCYTSN",
+  "licenseDpatchBody": "The payload required by DPatch mode is carried with the package as-is, solely for source auditing and compatibility purposes. This material came from the internet, and the delivered material provides no reproducible original link, author information, or license — this is only a source declaration, claiming no copyright and no redistribution authorization. Before publicly releasing any binary containing this payload, permission must be obtained from the rights holder, or it must be replaced with an implementation that has a clear license.",
+  "licenseDpatchSummary": "Payload required for signature compatibility (DPatch mode)",
+  "licenseDpatchTitle": "DPatch payload (pandora_loader.dex / libpandora.so)",
+  "licenseFlutterToolBody": "Building on the original mobile Flutter parsing tool, SoLab reworked version matching, isolated runner scheduling, result caching, and object-pool/string/function indexes; when Blutter cannot restore a function body it automatically falls back to native disassembly, and location, verification, and libapp.so write-back are integrated into the unified workspace. Blutter's upstream code is MIT; the wrapper app and precompiled runner sources are still recorded separately.",
+  "licenseFlutterToolSummary": "Mobile Blutter wrapper · com.ayue.flutter",
+  "licenseFlutterToolTitle": "Flutter parsing tool (Blutter wrapper)",
+  "licenseKelivoBody": "SoLab's foundational framework for AI chat, multi-model access, assistants, and messages comes from Kelivo. The LICENSE of the current Kelivo repository is AGPL-3.0.",
+  "licenseKelivoSummary": "Upstream AI chat framework · Chevey339",
+  "licenseLinkAgpl30": "AGPL-3.0 license",
+  "licenseLinkGithubAnimationAssets": "GitHub source (animation assets)",
+  "licenseLinkGithubSource": "GitHub source",
+  "licenseLinkMit": "MIT license",
+  "licenseLinkMtForumPost": "MT Forum thread",
+  "licenseLinkMtForumProject": "MT Forum project thread",
+  "licenseLinkOfficialWebsite": "Official website",
+  "licenseLinkOriginalCharacterProject": "Original character project (three-view source)",
+  "licenseLinkUpstreamBlutter": "Upstream repository (worawit/blutter)",
+  "licenseMermaidBody": "When SoLab renders Mermaid diagrams, it distributes mermaid's minified build artifact (assets/mermaid.min.js) with the package, used under the upstream MIT license.",
+  "licenseMermaidSummary": "In-app chart rendering (assets/mermaid.min.js) · mermaid-js",
+  "licensePpToolBody": "PPTool locates the load addresses of Dart objects in libapp.so from object-pool offsets. SoLab uses it as an engineering reference for its object-pool reference location approach.",
+  "licensePpToolSummary": "Dart object-pool reference location · Kirlif",
+  "licenseSectionComponents": "Components actually used",
+  "licenseSectionHistoryReference": "History & engineering references",
+  "licenseSectionProjectUpstream": "This project & upstream",
+  "licenseSolabBody": "SoLab is developed by Coolapk user Chooseu (MT Forum: Yongxian Jushi), continuing from Kelivo. The project code is released under the GNU Affero General Public License v3.0. The full license text is in the LICENSE file at the source root.\n\nThird-party components remain under their own licenses; materials used only as historical or engineering references, or without a declared license, are marked separately, and do not automatically gain redistribution permission just because SoLab uses AGPL-3.0.",
+  "licenseSolabSummary": "This project · Coolapk Chooseu / MT Yongxian Jushi",
+  "licenseSomcpBody": "SoLab referenced SOMCP's approach to aggregating an MCP gateway and reverse-engineering engines. The LICENSE of SOMCP's current public repository is AGPL-3.0; earlier notes that labeled it GPL-3.0 have been corrected.",
+  "licenseSomcpSummary": "MCP gateway & reverse-engineering aggregation reference · sjlz",
+  "licenseXiaonaipingBody": "The Xiaonaiping project is one of the historical sources of SoLab's APK-tool capabilities. The MT Forum project thread is now given as the accurate source, instead of linking to an incorrect GitHub repository.",
+  "licenseXiaonaipingSummary": "Historical APK-tool project · MT Forum source",
+  "licenseXuanxingBody": "SoLab referenced the tool organization and MCP gateway engineering practices in the local XuanXing NieHe source material. That material ships with a GPL-3.0 LICENSE, but its notes label SOMCP as GPL-3.0; SOMCP's current public repository is actually AGPL-3.0, so the two are listed separately, and the GPL text is not used as a substitute for SOMCP's license.",
+  "licenseXuanxingSummary": "Reverse-tool aggregation & MCP gateway engineering reference",
+  "markdownCodeLabel": "Code",
+  "mcpAddressCopied": "Connection address copied",
+  "mcpAddressLan": "LAN",
+  "mcpAddressLocal": "This device",
+  "mcpAgentStopFailed": "Failed to stop agent tasks: {error}",
+  "@mcpAgentStopFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpAllowSubagents": "Allow subagents",
+  "mcpAuthDisableConfirm": "After turning it off, devices on the same LAN can access this device’s MCP tool surface without a token. Turn it off?",
+  "mcpAuthOff": "Access protection off",
+  "mcpAuthOn": "Access protection on",
+  "mcpAuthOpenDetail": "LAN devices can connect directly",
+  "mcpAuthOpenNote": "LAN clients can connect directly",
+  "mcpAuthRequiredDetail": "An access token is required to connect",
+  "mcpAvailableAddresses": "{count} addresses available",
+  "@mcpAvailableAddresses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpBatteryOptimizationWarning": "Battery optimization is not exempted: the system may freeze the app in the background, disabling MCP tools",
+  "mcpClientsAndPort": "{sessions} clients · port {port}",
+  "@mcpClientsAndPort": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpConnectionGuideTitle": "Connection guide",
+  "mcpConnectionInfo": "Connection info",
+  "mcpExitConfirm": "Exit",
+  "mcpExitConfirmBody": "Exiting closes the on-device tool surface immediately and disconnects connected external AI. Exit?",
+  "mcpExitHint": "Exiting restores the app; external AI will disconnect",
+  "mcpExitMode": "Exit MCP mode",
+  "mcpExternalClientsConnected": "{sessions} external clients connected · in-app agent tools paused",
+  "@mcpExternalClientsConnected": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpGuideDesktop": "Desktop",
+  "mcpGuideThreeSteps": "Connect in three steps",
+  "mcpHostEnableLabel": "Enable MCP tool server",
+  "mcpHostEnabledLabel": "MCP tool server on",
+  "mcpHostGuideStep1": "Connect the computer and this device to the same LAN (a phone hotspot works too)",
+  "mcpHostGuideStep2": "In a client such as Claude Code or Cursor, add an MCP server and use any address from the connection info below",
+  "mcpHostGuideStep3": "When access protection is on, also fill in the access token from “Security”",
+  "mcpHostIdleDetail": "On-device agent available",
+  "mcpHostRunning": "Tool server running",
+  "mcpHostRunningDetail": "Service running; in-app agent tools paused",
+  "mcpHostSheetDesc": "When on, the app opens the MCP full-screen page and external AI can call all tools.",
+  "mcpHostStopped": "Service stopped",
+  "mcpHostStoppedHint": "Exit, check the port, then turn it on again",
+  "mcpJsonConfigTitle": "JSON config",
+  "mcpJsonDiscardBody": "Your current edits are not saved yet; closing will lose them.",
+  "mcpJsonDiscardButton": "Discard",
+  "mcpJsonDiscardTitle": "Discard unsaved changes?",
+  "mcpJsonImportFailed": "Import failed: {error}",
+  "@mcpJsonImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpJsonSaveConfirmBody": "The current JSON will replace the entire on-device MCP server config.",
+  "mcpJsonSaveConfirmTitle": "Save the whole config?",
+  "mcpKeepAliveStartFailed": "Background keep-alive failed to start; MCP mode was not enabled",
+  "mcpNoOnlineClients": "No clients online (last request {time}) · in-app agent tools paused",
+  "@mcpNoOnlineClients": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpOperatorConventions": "Work conventions",
+  "mcpPortOnly": "Port {port}",
+  "@mcpPortOnly": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpPortRangeError": "The port must be an integer between 1024 and 65535",
+  "mcpQuotaToolsNote": "When “Allow subagents” is on, MCP clients can call subagent and run_workflow — they use the model quota configured on this device (the tokens in your app). When “Work conventions” is on, the instructions sent on connect also include a workbench convention: act directly within scope, say it once and offer an alternative when out of scope, and deliver with artifact paths and receipt evidence. Turning them off leaves both unchanged.",
+  "mcpSecuritySection": "Security",
+  "mcpServiceNotRunning": "Service is not running; no addresses available",
+  "mcpTokenCopied": "Access token copied",
+  "mcpTokenRegenerateHint": "The old token stops working immediately; clients must enter the new one",
+  "mcpTokenRegenerateLabel": "Regenerate token",
+  "mcpTokenRegenerated": "New access token generated; the old token is now invalid",
+  "mcpTokenRotateBody": "The old token stops working immediately; every connected or configured client must enter the new token.",
+  "mcpTokenRotateTitle": "Regenerate the access token?",
+  "mcpToolPermissions": "Tool permissions",
+  "mcpUsageTitle": "How to use",
+  "mcpWaitingExternalClient": "Waiting for an external AI client to connect · in-app agent tools paused",
+  "memoryApkNotesCount": "{count} change points",
+  "@memoryApkNotesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryApkOutcomeUnverified": "Unverified",
+  "memoryApkOutcomeVerifiedFailure": "Verified failure",
+  "memoryApkOutcomeVerifiedSuccess": "Verified success",
+  "memoryApkPitfall": "Pitfall: {pitfall}",
+  "@memoryApkPitfall": {
+    "placeholders": {
+      "pitfall": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryApkTargetsCount": "{count} change points",
+  "@memoryApkTargetsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryFilterApkGroup": "APK memories",
+  "memoryFilterApkGroupDetail": "APK memories (experience · notes · failures)",
+  "memoryTypeApkExperience": "APK experience",
+  "memoryTypeApkFailure": "APK failures",
+  "memoryTypeApkNote": "APK notes",
+  "mobileBackgroundModeAgent": "Agent mode",
+  "mobileBackgroundModeMcp": "MCP mode",
+  "notificationChannelBackgroundGenerationDescription": "Notifies you when SoLab finishes generating a chat reply in the background",
+  "notificationChannelBackgroundGenerationName": "SoLab background generation",
+  "providerDetailApiRoute": "API route",
+  "providerDetailMaruCodeDescription": "A small community-run API that occasionally offers freebies, with its own account pool, mainly providing mainstream models such as Codex, Claude Code, and GPT Image. Supports the WebSocket protocol, with clear published pricing (Codex 0.25x, CC 1.5x) and a transparent 1:1 exchange rate; new users get $2 on registration.",
+  "providerDetailOfficialWebsite": "Official website: ",
+  "providerDetailSiliconFlowFreeModelNote": "Free SiliconFlow models are built in — no API key needed. For more powerful models, apply for your own API key and configure it here.",
+  "providerDetailSuixiangDescription": "A reliable, efficient API relay service offering Claude, Codex, Gemini, and other relays. Privacy-focused — no data reselling, no model dilution; top-ups at a 1:1 rate, pay-as-you-go. Multi-line redundancy, cross-region disaster recovery, and automatic failover keep long SSE streams uninterrupted.",
+  "providerDetailTensdaqDescription": "A revolutionary auction-based AI MaaS platform where prices are set by market supply and demand — no more high fixed prices.",
+  "providersPageSuixiangName": "Suixiang AI Relay",
+  "quickPhraseScopeCurrentAssistant": "Current assistant",
+  "quickPhraseScopeGlobal": "Global",
+  "sessionModeBuildSubtitle": "Approve per each tool's own settings",
+  "sessionModeBuildTitle": "Normal",
+  "sessionModeGoalSubtitle": "Drive toward the goal autonomously (no approval needed)",
+  "sessionModeGoalTitle": "Goal",
+  "sessionModePlanSubtitle": "Draft a step-by-step plan first, then execute after confirmation",
+  "sessionModePlanTitle": "Plan",
+  "sessionModeTokenLabel": "{mode} mode",
+  "@sessionModeTokenLabel": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "sherpaModelParaformerDescription": "Chinese first, with simple English support; download ≈ 78 MB",
+  "sherpaModelParaformerName": "Paraformer Chinese Small Model",
+  "sherpaModelSenseVoiceDescription": "Supports Chinese, English, Cantonese, Japanese, and Korean; download ≈ 166 MB",
+  "sherpaModelSenseVoiceName": "SenseVoice int8 Multilingual Model",
+  "sherpaModelZipformerDescription": "Chinese–English bilingual streaming recognition; download ≈ 347 MB",
+  "sherpaModelZipformerName": "Zipformer Chinese–English Mobile",
+  "slashCommandClearDone": "Session tool snapshots and preview tokens cleared",
+  "slashCommandClearNotSupported": "This page does not support clearing context",
+  "slashCommandClearSubtitle": "Clear this session's tool snapshots and preview tokens, keep the chat history",
+  "slashCommandClearTitle": "Clear session context",
+  "slashCommandDismissNotice": "Dismiss this notice",
+  "slashCommandFailed": "/{command} failed: {error}",
+  "@slashCommandFailed": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalCleared": "Goal cleared, exited goal mode: {goal}",
+  "@slashCommandGoalCleared": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalEnteredNoSend": "Entered goal mode (no approval needed): {goal}; this page cannot send automatically, the goal is saved",
+  "@slashCommandGoalEnteredNoSend": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalEnteredSent": "Entered goal mode and sent the goal as a message: {goal}",
+  "@slashCommandGoalEnteredSent": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalNeedsText": "Goal mode needs a goal: type /goal <goal>",
+  "slashCommandGoalNoGoalToClear": "No goal is set for this session, nothing to clear (send /goal <goal> to enter goal mode)",
+  "slashCommandGoalResumed": "Goal mode enabled, keeping the existing goal: {goal} (send /goal <new goal> to replace it, /goal clear to clear it)",
+  "@slashCommandGoalResumed": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandHelpNotice": "Type / to pick a command; mode commands change the tool surface for later turns.",
+  "slashCommandHelpSubtitle": "List all slash commands",
+  "slashCommandHelpTitle": "Help",
+  "slashCommandListSeparator": ", ",
+  "slashCommandMoreIndicator": " etc.",
+  "slashCommandPlanSwitched": "Switched to Plan mode: research only, produce a step-by-step plan, do not touch artifacts",
+  "slashCommandReviewStarted": "Review requested",
+  "slashCommandReviewSubtitle": "Review the current working directory and recent artifacts",
+  "slashCommandReviewTitle": "Review",
+  "slashCommandRunning": "Running /{command}…",
+  "@slashCommandRunning": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSendNotSupported": "This page does not support sending messages directly",
+  "slashCommandSkillRequested": "Skill requested: {name}",
+  "@slashCommandSkillRequested": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSkillSubtitle": "/skill <skill name> — have the assistant follow that skill's method",
+  "slashCommandSkillTitle": "Use skill",
+  "slashCommandSkillUsage": "Usage: /skill <skill name> (or type / and pick from the panel)",
+  "slashCommandSkillsNotSupported": "This page does not support opening the skills panel",
+  "slashCommandSkillsOpened": "Skills panel opened",
+  "slashCommandSkillsSubtitle": "Open the skills panel",
+  "slashCommandSkillsTitle": "Skills",
+  "slashCommandSubagentDone": "Subagent \"{agent}\" finished",
+  "@slashCommandSubagentDone": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentDoneWithSteps": "Subagent \"{agent}\" finished ({steps} steps{tools})",
+  "@slashCommandSubagentDoneWithSteps": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "steps": {
+        "type": "int"
+      },
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentFailed": "Subagent dispatch failed: {error}",
+  "@slashCommandSubagentFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentFailedGeneric": "Subagent did not complete",
+  "slashCommandSubagentIncomplete": "Subagent incomplete: {message}{hint}",
+  "@slashCommandSubagentIncomplete": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentNoConclusion": "{head}: no conclusion given",
+  "@slashCommandSubagentNoConclusion": {
+    "placeholders": {
+      "head": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentNotSupported": "This page does not support dispatching subagents",
+  "slashCommandSubagentSubtitle": "/subagent [agent] <task> — have an independent instance research or review",
+  "slashCommandSubagentTitle": "Dispatch subagent",
+  "slashCommandSubagentToolsUsed": ", using {tools}{more}",
+  "@slashCommandSubagentToolsUsed": {
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      },
+      "more": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentUnstructured": "Subagent returned (unstructured result)",
+  "slashCommandSubagentUsage": "Usage: /subagent [agent] <task> (without an agent, the built-in general is used)",
+  "slashCommandSubagentWithPreview": "{head}: {preview}",
+  "@slashCommandSubagentWithPreview": {
+    "placeholders": {
+      "head": {
+        "type": "String"
+      },
+      "preview": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchToModeTitle": "Switch to {modeTitle} mode",
+  "@slashCommandSwitchToModeTitle": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchedNoSend": "Switched to {modeTitle} mode; this page cannot send automatically, the text stays in the input box",
+  "@slashCommandSwitchedNoSend": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchedToMode": "Switched to {modeTitle} mode ({modeSubtitle})",
+  "@slashCommandSwitchedToMode": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      },
+      "modeSubtitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchedWithMessage": "Switched to {modeTitle} mode and sent the following text as a message",
+  "@slashCommandSwitchedWithMessage": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandTeamStarted": "Expert team dispatched",
+  "slashCommandTeamSubtitle": "/team <task> — an expert team (analyze → act → verify) collaborates to finish it",
+  "slashCommandTeamTitle": "Expert team",
+  "slashCommandTeamUsage": "Usage: /team <task> (uses the preset expert team: research/analyze → act → verify)",
+  "slashCommandTodoRequested": "Task list update requested",
+  "slashCommandTodoSubtitle": "Have the assistant maintain the current task list with the todo tools",
+  "slashCommandTodoTitle": "Task list",
+  "slashPaletteSearchHint": "Type to search commands, skills, or subagents",
+  "slashPaletteTitle": "Commands",
+  "subagentMemberAnalyze": "Analyze",
+  "subagentMemberImplement": "Implement",
+  "subagentMemberModify": "Modify",
+  "subagentMemberResearch": "Research",
+  "subagentMemberReview": "Review",
+  "subagentPresetAnalyze": "Reverse analysis",
+  "subagentPresetImplement": "Implement",
+  "subagentPresetPatch": "Patch",
+  "subagentPresetResearch": "Research",
+  "subagentPresetReview": "Review",
+  "subagentTeamApkName": "Reverse-engineering expert team",
+  "subagentTeamDevName": "Development expert team",
+  "subagentTeamWaitsFor": "(waiting for {names})",
+  "@subagentTeamWaitsFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "subagentsEnabledSkillsHint": "e.g. so-lab, com.example.pack, separated by commas",
+  "subagentsEnabledSkillsLabel": "Enabled skills (optional)",
+  "subagentsEnabledSkillsNote": "If set, these skills are named in this subagent's prompt and the skill-reading tools (get_solab_skill / get_installed_skills) are granted; leave empty to enable none. Skills are workflow suggestions only and never bypass read-only or approval boundaries.",
+  "taskStatusAnalyzed": "Analyzed",
+  "taskStatusBuilt": "Rebuilt",
+  "taskStatusCreated": "Created",
+  "taskStatusDelivered": "Delivered",
+  "taskStatusDryRunVerified": "Dry-run verified",
+  "taskStatusFailedRecoverable": "Failed (recoverable)",
+  "taskStatusFailedTerminal": "Failed (unrecoverable)",
+  "taskStatusLocated": "Located",
+  "taskStatusModified": "Modified",
+  "taskStatusPaused": "Paused",
+  "taskStatusPlanned": "Planned",
+  "taskStatusPrepared": "Ready",
+  "taskStatusSigned": "Signed",
+  "taskStatusVerified": "Verified",
+  "taskStatusWaitingConfirmation": "Waiting for confirmation",
+  "themePaletteBlue": "Aether Blue",
+  "themePaletteCustom": "Custom",
+  "themePaletteDefault": "Default",
+  "themePaletteDocTheme": "Verdant Mint",
+  "themePaletteGreen": "Bamboo Green",
+  "themePaletteMonochrome": "Frost Gray",
+  "themePalettePurple": "Twilight Purple",
+  "themePaletteSmokyRose": "Smoky Rose",
+  "themePaletteTerracotta": "Terracotta Clay",
+  "themePaletteYellow": "Amber Gold",
+  "workflowAiNodeNeedsModel": "AI nodes need a model: neither the current assistant nor the global default model is set. Pick a chat model for the assistant first.",
+  "workflowCommandNotWired": "Command nodes need a sandbox environment, which is not wired up yet (coming in a later batch)",
+  "workflowConditionJudged": "Judged {output} (upstream text passed through unchanged to downstream)",
+  "@workflowConditionJudged": {
+    "placeholders": {
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowEditorClosed": "The editor is closed; generation cannot continue",
+  "workflowEditorNoModel": "No model is available: neither the assistant’s chat model nor the global default model is configured. Pick a model for the current assistant (or configure a default model).",
+  "workflowEngineRunCancelled": "Run cancelled",
+  "workflowGenerateFailed": "Generation failed: {error}",
+  "@workflowGenerateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowGenerateFailedGeneric": "Generation failed",
+  "workflowGenerationIncomplete": "The workflow structure is incomplete (missing nodes)",
+  "workflowGenerationJsonNotObject": "The workflow JSON is not an object",
+  "workflowGenerationJsonParseFailed": "Failed to parse the workflow JSON",
+  "workflowGenerationNoJson": "No JSON workflow definition was found in the model output",
+  "workflowGenerationRetrying": "Network hiccup, retrying ({attempt}/{maxRetries})…",
+  "@workflowGenerationRetrying": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "workflowGenerationValidationFailed": "The generated workflow failed validation: {message}",
+  "@workflowGenerationValidationFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowHttpInvalidUrl": "Invalid HTTP URL: {url}",
+  "@workflowHttpInvalidUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowHttpNoUrl": "The HTTP node has no URL configured",
+  "workflowNoModelAvailable": "No chat model is available",
+  "workflowStepLimitExceeded": "Node execution exceeded the {maxSteps}-step limit and was stopped (check whether the graph has a cycle or fans out too much)",
+  "@workflowStepLimitExceeded": {
+    "placeholders": {
+      "maxSteps": {
+        "type": "int"
+      }
+    }
+  },
+  "workflowValidationCommandNotWired": "“{nodeName}” is a command node and needs a sandbox environment (not wired up in the current environment)",
+  "@workflowValidationCommandNotWired": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationConditionNoBranch": "Condition node “{nodeName}” has neither its true nor its false exit connected; the flow stops here",
+  "@workflowValidationConditionNoBranch": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationCycle": "The workflow contains a cycle: {name} loops back to itself",
+  "@workflowValidationCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationDuplicateNodeId": "Duplicate node id: {id}",
+  "@workflowValidationDuplicateNodeId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationEdgeUnknownNode": "Link {edgeId} points to a node that does not exist ({nodeId})",
+  "@workflowValidationEdgeUnknownNode": {
+    "placeholders": {
+      "edgeId": {
+        "type": "String"
+      },
+      "nodeId": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationEmptyGraph": "The workflow has no nodes",
+  "workflowValidationMissingConfig": "“{nodeName}” is missing “{configKey}”",
+  "@workflowValidationMissingConfig": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      },
+      "configKey": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationMissingStart": "The workflow is missing a “Start” node",
+  "workflowValidationMultipleStart": "There are {count} “Start” nodes; each will run its own chain",
+  "@workflowValidationMultipleStart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workflowValidationNoInputPort": "“{nodeName}” has no input port {port}",
+  "@workflowValidationNoInputPort": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationNoOutputPort": "“{nodeName}” has no output port {port}",
+  "@workflowValidationNoOutputPort": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationSelfEdge": "Link {edgeId} connects “{nodeName}” to itself",
+  "@workflowValidationSelfEdge": {
+    "placeholders": {
+      "edgeId": {
+        "type": "String"
+      },
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationUnreachableNode": "“{nodeName}” cannot be reached from the Start node and will not run",
+  "@workflowValidationUnreachableNode": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceEnvDependencyBinutilsTitle": "Binary analysis",
+  "workspaceEnvDependencyBuildDetail": "GCC · G++ · make (about 300MB, for native modules / small C tools)",
+  "workspaceEnvDependencyBuildTitle": "Native build",
+  "workspaceEnvDependencyJavaDetail": "java · javac (about 200MB, for JVM/Gradle builds)",
+  "workspaceEnvDependencySearchTitle": "Code search",
+  "workspaceEnvRootfsMissing": "The rootfs directory does not exist:\n{path}\nPlease install or reinstall the Linux environment from 'Environment' above first.",
+  "@workspaceEnvRootfsMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceSettingsApkSection": "APK settings",
+  "workspaceSettingsApkWorkbenchSettings": "APK workbench settings",
+  "workspaceSettingsApkWorkbenchSubtitle": "Default signature bypass · FieldRefs · rule library · memory organization",
+  "workspacesPageAppPrivateDirUnset": "App private directory (not set)",
+  "workspacesPageMountLinuxEnv": "Mount Linux environment (sandbox)",
+  "workspacesPageWorkDirLabel": "Working directory"
 }

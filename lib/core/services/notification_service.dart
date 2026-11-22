@@ -35,15 +35,21 @@ class NotificationService {
   static String? takePendingMessageId(String conversationId) =>
       _pendingMessageIds.remove(conversationId);
   static const String _chatCompletionPayloadPrefix = 'chat-complete:';
-  static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
-    // 渠道 id 保持不变（改 id 会新建一个渠道、用户原来的开关设置会丢）；
-    // 名称/描述是用户在系统通知设置里看到的那行字，跟着品牌走。
-    'kelivo_bg_chat_v2',
-    'SoLab 后台生成',
-    description: 'SoLab 在后台完成对话生成时提醒你',
-    importance: Importance.high,
-    playSound: true,
-  );
+
+  /// 通知渠道名称/描述（l10n 经 [ensureInitialized] 传入；未传入时用英文
+  /// 默认值）。渠道 id 保持不变（改 id 会新建一个渠道、用户原来的开关设置会丢）；
+  /// 名称/描述是用户在系统通知设置里看到的那行字，跟着品牌走。
+  static String _channelName = 'SoLab background generation';
+  static String _channelDescription =
+      'Notifies you when SoLab finishes generating a chat reply in the background';
+  static AndroidNotificationChannel get _channel =>
+      AndroidNotificationChannel(
+        'kelivo_bg_chat_v2',
+        _channelName,
+        description: _channelDescription,
+        importance: Importance.high,
+        playSound: true,
+      );
 
   static Stream<String> get conversationTaps =>
       _conversationTapController.stream;
@@ -55,9 +61,14 @@ class NotificationService {
     return conversationId;
   }
 
-  static Future<void> ensureInitialized() async {
+  static Future<void> ensureInitialized({
+    String? channelName,
+    String? channelDescription,
+  }) async {
     if (!Platform.isAndroid) return;
     if (_inited) return;
+    if (channelName != null) _channelName = channelName;
+    if (channelDescription != null) _channelDescription = channelDescription;
     final existing = _initialization;
     if (existing != null) {
       await existing;

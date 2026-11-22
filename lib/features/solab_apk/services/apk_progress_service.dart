@@ -114,8 +114,8 @@ class ApkProgressService extends ChangeNotifier {
 
   /// 工具结果附注：最近一次进度的紧凑描述，无进度时返回 null。
   String? progressSummary() {
-    if (_percent > 0) return '最近一次分析进度：$_percent%（$_stage）';
-    if (_soPercent > 0) return 'SO 引擎进度：$_soPercent%（$_soStage）';
+    if (_percent > 0) return 'Latest analysis progress: $_percent% ($_stage)';
+    if (_soPercent > 0) return 'SO engine progress: $_soPercent% ($_soStage)';
     return null;
   }
 

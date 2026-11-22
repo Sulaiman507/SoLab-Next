@@ -565,11 +565,11 @@
   "chatServiceDefaultConversationTitle": "新对话",
   "userProviderDefaultUserName": "用户",
   "mcpAssistantSheetTitle": "MCP服务器",
-"mcpSessionRowLabel": "会话 MCP 服务器",
-"mcpSessionTitle": "会话 MCP 服务器",
-"mcpSessionHint": "只为本会话挑选 MCP 服务器；未挑选时本会话跟随助手的 MCP 启用列表。",
-"mcpSessionFollowAssistant": "跟随助手设置",
-"mcpSessionEmpty": "没有已连接的 MCP 服务器，请先在设置里连接。",
+  "mcpSessionRowLabel": "会话 MCP 服务器",
+  "mcpSessionTitle": "会话 MCP 服务器",
+  "mcpSessionHint": "只为本会话挑选 MCP 服务器；未挑选时本会话跟随助手的 MCP 启用列表。",
+  "mcpSessionFollowAssistant": "跟随助手设置",
+  "mcpSessionEmpty": "没有已连接的 MCP 服务器，请先在设置里连接。",
   "mcpAssistantSheetSubtitle": "为该助手启用的服务",
   "mcpAssistantSheetSelectAll": "全选",
   "mcpAssistantSheetClearAll": "全不选",
@@ -4981,8 +4981,7 @@
   "subagentsTimeout": "超时（秒）",
   "subagentsRequiresApproval": "派发前需要我确认",
   "subagentsDelete": "删除",
-  "subagentsSaved": "已保存"
-,
+  "subagentsSaved": "已保存",
   "subagentsSlugLabel": "标识",
   "subagentsTaskLabel": "任务",
   "subagentsDispatchLabel": "派发",
@@ -5031,7 +5030,7 @@
   "subagentsSwitchSubagentSubtitle": "关闭后这个助手的工具面没有 subagent：模型看不到它，调用了也会被拒；MCP 执行面不受影响。",
   "subagentsSwitchTeamsTitle": "允许专家团（team）",
   "subagentsSwitchTeamsSubtitle": "关闭后只能单发：team / members 从工具参数里摘掉，执行期也会被拒。",
-    "subagentsSwitchTodoTitle": "允许待办清单",
+  "subagentsSwitchTodoTitle": "允许待办清单",
   "subagentsSwitchTodoSubtitle": "关闭后这个助手的工具面没有 todo_write / todo_read：模型看不到它们，调用了也会被拒；打开时清单就是长任务的外部记忆。",
   "subagentsSwitchSkillsTitle": "允许技能调用",
   "subagentsSwitchSkillsSubtitle": "关闭后工具面没有 get_solab_skill / get_installed_skills：模型没法加载技能包，调用了也会被拒。",
@@ -5074,5 +5073,1364 @@
   },
   "workspaceEnvInstallMissingBusy": "正在安装中…",
   "assistantOperatorConventionsTitle": "作业约定",
-  "assistantOperatorConventionsHint": "授权范围内直接执行，不重复说教、不为工具层已把关的步骤反复索权；越界的活只说一次：给准确原因和最接近的可执行替代（仅内置逆向助手生效）。"
+  "assistantOperatorConventionsHint": "授权范围内直接执行，不重复说教、不为工具层已把关的步骤反复索权；越界的活只说一次：给准确原因和最接近的可执行替代（仅内置逆向助手生效）。",
+  "sessionModePlanBanner": "计划模式 · 只调研、出分步计划",
+  "sessionModeGoalBanner": "目标模式",
+  "sessionModeGoalBannerWithGoal": "目标模式 · {goal}",
+  "@sessionModeGoalBannerWithGoal": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionModeExitTooltip": "退出模式（回普通）",
+  "workspaceCardNoDirectory": "未设置工作目录 · 点这里选一个",
+  "workspaceNeedsAllFilesAccess": "需要「所有文件访问」权限才能选择目录",
+  "contextCompacting": "正在压缩上下文…",
+  "contextCompacted": "上下文已压缩",
+  "contextNoCompressibleMessages": "暂无可压缩的旧消息",
+  "contextCompactFailed": "上下文压缩未完成：{error}",
+  "@contextCompactFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkSignatureBypassTitle": "默认去签名",
+  "apkSignatureBypassOff": "不开启",
+  "apkSignatureBypassNormal": "普通去签",
+  "apkSignatureBypassOriginalApk": "原包去签",
+  "apkSignatureBypassDpatch": "DPatch 去签",
+  "fieldRefsIndexModeTitle": "FieldRefs 索引模式",
+  "fieldRefsModeAuto": "自适应（推荐）",
+  "fieldRefsModeAutoDesc": "自适应（推荐）：冷启动即开工，重复查询自动建索引",
+  "fieldRefsModeAlwaysIndex": "始终预建索引",
+  "fieldRefsModeAlwaysScan": "始终扫描",
+  "fieldRefsModeAlwaysScanDesc": "始终扫描（不建索引）",
+  "semanticIndexSkipNoisyLabel": "语义索引跳过噪音子树",
+  "semanticIndexSkipOn": "已开启（重建后生效）",
+  "semanticIndexSkipOff": "关闭（默认）",
+  "apkSettingsTitle": "APK 设置",
+  "apkCustomFeaturesLabel": "自定义特征",
+  "apkCustomFeaturesDetail": "广告特征规则库：分类浏览 / 订阅同步 / 厂商开关",
+  "apkMemoryLabel": "记忆（经验 / 笔记）",
+  "apkMemoryDetail": "APK 经验与修改笔记已并入记忆系统，统一管理",
+  "apkDistillLabel": "整理蒸馏经验",
+  "apkDistillBusy": "正在生成合并草案…",
+  "apkDistillDetail": "同一 APP 的零散经验合并为唯一一条",
+  "apkAnalysisDone": "分析已完成 · {stage}",
+  "@apkAnalysisDone": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "apkAnalysisProgress": "分析中 {percent}% · {stage}",
+  "@apkAnalysisProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAuthorLabel": "软件作者",
+  "aboutFeatureAiInfraDesc": "世界书、助手记忆、指令注入、内置 SoLab 助手",
+  "aboutFeatureAiInfraTitle": "AI 基础设施",
+  "aboutFeatureApkWorkbenchDesc": "授权 APK 的解包 / 分析 / 修改 / 重签名，产物在工作目录单独生成",
+  "aboutFeatureApkWorkbenchTitle": "APK 工作台",
+  "aboutFeatureChatDesc": "基于开源框架 Kelivo 二次开发",
+  "aboutFeatureChatTitle": "AI 对话与多模型接入",
+  "aboutFeatureDexDesc": "methods/fields 定位、smali 读写、交叉引用、混淆类反查",
+  "aboutFeatureDexTitle": "DEX 分析与修补引擎",
+  "aboutFeatureFlutterAotDesc": "内置隔离 runner 并自动匹配版本；建立对象池、字符串和函数索引，缺失函数体时回退原生反汇编，验证后可写回 libapp.so",
+  "aboutFeatureFlutterAotTitle": "Flutter AOT 解析工具",
+  "aboutFeatureMcpServerDesc": "可选局域网 HTTP MCP 服务；开启时本地 Agent 工具暂停",
+  "aboutFeatureMcpServerTitle": "进程内 MCP 服务器",
+  "aboutFeatureReportDesc": "reportSourceApk / boundApk 一致性与 reportFreshness 新鲜度校验",
+  "aboutFeatureReportTitle": "分析报告体系",
+  "aboutFeatureRuleLibraryDesc": "广告 SDK 特征、厂商快速开关与可选订阅同步",
+  "aboutFeatureRuleLibraryTitle": "特征规则库",
+  "aboutFeatureSoDesc": "ELF 解析、函数/控制流/加密识别、反汇编、模拟执行",
+  "aboutFeatureSoTitle": "SO 分析引擎",
+  "aboutSolabAuthorizedOnly": "仅处理你拥有或已获明确授权的 APK。许可证、实际组件与历史来源已在下方分组列明。",
+  "aboutSolabIntro": "基于 Kelivo 继续演进，项目代码按 AGPL-3.0 发布。",
+  "aboutSolabTitle": "关于 SoLab",
+  "androidBackgroundAgentMode": "Agent 模式",
+  "androidBackgroundCallFailed": "保活服务调用失败: {error}",
+  "@androidBackgroundCallFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "androidBackgroundDefaultText": "后台任务保活中",
+  "androidBackgroundInitFailed": "初始化失败: {error}",
+  "@androidBackgroundInitFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "androidBackgroundMcpMode": "MCP 模式",
+  "androidBackgroundPortLabel": "端口",
+  "androidBackgroundStartFailed": "前台服务启动失败（若应用在后台，Android 12+ 限制后台启动，请回到前台重试）",
+  "apkBudgetAdd40": "追加 40 次",
+  "apkBudgetAdd80": "追加 80 次",
+  "apkBudgetQuestion": "当前 APK 分析预算已用完，是否授权追加一部分预算继续定位？",
+  "apkBudgetStopReport": "停止并汇报",
+  "apkCancel": "取消",
+  "apkDistillDone": "已整理 {count} 个 APP，每个 APP 只保留一条完整经验",
+  "@apkDistillDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillDoneWithFailures": "已整理 {count} 个；{failedCount} 个失败（原条目未改动）：{titles}",
+  "@apkDistillDoneWithFailures": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "failedCount": {
+        "type": "int"
+      },
+      "titles": {
+        "type": "String"
+      }
+    }
+  },
+  "apkDistillFailedEmpty": "蒸馏失败：没有产出任何合并草案。",
+  "apkDistillMergeButton": "合并 {checked}/{total} 组",
+  "@apkDistillMergeButton": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillNoEntries": "暂无 APK 经验可整理。",
+  "apkDistillNoTitle": "（无标题）",
+  "apkDistillNothingToDo": "无需整理：当前每个 APP 已只有一条经验。",
+  "apkDistillNothingToDoReasons": "无需整理：{reasons}。",
+  "@apkDistillNothingToDoReasons": {
+    "placeholders": {
+      "reasons": {
+        "type": "String"
+      }
+    }
+  },
+  "apkDistillPreviewDeterministic": "未配置记忆模型，使用确定性完整合并",
+  "apkDistillPreviewGroup": "{count} 条 → {solution}",
+  "@apkDistillPreviewGroup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "solution": {
+        "type": "String"
+      }
+    }
+  },
+  "apkDistillPreviewLlm": "由记忆模型合并；确认后只保留一条完整记忆",
+  "apkDistillPreviewTitle": "蒸馏预览（{count} 组）",
+  "@apkDistillPreviewTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillReasonDegenerate": "{count} 条指纹退化（无厂商/无壳/无指纹）",
+  "@apkDistillReasonDegenerate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillReasonNoAppId": "{count} 条缺包名（无法判定是否同一 APP，保守不合并）",
+  "@apkDistillReasonNoAppId": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillReasonSingle": "{count} 个 APP 各只有一条经验",
+  "@apkDistillReasonSingle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillSkippedNote": "；另有 {count} 组无法合并已跳过",
+  "@apkDistillSkippedNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillTitlesMore": "{titles} 等 {count} 个",
+  "@apkDistillTitlesMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "titles": {
+        "type": "String"
+      }
+    }
+  },
+  "apkFieldRefsSwitchFailed": "切换 FieldRefs 模式失败",
+  "apkInstallVerifyBroken": "无效",
+  "apkInstallVerifyQuestion": "请安装并运行成品，修改是否有效？",
+  "apkInstallVerifyWorks": "有效",
+  "apkRuleAddAction": "添加",
+  "apkRuleAddFailed": "新增失败：{error}",
+  "@apkRuleAddFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleAddSubscriptionFailed": "添加失败：{error}",
+  "@apkRuleAddSubscriptionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleAddSubscriptionTitle": "添加订阅源",
+  "apkRuleAddSubtitle": "规则入库后自动同步到原生规则库",
+  "apkRuleAddTitle": "新增规则",
+  "apkRuleAdded": "规则已新增并同步到规则库",
+  "apkRuleCategoryAdActivities": "广告 Activity",
+  "apkRuleCategoryAdAssetFiles": "广告资源文件",
+  "apkRuleCategoryAdAssetPaths": "资产路径（ad_asset_paths）",
+  "apkRuleCategoryAdKeyStrings": "广告关键字符串",
+  "apkRuleCategoryAdPermissions": "广告权限",
+  "apkRuleCategoryAdReceivers": "广告 Receiver",
+  "apkRuleCategoryAdServices": "广告 Service",
+  "apkRuleCategoryAdViewNames": "广告视图名",
+  "apkRuleCategoryAssetKeywords": "资产文件名关键词",
+  "apkRuleCategoryClassKeywords": "类关键词",
+  "apkRuleCategoryDetectionDebug": "反调试关键词",
+  "apkRuleCategoryDetectionEmulator": "模拟器检测关键词",
+  "apkRuleCategoryDetectionRoot": "Root 检测关键词",
+  "apkRuleCategoryDetectionVpn": "VPN 检测关键词",
+  "apkRuleCategoryFlutterStringPatterns": "Flutter AOT 广告字符串",
+  "apkRuleCategoryForceFalseMethods": "广告方法（force false）",
+  "apkRuleCategoryForceTrueMethods": "会员方法（force true）",
+  "apkRuleCategoryLabel": "分类",
+  "apkRuleCategoryLibFileKeywords": "广告 SO 库名",
+  "apkRuleCategoryMethodNeutralizeKeywords": "方法中性化词",
+  "apkRuleCategoryMethodPatterns": "方法模式",
+  "apkRuleCategoryResLayoutKeywords": "布局文件名关键词",
+  "apkRuleCategoryRootFileKeywords": "根目录文件关键词",
+  "apkRuleCategorySdkPackages": "SDK 包",
+  "apkRuleCategoryShellSignatures": "壳特征（libxxx.so=壳名）",
+  "apkRuleCategoryTimeMethods": "时间劫持方法",
+  "apkRuleCategoryUrlPatterns": "URL 模式",
+  "apkRuleDbNotReady": "数据库未就绪",
+  "apkRuleDeleteAction": "删除",
+  "apkRuleDeleteConfirm": "确定删除规则「{name}」吗？删除后同步到原生规则库。",
+  "@apkRuleDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeleteFailed": "删除失败：{error}",
+  "@apkRuleDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeleteSubscriptionConfirm": "确定删除订阅「{name}」吗？\n已同步入库的规则会保留，不会随之删除。",
+  "@apkRuleDeleteSubscriptionConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeleteSubscriptionTitle": "删除订阅",
+  "apkRuleDeleteTitle": "删除规则",
+  "apkRuleDeleted": "已删除规则「{name}」",
+  "@apkRuleDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeselectAll": "取消全选",
+  "apkRuleEmptyCategory": "该分类暂无规则",
+  "apkRuleImportAction": "导入",
+  "apkRuleImportDone": "导入完成：新增 {added} 条，已存在的条目自动跳过",
+  "@apkRuleImportDone": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "apkRuleImportFailed": "导入失败：{error}",
+  "@apkRuleImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleImportJsonHint": "粘贴 ad_patterns_default.json 格式内容：sdk_packages、class_keywords 等",
+  "apkRuleImportJsonTitle": "导入规则 JSON",
+  "apkRuleImportTooltip": "导入 JSON",
+  "apkRuleLastSync": "上次同步 {time} · 库内 {count} 条",
+  "@apkRuleLastSync": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleNameLabel": "名称（留空则用匹配内容）",
+  "apkRuleNetworkFailed": "网络请求失败：{text}",
+  "@apkRuleNetworkFailed": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleNeverSynced": "尚未同步",
+  "apkRuleNoMatch": "没有匹配「{query}」的规则",
+  "@apkRuleNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleNoSubscriptions": "暂无订阅源",
+  "apkRuleNoSubscriptionsHint": "从网络订阅广告特征库，同步后自动合并入库\n点击右下角「+」接入网络特征库",
+  "apkRulePageTitle": "自定义特征",
+  "apkRulePatternEmpty": "匹配内容不能为空",
+  "apkRulePatternLabel": "匹配内容（如 com.example.ad.Sdk）",
+  "apkRulePatternRequired": "请填写匹配内容",
+  "apkRuleRequestTimeout": "请求超时，请稍后重试",
+  "apkRuleRiskHigh": "高风险",
+  "apkRuleRiskLabel": "风险等级",
+  "apkRuleRiskLow": "低风险",
+  "apkRuleRiskMedium": "中风险",
+  "apkRuleSaveAction": "保存",
+  "apkRuleSearchHint": "搜索{category}内的规则",
+  "@apkRuleSearchHint": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleSelectAll": "全选",
+  "apkRuleSourceCustom": "自建",
+  "apkRuleSourceImport": "导入",
+  "apkRuleSourceSeed": "内置",
+  "apkRuleSourceSubscription": "订阅",
+  "apkRuleStatCategories": "覆盖分类",
+  "apkRuleStatEnabled": "已启用",
+  "apkRuleStatTotal": "规则总数",
+  "apkRuleSubscriptionBadFormat": "订阅源格式不正确（需 ad_patterns.json 结构）",
+  "apkRuleSubscriptionEmpty": "订阅源为空或没有可识别的规则",
+  "apkRuleSubscriptionManage": "规则订阅管理",
+  "apkRuleSubscriptionManageDetail": "添加 / 同步网络特征库，多订阅源独立管理",
+  "apkRuleSubscriptionNameLabel": "名称（留空则用地址）",
+  "apkRuleSubscriptionUrlInvalid": "订阅地址无效（需 http/https 链接）",
+  "apkRuleSubscriptionUrlLabel": "订阅地址（ad_patterns.json 格式）",
+  "apkRuleSubscriptionsTitle": "规则订阅",
+  "apkRuleSyncAdded": "订阅已同步：新增 {added} 条规则",
+  "@apkRuleSyncAdded": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "apkRuleSyncFailed": "同步失败：{error}",
+  "@apkRuleSyncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleSyncNote": "规则修改后自动同步到原生规则库；各分类规则请切换上方 Tab 查看",
+  "apkRuleSyncTooltip": "同步",
+  "apkRuleSyncUpToDate": "订阅已同步：规则库已是最新的",
+  "apkRuleTabOverview": "概览",
+  "apkRuleTapHint": "点击切换启用 · 长按删除",
+  "apkRuleVendorBaidu": "百度联盟",
+  "apkRuleVendorBeizi": "贝兹",
+  "apkRuleVendorJdAd": "京东广告",
+  "apkRuleVendorKuaishou": "快手",
+  "apkRuleVendorMoqi": "魔奇",
+  "apkRuleVendorPangle": "穿山甲",
+  "apkRuleVendorSectionHint": "点选批量启用其 SDK 相关规则，再次点击可整体停用",
+  "apkRuleVendorSectionTitle": "按厂商快速开关",
+  "apkRuleVendorTencentGdt": "腾讯优量汇",
+  "apkRuleVendorXiaomi": "小米",
+  "apkSemanticIndexSwitchFailed": "切换语义索引子树策略失败",
+  "apkSkipNoisyBody": "语义索引将不再为本地化文案、高亮词表、intl 消息、生成代码等文件建行，索引体积与构建耗时随之下降。\n\n代价：这些文件在语义检索里搜不到，需要时用 search scope=asm fullScan=true 扫原文。切换后索引会按新口径重建一次。",
+  "apkSkipNoisyEnable": "开启",
+  "apkSkipNoisyTitle": "跳过数据性/生成代码子树？",
+  "assistantEditLocalToolAgentRuntimeGuideSubtitle": "确认本次启用的注入、记忆、世界书与工具",
+  "assistantEditLocalToolAgentRuntimeGuideTitle": "运行时能力清单",
+  "assistantEditLocalToolApkAnalyzeWorkspaceSubtitle": "自动分析并保存当前报告",
+  "assistantEditLocalToolApkAnalyzeWorkspaceTitle": "工作区 APK 分析",
+  "assistantEditLocalToolApkArchiveSubtitle": "分页浏览、预览条目和读取签名证书",
+  "assistantEditLocalToolApkArchiveTitle": "APK 文件浏览",
+  "assistantEditLocalToolApkCleanupBuildsSubtitle": "清缓存与无主中间产物（需预览+确认）",
+  "assistantEditLocalToolApkCleanupBuildsTitle": "产物清理",
+  "assistantEditLocalToolApkExportReportSubtitle": "将当前分析报告保存到工作目录",
+  "assistantEditLocalToolApkExportReportTitle": "导出 APK 报告",
+  "assistantEditLocalToolApkKnowledgeSubtitle": "按路由主题读取已启用的知识条目",
+  "assistantEditLocalToolApkKnowledgeTitle": "APK 知识",
+  "assistantEditLocalToolApkListBuildsSubtitle": "列出已生成中间包",
+  "assistantEditLocalToolApkListBuildsTitle": "产物列表",
+  "assistantEditLocalToolApkListWorkspaceSubtitle": "列出工作目录中的 APK",
+  "assistantEditLocalToolApkListWorkspaceTitle": "工作区 APK 列表",
+  "assistantEditLocalToolApkNoteReadSubtitle": "读取当前会话待验证修改",
+  "assistantEditLocalToolApkNoteReadTitle": "补丁笔记读取",
+  "assistantEditLocalToolApkNoteWriteSubtitle": "记录修改位置结论",
+  "assistantEditLocalToolApkNoteWriteTitle": "补丁笔记写入",
+  "assistantEditLocalToolApkPatchDexStringsSubtitle": "const-string 文案/URL 秒级替换（需预览+确认）",
+  "assistantEditLocalToolApkPatchDexStringsTitle": "DEX 字符串替换",
+  "assistantEditLocalToolApkPatchDexSubtitle": "方法置空/翻转/时间戳等（需预览+确认）",
+  "assistantEditLocalToolApkPatchDexTitle": "DEX 修改",
+  "assistantEditLocalToolApkPatchManifestSubtitle": "权限清理与组件调整（需预览+确认）",
+  "assistantEditLocalToolApkPatchManifestTitle": "Manifest 修改",
+  "assistantEditLocalToolApkPatchMemorySubtitle": "按厂商+壳+引擎指纹匹配历史经验",
+  "assistantEditLocalToolApkPatchMemoryTitle": "补丁经验检索",
+  "assistantEditLocalToolApkProjectInfoSubtitle": "报告源 APK 与工作区绑定 APK 的一致性核对",
+  "assistantEditLocalToolApkProjectInfoTitle": "APK 项目信息",
+  "assistantEditLocalToolApkRebuildSubtitle": "APKEditor 完整回编",
+  "assistantEditLocalToolApkRebuildTitle": "APK 回编",
+  "assistantEditLocalToolApkRecordPatchVerificationSubtitle": "记录安装验证有效/无效",
+  "assistantEditLocalToolApkRecordPatchVerificationTitle": "验证结果登记",
+  "assistantEditLocalToolApkReportSubtitle": "按需读取工作台保存的本地分析结果",
+  "assistantEditLocalToolApkReportTitle": "读取当前 APK 报告",
+  "assistantEditLocalToolApkRulesSubtitle": "列出 APK 特征规则",
+  "assistantEditLocalToolApkRulesTitle": "规则库",
+  "assistantEditLocalToolApkSavePatchMemorySubtitle": "成功后沉淀一句话最小改动",
+  "assistantEditLocalToolApkSavePatchMemoryTitle": "补丁经验保存",
+  "assistantEditLocalToolApkSignSubtitle": "内置密钥 v1/v2/v3",
+  "assistantEditLocalToolApkSignTitle": "APK 签名",
+  "assistantEditLocalToolApkSignatureBypassSubtitle": "独立签名兼容注入（普通/原包模式）",
+  "assistantEditLocalToolApkSignatureBypassTitle": "去签名校验",
+  "assistantEditLocalToolApkSkillSubtitle": "读取内置分析、规则审查和修改计划流程",
+  "assistantEditLocalToolApkSkillTitle": "SoLab Skill",
+  "assistantEditLocalToolApkToolMapSubtitle": "全部本地 APK 工具的能力与触发信号",
+  "assistantEditLocalToolApkToolMapTitle": "工具总表",
+  "assistantEditLocalToolArtifactReadSubtitle": "读任务工作区里的产物文件（大文件给续读令牌）",
+  "assistantEditLocalToolArtifactReadTitle": "读产物",
+  "assistantEditLocalToolClassOutlineSubtitle": "混淆类浏览",
+  "assistantEditLocalToolClassOutlineTitle": "类大纲",
+  "assistantEditLocalToolCollectDeliverySubtitle": "列成品、算哈希、汇总未验证项",
+  "assistantEditLocalToolCollectDeliveryTitle": "整理交付",
+  "assistantEditLocalToolDexSearchSubtitle": "DexKit 反混淆查找",
+  "assistantEditLocalToolDexSearchTitle": "Dex 反查",
+  "assistantEditLocalToolDexXrefSubtitle": "谁调我/我调谁",
+  "assistantEditLocalToolDexXrefTitle": "DEX 调用图",
+  "assistantEditLocalToolDryRunPatchSubtitle": "对已登记计划做 Dry Run（不通过禁止真改）",
+  "assistantEditLocalToolDryRunPatchTitle": "修改前检查",
+  "assistantEditLocalToolEvidenceQuerySubtitle": "按等级查已登记证据与来源",
+  "assistantEditLocalToolEvidenceQueryTitle": "查证据",
+  "assistantEditLocalToolFileSubtitle": "工作目录文件操作",
+  "assistantEditLocalToolFileTitle": "文件",
+  "assistantEditLocalToolFridaSubtitle": "gadget 取件 / 注入版 APK（无 root）",
+  "assistantEditLocalToolFridaTitle": "Frida 动态插桩",
+  "assistantEditLocalToolGoalCreateSubtitle": "写入目标并进入目标模式（免审执行）",
+  "assistantEditLocalToolGoalCreateTitle": "建立目标",
+  "assistantEditLocalToolGoalGetSubtitle": "读回当前会话的目标与状态",
+  "assistantEditLocalToolGoalGetTitle": "读目标",
+  "assistantEditLocalToolGoalUpdateSubtitle": "改目标 / 暂停 / 恢复 / 完成",
+  "assistantEditLocalToolGoalUpdateTitle": "推进目标",
+  "assistantEditLocalToolInstalledSkillsSubtitle": "读取用户安装的补充说明技能",
+  "assistantEditLocalToolInstalledSkillsTitle": "已安装技能",
+  "assistantEditLocalToolJadxDecompileSubtitle": "DEX→Java 源码",
+  "assistantEditLocalToolJadxDecompileTitle": "Jadx 反编译",
+  "assistantEditLocalToolPatchPlanSubtitle": "结构化计划：目标/操作/依据/预览/风险/回滚",
+  "assistantEditLocalToolPatchPlanTitle": "登记修改计划",
+  "assistantEditLocalToolPhoneControlSubtitle": "无障碍读屏与点击（需系统授权）",
+  "assistantEditLocalToolPhoneControlTitle": "手机控制",
+  "assistantEditLocalToolPlanProbesSubtitle": "按最缺的证据排下一步探针（含成本）",
+  "assistantEditLocalToolPlanProbesTitle": "探针建议",
+  "assistantEditLocalToolRequestConfirmationSubtitle": "高风险/目标不明/证据冲突时进入等待确认",
+  "assistantEditLocalToolRequestConfirmationTitle": "请求用户确认",
+  "assistantEditLocalToolRouteTaskSubtitle": "工具/技能/记忆决策",
+  "assistantEditLocalToolRouteTaskTitle": "任务路由",
+  "assistantEditLocalToolRunTaskCommandSubtitle": "B 类固定链程序化探针（FIELD_STATE_LOCATE）",
+  "assistantEditLocalToolRunTaskCommandTitle": "Task Command 执行器",
+  "assistantEditLocalToolRunWorkflowSubtitle": "运行一条已保存的工作流（AI 生成/HTTP/文本编排）",
+  "assistantEditLocalToolRunWorkflowTitle": "工作流",
+  "assistantEditLocalToolSmaliReadSubtitle": "按方法读取 smali",
+  "assistantEditLocalToolSmaliReadTitle": "Smali 读取",
+  "assistantEditLocalToolSoAnalyzeSubtitle": "Rizin/LIEF/Unidbg 引擎",
+  "assistantEditLocalToolSoAnalyzeTitle": "SO 分析",
+  "assistantEditLocalToolSoPatchIntoApkSubtitle": "补丁产物一键写回 APK",
+  "assistantEditLocalToolSoPatchIntoApkTitle": "SO 回填",
+  "assistantEditLocalToolStringScanSubtitle": "敏感信息",
+  "assistantEditLocalToolStringScanTitle": "字符串扫描",
+  "assistantEditLocalToolSubagentSubtitle": "派一件独立任务给子代理（调研/审核/复核）",
+  "assistantEditLocalToolSubagentTitle": "子代理",
+  "assistantEditLocalToolTaskStatusSubtitle": "看阶段、预算余量、证据与未决冲突",
+  "assistantEditLocalToolTaskStatusTitle": "任务状态",
+  "assistantEditLocalToolTaskUpdateSubtitle": "请求推进阶段（是否真推进由系统按进入条件判定）",
+  "assistantEditLocalToolTaskUpdateTitle": "推进任务状态",
+  "assistantEditLocalToolTodoReadSubtitle": "读回当前会话的任务清单",
+  "assistantEditLocalToolTodoReadTitle": "任务清单（读）",
+  "assistantEditLocalToolTodoWriteSubtitle": "整表替换当前会话的任务清单",
+  "assistantEditLocalToolTodoWriteTitle": "任务清单（写）",
+  "assistantEditLocalToolValueCalcSubtitle": "进制/位运算/字节序/编解码",
+  "assistantEditLocalToolValueCalcTitle": "数值计算",
+  "assistantEditLocalToolVerifyApkSubtitle": "产物可解析/SHA-256/签名/可安装性，做不到的标 NOT VERIFIED",
+  "assistantEditLocalToolVerifyApkTitle": "工程验证",
+  "assistantEditLocalToolWorkspaceCleanupSubtitle": "清中间产物（保留原始 APK 与成品）",
+  "assistantEditLocalToolWorkspaceCleanupTitle": "清理工作区",
+  "assistantEditLocalToolWorkspacePolicySubtitle": "能碰哪些路径/哪些要确认",
+  "assistantEditLocalToolWorkspacePolicyTitle": "工作区策略",
+  "backupCherryImportExperimentalWarning": "此功能目前仍处于实验阶段。\n目前仅能导入助手，对话内容，供应商和文件，\n一些供应商需要在baseurl后面添加/v1 or /v1beta。 \n为确保数据安全，建议在导入前先执行备份。\n是否已知晓并继续选择文件？",
+  "chatAutoRetryDelayed": "网络中断，{seconds} 秒后自动重发（{attempt}/{maxRetries}）…",
+  "@chatAutoRetryDelayed": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "attempt": {
+        "type": "int"
+      },
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAutoRetryLimitReached": "网络中断，自动重发已达上限（{maxRetries} 次），可手动重试。",
+  "@chatAutoRetryLimitReached": {
+    "placeholders": {
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAutoRetrySoon": "网络中断，马上自动重发（{attempt}/{maxRetries}）…",
+  "@chatAutoRetrySoon": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "chatErrorAuth": "API Key 无效或未授权。请到「设置 → 模型服务」检查 Key。",
+  "chatErrorAuthStatus": "API Key 无效或未授权（401）。请到「设置 → 模型服务」检查 Key 是否正确、是否已过期。",
+  "chatErrorBadRequest": "服务端认为请求不合法（{status}）。常见原因：模型名不支持、该模型不接受所选思维链档位、或上下文过长。",
+  "@chatErrorBadRequest": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "chatErrorForbidden": "服务端拒绝访问（403）。可能是 Key 权限不足、区域限制，或该模型未开通。",
+  "chatErrorHttp": "请求失败（HTTP {status}）。",
+  "@chatErrorHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "chatErrorModelUnavailable": "模型名不可用。请在「设置 → 模型服务」里从列表选一个有效模型。",
+  "chatErrorNotFound": "接口或模型不存在（404）。请检查 Base URL（通常需要以 /v1 结尾）与模型名。",
+  "chatErrorQuota": "额度不足或被限流。请检查账户余额/套餐。",
+  "chatErrorRateLimited": "请求过于频繁或额度已用尽（429）。稍后重试，或检查账户余额与限速。",
+  "chatErrorServer": "服务端故障（{status}）。这不是你的配置问题，稍后重试即可。",
+  "@chatErrorServer": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "chatHistoryDateFormat": "yyyy年M月d日 HH:mm:ss",
+  "evidenceLevelCandidate": "候选",
+  "evidenceLevelCorrelated": "已关联",
+  "evidenceLevelObserved": "已观察",
+  "evidenceLevelVerified": "已验证",
+  "fileUploadNeedsWorkspace": "这些文件需要工作目录才能交给 AI 分析：{files}。请先在设置 → 工作区里配置工作目录后重试。",
+  "@fileUploadNeedsWorkspace": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "fileUploadPlacedInWorkspace": "已放入工作目录：{files}（可直接让 AI 分析）",
+  "@fileUploadPlacedInWorkspace": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAutoCapReached": "自动推进已达上限（{maxRounds} 轮），发送消息可继续",
+  "@goalAutoCapReached": {
+    "placeholders": {
+      "maxRounds": {
+        "type": "int"
+      }
+    }
+  },
+  "goalAutoDone": "目标已完成，自动推进停止（发消息可继续，/build 退出目标模式）",
+  "goalAutoEntered": "已自动进入目标模式并接续推进：{goal}",
+  "@goalAutoEntered": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAutoPaused": "目标模式自动推进已暂停（切回该会话后发消息即可续跑）",
+  "goalAutoStuck": "目标受阻，自动推进停止",
+  "goalAutoStuckHint": "（发消息给出新线索可继续）",
+  "goalAutoStuckReason": "：{reason}",
+  "@goalAutoStuckReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonErrorInvalidFormat": "JSON 格式有误{where}",
+  "@jsonErrorInvalidFormat": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonErrorInvalidFormatWithMessage": "JSON 格式有误{where}：{message}",
+  "@jsonErrorInvalidFormatWithMessage": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonErrorPosition": "（第 {line} 行第 {column} 列）",
+  "@jsonErrorPosition": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "licenseApkMultiplexingBody": "SoLab 使用 ApkDataMultiplexing 组件处理原包数据复用与 V2/V3 签名。上游仓库当前没有 LICENSE 文件，因此这里提供来源并明确标注，不将其误写为开源许可证。",
+  "licenseApkMultiplexingSummary": "APK 数据复用与 V2/V3 签名 · L-JINBIN",
+  "licenseApkSigKillerBody": "SoLab 参考 ApkSignatureKillerEx 对 MT 去除签名校验原理及其对抗方式的演示。此前记录的仓库地址已经失效，现改为可访问的上游仓库。该仓库当前没有 LICENSE。",
+  "licenseApkSigKillerSummary": "原包签名校验处理参考 · 作者：L-JINBIN",
+  "licenseAssetApachePpTool": "Apache-2.0 许可证（PPTool）",
+  "licenseAssetGpl3Xuanxing": "参考材料随附的 GPL-3.0 文本",
+  "licenseAssetMitBlutter": "MIT 许可证（Blutter）",
+  "licenseBadgeComponentMtForum": "组件来源记录 · MT 论坛",
+  "licenseBadgeComponentUnlicensed": "使用组件 · 未声明许可证",
+  "licenseBadgeHistoryUnlicensed": "历史源码 · 未声明许可证",
+  "licenseBadgePayloadUncertain": "随附载荷 · 未定性来源",
+  "licenseBadgeReferenceGpl3": "参考材料 · 随附 GPL-3.0",
+  "licenseBadgeReferenceUnlicensed": "工程参考 · 未声明许可证",
+  "licenseBlutterBody": "Blutter 由 Worawit Wangwarunyoo（@worawit）开发，用于解析 Flutter Dart AOT 产物并生成对象池、汇编和交叉引用等信息。SoLab 的 Flutter AOT 分析能力使用了该项目的技术与组件。",
+  "licenseBlutterSummary": "Flutter AOT 逆向分析引擎 · worawit",
+  "licenseBlutterTermuxBody": "SoLab 内置的 libblutter_<Dart 版本>.so runner 由该分支编译产出：它把 Blutter 移植到 Termux/Android（fmt 替换 std::format、ICU 兼容层、交叉编译到 arm64-v8a），并较早提供 Dart 3.13 单快照支持。该分支继承上游 MIT 许可证，版权归原作者 Worawit Wangwarunyoo。",
+  "licenseBlutterTermuxSummary": "Blutter 的 Termux/Android 移植分支 · dedshit",
+  "licenseBlutterTermuxTitle": "Blutter Termux（Android 预编译 Runner）",
+  "licenseDafeiyuBody": "SoLab 悬浮窗的「大肥鱼」形象使用 dsh-dafeiyu 的逐帧动画素材（idle/thinking/success/error/dragging/poke/eat_token 等动作，约 1300 余帧），素材按 MIT 许可证随包分发；角色出自 DeepSeek 二创「鲸鱼娘·大肥鱼」，早期三视图静态素材来自 1190fasheqi/dafeiyu-pet（已不再随包分发，此处仅作来源说明）。",
+  "licenseDafeiyuSummary": "悬浮窗动漫素材 · QCYTSN",
+  "licenseDpatchBody": "DPatch 模式所需的载荷原样随包携带，仅用于来源审计与兼容性用途。该材料来自网络，交付材料未提供可复现的原始链接、作者信息或许可证——此处只作来源声明，不主张版权，也不表示已取得再分发授权。公开发布包含该载荷的二进制前，必须取得权利人许可，或替换为有明确许可证的实现。",
+  "licenseDpatchSummary": "签名兼容（DPatch 模式）所需载荷",
+  "licenseDpatchTitle": "DPatch 载荷（pandora_loader.dex / libpandora.so）",
+  "licenseFlutterToolBody": "SoLab 在原手机端 Flutter 解析工具基础上，重做了版本匹配、隔离 runner 调度、结果缓存与对象池/字符串/函数索引；Blutter 无法还原函数体时自动回退原生反汇编，并把定位、验证和 libapp.so 写回接入统一工作区。Blutter 上游代码为 MIT；封装 App 和预编译 runner 的来源仍单独记录。",
+  "licenseFlutterToolSummary": "手机端 Blutter 封装 · com.ayue.flutter",
+  "licenseFlutterToolTitle": "Flutter 解析工具（Blutter 封装）",
+  "licenseKelivoBody": "SoLab 的 AI 对话、多模型接入、助手与消息等基础框架源自 Kelivo。Kelivo 当前仓库的 LICENSE 为 AGPL-3.0。",
+  "licenseKelivoSummary": "AI 对话框架上游 · Chevey339",
+  "licenseLinkAgpl30": "AGPL-3.0 许可证",
+  "licenseLinkGithubAnimationAssets": "GitHub 源码（动画素材）",
+  "licenseLinkGithubSource": "GitHub 源码",
+  "licenseLinkMit": "MIT 许可证",
+  "licenseLinkMtForumPost": "MT 论坛帖子",
+  "licenseLinkMtForumProject": "MT 论坛项目帖",
+  "licenseLinkOfficialWebsite": "官方网站",
+  "licenseLinkOriginalCharacterProject": "角色原项目（三视图来源）",
+  "licenseLinkUpstreamBlutter": "上游仓库（worawit/blutter）",
+  "licenseMermaidBody": "SoLab 渲染 Mermaid 图表时随包分发 mermaid 的压缩构建产物（assets/mermaid.min.js），按上游 MIT 许可证使用。",
+  "licenseMermaidSummary": "应用内图表渲染（assets/mermaid.min.js）· mermaid-js",
+  "licensePpToolBody": "PPTool 用于根据对象池偏移定位 libapp.so 中 Dart 对象的加载地址。SoLab 将其作为对象池引用定位方案的工程参考。",
+  "licensePpToolSummary": "Dart 对象池引用定位 · Kirlif",
+  "licenseSectionComponents": "实际使用的组件",
+  "licenseSectionHistoryReference": "历史与工程参考",
+  "licenseSectionProjectUpstream": "本项目与上游",
+  "licenseSolabBody": "SoLab 由酷安 Chooseu（MT 论坛：永闲居士）开发，基于 Kelivo 继续演进。项目代码按 GNU Affero General Public License v3.0 发布。完整协议正文位于源码根目录 LICENSE。\n\n第三方组件继续适用各自许可证；仅作历史或工程参考、且未声明许可证的材料会单独标注，不因 SoLab 使用 AGPL-3.0 而自动获得再分发许可。",
+  "licenseSolabSummary": "本项目 · 酷安 Chooseu / MT 永闲居士",
+  "licenseSomcpBody": "SoLab 参考了 SOMCP 的 MCP 网关和逆向引擎聚合方式。SOMCP 当前公开仓库的 LICENSE 为 AGPL-3.0；旧说明中标注 GPL-3.0 的内容已更正。",
+  "licenseSomcpSummary": "MCP 网关与逆向引擎聚合参考 · sjlz",
+  "licenseXiaonaipingBody": "小奶瓶项目是 SoLab APK 工具能力的历史来源之一。现以 MT 论坛项目帖作为准确来源，不再链接错误的 GitHub 仓库。",
+  "licenseXiaonaipingSummary": "APK 工具历史项目 · MT 论坛来源",
+  "licenseXuanxingBody": "SoLab 参考了本地玄星逆核源码材料中的工具组织和 MCP 网关工程实践。该材料随附 GPL-3.0 LICENSE，但其说明将 SOMCP 标为 GPL-3.0；SOMCP 当前公开仓库实际为 AGPL-3.0，因此两者分开列示，不用该 GPL 文本替代 SOMCP 的许可证。",
+  "licenseXuanxingSummary": "逆向工具聚合与 MCP 网关工程参考",
+  "markdownCodeLabel": "代码",
+  "mcpAddressCopied": "已复制连接地址",
+  "mcpAddressLan": "局域网",
+  "mcpAddressLocal": "本机",
+  "mcpAgentStopFailed": "Agent 任务停止失败：{error}",
+  "@mcpAgentStopFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpAllowSubagents": "允许子代理",
+  "mcpAuthDisableConfirm": "关闭后，同一局域网内的设备无需令牌即可访问本机 MCP 工具面。确定关闭？",
+  "mcpAuthOff": "访问保护未开启",
+  "mcpAuthOn": "访问保护已开启",
+  "mcpAuthOpenDetail": "局域网内可直接连接",
+  "mcpAuthOpenNote": "局域网内客户端可直接连接",
+  "mcpAuthRequiredDetail": "连接时需要访问令牌",
+  "mcpAvailableAddresses": "{count} 个可用地址",
+  "@mcpAvailableAddresses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpBatteryOptimizationWarning": "未豁免电池优化：部分系统后台可能冻结应用，导致 MCP 工具失效",
+  "mcpClientsAndPort": "{sessions} 个客户端 · 端口 {port}",
+  "@mcpClientsAndPort": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpConnectionGuideTitle": "连接指引",
+  "mcpConnectionInfo": "连接信息",
+  "mcpExitConfirm": "退出",
+  "mcpExitConfirmBody": "退出后本机工具面立即关闭，已连接的外部 AI 会断开。确定退出？",
+  "mcpExitHint": "退出后恢复 App 使用，外部 AI 将断开连接",
+  "mcpExitMode": "退出 MCP 模式",
+  "mcpExternalClientsConnected": "{sessions} 个外部客户端已连接 · App 内 Agent 工具已暂停",
+  "@mcpExternalClientsConnected": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpGuideDesktop": "电脑端",
+  "mcpGuideThreeSteps": "三步完成连接",
+  "mcpHostEnableLabel": "启用 MCP 工具端",
+  "mcpHostEnabledLabel": "MCP 工具端已开启",
+  "mcpHostGuideStep1": "电脑与本机连同一局域网（手机热点也可以）",
+  "mcpHostGuideStep2": "在 Claude Code / Cursor 等客户端添加 MCP 服务器，地址填下方连接信息里的任意一个",
+  "mcpHostGuideStep3": "开启访问保护时，把「安全」里的访问令牌一并填上",
+  "mcpHostIdleDetail": "本机 Agent 正常可用",
+  "mcpHostRunning": "工具端运行中",
+  "mcpHostRunningDetail": "服务正在运行，App 内 Agent 工具已暂停",
+  "mcpHostSheetDesc": "开启后进入 MCP 全屏页，外部 AI 可调用全部工具。",
+  "mcpHostStopped": "服务已停止",
+  "mcpHostStoppedHint": "请退出后检查端口并重新开启",
+  "mcpJsonConfigTitle": "JSON 配置",
+  "mcpJsonDiscardBody": "当前编辑内容尚未保存，关闭后会丢失。",
+  "mcpJsonDiscardButton": "放弃",
+  "mcpJsonDiscardTitle": "放弃未保存的修改？",
+  "mcpJsonImportFailed": "导入失败：{error}",
+  "@mcpJsonImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpJsonSaveConfirmBody": "将用当前 JSON 整份替换本机 MCP 服务器配置。",
+  "mcpJsonSaveConfirmTitle": "保存整份配置？",
+  "mcpKeepAliveStartFailed": "后台保活启动失败，未切换到 MCP 模式",
+  "mcpNoOnlineClients": "暂无在线客户端（最近一次请求 {time}） · App 内 Agent 工具已暂停",
+  "@mcpNoOnlineClients": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpOperatorConventions": "作业约定",
+  "mcpPortOnly": "端口 {port}",
+  "@mcpPortOnly": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpPortRangeError": "端口需为 1024–65535 之间的整数",
+  "mcpQuotaToolsNote": "「允许子代理」打开后，MCP 客户端可调用 subagent 与 run_workflow —— 它们消耗本机配置的模型额度（你 App 里的 token）。「作业约定」打开后，连接时下发的指令会追加一份工作台约定：授权范围内直接执行、越界只说一次并给替代、交付带产物路径与回执证据。关闭时这两项都保持原状。",
+  "mcpSecuritySection": "安全",
+  "mcpServiceNotRunning": "服务未运行，暂无可用地址",
+  "mcpTokenCopied": "已复制访问令牌",
+  "mcpTokenRegenerateHint": "旧令牌立即失效，客户端需重新填写",
+  "mcpTokenRegenerateLabel": "重新生成令牌",
+  "mcpTokenRegenerated": "已生成新访问令牌，旧令牌立即失效",
+  "mcpTokenRotateBody": "旧令牌会立即失效，已连接或已配置的客户端都要重新填写新令牌。",
+  "mcpTokenRotateTitle": "重新生成访问令牌？",
+  "mcpToolPermissions": "工具权限",
+  "mcpUsageTitle": "使用说明",
+  "mcpWaitingExternalClient": "等待外部 AI 客户端连接 · App 内 Agent 工具已暂停",
+  "memoryApkNotesCount": "{count} 个修改点",
+  "@memoryApkNotesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryApkOutcomeUnverified": "未验证",
+  "memoryApkOutcomeVerifiedFailure": "已验证失败",
+  "memoryApkOutcomeVerifiedSuccess": "已验证成功",
+  "memoryApkPitfall": "坑：{pitfall}",
+  "@memoryApkPitfall": {
+    "placeholders": {
+      "pitfall": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryApkTargetsCount": "改点 {count}",
+  "@memoryApkTargetsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryFilterApkGroup": "APK 记忆",
+  "memoryFilterApkGroupDetail": "APK 记忆（经验 · 笔记 · 失败）",
+  "memoryTypeApkExperience": "APK 经验",
+  "memoryTypeApkFailure": "APK 失败",
+  "memoryTypeApkNote": "APK 笔记",
+  "mobileBackgroundModeAgent": "Agent 模式",
+  "mobileBackgroundModeMcp": "MCP 模式",
+  "notificationChannelBackgroundGenerationDescription": "SoLab 在后台完成对话生成时提醒你",
+  "notificationChannelBackgroundGenerationName": "SoLab 后台生成",
+  "providerDetailApiRoute": "API 线路",
+  "providerDetailMaruCodeDescription": "偶尔做做慈善的小破站 API，自营号池，主要提供 Codex、Claude Code、GPT Image 等主流模型。支持 Websocket 协议，明码标价(Codex 0.25x, CC 1.5x)，透明汇率(1:1)，新用户注册送 2 刀。",
+  "providerDetailOfficialWebsite": "官网：",
+  "providerDetailSiliconFlowFreeModelNote": "已内置硅基流动的免费模型，无需 API Key。若需更强大的模型，请申请并在此配置你自己的 API Key。",
+  "providerDetailSuixiangDescription": "可靠高效的 API 中继服务，提供 Claude、Codex、Gemini 等中继服务。注重隐私·无数据倒卖·无模型掺水，充值额度 1:1，按量付费。多线路冗余、跨区域容灾、自动故障切换，长链路 SSE 不中断。",
+  "providerDetailTensdaqDescription": "革命性竞价 AI MaaS 平台，价格由市场供需决定，告别高成本固定定价。",
+  "providersPageSuixiangName": "随想AI中转站",
+  "quickPhraseScopeCurrentAssistant": "当前助手",
+  "quickPhraseScopeGlobal": "全局",
+  "sessionModeBuildSubtitle": "按工具自身配置审批",
+  "sessionModeBuildTitle": "普通",
+  "sessionModeGoalSubtitle": "围绕目标自主推进（免审批）",
+  "sessionModeGoalTitle": "目标",
+  "sessionModePlanSubtitle": "先出分步计划，经确认再执行",
+  "sessionModePlanTitle": "计划",
+  "sessionModeTokenLabel": "{mode}模式",
+  "@sessionModeTokenLabel": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "sherpaModelParaformerDescription": "中文优先，兼顾简单英文，下载约 78 MB",
+  "sherpaModelParaformerName": "Paraformer 中文小模型",
+  "sherpaModelSenseVoiceDescription": "支持中文、英文、粤语、日语和韩语，下载约 166 MB",
+  "sherpaModelSenseVoiceName": "SenseVoice int8 多语模型",
+  "sherpaModelZipformerDescription": "中英双语流式识别，下载约 347 MB",
+  "sherpaModelZipformerName": "Zipformer 中英 Mobile",
+  "slashCommandClearDone": "已清理本会话的工具快照与预览令牌",
+  "slashCommandClearNotSupported": "当前页面不支持清理上下文",
+  "slashCommandClearSubtitle": "清掉本会话的工具快照与预览令牌，保留聊天记录",
+  "slashCommandClearTitle": "清理会话上下文",
+  "slashCommandDismissNotice": "收起这条提示",
+  "slashCommandFailed": "/{command} 执行失败：{error}",
+  "@slashCommandFailed": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalCleared": "已清除目标并退出目标模式：{goal}",
+  "@slashCommandGoalCleared": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalEnteredNoSend": "已进入目标模式（免审批）：{goal}；当前页面不能自动发送，目标已记录",
+  "@slashCommandGoalEnteredNoSend": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalEnteredSent": "已进入目标模式，并把目标作为消息发送：{goal}",
+  "@slashCommandGoalEnteredSent": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalNeedsText": "目标模式需要目标文本：输入 /goal <目标描述>",
+  "slashCommandGoalNoGoalToClear": "本会话没有设置目标，无需清除（发 /goal <目标描述> 可进入目标模式）",
+  "slashCommandGoalResumed": "目标模式已启用，沿用既有目标：{goal}（发 /goal <新目标> 可更换，发 /goal clear 可清除）",
+  "@slashCommandGoalResumed": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandHelpNotice": "输入 / 选择命令；模式命令会改变后续轮次的工具面。",
+  "slashCommandHelpSubtitle": "列出全部斜杠命令",
+  "slashCommandHelpTitle": "帮助",
+  "slashCommandListSeparator": "、",
+  "slashCommandMoreIndicator": " 等",
+  "slashCommandPlanSwitched": "已切换到 计划模式：只调研、产出分步计划，不动产物",
+  "slashCommandReviewStarted": "已发起审核",
+  "slashCommandReviewSubtitle": "对当前工作目录与最近产物做一次审核",
+  "slashCommandReviewTitle": "审核",
+  "slashCommandRunning": "正在执行 /{command} …",
+  "@slashCommandRunning": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSendNotSupported": "当前页面不支持直接发送消息",
+  "slashCommandSkillRequested": "已请求使用技能：{name}",
+  "@slashCommandSkillRequested": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSkillSubtitle": "/skill <技能名> —— 让助手按该技能的方法做",
+  "slashCommandSkillTitle": "使用技能",
+  "slashCommandSkillUsage": "用法：/skill <技能名>（可先输入 / 从面板里挑）",
+  "slashCommandSkillsNotSupported": "当前页面不支持打开技能面板",
+  "slashCommandSkillsOpened": "已打开技能面板",
+  "slashCommandSkillsSubtitle": "打开技能面板",
+  "slashCommandSkillsTitle": "技能",
+  "slashCommandSubagentDone": "子代理「{agent}」完成",
+  "@slashCommandSubagentDone": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentDoneWithSteps": "子代理「{agent}」完成（{steps} 步{tools}）",
+  "@slashCommandSubagentDoneWithSteps": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "steps": {
+        "type": "int"
+      },
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentFailed": "子代理派发失败：{error}",
+  "@slashCommandSubagentFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentFailedGeneric": "子代理未能完成",
+  "slashCommandSubagentIncomplete": "子代理未完成：{message}{hint}",
+  "@slashCommandSubagentIncomplete": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentNoConclusion": "{head}：没有给出结论",
+  "@slashCommandSubagentNoConclusion": {
+    "placeholders": {
+      "head": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentNotSupported": "当前页面不支持派发子代理",
+  "slashCommandSubagentSubtitle": "/subagent [agent] <任务> —— 让独立实例做调研/审核",
+  "slashCommandSubagentTitle": "派发子代理",
+  "slashCommandSubagentToolsUsed": "，用了 {tools}{more}",
+  "@slashCommandSubagentToolsUsed": {
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      },
+      "more": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentUnstructured": "子代理已返回（非结构化结果）",
+  "slashCommandSubagentUsage": "用法：/subagent [agent] <任务>（不带 agent 时用内置 general）",
+  "slashCommandSubagentWithPreview": "{head}：{preview}",
+  "@slashCommandSubagentWithPreview": {
+    "placeholders": {
+      "head": {
+        "type": "String"
+      },
+      "preview": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchToModeTitle": "切换到 {modeTitle}模式",
+  "@slashCommandSwitchToModeTitle": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchedNoSend": "已切换到 {modeTitle}模式；当前页面不能自动发送，文字已留在输入框",
+  "@slashCommandSwitchedNoSend": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchedToMode": "已切换到 {modeTitle}模式（{modeSubtitle}）",
+  "@slashCommandSwitchedToMode": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      },
+      "modeSubtitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchedWithMessage": "已切换到 {modeTitle}模式，并把后面的内容作为消息发出",
+  "@slashCommandSwitchedWithMessage": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandTeamStarted": "已发起专家团",
+  "slashCommandTeamSubtitle": "/team <任务> —— 专家团（分析→动手→复核）协作完成",
+  "slashCommandTeamTitle": "专家团",
+  "slashCommandTeamUsage": "用法：/team <任务>（用预置专家团：调研/分析 → 动手 → 复核）",
+  "slashCommandTodoRequested": "已请求更新任务清单",
+  "slashCommandTodoSubtitle": "让助手用 todo 工具维护当前任务清单",
+  "slashCommandTodoTitle": "任务清单",
+  "slashPaletteSearchHint": "输入内容以搜索命令、技能或子智能体",
+  "slashPaletteTitle": "命令",
+  "subagentMemberAnalyze": "分析",
+  "subagentMemberImplement": "实现",
+  "subagentMemberModify": "改动",
+  "subagentMemberResearch": "调研",
+  "subagentMemberReview": "复核",
+  "subagentPresetAnalyze": "逆向分析",
+  "subagentPresetImplement": "实现",
+  "subagentPresetPatch": "补丁",
+  "subagentPresetResearch": "调研",
+  "subagentPresetReview": "复核",
+  "subagentTeamApkName": "逆向专家团",
+  "subagentTeamDevName": "开发专家团",
+  "subagentTeamWaitsFor": "（等 {names}）",
+  "@subagentTeamWaitsFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "subagentsEnabledSkillsHint": "例如：so-lab，com.example.pack，用逗号分隔",
+  "subagentsEnabledSkillsLabel": "启用的技能（可留空）",
+  "subagentsEnabledSkillsNote": "填了就在这个子代理的提示里点名这些技能，并授予技能读取工具（get_solab_skill / get_installed_skills）；留空表示不启用。技能只是工作流建议，不会绕过只读与审批边界。",
+  "taskStatusAnalyzed": "已分析",
+  "taskStatusBuilt": "已重打包",
+  "taskStatusCreated": "已创建",
+  "taskStatusDelivered": "已交付",
+  "taskStatusDryRunVerified": "方案已验",
+  "taskStatusFailedRecoverable": "失败（可恢复）",
+  "taskStatusFailedTerminal": "失败（不可恢复）",
+  "taskStatusLocated": "已定位",
+  "taskStatusModified": "已修改",
+  "taskStatusPaused": "已暂停",
+  "taskStatusPlanned": "已定方案",
+  "taskStatusPrepared": "已就绪",
+  "taskStatusSigned": "已签名",
+  "taskStatusVerified": "已验证",
+  "taskStatusWaitingConfirmation": "等待确认",
+  "themePaletteBlue": "海霄蓝",
+  "themePaletteCustom": "自定义",
+  "themePaletteDefault": "默认",
+  "themePaletteDocTheme": "樱桃绿",
+  "themePaletteGreen": "竹影绿",
+  "themePaletteMonochrome": "纸墨灰",
+  "themePalettePurple": "暮紫韵",
+  "themePaletteSmokyRose": "暮霭玫",
+  "themePaletteTerracotta": "陶砂红",
+  "themePaletteYellow": "琥珀金",
+  "workflowAiNodeNeedsModel": "AI 节点需要模型：当前助手与全局默认模型都没配，请先给助手选一个对话模型",
+  "workflowCommandNotWired": "命令节点需要沙盒环境，暂未接线（下一批提供）",
+  "workflowConditionJudged": "判定 {output}（上游文本原样透传给下游）",
+  "@workflowConditionJudged": {
+    "placeholders": {
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowEditorClosed": "编辑器已关闭，无法继续生成",
+  "workflowEditorNoModel": "当前没有可用模型：助手的对话模型与全局默认模型都未配置。给当前助手选一个模型即可（或配置默认模型）。",
+  "workflowEngineRunCancelled": "运行已取消",
+  "workflowGenerateFailed": "生成失败：{error}",
+  "@workflowGenerateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowGenerateFailedGeneric": "生成失败",
+  "workflowGenerationIncomplete": "工作流结构不完整（缺 nodes）",
+  "workflowGenerationJsonNotObject": "工作流 JSON 不是对象",
+  "workflowGenerationJsonParseFailed": "工作流 JSON 解析失败",
+  "workflowGenerationNoJson": "模型输出里没有找到 JSON 工作流定义",
+  "workflowGenerationRetrying": "网络波动，正在重试（{attempt}/{maxRetries}）…",
+  "@workflowGenerationRetrying": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "workflowGenerationValidationFailed": "生成的工作流没有通过校验：{message}",
+  "@workflowGenerationValidationFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowHttpInvalidUrl": "HTTP URL 无效：{url}",
+  "@workflowHttpInvalidUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowHttpNoUrl": "HTTP 节点没有配置 URL",
+  "workflowNoModelAvailable": "当前没有可用的对话模型",
+  "workflowStepLimitExceeded": "节点执行超过 {maxSteps} 步上限，已中止（检查图是不是写成了环或扇出过大）",
+  "@workflowStepLimitExceeded": {
+    "placeholders": {
+      "maxSteps": {
+        "type": "int"
+      }
+    }
+  },
+  "workflowValidationCommandNotWired": "「{nodeName}」是命令节点，需要沙盒环境（当前环境未接线）",
+  "@workflowValidationCommandNotWired": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationConditionNoBranch": "条件节点「{nodeName}」的 true/false 出口都没接，走到这里就断了",
+  "@workflowValidationConditionNoBranch": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationCycle": "工作流里存在环：{name} 回到了自己",
+  "@workflowValidationCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationDuplicateNodeId": "节点 id 重复：{id}",
+  "@workflowValidationDuplicateNodeId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationEdgeUnknownNode": "连线 {edgeId} 指向了不存在的节点（{nodeId}）",
+  "@workflowValidationEdgeUnknownNode": {
+    "placeholders": {
+      "edgeId": {
+        "type": "String"
+      },
+      "nodeId": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationEmptyGraph": "工作流里没有任何节点",
+  "workflowValidationMissingConfig": "「{nodeName}」还没填「{configKey}」",
+  "@workflowValidationMissingConfig": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      },
+      "configKey": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationMissingStart": "工作流缺少「开始」节点",
+  "workflowValidationMultipleStart": "有 {count} 个「开始」节点，它们会各跑一条链",
+  "@workflowValidationMultipleStart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workflowValidationNoInputPort": "「{nodeName}」没有输入端口 {port}",
+  "@workflowValidationNoInputPort": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationNoOutputPort": "「{nodeName}」没有输出端口 {port}",
+  "@workflowValidationNoOutputPort": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationSelfEdge": "连线 {edgeId} 把「{nodeName}」连到了自己",
+  "@workflowValidationSelfEdge": {
+    "placeholders": {
+      "edgeId": {
+        "type": "String"
+      },
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationUnreachableNode": "「{nodeName}」从开始节点走不到，运行时不会执行",
+  "@workflowValidationUnreachableNode": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceEnvDependencyBinutilsTitle": "二进制分析",
+  "workspaceEnvDependencyBuildDetail": "GCC · G++ · make（约 300MB，原生模块/小型 C 工具）",
+  "workspaceEnvDependencyBuildTitle": "本机编译",
+  "workspaceEnvDependencyJavaDetail": "java · javac（约 200MB，JVM/Gradle 构建用）",
+  "workspaceEnvDependencySearchTitle": "代码检索",
+  "workspaceEnvRootfsMissing": "rootfs 目录不存在：\n{path}\n请先在上方「环境」里安装/重新安装 Linux 环境。",
+  "@workspaceEnvRootfsMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceSettingsApkSection": "APK 设置",
+  "workspaceSettingsApkWorkbenchSettings": "APK 工作台设置",
+  "workspaceSettingsApkWorkbenchSubtitle": "默认去签名 · FieldRefs · 规则库 · 记忆整理",
+  "workspacesPageAppPrivateDirUnset": "应用私有目录（未指定）",
+  "workspacesPageMountLinuxEnv": "挂载 Linux 环境（沙盒）",
+  "workspacesPageWorkDirLabel": "工作目录"
 }

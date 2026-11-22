@@ -953,7 +953,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
     final l10n = AppLocalizations.of(context)!;
     final definition = _snapshot();
     // 预检：致命问题不跑（省得跑到一半才炸），告警照跑但带进运行面板。
-    final validation = validateWorkflow(definition, supportsCommands: false);
+    final validation = validateWorkflow(definition, supportsCommands: false, l10n: l10n);
     _runWarnings.value = validation.issues;
     if (!validation.ok) {
       if (mounted) {
@@ -984,9 +984,9 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
         (resolved.providerKey == null || resolved.modelId == null)) {
       _runWarnings.value = <WorkflowIssue>[
         ...validation.issues,
-        const WorkflowIssue(
+        WorkflowIssue(
           code: 'model_not_selected',
-          message: 'AI 节点需要模型：当前助手与全局默认模型都没配，请先给助手选一个对话模型',
+          message: l10n.workflowAiNodeNeedsModel,
           fatal: true,
         ),
       ];
@@ -994,12 +994,17 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
     }
     // settings 延迟到真有 ai_generate 节点时才解析：纯本地工作流（文本/HTTP/
     // 条件/提取/延迟）不该因为「没装配 provider」而跑不了。
-    WorkflowExecutorHost host() => _EditorHost(() {
-      if (!mounted) {
-        throw StateError('编辑器已关闭，无法继续生成');
-      }
-      return context.read<SettingsProvider>();
-    }, _currentAssistant);
+    WorkflowExecutorHost host() => _EditorHost(
+      () {
+        if (!mounted) {
+          throw StateError(l10n.workflowEditorClosed);
+        }
+        return context.read<SettingsProvider>();
+      },
+      _currentAssistant,
+      noModelMessage: l10n.workflowEditorNoModel,
+      commandNotWiredMessage: l10n.workflowCommandNotWired,
+    );
     _runControl = WorkflowRunControl();
     _running.value = true;
     _runLogs.value = const <WorkflowRunLogEntry>[];
@@ -1011,6 +1016,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
         definition: definition,
         input: input,
         control: _runControl,
+        l10n: l10n,
         onLog: (entry) {
           // 每个节点**一行**：完成记录就地替换它的 running 记录。
           // 之前是无脑追加，running 那行会永远转圈（节点早就跑完了）。
@@ -1075,6 +1081,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
       );
     }
     _genProgress.value = const _GenerationProgress.running();
+    final l10n = AppLocalizations.of(context)!;
     final settings = context.read<SettingsProvider>();
     Assistant? assistant;
     try {
@@ -1086,9 +1093,10 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
       settings: settings,
       assistant: assistant,
       requestId: _genRequestId,
+      l10n: l10n,
     ).listen(
       _onGenerationEvent,
-      onError: (Object error) => _finishGenerationError('生成失败：$error'),
+      onError: (Object error) => _finishGenerationError(l10n.workflowGenerateFailed('$error')),
       onDone: () {
         _genSub = null;
         _genRequestId = null;
@@ -1174,6 +1182,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
   }
 
   Future<void> _handleGenerationDone(WorkflowDoneEvent event) async {
+    final l10n = AppLocalizations.of(context)!;
     _releaseGenerationSubscription();
     if (!mounted) return;
     if (_genCancelled) {
@@ -1185,7 +1194,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
     }
     final flow = event.flow;
     if (flow == null) {
-      _finishGenerationError(event.error ?? '生成失败');
+      _finishGenerationError(event.error ?? l10n.workflowGenerateFailedGeneric);
       return;
     }
     // 收尾：用整段解析的权威结果重排画布（真实名字/坐标/连线一次到位）。
@@ -2389,13 +2398,22 @@ String _truncateText(String text, int max) {
 /// 而**运行前预检**（workflow_validation.dart 的 command_not_wired）会在更早的
 /// 一步就把它标成致命问题，用户不会跑到一半才看到失败。
 class _EditorHost implements WorkflowExecutorHost {
-  const _EditorHost(this._settingsOf, this._assistantOf);
+  const _EditorHost(
+    this._settingsOf,
+    this._assistantOf, {
+    required this.noModelMessage,
+    required this.commandNotWiredMessage,
+  });
 
   /// 延迟取 settings：AI 生成节点真的跑到时才需要 provider/model。
   final SettingsProvider Function() _settingsOf;
 
   /// 当前助手（决定「当前对话模型」）：找不到时为 null，回落默认模型。
   final Assistant? Function() _assistantOf;
+
+  /// 本地化后的错误文案（调用方在有 BuildContext 处解析后传入）。
+  final String noModelMessage;
+  final String commandNotWiredMessage;
 
   @override
   bool get supportsCommands => false;
@@ -2410,10 +2428,7 @@ class _EditorHost implements WorkflowExecutorHost {
         providerKey.isEmpty ||
         modelId == null ||
         modelId.isEmpty) {
-      throw StateError(
-        '当前没有可用模型：助手的对话模型与全局默认模型都未配置。'
-        '给当前助手选一个模型即可（或配置默认模型）。',
-      );
+      throw StateError(noModelMessage);
     }
     final config = settings.getProviderConfig(providerKey);
     final merged = (system == null || system.isEmpty)
@@ -2431,7 +2446,7 @@ class _EditorHost implements WorkflowExecutorHost {
 
   @override
   Future<String> runCommand(String command) async {
-    throw StateError('命令节点需要沙盒环境，暂未接线（下一批提供）');
+    throw StateError(commandNotWiredMessage);
   }
 }
 

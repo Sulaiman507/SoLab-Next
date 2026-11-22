@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
+import '../../../l10n/app_localizations.dart';
 import '../../../utils/app_directories.dart';
 
 enum SherpaModelArchitecture { paraformer, senseVoice, streamingZipformer }
@@ -29,6 +30,34 @@ final class SherpaModelDefinition {
     this.decoderFile,
     this.joinerFile,
   });
+  /// Localized display name for the model picker in Settings.
+  String localizedName(AppLocalizations l10n) {
+    switch (id) {
+      case 'paraformer-zh-small-2024-03-09':
+        return l10n.sherpaModelParaformerName;
+      case 'sense-voice-multilingual-int8-2025-09-09':
+        return l10n.sherpaModelSenseVoiceName;
+      case 'zipformer-zh-en-mobile-2023-02-20':
+        return l10n.sherpaModelZipformerName;
+      default:
+        return name;
+    }
+  }
+
+  /// Localized display description for the model picker in Settings.
+  String localizedDescription(AppLocalizations l10n) {
+    switch (id) {
+      case 'paraformer-zh-small-2024-03-09':
+        return l10n.sherpaModelParaformerDescription;
+      case 'sense-voice-multilingual-int8-2025-09-09':
+        return l10n.sherpaModelSenseVoiceDescription;
+      case 'zipformer-zh-en-mobile-2023-02-20':
+        return l10n.sherpaModelZipformerDescription;
+      default:
+        return description;
+    }
+  }
+
 
   final String id;
   final String name;
@@ -50,8 +79,8 @@ abstract final class SherpaModelCatalog {
   static final List<SherpaModelDefinition> models = List.unmodifiable([
     SherpaModelDefinition(
       id: 'paraformer-zh-small-2024-03-09',
-      name: 'Paraformer 中文小模型',
-      description: '中文优先，兼顾简单英文，下载约 78 MB',
+      name: 'Paraformer Chinese Small Model',
+      description: 'Chinese first, with simple English support; download ≈ 78 MB',
       architecture: SherpaModelArchitecture.paraformer,
       archiveUri: Uri.parse(
         'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/'
@@ -64,8 +93,8 @@ abstract final class SherpaModelCatalog {
     ),
     SherpaModelDefinition(
       id: 'sense-voice-multilingual-int8-2025-09-09',
-      name: 'SenseVoice int8 多语模型',
-      description: '支持中文、英文、粤语、日语和韩语，下载约 166 MB',
+      name: 'SenseVoice int8 Multilingual Model',
+      description: 'Supports Chinese, English, Cantonese, Japanese, and Korean; download ≈ 166 MB',
       architecture: SherpaModelArchitecture.senseVoice,
       archiveUri: Uri.parse(
         'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/'
@@ -78,8 +107,8 @@ abstract final class SherpaModelCatalog {
     ),
     SherpaModelDefinition(
       id: 'zipformer-zh-en-mobile-2023-02-20',
-      name: 'Zipformer 中英 Mobile',
-      description: '中英双语流式识别，下载约 347 MB',
+      name: 'Zipformer Chinese–English Mobile',
+      description: 'Chinese–English bilingual streaming recognition; download ≈ 347 MB',
       architecture: SherpaModelArchitecture.streamingZipformer,
       archiveUri: Uri.parse(
         'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/'
@@ -308,7 +337,7 @@ final class SherpaModelManager {
       return SherpaModelInstallStatus(
         model: model,
         state: SherpaModelInstallState.failed,
-        error: _failures[modelId] ?? '模型文件不完整，请重新下载',
+        error: _failures[modelId] ?? 'Model files are incomplete, please re-download',
       );
     }
     final failure = _failures[modelId];

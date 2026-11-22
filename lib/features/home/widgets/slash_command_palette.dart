@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../../icons/lucide_adapter.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../theme/design_tokens.dart';
 import '../services/slash_commands.dart';
 
@@ -67,6 +68,7 @@ class _SlashCommandPaletteState extends State<SlashCommandPalette> {
   Widget build(BuildContext context) {
     if (widget.entries.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final colors = theme.colorScheme;
     final entries = widget.entries;
     final highlight = widget.selectedIndex.clamp(0, entries.length - 1);
@@ -85,109 +87,139 @@ class _SlashCommandPaletteState extends State<SlashCommandPalette> {
               border: Border.all(color: widget.borderColor, width: 1),
             ),
             child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            // 左内边距 = 列表 padding(6) + 行内 padding(10)，让标题/说明与行内容左对齐。
-            padding: const EdgeInsets.fromLTRB(16, AppSpacing.sm, AppSpacing.sm, 2),
-            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Lucide.Sparkles, size: 15, color: colors.onSurfaceVariant),
-                const SizedBox(width: 8),
-                Text(
-                  '命令',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                Padding(
+                  // 左内边距 = 列表 padding(6) + 行内 padding(10)，让标题/说明与行内容左对齐。
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    AppSpacing.sm,
+                    AppSpacing.sm,
+                    2,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Lucide.Sparkles,
+                        size: 15,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        l10n.slashPaletteTitle,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 236),
-            child: ListView.builder(
-              controller: _scroll,
-              shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              itemCount: entries.length,
-              itemBuilder: (context, index) {
-                final entry = entries[index];
-                final selected = index == highlight;
-                return InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => widget.onSelect(entry),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: selected ? colors.surfaceContainerHighest : null,
-                      borderRadius: BorderRadius.circular(10),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 236),
+                  child: ListView.builder(
+                    controller: _scroll,
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
                     ),
-                    child: Row(
-                      children: [
-                        Icon(_iconFor(entry.kind), size: 15, color: colors.primary),
-                        const SizedBox(width: 8),
-                        // 参考形态是「命令名 + 空格 + 说明」的流式排版：
-                        // 不设固定列宽，说明紧跟在命令名后面（不同命令名的起点一致、
-                        // 说明起点随名字长短自然错开），避免固定列宽带来的空档与错位。
-                        Text(
-                          entry.displayName,
+                    itemCount: entries.length,
+                    itemBuilder: (context, index) {
+                      final entry = entries[index];
+                      final selected = index == highlight;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => widget.onSelect(entry),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? colors.surfaceContainerHighest
+                                : null,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                _iconFor(entry.kind),
+                                size: 15,
+                                color: colors.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              // 参考形态是「命令名 + 空格 + 说明」的流式排版：
+                              // 不设固定列宽，说明紧跟在命令名后面（不同命令名的起点一致、
+                              // 说明起点随名字长短自然错开），避免固定列宽带来的空档与错位。
+                              Text(
+                                entry.displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  entry.description,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    4,
+                    AppSpacing.sm,
+                    AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Lucide.BadgeInfo,
+                        size: 15,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.slashPaletteSearchHint,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'monospace',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            entry.description,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, AppSpacing.sm, AppSpacing.sm),
-            child: Row(
-              children: [
-                Icon(Lucide.BadgeInfo, size: 15, color: colors.onSurfaceVariant),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '输入内容以搜索命令、技能或子智能体',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
             ),
           ),
         ),
-      );
+      ),
+    );
   }
 
   static IconData _iconFor(SlashPaletteKind kind) => switch (kind) {
-        SlashPaletteKind.command => Lucide.Zap,
-        SlashPaletteKind.skill => Lucide.Sparkles,
-        SlashPaletteKind.subagent => Lucide.Bot,
-      };
+    SlashPaletteKind.command => Lucide.Zap,
+    SlashPaletteKind.skill => Lucide.Sparkles,
+    SlashPaletteKind.subagent => Lucide.Bot,
+  };
 }

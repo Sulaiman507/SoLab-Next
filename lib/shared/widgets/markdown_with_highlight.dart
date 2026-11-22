@@ -1140,10 +1140,9 @@ class _MarkdownBlockSeparator extends StatelessWidget {
 }
 
 String _displayLanguage(BuildContext context, String? raw) {
-  final zh = _isZh(context);
   final t = raw?.trim();
   if (t != null && t.isNotEmpty) return t;
-  return zh ? '代码' : 'Code';
+  return AppLocalizations.of(context)?.markdownCodeLabel ?? 'Code';
 }
 
 bool _isZh(BuildContext context) =>
@@ -5310,7 +5309,7 @@ class SoftHrLine extends BlockMd {
 /// 避免流式重绘时每次访问都重新编译正则。
 const String _fencedCodeBlockPattern =
     (r"^[ \t]*(([`~])\2{2,})[ \t]*([^\n]*?)\n"
-      r"(?:(?:([\s\S]*?)^[ \t]*\1\2*[ \t]*$)|([\s\S]*))");
+    r"(?:(?:([\s\S]*?)^[ \t]*\1\2*[ \t]*$)|([\s\S]*))");
 
 // Robust fenced code block that takes precedence over other blocks
 class FencedCodeBlockMd extends BlockMd {
@@ -5332,8 +5331,7 @@ class FencedCodeBlockMd extends BlockMd {
   // - fence length is variable (>= 3)
   // - closing fence must use the same marker and be >= opening length
   // - supports both ``` and ~~~
-  String get expString =>
-      _fencedCodeBlockPattern;
+  String get expString => _fencedCodeBlockPattern;
 
   @override
   Widget build(BuildContext context, String text, GptMarkdownConfig config) {
@@ -5496,7 +5494,10 @@ const String _atxHeadingLine =
 
 // Balanced ATX-style headings (#, ##, ###, …) with consistent spacing and typography
 class AtxHeadingMd extends BlockMd {
-  static final RegExp _compiledExp = RegExp('^$_atxHeadingLine\$', multiLine: true);
+  static final RegExp _compiledExp = RegExp(
+    '^$_atxHeadingLine\$',
+    multiLine: true,
+  );
 
   @override
   // `exp` is overridden so BlockMd's `^\ *?` prefix cannot widen the
@@ -5638,7 +5639,10 @@ class SetextHeadingMd extends BlockMd {
 
 // Label-value strong lines like "**作者:** 张三" should not render as heading-sized text
 class LabelValueLineMd extends InlineMd {
-  static final RegExp _compiledExp = RegExp(r"(?:(?:^|\n)\*\*([^*]+?)\*\*\s*[：:]?\s+(.+)$)", multiLine: true);
+  static final RegExp _compiledExp = RegExp(
+    r"(?:(?:^|\n)\*\*([^*]+?)\*\*\s*[：:]?\s+(.+)$)",
+    multiLine: true,
+  );
 
   @override
   // Treat this as an inline transform so it only affects the matched
@@ -5696,7 +5700,10 @@ class LabelValueLineMd extends InlineMd {
 
 // Minimal block quote with a neutral rounded leading line.
 class ModernBlockQuote extends InlineMd {
-  static final RegExp _compiledExp = RegExp(r"^[ \t]*>[^\n]*(?:\n[ \t]*>[^\n]*)*", multiLine: true);
+  static final RegExp _compiledExp = RegExp(
+    r"^[ \t]*>[^\n]*(?:\n[ \t]*>[^\n]*)*",
+    multiLine: true,
+  );
 
   @override
   bool get inline => false;
@@ -6093,21 +6100,28 @@ class EscapeAwareTableMd extends TableMd {
 
 // Prevent link regex from spanning across lines (dotAll=true in engine).
 class LineSafeLinkMd extends ATagMd {
-  static final RegExp _compiledExp = RegExp(r"(?<!\\)(?<!\!)\[[^\]\n]+(?<!\\)\]\([^\s\n]*(?<!\\)\)");
+  static final RegExp _compiledExp = RegExp(
+    r"(?<!\\)(?<!\!)\[[^\]\n]+(?<!\\)\]\([^\s\n]*(?<!\\)\)",
+  );
 
   @override
   RegExp get exp => _compiledExp;
 }
 
 class EscapeAwareImageMd extends ImageMd {
-  static final RegExp _compiledExp = RegExp(r"(?<!\\)\!\[[^\[\]\n]*(?<!\\)\]\([^\s\n]*(?<!\\)\)");
+  static final RegExp _compiledExp = RegExp(
+    r"(?<!\\)\!\[[^\[\]\n]*(?<!\\)\]\([^\s\n]*(?<!\\)\)",
+  );
 
   @override
   RegExp get exp => _compiledExp;
 }
 
 class EscapeAwareBoldMd extends BoldMd {
-  static final RegExp _compiledExp = RegExp(r"(?<![\\*])\*\*(?!\s)(.+?)(?<![\s\\])\*\*(?!\*)", dotAll: true);
+  static final RegExp _compiledExp = RegExp(
+    r"(?<![\\*])\*\*(?!\s)(.+?)(?<![\s\\])\*\*(?!\*)",
+    dotAll: true,
+  );
 
   @override
   RegExp get exp => _compiledExp;
@@ -6143,7 +6157,9 @@ class EscapeAwareItalicMd extends ItalicMd {
 }
 
 class EscapeAwareHighlightedTextMd extends HighlightedText {
-  static final RegExp _compiledExp = RegExp(r"(?<!\\)`(?!`)(.+?)(?<![\\`])`(?!`)");
+  static final RegExp _compiledExp = RegExp(
+    r"(?<!\\)`(?!`)(.+?)(?<![\\`])`(?!`)",
+  );
 
   @override
   RegExp get exp => _compiledExp;

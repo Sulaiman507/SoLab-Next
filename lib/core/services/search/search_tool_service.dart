@@ -279,16 +279,16 @@ Cite: append [cite:id] immediately after each statement a result supports, using
         if (droppedTerms.isNotEmpty) 'droppedQueryTerms': droppedTerms,
         if (droppedTerms.isNotEmpty)
           'queryRewriteHint': droppedTerms.length == _meaningfulTerms(queryUsed).length
-              ? '结果与查询词（${droppedTerms.join('、')}）**全部不匹配**：搜索服务疑似整体'
-                    '改写/降级，当前结果不可信——换一个搜索服务，或换查询词重试。'
-              : '疑似按首词实体改写（实测：品牌词放首位的技术查询会丢词）：结果中 0 条包含'
-                    '「${droppedTerms.join('、')}」。换词序（把最关键的词放前面）、加限定词或'
-                    '用 site: 运算符重试；不要把当前结果当作该主题的权威来源。'
+              ? 'The results match **none** of the query terms (${droppedTerms.join(', ')})**: the search service seems to have rewritten or degraded the query as a whole'
+                    'so the current results are untrustworthy — switch to another search service, or retry with different query terms.'
+              : 'Suspected entity-based rewrite on the first term (observed: technical queries with a brand term first lose terms): 0 results contain'
+                    '"${droppedTerms.join(', ')}". Reorder the terms (put the most important term first), add qualifiers, or'
+                    'retry with the site: operator; do not treat the current results as an authoritative source on this topic.'
         else if (looksNavigational)
           'queryRewriteHint':
-              '结果集看起来是首词的导航型命中（条数少/大量跳转链接）——搜索服务可能'
-              '把查询按实体改写了（实测：品牌词放首位的技术查询会丢词）。'
-              '换词序、加限定词或用 site: 运算符重试，别把这些结果当权威。',
+              'The result set looks like navigational hits for the first term (few results / many redirect links) — the search service may'
+              'have rewritten the query by entity (observed: technical queries with a brand term first lose terms).'
+              'Reorder the terms, add qualifiers, or retry with the site: operator; do not treat these results as authoritative.',
         // D21（2026-09-21 自检）：降级状态原样透出。此前服务层抛裸异常，这里只能
         // 回一句 'Search failed: ...'，调用方既分不清"网络不可达"与"上游拒绝"，
         // 也无法判断该不该重试——整条链路被打断。
@@ -296,8 +296,8 @@ Cite: append [cite:id] immediately after each statement a result supports, using
           'degradation': result.degradation!.toJson(),
         if (result.degradation != null)
           'note':
-              '本次外部搜索未成功（${result.degradation!.code}），已跳过而不是中断。'
-                  'items 为空**不代表网上没有相关信息**；用已有证据继续，或换一个可达的搜索服务后重试。',
+              'This external search did not succeed (${result.degradation!.code}); it was skipped rather than aborting.'
+                  'Empty items **do not mean there is no related information online**; continue with the evidence you have, or retry with a reachable search service.',
       });
     } catch (e) {
       // 兜底：连服务层都没起来（配置错误等）。仍然给结构化降级状态，不裸抛。

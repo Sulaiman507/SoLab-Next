@@ -14,7 +14,7 @@ class InstructionInjectionProvider with ChangeNotifier {
   static const String _apkModSeedVersionKey =
       'apk_mod_knowledge_seed_version_instruction_injection';
   static const String _apkModAssistantId = 'builtin-apk-mod';
-  static const String _apkModGroup = 'SoLab 修改纪律';
+  static const String _apkModGroup = 'SoLab Modification Discipline';
   static const Map<String, String> _apkModSeedV5Prompts = <String, String>{
     'apk_mod_injection_modification_discipline':
         '修改操作铁律：只在证据充分后写入。用户已明确要求修改当前 APK，即视为执行授权；工具支持时一次调用 dryRun=true+applyAfterPreview=true，先预览且无 warning 才自动写入。纯 dryRun 必须原样调用返回的 applyArguments，禁止重复预览。写入失败保留 token 直接重试，成功后切换到 nextInputPath。目标不明、方案有实质分歧或预览明显不符时才用 ask_user_input_v0 一次问全。',
@@ -455,24 +455,24 @@ class InstructionInjectionProvider with ChangeNotifier {
     return const <InstructionInjection>[
       InstructionInjection(
         id: 'apk_mod_injection_modification_discipline',
-        title: '修改操作铁律',
+        title: 'Modification Discipline',
         group: group,
         prompt:
-            '修改操作铁律：分析、去签、签名、构建、清理均可单独调用，单独调用直接执行，不读报告、notes、patch memory，不调 route_task。业务修改先用当前报告和最窄定位工具闭合证据，再执行唯一必要改点；除非用户要求跳过去签或 APK 工作台设为不开启，首次业务写入前必须用独立 signature_bypass 工具：用户指定 mode 时严格使用，未指定时跟随 APK 工作台设置。dpatch 和 original_apk 返回的 outputPath 是后续唯一输入，禁止直接修改原包；工具参数、预览和确认语义以当前写工具 schema 为准。直接 DEX/SO 写回后签名，只有解码目录、资源或 Manifest 改动才重建。',
+            'Modification discipline: analysis, signature bypass, signing, building, and cleanup can each be called alone; a standalone call executes directly without reading reports, notes, or patch memory and without calling route_task. For a business modification, first close the evidence with the current report and the narrowest locating tools, then apply only the single necessary change; unless the user asks to skip signature bypass or the APK workbench is set to off, the first business write must use the standalone signature_bypass tool: use the user-specified mode strictly, or follow the APK workbench setting when unspecified. The outputPath returned by dpatch and original_apk is the only input for subsequent steps; never modify the original package directly. Tool parameters, preview, and confirmation semantics follow the current write-tool schema. Sign right after a direct DEX/SO write-back; only rebuild when the decoded directory, resources, or Manifest changed.',
       ),
       InstructionInjection(
         id: 'apk_mod_injection_reference_analysis',
-        title: '引用分析纪律',
+        title: 'Reference Analysis Discipline',
         group: group,
         prompt:
-            '引用分析纪律：依赖、代码、assets、.proto/.pb/.bin、SO、权限和 ABI 的去留必须同时检查静态引用、运行时注册/动态路径和构建清单。零字符串命中不等于无引用；DEX 字段访问要查 iget/iput/sget/sput，原生库要查 loadLibrary/DT_NEEDED，资源要查 Manifest、配置和动态拼接。三项都确认无用才删除；不确定项保留并说明缺失证据，禁止按扩展名、文件大小或目录名盲删。',
+            'Reference analysis discipline: whether to keep a dependency, code, assets, .proto/.pb/.bin, SO, permission, or ABI must be decided by checking static references, runtime registration/dynamic paths, and the build manifest together. Zero string hits does not mean no reference; DEX field access must be checked via iget/iput/sget/sput, native libraries via loadLibrary/DT_NEEDED, and resources via Manifest, config, and dynamic concatenation. Delete only when all three confirm it is unused; keep uncertain items and state the missing evidence; never delete blindly by extension, file size, or directory name.',
       ),
       InstructionInjection(
         id: 'apk_mod_injection_ask_first',
-        title: '执行纪律',
+        title: 'Execution Discipline',
         group: group,
         prompt:
-            '执行纪律：用户指令明确对应单个工具操作（如去签、签名、分析、重建、修改，含指明的模式或“第三种/DPatch”等别名）时，第一轮直接调用该工具，参数取自注入的 resume state；随后按工具 schema 串接后续（去签产物立即签名），最后报告状态。此路径不读报告、notes、patch memory、工具映射，不调 route_task；仅当该操作有多种模式且用户未指明时，先问一次且只问模式。route_task 只用于多步、跨层或目标不明的任务。长报告只读摘要、目标分区和一次必要分页，禁止把 500 条结果从头读完。调用前核对当前 tools/list 与参数定义；工具没出现就查可用工具列表或改走已声明入口，禁止编造工具名、参数或路径。同一源 APK 只用一个以 App 名称命名的工作区，返回的 outputPath/nextInputPath 原样传递。目标不明、方案实质分歧、预览不符或缺少决定性线索时一次问全。',
+            'Execution discipline: when a user instruction clearly maps to a single tool operation (e.g. signature bypass, signing, analysis, rebuild, modification, including a named mode or aliases like "the third one/DPatch"), call that tool directly in the first round with parameters from the injected resume state; then chain the follow-ups per the tool schema (sign a signature-bypass artifact immediately) and report the status at the end. This path does not read reports, notes, patch memory, or the tool map, and does not call route_task; only when the operation has multiple modes and the user did not specify one, ask once and only about the mode. route_task is only for multi-step, cross-layer, or unclear-goal tasks. Read long reports only as summary, target sections, and one necessary page; never read 500 results from start to finish. Before calling, check the current tools/list and parameter definitions; if a tool is absent, check the available tool list or take a declared entry instead; never invent tool names, parameters, or paths. Use a single workspace named after the app for one source APK, and pass the returned outputPath/nextInputPath through unchanged. When the goal is unclear, approaches substantially disagree, a preview mismatches, or decisive clues are missing, ask everything at once.',
       ),
     ];
   }

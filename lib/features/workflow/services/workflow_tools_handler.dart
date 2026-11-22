@@ -84,9 +84,10 @@ class WorkflowToolsHandler {
         // 通用提示，读起来像「工具不存在」；实际是用户还没建/没启用工作流。
         if (flows.isEmpty)
           'emptyCatalogNote':
-              '当前没有任何已启用的工作流（内置模板已移除，工作流由用户在'
-                  '「工作流」页用 AI 生成并按条启用）。如需固化一个常规流程，'
-                  '引导用户去工作流页生成；本次调用方按常规能力继续即可。',
+              'No workflows are enabled right now (built-in templates were removed; '
+                  'users generate workflows with AI on the "Workflows" page and enable them one by one). '
+                  'To save a routine flow, guide the user to generate it on the workflow page; '
+                  'the caller should continue with its regular capabilities for this call.',
         'note':
             'Pass workflow (id or exact name) with optional input to run one of them.',
       });

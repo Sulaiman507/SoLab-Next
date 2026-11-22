@@ -25,7 +25,7 @@ class ApkStructuralResult {
   final Map<Object?, Object?>? data;
 
   String get displayMessage =>
-      message ?? (ok ? '操作成功' : (error ?? '操作失败，请稍后重试'));
+      message ?? (ok ? 'Operation succeeded' : (error ?? 'Operation failed, please try again later'));
 }
 
 /// APK 结构操作通道封装：buildApk / deleteZipEntries / writeZipEntry。
@@ -284,7 +284,7 @@ class ApkStructuralService {
       return ApkStructuralResult(
         ok: false,
         error: error.code,
-        message: error.message ?? '恢复原版失败（${error.code}）',
+        message: error.message ?? 'Failed to restore the original version (${error.code})',
       );
     } catch (error) {
       return ApkStructuralResult(

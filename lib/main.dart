@@ -360,8 +360,10 @@ Future<void> main() async {
       // Best-effort trim of archived restore runs after a few cold starts.
       unawaited(_pruneRestoreArchive(appDataDirectory));
       unawaited(ModelCatalogService.instance.maybeAutoRefresh());
-      // Enable edge-to-edge to allow content under system bars (Android)
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      // Full-screen immersive mode (Android): hide the status bar (top)
+      // and the navigation bar (bottom); a swipe from the top or bottom
+      // edge reveals them temporarily and they hide again on their own.
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
       // MCP 服务依赖进程级注册：不经过 rootNavigatorKey.currentContext
       // （后台/Activity 被回收时 context 为 null，曾致 apk_note_write 等
       // 记忆类工具报 chat_service_unavailable）。

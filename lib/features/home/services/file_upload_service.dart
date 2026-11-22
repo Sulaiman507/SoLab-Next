@@ -340,17 +340,75 @@ class FileUploadService {
   /// 分析目标类扩展名：这些是**工具链的输入**（apk_archive / so_analyze 都在
   /// 设备路径上工作），直传聊天既读不动也污染上下文——一律进工作目录。
   static const Set<String> workspaceExtensions = <String>{
-    'apk', 'apks', 'xapk', 'apkm', 'dex', 'vdex', 'odex', 'oat', 'so', 'elf',
-    'bin', 'jar', 'aar', 'zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'xz',
-    'arsc', 'smali', 'class', 'obb', 'dat',
+    'apk',
+    'apks',
+    'xapk',
+    'apkm',
+    'dex',
+    'vdex',
+    'odex',
+    'oat',
+    'so',
+    'elf',
+    'bin',
+    'jar',
+    'aar',
+    'zip',
+    '7z',
+    'rar',
+    'tar',
+    'gz',
+    'tgz',
+    'bz2',
+    'xz',
+    'arsc',
+    'smali',
+    'class',
+    'obb',
+    'dat',
   };
 
   /// 可读文本/代码/结构化文档：小体积直传（模型能直接读），超阈值进工作目录。
   static const Set<String> textLikeExtensions = <String>{
-    'txt', 'md', 'markdown', 'json', 'jsonl', 'js', 'ts', 'tsx', 'jsx', 'py',
-    'java', 'kt', 'kts', 'dart', 'c', 'h', 'cpp', 'hpp', 'cs', 'go', 'rs',
-    'rb', 'php', 'sh', 'bash', 'zsh', 'yaml', 'yml', 'toml', 'ini', 'cfg',
-    'conf', 'log', 'xml', 'html', 'htm', 'csv', 'tsv', 'sql',
+    'txt',
+    'md',
+    'markdown',
+    'json',
+    'jsonl',
+    'js',
+    'ts',
+    'tsx',
+    'jsx',
+    'py',
+    'java',
+    'kt',
+    'kts',
+    'dart',
+    'c',
+    'h',
+    'cpp',
+    'hpp',
+    'cs',
+    'go',
+    'rs',
+    'rb',
+    'php',
+    'sh',
+    'bash',
+    'zsh',
+    'yaml',
+    'yml',
+    'toml',
+    'ini',
+    'cfg',
+    'conf',
+    'log',
+    'xml',
+    'html',
+    'htm',
+    'csv',
+    'tsv',
+    'sql',
   };
 
   /// 可读文本类直传上限：超过就进工作目录（让 AI 用 grep/read 按需读，
@@ -432,18 +490,25 @@ class FileUploadService {
           }
         }
         if (!context.mounted) return;
+        final l10n = AppLocalizations.of(context);
         if (placed.isNotEmpty) {
           showAppSnackBar(
             context,
-            message: '已放入工作目录：${placed.join('、')}（可直接让 AI 分析）',
+            message:
+                l10n?.fileUploadPlacedInWorkspace(placed.join('、')) ??
+                '已放入工作目录：${placed.join('、')}（可直接让 AI 分析）',
             type: NotificationType.success,
           );
         } else {
           showAppSnackBar(
             context,
-            message: '这些文件需要工作目录才能交给 AI 分析：'
-                '${workspaceBound.map((e) => e.name).join('、')}。'
-                '请先在设置 → 工作区里配置工作目录后重试。',
+            message:
+                l10n?.fileUploadNeedsWorkspace(
+                  workspaceBound.map((e) => e.name).join('、'),
+                ) ??
+                '这些文件需要工作目录才能交给 AI 分析：'
+                    '${workspaceBound.map((e) => e.name).join('、')}。'
+                    '请先在设置 → 工作区里配置工作目录后重试。',
             type: NotificationType.warning,
             duration: const Duration(seconds: 5),
           );
@@ -479,7 +544,8 @@ class FileUploadService {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(
-          l10n?.workspaceSetupRequiredTitle ?? '需要先设置工作目录',
+          l10n?.workspaceSetupRequiredTitle ??
+              'A working directory is required',
         ),
         content: Text(
           l10n?.workspaceSetupRequiredBody(fileNames.join('、')) ??
@@ -492,7 +558,7 @@ class FileUploadService {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n?.workspaceSetupGoAction ?? '去设置'),
+            child: Text(l10n?.workspaceSetupGoAction ?? 'Set up'),
           ),
         ],
       ),

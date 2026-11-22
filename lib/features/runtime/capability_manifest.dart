@@ -267,7 +267,7 @@ class CapabilityManifest {
     if (flags.isEmpty) {
       // 外部 MCP 工具（mcp__ 前缀）默认关闭（§18.2）。
       if (tool.startsWith('mcp__') && !c.allowExternalMcp) {
-        return '外部 MCP 工具默认关闭，需要任务显式授权外部工具';
+        return 'External MCP tools are off by default; the task must explicitly authorize external tools';
       }
       return null;
     }
@@ -284,9 +284,9 @@ class CapabilityManifest {
   }
 
   static String _denialMessage(String flag) => switch (flag) {
-    'allowModification' => '该任务未授权修改 APK，需要用户先确认改动范围',
-    'allowSigning' => '该任务未授权签名，需要用户先确认',
-    'allowInstall' => '该任务未授权安装到设备，需要用户先确认',
-    _ => '该操作需要显式授权',
+    'allowModification' => 'This task is not authorized to modify the APK; the user must first confirm the scope of changes',
+    'allowSigning' => 'This task is not authorized to sign; the user must first confirm',
+    'allowInstall' => 'This task is not authorized to install on the device; the user must first confirm',
+    _ => 'This operation requires explicit authorization',
   };
 }

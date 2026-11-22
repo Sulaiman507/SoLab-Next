@@ -41,15 +41,16 @@ Future<String> handleFridaTool(Map<String, dynamic> args) async {
         'ok': false,
         'error': 'environment_not_ready',
         'message':
-            'frida(action=$action) 需要 Linux 沙盒里的 python frida 客户端：'
-            '先在「设置 → 工作区」安装 Linux 环境并装好 Python 依赖。',
+            'frida(action=$action) needs the python frida client in the Linux sandbox: '
+            'install the Linux environment and Python dependencies in "Settings → Workspace" first.',
         'recoverable': true,
         'nextActions': [
           {
             'action': 'call_tool',
             'tool': LocalToolNames.frida,
-            'reason': '宿主侧不受影响：frida(action=status) 看 gadget 状态、'
-                'frida(action=inject) 出注入版（再 apk_sign 安装）。',
+            'reason':
+                'The host side is unaffected: frida(action=status) shows the gadget state, '
+                'and frida(action=inject) produces an injected build (then apk_sign and install).',
           },
         ],
       });
@@ -61,7 +62,8 @@ Future<String> handleFridaTool(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'invalid_arguments',
-      'message': 'action 仅支持 ${hostActions.join(' / ')}（运行期动作待沙盒就绪）',
+      'message':
+          'action only supports ${hostActions.join(' / ')} (runtime actions wait for the sandbox)',
     });
   }
 
@@ -73,7 +75,8 @@ Future<String> handleFridaTool(Map<String, dynamic> args) async {
       return jsonEncode({
         'ok': false,
         'error': 'workspace_not_set',
-        'message': '工作目录未设置：请先在 APK 工作台设置统一工作目录',
+        'message':
+            'Working directory not set: set the unified working directory in the APK Workbench first',
       });
     }
     workDir = dir;
@@ -82,7 +85,8 @@ Future<String> handleFridaTool(Map<String, dynamic> args) async {
       return jsonEncode({
         'ok': false,
         'error': 'invalid_arguments',
-        'message': 'apkPath is required（工作目录内的文件名）',
+        'message':
+            'apkPath is required (file name inside the working directory)',
       });
     }
     // 与 file_*/apk_* 同一套门禁：绝对路径必须在工作目录内，相对路径不得含 ..
@@ -96,7 +100,8 @@ Future<String> handleFridaTool(Map<String, dynamic> args) async {
       return jsonEncode({
         'ok': false,
         'error': 'PATH_OUTSIDE_WORKSPACE',
-        'message': 'apkPath 越界（$raw）：读写必须限制在统一工作目录内（$dir）',
+        'message':
+            'apkPath out of bounds ($raw): reads and writes must stay inside the unified working directory ($dir)',
       });
     }
     apkName = p.basename(candidate);
@@ -104,7 +109,8 @@ Future<String> handleFridaTool(Map<String, dynamic> args) async {
       return jsonEncode({
         'ok': false,
         'error': 'PATH_OUTSIDE_WORKSPACE',
-        'message': 'apkPath 必须位于工作目录根下（Kotlin 侧只接受工作目录 + 纯文件名）：$raw',
+        'message':
+            'apkPath must sit directly under the working directory root (the Kotlin side only accepts working directory + bare file name): $raw',
       });
     }
     if (!await File(candidate).exists()) {
@@ -139,7 +145,8 @@ Future<String> handleFridaTool(Map<String, dynamic> args) async {
     payload['sandboxDriver'] = runtime == null
         ? <String, dynamic>{
             'available': false,
-            'reason': '未安装 Linux 环境（或工作区未绑定）：open/hook/call/read/backtrace/close 不可用',
+            'reason':
+                'Linux environment not installed (or workspace not bound): open/hook/call/read/backtrace/close are unavailable',
           }
         : <String, dynamic>{'available': true, ...await runtime.clientStatus()};
     clientStatus = payload['sandboxDriver'] as Map<String, dynamic>?;

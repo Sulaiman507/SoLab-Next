@@ -67,14 +67,14 @@ class ToolCallLoopGuard {
       if (repeats < blockAfterRepeats) {
         return ToolCallLoopDecision.allowed(
           reminder:
-              'LOOP_REMINDER: $name 已用相同参数重复 $repeats 次（滑窗内）。'
-              '若这是有意复核，请说明依据；否则换参数、地址、分页游标或分析路径。'
-              '再重复 ${blockAfterRepeats - repeats} 次将被拦下。',
+              'LOOP_REMINDER: $name has been called $repeats times with identical arguments (within the sliding window).'
+              'If this is a deliberate re-check, state the basis; otherwise change the arguments, address, pagination cursor, or analysis path.'
+              'It will be blocked after ${blockAfterRepeats - repeats} more repeats.',
         );
       }
       return ToolCallLoopDecision.blocked(
-        'LOOP_DETECTED: $name 在滑窗内第 $repeats 次用相同参数调用，已拦下。'
-        '请使用已有结果，或更换参数、地址、分页游标或分析路径；不要重复验证同一证据。',
+        'LOOP_DETECTED: $name was called a $repeats-th time with identical arguments within the sliding window and has been blocked.'
+        'Use the results you already have, or change the arguments, address, pagination cursor, or analysis path; do not re-verify the same evidence.',
       );
     }
 

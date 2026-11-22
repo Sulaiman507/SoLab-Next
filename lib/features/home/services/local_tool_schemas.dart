@@ -94,41 +94,49 @@ const kSoAnalyzeActionCatalog = <String>[
 /// value.reason 保留自检实测结论，不修饰；value.instead 必须是真能走通的动作。
 const kSoAnalyzeRetiredActions = <String, Map<String, String>>{
   'capabilities': {
-    'reason': '自检 8/8 失败：本动作未接通（能力清单改由工具地图发布）。',
+    'reason':
+        'Self-check 8/8 failed: this action is not wired up (the capability list is now published by the tool map).',
     'instead':
-        'get_solab_tool_map(tool: "so_analyze") 读完整动作目录；Blutter runner 矩阵用 '
-        'so_analyze(action: "blutter", blutterAction: "packages")。',
+        'Use get_solab_tool_map(tool: "so_analyze") to read the full action catalog; for the Blutter runner matrix use '
+        'so_analyze(action: "blutter", blutterAction: "packages").',
   },
   'open_url': {
-    'reason': '自检 6/6 失败（另有 SSRF 守卫：仅公网 http(s)，内网/回环/明文跳转一律拒绝）。',
+    'reason':
+        'Self-check 6/6 failed (plus an SSRF guard: only public http(s); intranet/loopback/plaintext redirects are all rejected).',
     'instead':
-        '先把 .so/ELF 落到工作目录（file(action:"write") 或 out-of-band 下载），再 '
-        'so_analyze(action: "open", path: "<工作目录内的文件>")。',
+        'First drop the .so/ELF into the working directory (file(action:"write") or an out-of-band download), then '
+        'so_analyze(action: "open", path: "<file inside the working directory>").',
   },
   'emulate': {
-    'reason': '自检 7/7 失败：JNI_OnLoad 未导出，进程内仿真入口不成立。',
+    'reason':
+        'Self-check 7/7 failed: JNI_OnLoad is not exported, so the in-process emulation entry point does not hold.',
     'instead':
-        'so_analyze(action: "unidbg_dispatch" / "unidbg_batch") 走 Unidbg 全仿真；'
-        '只要读导出函数用 action:"jni_bridge" + call_export。',
+        'Use so_analyze(action: "unidbg_dispatch" / "unidbg_batch") for full Unidbg emulation; '
+        'to read exported functions only, use action:"jni_bridge" + call_export.',
   },
   'lief_dispatch': {
-    'reason': '自检 4/4 失败：LIEF 增删改入口未接通。',
+    'reason':
+        'Self-check 4/4 failed: the LIEF add/edit/remove entry points are not wired up.',
     'instead':
-        'so_analyze(action: "edit_hex") 或 action:"edit_asm"（内置原生编辑通道，支持等长与变长写）。',
+        'Use so_analyze(action: "edit_hex") or action:"edit_asm" (built-in native edit channel, supports same-length and variable-length writes).',
   },
   'lief_patch_address': {
-    'reason': '自检 4/4 失败：LIEF 增删改入口未接通。',
+    'reason':
+        'Self-check 4/4 failed: the LIEF add/edit/remove entry points are not wired up.',
     'instead':
-        'so_analyze(action: "edit_hex", va: ..., patchHex: ...) → action:"edit_check" 复核。',
+        'Use so_analyze(action: "edit_hex", va: ..., patchHex: ...) then action:"edit_check" to verify.',
   },
   'lief_add_export': {
-    'reason': '自检 4/4 失败：LIEF 增删改入口未接通。',
+    'reason':
+        'Self-check 4/4 failed: the LIEF add/edit/remove entry points are not wired up.',
     'instead':
-        'so_analyze(action: "edit_symbol") 新增/改导出表，再 action:"build" 落产物。',
+        'Use so_analyze(action: "edit_symbol") to add/change the export table, then action:"build" to produce the artifact.',
   },
   'lief_remove_symbol': {
-    'reason': '自检 4/4 失败：LIEF 增删改入口未接通。',
-    'instead': 'so_analyze(action: "edit_symbol") 改符号表，再 action:"build" 落产物。',
+    'reason':
+        'Self-check 4/4 failed: the LIEF add/edit/remove entry points are not wired up.',
+    'instead':
+        'Use so_analyze(action: "edit_symbol") to change the symbol table, then action:"build" to produce the artifact.',
   },
 };
 
@@ -1080,7 +1088,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             'title': {
               'type': 'string',
               'description':
-                  'Short type label, e.g. 穿山甲+开屏去广告 (vendor + ad format).',
+                  'Short type label, e.g. Pangle + splash no-ads (vendor + ad format).',
             },
             'solution': {
               'type': 'string',
@@ -1315,7 +1323,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             'fileName': {
               'type': 'string',
               'description':
-                  'APK file name inside the work directory (bare file name, not a path), e.g. 橘汁_3.0.2.3_会员解锁去广告_v3.apk.',
+                  'APK file name inside the work directory (bare file name, not a path), e.g. OrangeJuice_3.0.2.3_premium-unlocked_no-ads_v3.apk.',
             },
             'signatureMode': {
               'type': 'string',
@@ -1960,10 +1968,12 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
     // 助手（any 域）全可见。与 SubAgentToolHandler 的 domain 参数同源。
     final domain = SubAgentRegistry.domainForAssistant(assistant);
     final agentCatalog = switch (domain) {
-      SubAgentDomain.dev => 'general, 调研员, 实现者, 审核员 (dev domain)',
-      SubAgentDomain.apk => 'general, 逆向分析员, 补丁执行者, 改包复核员 (apk domain)',
+      SubAgentDomain.dev =>
+        'general, researcher, implementer, reviewer (dev domain)',
+      SubAgentDomain.apk =>
+        'general, reverse analyst, patch executor, repack reviewer (apk domain)',
       SubAgentDomain.any =>
-        'general, 调研员, 实现者, 审核员 (dev domain), 逆向分析员, 补丁执行者, 改包复核员 (apk domain)',
+        'general, researcher, implementer, reviewer (dev domain), reverse analyst, patch executor, repack reviewer (apk domain)',
     };
     final teamCatalog = switch (domain) {
       SubAgentDomain.dev => 'dev-team (research -> implement -> review)',
@@ -2341,7 +2351,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'type': 'array',
               'items': {'type': 'object'},
               'description':
-                  "Patch list for edit_hex/edit_asm/edit_symbol. Each item MUST be a JSON object (not a string): edit_hex → {va, newHex} (preferred: absolute VA exactly as returned by disasm/xref/locate, no offset math) or {byteOffset, newHex} (relative to the resolved locator start — do NOT pass absolute fileOffset/VA here); edit_asm → {instructionIndex?, byteLength?, mode?, writeAsm} or {mode:'force_return_constant', value, returnType?, valueEncoding?}; returnType=bool requires numeric value 0 or 1, not a boolean literal. 单个 edit_asm 可把这些字段直接放在顶层而不传 edits. force_return_constant auto-generates a stack-safe stub. valueEncoding=auto detects libapp.so/Dart AOT: bool uses NULL_REG+0x20/0x30, null/object uses NULL_REG, int uses Smi; use valueEncoding=native only for native ABI values. Dart strings require a located pool object and are rejected here. never hand-write prologue/epilogue rewrites, the engine rejects stack-imbalanced patches with STACK_IMBALANCE unless overrideStackCheck:true; edit_symbol → {op:'rename', newName}. Values as returned by the matching dryRun preview. For edit_hex you may instead pass va+patchHex (session-tracked VA patching with dryRun/undo) — see va/patchHex.",
+                  "Patch list for edit_hex/edit_asm/edit_symbol. Each item MUST be a JSON object (not a string): edit_hex → {va, newHex} (preferred: absolute VA exactly as returned by disasm/xref/locate, no offset math) or {byteOffset, newHex} (relative to the resolved locator start — do NOT pass absolute fileOffset/VA here); edit_asm → {instructionIndex?, byteLength?, mode?, writeAsm} or {mode:'force_return_constant', value, returnType?, valueEncoding?}; returnType=bool requires numeric value 0 or 1, not a boolean literal. A single edit_asm may place these fields directly at the top level without passing edits. force_return_constant auto-generates a stack-safe stub. valueEncoding=auto detects libapp.so/Dart AOT: bool uses NULL_REG+0x20/0x30, null/object uses NULL_REG, int uses Smi; use valueEncoding=native only for native ABI values. Dart strings require a located pool object and are rejected here. never hand-write prologue/epilogue rewrites, the engine rejects stack-imbalanced patches with STACK_IMBALANCE unless overrideStackCheck:true; edit_symbol → {op:'rename', newName}. Values as returned by the matching dryRun preview. For edit_hex you may instead pass va+patchHex (session-tracked VA patching with dryRun/undo) — see va/patchHex.",
             },
             'mode': {
               'type': 'string',
@@ -2450,7 +2460,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               // 但 relocations 可用），等于把手能用的能力挡掉。
               'description':
                   'action=list view: sections | symbols | dynsyms | functions | relocations | strings | imports (default sections). '
-                      'Unknown view names return INVALID_LOCATOR with the view list.',
+                  'Unknown view names return INVALID_LOCATOR with the view list.',
             },
             'prefix': {
               'type': 'string',
@@ -2551,7 +2561,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               // F-43（2026-10-04）：退役动作现在在**接受面**被无条件拒绝
               // （Dart 与 Kotlin 双层），这个开关不再能放行任何东西。
               'description':
-                  'DEPRECATED/no-op (F-43): so_analyze actions known to be broken (capabilities, open_url, emulate, lief_*) are now refused at the acceptance surface with the reason and a working alternative — this flag cannot bypass that. Read the refusal for the replacement action.'
+                  'DEPRECATED/no-op (F-43): so_analyze actions known to be broken (capabilities, open_url, emulate, lief_*) are now refused at the acceptance surface with the reason and a working alternative — this flag cannot bypass that. Read the refusal for the replacement action.',
             },
             'async': {
               'type': 'boolean',

@@ -161,7 +161,7 @@ class SkillParser {
       if (t.isEmpty || t.startsWith('#')) continue;
       return t.length > 120 ? '${t.substring(0, 120)}…' : t;
     }
-    return '（无说明）';
+    return '(No description)';
   }
 
   static String? _str(Object? v) {

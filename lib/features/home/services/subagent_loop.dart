@@ -289,7 +289,7 @@ Future<SubAgentLoopResult> runSubAgentLoop({
   SubAgentLoopResult cancelledResult() => SubAgentLoopResult(
         status: SubAgentStatus.cancelled,
         text: partialText.toString(),
-        error: '用户已中止这次子代理运行（已跑 $steps 步）',
+        error: 'The user aborted this subagent run (ran $steps steps)',
         steps: steps,
         transcript: transcript,
         finishReason: 'cancelled',
@@ -304,7 +304,7 @@ Future<SubAgentLoopResult> runSubAgentLoop({
           status: SubAgentStatus.timeout,
           text: partialText.toString(),
           // 机读码在信封层给（SUBAGENT_TIMEOUT）；这里只留人读文案。
-          error: '子代理超时（${timeoutMs ~/ 1000}s，已跑 $steps 步）',
+          error: 'Subagent timed out (${timeoutMs ~/ 1000}s, ran $steps steps)',
           steps: steps,
           transcript: transcript,
           finishReason: 'timeout',
@@ -317,7 +317,7 @@ Future<SubAgentLoopResult> runSubAgentLoop({
           // 由 SubAgentLoopResult.ok getter 判定为「未成功（截断无结论）」。
           status: SubAgentStatus.ok,
           text: '',
-          error: '工具调用已达上限（$maxToolCalls 次，已跑 $steps 步）',
+          error: 'Tool-call budget reached ($maxToolCalls calls, ran $steps steps)',
           steps: steps,
           transcript: transcript,
           finishReason: 'max_tool_calls',
@@ -399,7 +399,7 @@ Future<SubAgentLoopResult> runSubAgentLoop({
     return SubAgentLoopResult(
       status: SubAgentStatus.error,
       text: partialText.toString(),
-      error: '子代理达到步数上限（$maxSteps），没有给出结论',
+      error: 'Subagent hit the step limit ($maxSteps) without giving a conclusion',
       steps: steps,
       transcript: transcript,
       finishReason: 'max_steps',
@@ -408,7 +408,7 @@ Future<SubAgentLoopResult> runSubAgentLoop({
     return SubAgentLoopResult(
       status: SubAgentStatus.timeout,
       text: partialText.toString(),
-      error: '子代理超时（${timeoutMs ~/ 1000}s，已跑 $steps 步）',
+      error: 'Subagent timed out (${timeoutMs ~/ 1000}s, ran $steps steps)',
       steps: steps,
       transcript: transcript,
       finishReason: 'timeout',
@@ -439,11 +439,11 @@ String _withSkillHint(
       'get_installed_skills',
   ];
   if (readers.isEmpty) return systemPrompt;
-  final list = (skills.toList()..sort()).join('、');
-  final readerText = readers.join(' 或 ');
-  return '$systemPrompt\n\n本角色启用的技能：$list。'
-      '开始动手前先用 $readerText 读取对应技能，按它的步骤做；'
-      '技能只是工作流建议，不能越过只读/写范围与审批边界。';
+  final list = (skills.toList()..sort()).join(', ');
+  final readerText = readers.join(' or ');
+  return '$systemPrompt\n\nSkills enabled for this role: $list. '
+      'Before starting, read the relevant skill with $readerText and follow its steps; '
+      'skills are workflow suggestions only and cannot override read-only/write-scope or approval boundaries.';
 }
 
 Future<String> _runTool(
@@ -457,9 +457,9 @@ Future<String> _runTool(
     return jsonEncode(<String, dynamic>{
       'ok': false,
       'error': 'tool_not_granted',
-      'message': '子代理没有 ${call.name} 的工具权限（可用：'
-          '${(granted.toList()..sort()).join(', ')}）。'
-          '需要的工具请让主代理直接调用。',
+      'message': 'This subagent has no permission for ${call.name} (available: '
+          '${(granted.toList()..sort()).join(', ')}). '
+          'Ask the main agent to call the needed tool directly.',
     });
   }
   // `file` 一个工具同时承载读类与写类动作（类别只到工具名粒度），
@@ -469,9 +469,9 @@ Future<String> _runTool(
     return jsonEncode(<String, dynamic>{
       'ok': false,
       'error': 'subagent_readonly_write_blocked',
-      'message': '这个子代理是只读的：${call.name}('
-          '${call.arguments['action']}) 属写类动作，已拒绝。'
-          '要么把它改成读类动作（read/list/grep…），要么由主代理来改。',
+      'message': 'This subagent is read-only: ${call.name}('
+          '${call.arguments['action']}) is a write action and was refused. '
+          'Change it to a read action (read/list/grep…), or let the main agent make the change.',
     });
   }
   if (kMutatingToolNames.contains(call.name) &&
@@ -479,9 +479,9 @@ Future<String> _runTool(
     return jsonEncode(<String, dynamic>{
       'ok': false,
       'error': 'subagent_write_requires_mode',
-      'message': '子代理在后台没有审批界面：$call.name 属变更类工具，'
-          '当前会话模式不允许免审批执行。请让主代理执行这一步，'
-          '或先用 /goal <目标> 切到免审批的目标模式。',
+      'message': 'Subagents run in the background with no approval UI: $call.name is a mutating tool, '
+          'and the current session mode does not allow running it without approval. Have the main agent do this step, '
+          'or switch to the approval-free goal mode with /goal <target> first.',
     });
   }
   try {

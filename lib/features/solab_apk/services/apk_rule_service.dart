@@ -5,6 +5,7 @@ import 'package:solab/core/database/app_database.dart';
 import 'package:solab/core/database/chat_database_repository.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/l10n/app_localizations.dart';
 
 import '../data/ad_rules_default_data.dart';
 import 'apk_structural_service.dart';
@@ -74,6 +75,40 @@ class ApkRuleService {
     'force_false_methods': '广告方法（force false）',
     'flutter_string_patterns': 'Flutter AOT 广告字符串',
   };
+
+  /// Localized category label for the rule-library UI. The static
+  /// [categoryLabels] map stays as-is for model-facing tool output.
+  static String categoryLabel(AppLocalizations l10n, String category) =>
+      switch (category) {
+        'sdk_packages' => l10n.apkRuleCategorySdkPackages,
+        'class_keywords' => l10n.apkRuleCategoryClassKeywords,
+        'method_patterns' => l10n.apkRuleCategoryMethodPatterns,
+        'url_patterns' => l10n.apkRuleCategoryUrlPatterns,
+        'ad_view_names' => l10n.apkRuleCategoryAdViewNames,
+        'ad_activities' => l10n.apkRuleCategoryAdActivities,
+        'ad_services' => l10n.apkRuleCategoryAdServices,
+        'ad_receivers' => l10n.apkRuleCategoryAdReceivers,
+        'force_true_methods' => l10n.apkRuleCategoryForceTrueMethods,
+        'ad_key_strings' => l10n.apkRuleCategoryAdKeyStrings,
+        'ad_asset_files' => l10n.apkRuleCategoryAdAssetFiles,
+        'ad_permissions' => l10n.apkRuleCategoryAdPermissions,
+        'detection_vpn' => l10n.apkRuleCategoryDetectionVpn,
+        'detection_emulator' => l10n.apkRuleCategoryDetectionEmulator,
+        'detection_root' => l10n.apkRuleCategoryDetectionRoot,
+        'detection_debug' => l10n.apkRuleCategoryDetectionDebug,
+        'time_methods' => l10n.apkRuleCategoryTimeMethods,
+        'shell_signatures' => l10n.apkRuleCategoryShellSignatures,
+        'ad_asset_paths' => l10n.apkRuleCategoryAdAssetPaths,
+        'lib_file_keywords' => l10n.apkRuleCategoryLibFileKeywords,
+        'asset_keywords' => l10n.apkRuleCategoryAssetKeywords,
+        'method_neutralize_keywords' =>
+          l10n.apkRuleCategoryMethodNeutralizeKeywords,
+        'root_file_keywords' => l10n.apkRuleCategoryRootFileKeywords,
+        'res_layout_keywords' => l10n.apkRuleCategoryResLayoutKeywords,
+        'force_false_methods' => l10n.apkRuleCategoryForceFalseMethods,
+        'flutter_string_patterns' => l10n.apkRuleCategoryFlutterStringPatterns,
+        _ => category,
+      };
 
   /// 种子规则默认风险：参与改包的匹配模式标为 medium，纯识别标为 low。
   static const _categoryRisk = <String, String>{
@@ -179,6 +214,23 @@ class ApkRuleService {
     'mopub': 'MoPub',
     'chartboost': 'Chartboost',
   };
+
+  /// Localized vendor label for the rule-library UI. The static
+  /// [vendorLabels] map stays as-is for model-facing tool output.
+  /// Vendors whose label is already Latin script need no key and fall
+  /// through to the map value.
+  static String vendorLabel(AppLocalizations l10n, String vendorId) =>
+      switch (vendorId) {
+        'tencent_gdt' => l10n.apkRuleVendorTencentGdt,
+        'pangle' => l10n.apkRuleVendorPangle,
+        'kuaishou' => l10n.apkRuleVendorKuaishou,
+        'baidu' => l10n.apkRuleVendorBaidu,
+        'miui' => l10n.apkRuleVendorXiaomi,
+        'beizi' => l10n.apkRuleVendorBeizi,
+        'jd_ad' => l10n.apkRuleVendorJdAd,
+        'moqi' => l10n.apkRuleVendorMoqi,
+        _ => vendorLabels[vendorId] ?? vendorId,
+      };
 
   /// 稳定规则 ID：种子/导入为 `"<category>:<pattern>"`，用户新增同规则复用
   /// 同一 ID（内容相同的导入自动跳过）。
@@ -611,7 +663,7 @@ class ApkRuleService {
       // 会命中 AdMob 的 AdView 等任何同名类，证据词宽到没有判别力。
       for (final pkg in pkgs) {
         if (pkg.length >= 6 && classHits.any((c) => c.contains(pkg))) {
-          signals.add('DEX类: $pkg');
+          signals.add('DEX class: $pkg');
           break;
         }
       }
@@ -648,9 +700,9 @@ class ApkRuleService {
       }
       if (signals.isNotEmpty) {
         // 规则3：聚合中介平台标注（topon/cas 等——内嵌多广告源，单厂商归因不完整）
-        if (aggregatorVendors.contains(vendorId) && !signals.contains('聚合平台')) {
+        if (aggregatorVendors.contains(vendorId) && !signals.contains('Aggregator platform')) {
           signals.add(
-            '聚合平台：中介再聚合多广告源（穿山甲/百度/快手/优量汇等），内嵌 SDK 需逐源处理，命中任一即按聚合平台对待',
+            'Aggregator platform: a mediation layer that aggregates multiple ad sources (Pangle/Baidu/Kuaishou/GDT, etc.); embedded SDKs must be handled source by source, and a hit on any one of them counts as the aggregator platform',
           );
         }
         result.add({

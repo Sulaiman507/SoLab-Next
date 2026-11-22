@@ -130,7 +130,7 @@ class ApkTaskChainService {
         'ok': false,
         'error': <String, dynamic>{
           'code': 'CHAIN_CRASH',
-          'message': '链执行未预期异常（$command）：$e',
+          'message': 'Unexpected chain execution error ($command): $e',
           'stackHead': st.toString().split('\n').take(6).join('\n'),
           'recoverable': true,
         },
@@ -178,8 +178,8 @@ class ApkTaskChainService {
       'error': <String, dynamic>{
         'code': 'APK_NOT_FOUND',
         'message':
-            'apkPath 指向的文件不存在：$raw（按工作目录解析为 $abs）。'
-            '工作目录内的 APK：${candidates.isEmpty ? "（未发现 .apk 文件）" : candidates.join("、")}',
+            'The file apkPath points to does not exist: $raw (resolved via the working directory to $abs).'
+            'APKs in the working directory: ${candidates.isEmpty ? "(no .apk files found)" : candidates.join(", ")}',
         'recoverable': true,
       },
       'apkPath': raw,
@@ -240,7 +240,7 @@ class ApkTaskChainService {
           'ok': false,
           'error': <String, dynamic>{
             'code': 'UNKNOWN_COMMAND',
-            'message': '未注册的 Task Command: $command（已注册: ${chains.join(", ")}）',
+            'message': 'Unregistered Task Command: $command (registered: ${chains.join(", ")})',
             'recoverable': true,
           },
         };
@@ -266,8 +266,8 @@ class ApkTaskChainService {
         'error': <String, dynamic>{
           'code': 'INVALID_ARGUMENT',
           'message':
-              'field 无法解析。支持 Lpkg/Class;->name:type 全量 qid，或 '
-              'className + field 组合（如 className=UserInfoBean, field=isVip）。',
+              'field could not be parsed. Supported: a full Lpkg/Class;->name:type qid, or '
+              'a className + field combination (e.g. className=UserInfoBean, field=isVip).',
           'recoverable': true,
           'argument': 'field',
         },
@@ -394,7 +394,7 @@ class ApkTaskChainService {
           'seq': ++seq,
           'action': 'stop',
           'rule': 'R5_NO_GAIN_ON_FAILED_PROBE',
-          'reason': 'METHOD_BODY 探针失败且无信息增益 → 收束并报告缺口（蓝图规则 5）',
+          'reason': 'METHOD_BODY probe failed with no information gain → converge and report the gap (blueprint rule 5)',
           'costSpent': state.costSpent,
           'costRemaining': state.costRemaining,
           'patchAllowed': false,
@@ -444,8 +444,8 @@ class ApkTaskChainService {
         'costRemaining': state.costRemaining,
         'patchAllowed': patchAllowed,
         'patchGate': patchAllowed
-            ? '方法体直接证据 + 写入方已确认：允许进入 patch（dryRun 纪律照旧）'
-            : 'R2 门禁：当前证据不允许进入 patch（蓝图规则 2）',
+            ? 'Direct method-body evidence + confirmed writer: patch is allowed (dryRun discipline still applies)'
+            : 'R2 gate: the current evidence does not allow patching (blueprint rule 2)',
         'stopRule': lastDecision['rule'],
       },
       'plannerDecisions': plannerDecisions,
@@ -457,11 +457,11 @@ class ApkTaskChainService {
         for (final a in (usage?.nextActions ?? const <AnalyzerNextAction>[]))
           a.toJson(),
       ],
-      'summary': usage?.summary ?? '探针未产出可用结果',
-      'llmJudgment': '程序已按 Probe Planner 固定规则完成探针（决策见 '
-          'plannerDecisions，执行见 probes）。请只做判断，不要补跑同类探针：'
-          '给出 支持/反驳/待验证 + primary locator；patchAllowed=false 时'
-          '禁止建议直接修改；failureReason 非空时如实报告缺口与 nextActions。',
+      'summary': usage?.summary ?? 'The probes produced no usable result',
+      'llmJudgment': 'The program has completed the probes following the Probe Planner fixed rules (decisions in '
+          'plannerDecisions, execution in probes). Only judge; do not run more probes of the same kind:'
+          'Give support / refute / needs-verification + primary locator; when patchAllowed=false,'
+          'do not suggest direct modification; when failureReason is non-empty, report the gap and nextActions as they are.',
     };
   }
 
@@ -480,7 +480,7 @@ class ApkTaskChainService {
         'ok': false,
         'error': <String, dynamic>{
           'code': 'INVALID_ARGUMENT',
-          'message': 'semantic 必填：给出要定位的语义描述（如「会员解锁」「去广告」）。',
+          'message': 'semantic is required: give the semantic description to locate (e.g. "会员解锁" "去广告").',
           'recoverable': true,
           'argument': 'semantic',
         },
@@ -567,8 +567,8 @@ class ApkTaskChainService {
         'probes': probes,
         'probeCount': probes.length,
         'llmJudgment':
-            '探针不可用（verdict=not_applicable/PROBE_UNAVAILABLE）：本轮不能判断该语义，'
-            '如实报告环境缺口与 nextActions，不要猜测字段，也不要下「不存在」的结论。',
+            'Probes unavailable (verdict=not_applicable/PROBE_UNAVAILABLE): this round cannot judge the semantic.'
+            'Report the environment gap and nextActions as they are; do not guess fields, and do not conclude that it "does not exist".',
       };
     }
 
@@ -680,14 +680,14 @@ class ApkTaskChainService {
       'probes': probes,
       'probeCount': probes.length,
       'llmJudgment': candidates.isEmpty
-          ? '程序已按固定链挖掘但无候选（verdict=${verdict.wire} / $verdictReason）。'
-              '${verdict == TaskChainVerdict.notApplicable ? '本轮判定为不适用：如实报告理由与 nextActions，'
-                  '不要下「功能不存在」的结论，不要编造字段。' : '证据不全：如实报告缺口，'
-                  '按 nextActions 补证据，不要据此下结论。'}'
-          : '程序已按固定链产出 fieldCandidates[]（verdict=candidates_found，打分=名称命中+'
-              '类型可改性+证据维度）。请从中择一目标后改用 FIELD_STATE_LOCATE（传 className+'
-              'field 或 fieldLocator），不要在本轮直接修改字段；布尔/数值形态'
-              '通常是开关型标志，字符串多为展示文案。',
+          ? 'The program mined along the fixed chain but found no candidates (verdict=${verdict.wire} / $verdictReason).'
+              '${verdict == TaskChainVerdict.notApplicable ? 'This round is judged not applicable: report the reasons and nextActions as they are,'
+                  'do not conclude that the feature "does not exist", and do not invent fields.' : 'The evidence is incomplete: report the gap as it is,'
+                  'gather more evidence per nextActions; do not draw conclusions from this.'}'
+          : 'The program produced fieldCandidates[] along the fixed chain (verdict=candidates_found; scoring = name hit +'
+              'type mutability + evidence dimensions). Pick one target from them, then switch to FIELD_STATE_LOCATE (pass className+'
+              'field or fieldLocator); do not modify fields directly in this round. Boolean/numeric forms'
+              'are usually switch-style flags; strings are usually display text.',
     };
   }
 
@@ -717,7 +717,7 @@ class ApkTaskChainService {
         'ok': false,
         'error': <String, dynamic>{
           'code': 'APK_PATH_REQUIRED',
-          'message': 'apkPath 必填：先在工作台选定 APK 或传 apkPath。',
+          'message': 'apkPath is required: select an APK in the workbench first, or pass apkPath.',
           'recoverable': true,
         },
       };
@@ -736,7 +736,7 @@ class ApkTaskChainService {
       probes.add(<String, dynamic>{
         'tool': 'report.adSdkMatches',
         'ok': false,
-        'error': 'adSdkMatches 形状漂移: ${actualTypeOf(report, 'adSdkMatches')}',
+        'error': 'adSdkMatches shape drift: ${actualTypeOf(report, 'adSdkMatches')}',
       });
     }
     // 厂商提示优先；否则取报告命中前 3（多 SDK 不一次全查，预算保护）。
@@ -756,8 +756,8 @@ class ApkTaskChainService {
         'plannerDecisions': plannerDecisions,
         'probes': probes,
         'probeCount': probes.length,
-        'llmJudgment': '报告无 adSdkMatches 且未给 vendor。先 analyze 产出报告'
-            '（或直接传 vendor 包名）再定位；不要猜测 SDK。',
+        'llmJudgment': 'The report has no adSdkMatches and no vendor was given. Run analyze to produce a report first'
+            '(or pass the vendor package name directly), then locate; do not guess the SDK.',
       };
     }
 
@@ -799,7 +799,7 @@ class ApkTaskChainService {
             'sdkPackage': sdkPkg,
             'role': 'init',
             'smaliConfirmed': confirmed,
-            'reason': 'SDK $sdkPkg 初始化入口，方法体含调用逻辑',
+            'reason': 'SDK $sdkPkg initialization entry; the method body contains call logic',
           });
         }
       }
@@ -808,7 +808,7 @@ class ApkTaskChainService {
         'action': 'probe',
         'rule': 'AD_INIT_LOOKUP',
         'sdkPackage': sdkPkg,
-        'reason': '反查初始化入口',
+        'reason': 'Look up the initialization entry via cross-references',
         'costSpent': spent,
         'costRemaining': budget - spent,
         'patchAllowed': false,
@@ -823,7 +823,7 @@ class ApkTaskChainService {
       'action': found ? 'stop' : 'stop',
       'rule': found ? 'R4_DIRECT_EVIDENCE' : 'R5_BUDGET_EXHAUSTED',
       'gap': found ? null : 'BUDGET_EXHAUSTED',
-      'reason': found ? '已产出 init 候选' : '预算内未找到可确认的 init 候选',
+      'reason': found ? 'Init candidates produced' : 'No confirmable init candidate found within budget',
       'costSpent': spent,
       'costRemaining': budget - spent,
       'patchAllowed': false,
@@ -842,11 +842,11 @@ class ApkTaskChainService {
       'probes': probes,
       'probeCount': probes.length,
       'llmJudgment': found
-          ? '已定位 SDK 初始化/触发候选（patchCandidates[]）。下一步：对确认的'
-              '方法用 patch_apk_dex_methods 的 voidMethods/sdkPackages 先 dryRun，'
-              '或走 patch_apk_manifest 删组件；本轮禁止链内直接修改。'
-          : '固定链未找到可确认的 init 候选。如实报告；可用 vendor 参数指定'
-              'SDK 包名后重试，或转 route_task 自由探索。',
+          ? 'SDK initialization/trigger candidates located (patchCandidates[]). Next: for a confirmed'
+              'method, first dryRun with patch_apk_dex_methods voidMethods/sdkPackages,'
+              'or remove components via patch_apk_manifest; direct modification inside this chain is forbidden this round.'
+          : 'The fixed chain found no confirmable init candidate. Report as it is; retry with the vendor parameter specifying'
+              'the SDK package name, or switch to route_task for free exploration.',
     };
   }
 
@@ -873,7 +873,7 @@ class ApkTaskChainService {
         'ok': false,
         'error': <String, dynamic>{
           'code': 'APK_PATH_REQUIRED',
-          'message': 'apkPath 必填：先在工作台选定 APK 或传 apkPath。',
+          'message': 'apkPath is required: select an APK in the workbench first, or pass apkPath.',
           'recoverable': true,
         },
       };
@@ -892,8 +892,8 @@ class ApkTaskChainService {
         'plannerDecisions': plannerDecisions,
         'probes': probes,
         'probeCount': probes.length,
-        'llmJudgment': 'scanSignatureCheck 探针失败，见 probes[].error。'
-            '不要在没有扫描结果时下"无签名校验"结论。',
+        'llmJudgment': 'The scanSignatureCheck probe failed; see probes[].error.'
+            'Do not conclude "no signature check" when there is no scan result.',
       };
     }
     final scanHits = <String>[
@@ -907,7 +907,7 @@ class ApkTaskChainService {
       probes.add(<String, dynamic>{
         'tool': 'scan_signature_check',
         'ok': false,
-        'error': 'hits 形状漂移: ${actualTypeOf(scan.data, 'hits')}，'
+        'error': 'hits shape drift: ${actualTypeOf(scan.data, 'hits')}，'
             'value=${rawHits.length > 80 ? rawHits.substring(0, 80) : rawHits}',
       });
     }
@@ -928,9 +928,9 @@ class ApkTaskChainService {
         'plannerDecisions': plannerDecisions,
         'probes': probes,
         'probeCount': probes.length,
-        'llmJudgment': 'DEX 层未扫到签名校验词。若 APK 有壳或业务在 Flutter '
-            'libapp.so，自校验可能在 so 层，需走 so_analyze；不要仅凭 dex 扫描'
-            '为空就断言绝对无校验。',
+        'llmJudgment': 'The DEX layer scan found no signature-check terms. If the APK is packed, or the logic lives in Flutter '
+            'libapp.so, the self-check may be in the .so layer — use so_analyze; do not assert there is no check just because the DEX scan'
+            'came back empty.',
       };
     }
 
@@ -993,7 +993,7 @@ class ApkTaskChainService {
         'action': 'probe',
         'rule': 'SIG_METHOD_LOOKUP',
         'keyword': hit,
-        'reason': '反查签名词命中方法',
+        'reason': 'Look up methods hit by signature terms via cross-references',
         'costSpent': spent,
         'costRemaining': budget - spent,
         'patchAllowed': false,
@@ -1007,7 +1007,7 @@ class ApkTaskChainService {
       'seq': plannerDecisions.length + 1,
       'action': 'stop',
       'rule': 'R4_DIRECT_EVIDENCE',
-      'reason': '产出判定: ${verdict['verdict']}',
+      'reason': 'Verdict: ${verdict['verdict']}',
       'costSpent': spent,
       'costRemaining': budget - spent,
       'patchAllowed': false,
@@ -1029,11 +1029,11 @@ class ApkTaskChainService {
       'probes': probes,
       'probeCount': probes.length,
       'llmJudgment': verdict['needsSignatureBypass'] == true
-          ? '已确认方法级签名校验证据（读自身签名 + 参与分支）。可走 '
-              'apk_signature_bypass（mode 选择见工作台默认），但仍应先 dryRun。'
-          : 'DEX 层仅有字符串级签名提示或方法弱证据，未到方法级确认。'
-              '如需去签可走 signature_bypass 的 dryRun 预览再决定；'
-              '壳/Flutter 自校验需另走 so 分析。',
+          ? 'Method-level signature-check evidence confirmed (reads its own signature + takes part in a branch). You may use '
+              'apk_signature_bypass (choose mode per the workbench default), but still dryRun first.'
+          : 'The DEX layer only has string-level signature hints or weak method evidence — not method-level confirmation.'
+              'To remove signing, preview with signature_bypass dryRun first and then decide;'
+              'Packed/Flutter self-checks need separate .so analysis.',
     };
   }
 
@@ -1090,7 +1090,7 @@ class ApkTaskChainService {
         'verdict': 'STRING_HINT_ONLY',
         'methodLevelConfirmed': false,
         'needsSignatureBypass': false,
-        'reason': '仅有字符串命中，无方法级证据',
+        'reason': 'Only string hits; no method-level evidence',
       };
     }
     // B8：三方平台 SDK 的签名读取不参与 CONFIRMED 判定（防微信/支付宝
@@ -1107,7 +1107,7 @@ class ApkTaskChainService {
         'verdict': 'SIGNATURE_CHECK_CONFIRMED',
         'methodLevelConfirmed': true,
         'needsSignatureBypass': true,
-        'reason': '≥1 应用级方法读取自身签名并参与放行/退出分支',
+        'reason': '≥1 app-level method reads its own signature and takes part in allow/exit branches',
       };
     }
     final reads = evidenceMethods.any(isAppRead);
@@ -1116,7 +1116,7 @@ class ApkTaskChainService {
         'verdict': 'SIGNATURE_READ_ONLY',
         'methodLevelConfirmed': true,
         'needsSignatureBypass': false,
-        'reason': '方法读取自身签名但未见放行分支',
+        'reason': 'A method reads its own signature but no allow branch was seen',
       };
     }
     final onlyThirdParty = evidenceMethods.any(
@@ -1127,15 +1127,15 @@ class ApkTaskChainService {
         'verdict': 'SIGNATURE_READ_ONLY',
         'methodLevelConfirmed': false,
         'needsSignatureBypass': false,
-        'reason': '签名读取特征仅来自已知三方平台 SDK（微信/支付宝等开放平台'
-            '自身签名校验），未见应用级反篡改证据；不要据此去签',
+        'reason': 'Signature-reading traits come only from known third-party platform SDKs (WeChat/Alipay and other open platforms'
+            'checking their own signatures); no app-level anti-tampering evidence was seen — do not remove signing based on this',
       };
     }
     return <String, dynamic>{
       'verdict': 'STRING_HINT_ONLY',
       'methodLevelConfirmed': false,
       'needsSignatureBypass': false,
-      'reason': '方法无签名读取特征',
+      'reason': 'The method has no signature-reading traits',
     };
   }
 
@@ -1523,7 +1523,7 @@ class ApkTaskChainService {
         if (!r.ok && installResult.isEmpty) {
           installResult = <String, dynamic>{
             'installStatus': 'ERROR',
-            'message': r.error ?? r.message ?? '安装调用失败',
+            'message': r.error ?? r.message ?? 'Install call failed',
           };
         }
       } catch (e) {
@@ -1560,8 +1560,8 @@ class ApkTaskChainService {
       ...verdict,
       'probes': probes,
       'probeCount': probes.length,
-      'llmJudgment': '程序已按固定链完成三项检查（见 checks/probes）。请只做判断与'
-          '转述，不要补跑同类检查；状态口径见 statusNote。',
+      'llmJudgment': 'The program has completed the three checks along the fixed chain (see checks/probes). Only judge and'
+          'restate; do not run more checks of the same kind; see statusNote for the status wording.',
     };
   }
 
@@ -1587,7 +1587,7 @@ class ApkTaskChainService {
         'pass': exists,
         'detail': exists
             ? {'path': target, 'sizeBytes': sizeBytes}
-            : {'path': target, 'message': '产物文件不存在'},
+            : {'path': target, 'message': 'The artifact file does not exist'},
       },
       'lineage': <String, dynamic>{
         'pass': exists && lineageTracked && (activeChainMatch || lineageSigned),
@@ -1602,7 +1602,7 @@ class ApkTaskChainService {
         'detail': signature == null
             ? <String, dynamic>{
                 if (signError != null) 'error': signError,
-                if (signError == null) 'message': '未执行（产物不存在）',
+                if (signError == null) 'message': 'Not executed (artifact does not exist)',
               }
             : <String, dynamic>{
                 'verified': signature['verified'],
@@ -1634,12 +1634,12 @@ class ApkTaskChainService {
     }
 
     var claimable = overall == 'FAIL'
-        ? '不可声称 Signed：签名校验未通过或产物缺失'
+        ? 'Cannot claim Signed: signature verification failed or the artifact is missing'
         : overall == 'WARN'
-        ? 'Signed（签名校验通过），但产物不在索引/活动链内，来源需人工确认'
+        ? 'Signed (signature verification passed), but the artifact is not in the index/active chain; its origin needs manual confirmation'
         : lineageSigned
-        ? 'Signed 且签名校验通过'
-        : '签名校验通过';
+        ? 'Signed, and signature verification passed'
+        : 'Signature verification passed';
 
     if (installResult != null) {
       final installStatus =
@@ -1655,9 +1655,9 @@ class ApkTaskChainService {
         if (overall != 'PASS') 'skipped': true,
       };
       if (installSuccess) {
-        claimable = 'Verified（真机安装成功，系统验签通过）';
+        claimable = 'Verified (installed on a real device, system signature check passed)';
       } else if (overall == 'PASS') {
-        claimable = '$claimable（安装未完成：$installStatus，待真机验证）';
+        claimable = '$claimable (installation not finished: $installStatus; pending real-device verification)';
       }
     }
 
@@ -1667,9 +1667,9 @@ class ApkTaskChainService {
       'verdict': overall,
       if (failureReason.isNotEmpty) 'failureReason': failureReason,
       'claimableStatus': claimable,
-      'statusNote': '状态口径（蓝图 §10.5）：Signed = 签名校验通过；Verified = '
-          '真机安装 + 系统验签通过（本链 deviceInstall SUCCESS 才可声称），'
-          '其余情况一律报告「待真机验证」。',
+      'statusNote': 'Status wording (blueprint §10.5): Signed = signature verification passed; Verified = '
+          'installed on a real device + system signature check passed (only claimable when this chain\'s deviceInstall is SUCCESS),'
+          'in all other cases always report "pending real-device verification".',
     };
   }
 

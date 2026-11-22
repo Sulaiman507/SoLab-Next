@@ -44,6 +44,7 @@ class _McpJsonImportState extends State<_McpJsonImport> {
 
   Future<void> _submit() async {
     if (_saving) return;
+    final l10n = AppLocalizations.of(context)!;
     if (_preview == null) {
       try {
         setState(() {
@@ -52,7 +53,7 @@ class _McpJsonImportState extends State<_McpJsonImport> {
         });
       } catch (error) {
         // 指到行列，而不是把 FormatException 的英文原文甩给用户。
-        setState(() => _error = describeJsonError(error));
+        setState(() => _error = describeJsonError(error, l10n));
       }
       return;
     }
@@ -63,7 +64,7 @@ class _McpJsonImportState extends State<_McpJsonImport> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = '导入失败：${describeJsonError(error)}';
+          _error = l10n.mcpJsonImportFailed(describeJsonError(error, l10n));
           _saving = false;
         });
       }

@@ -37,7 +37,7 @@ class AdvanceRejection implements Exception {
   const AdvanceRejection(this.from, this.to, this.reason);
 
   @override
-  String toString() => '状态不能从 ${from.label} 推进到 ${to.label}：$reason';
+  String toString() => 'Cannot advance state from ${from.label} to ${to.label}: $reason';
 }
 
 class TaskRuntime {
@@ -152,7 +152,7 @@ class TaskRuntime {
       payload: {'workspacePath': ws.path},
       createdAt: _now(),
     ));
-    return advance(id, TaskStatus.prepared, reason: '工作区已建立，输入 APK 已登记');
+    return advance(id, TaskStatus.prepared, reason: 'Workspace ready, input APK registered');
   }
 
   Future<Task?> get(String taskId) => store.load(taskId);
@@ -165,10 +165,10 @@ class TaskRuntime {
   }) async {
     final task = await store.load(taskId);
     if (task == null) {
-      throw StateError('任务不存在：$taskId');
+      throw StateError('Task does not exist: $taskId');
     }
     if (!task.status.canAdvanceTo(next)) {
-      throw AdvanceRejection(task.status, next, '状态机不允许这一步');
+      throw AdvanceRejection(task.status, next, 'The state machine does not allow this step');
     }
 
     final gate = await _entryGuard(task, next);
@@ -203,8 +203,8 @@ class TaskRuntime {
   Future<String?> _entryGuard(Task task, TaskStatus next) async {
     switch (next) {
       case TaskStatus.prepared:
-        if (task.contract.inputApk.trim().isEmpty) return '未登记输入 APK';
-        if (task.workspacePath.trim().isEmpty) return '工作区未建立';
+        if (task.contract.inputApk.trim().isEmpty) return 'No input APK registered';
+        if (task.workspacePath.trim().isEmpty) return 'Workspace not established';
         return null;
 
       case TaskStatus.analyzed:
@@ -220,34 +220,34 @@ class TaskRuntime {
               tool == 'so_analyze' ||
               tool.startsWith('analyzer');
         });
-        return ran ? null : '尚未执行过基础分析';
+        return ran ? null : 'No basic analysis has run yet';
 
       case TaskStatus.located:
         // 定位的硬门槛：至少一条 Observed 以上、且没有未决冲突（§11.3 / §11.4）。
         if (await evidence.hasUnresolved(task.id)) {
-          return '存在未决的证据冲突，需先用第三个独立证据解决';
+          return 'Unresolved evidence conflict exists; resolve it with a third independent evidence first';
         }
         final level = await evidence.highestLevel(task.id);
-        if (level == null) return '证据库为空，定位无依据';
+        if (level == null) return 'Evidence store is empty; nothing supports locating';
         if (level < EvidenceLevel.observed) {
-          return '证据等级只有 ${level.label}，不足以认定已定位';
+          return 'Evidence level is only ${level.label}, not enough to confirm located';
         }
         return null;
 
       case TaskStatus.planned:
         final events = await store.loadEvents(task.id);
         final planned = events.any((e) => e.type == TaskEventType.patchPlanned);
-        return planned ? null : '尚未生成 Patch Plan';
+        return planned ? null : 'No Patch Plan generated yet';
 
       case TaskStatus.dryRunVerified:
         final events = await store.loadEvents(task.id);
         final ok = events.any((e) =>
             e.type == TaskEventType.patchDryRun && e.payload['passed'] == true);
-        return ok ? null : 'Dry Run 未通过，禁止修改';
+        return ok ? null : 'Dry Run did not pass; modification is forbidden';
 
       case TaskStatus.modified:
         if (!task.contract.constraints.allowModification) {
-          return '该任务未授权修改 APK';
+          return 'This task is not authorized to modify the APK';
         }
         return null;
 
@@ -291,14 +291,14 @@ class TaskRuntime {
 
   /// 暂停 / 恢复（§13.3）。
   Future<Task> pause(String taskId, {String reason = ''}) =>
-      advance(taskId, TaskStatus.paused, reason: reason.isEmpty ? '用户暂停' : reason);
+      advance(taskId, TaskStatus.paused, reason: reason.isEmpty ? 'Paused by user' : reason);
 
   Future<Task> resume(String taskId) async {
     final task = await store.load(taskId);
-    if (task == null) throw StateError('任务不存在：$taskId');
+    if (task == null) throw StateError('Task does not exist: $taskId');
     if (task.status != TaskStatus.paused &&
         task.status != TaskStatus.failedRecoverable) {
-      throw AdvanceRejection(task.status, task.status, '当前状态无需恢复');
+      throw AdvanceRejection(task.status, task.status, 'Current state needs no resume');
     }
     // 回到进入异常态之前的最后一个主链路状态（§13.3「可恢复」）。
     // 事件流是唯一依据：倒着找最近一次「推进到主链路状态」的记录。
@@ -312,7 +312,7 @@ class TaskRuntime {
         break;
       }
     }
-    return advance(taskId, target, reason: '恢复任务');
+    return advance(taskId, target, reason: 'Resuming task');
   }
 
   /// 等待用户确认（§18 高风险操作）。
@@ -331,7 +331,7 @@ class TaskRuntime {
     bool recoverable = true,
   }) async {
     final task = await store.load(taskId);
-    if (task == null) throw StateError('任务不存在：$taskId');
+    if (task == null) throw StateError('Task does not exist: $taskId');
     final now = _now();
 
     await failures.recordFailure(
@@ -419,7 +419,7 @@ class TaskRuntime {
         updatedAt: _now(),
       ),
     );
-    if (task == null) throw StateError('任务不存在: $taskId');
+    if (task == null) throw StateError('Task does not exist: $taskId');
     await store.appendEvent(TaskEvent(
       id: 'evt_$invocationId',
       taskId: taskId,
@@ -455,7 +455,7 @@ class TaskRuntime {
     Map<String, dynamic> args = const {},
   }) async {
     final task = await store.load(taskId);
-    if (task == null) return '任务不存在';
+    if (task == null) return 'Task does not exist';
     return CapabilityManifest.denialReason(
       tool,
       task.contract.constraints,
@@ -507,7 +507,7 @@ class TaskRuntime {
 
   static String _titleFromGoal(String goal) {
     final t = goal.trim().replaceAll('\n', ' ');
-    if (t.isEmpty) return '未命名任务';
+    if (t.isEmpty) return 'Unnamed task';
     return t.length > 24 ? '${t.substring(0, 24)}…' : t;
   }
 

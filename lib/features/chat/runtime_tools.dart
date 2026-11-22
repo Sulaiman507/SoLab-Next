@@ -45,24 +45,24 @@ class RuntimeTools {
   static List<ToolDef> get defs => const [
     ToolDef(
       name: 'task_status',
-      description: '查看当前任务状态：阶段、预算余量、证据数量、未决冲突。开始和不确定时都该先看它。',
+      description: 'View the current task status: phase, remaining budget, evidence count, unresolved conflicts. Check it first when starting or when unsure.',
       parameters: {'type': 'object', 'properties': {}},
     ),
     ToolDef(
       name: 'task_update',
       description:
-          '请求推进任务状态（如分析完成后推进到 analyzed）。'
-          '是否真的推进由系统按进入条件判定，不满足会说明原因。',
+          'Request advancing the task status (e.g. advance to analyzed after analysis).'
+          'Whether it actually advances is decided by the system against entry conditions; if not met, the reason is explained.',
       parameters: {
         'type': 'object',
         'properties': {
           'next': {
             'type': 'string',
             'description':
-                '目标状态：prepared/analyzed/located/planned/'
+                'Target status: prepared/analyzed/located/planned/'
                 'dryRunVerified/modified/built/signed/verified/delivered',
           },
-          'reason': {'type': 'string', 'description': '推进依据'},
+          'reason': {'type': 'string', 'description': 'Basis for advancing'},
         },
         'required': ['next', 'reason'],
       },
@@ -70,31 +70,31 @@ class RuntimeTools {
     ToolDef(
       name: 'route_task',
       description:
-          '记录本次分析路线选择（dex/native/flutter）与理由。路线是当前假设，'
-          '不是永久结论；换了路线要重新调用。',
+          'Record this analysis route choice (dex/native/flutter) and the reason. The route is the current hypothesis,'
+          'not a permanent conclusion; call again after changing routes.',
       parameters: {
         'type': 'object',
         'properties': {
           'routes': {
             'type': 'array',
-            'description': '按优先级排列的路线，元素为 {name, reason}',
+            'description': 'Routes ordered by priority; each element is {name, reason}',
             'items': {'type': 'object'},
           },
-          'nextAction': {'type': 'string', 'description': '下一步动作'},
+          'nextAction': {'type': 'string', 'description': 'Next action'},
         },
         'required': ['routes'],
       },
     ),
     ToolDef(
       name: 'evidence_query',
-      description: '查询已登记的证据（含等级与来源）。下结论前用它确认证据够不够。',
+      description: 'Query registered evidence (with level and source). Use it to confirm the evidence is sufficient before concluding.',
       parameters: {
         'type': 'object',
         'properties': {
           'level': {
             'type': 'string',
             'description':
-                '只看不低于该等级的证据：candidate/observed/'
+                'Only evidence at or above this level: candidate/observed/'
                 'correlated/verified',
           },
           'limit': {'type': 'integer'},
@@ -104,15 +104,15 @@ class RuntimeTools {
     ToolDef(
       name: 'artifact_read',
       description:
-          '读取任务工作区里的产物文件（工作目录内相对路径）。'
-          '大文件会截断并给出续读令牌，必须续读完再下结论。',
+          'Read an artifact file in the task workspace (relative path inside the working directory).'
+          'Large files are truncated and a continuation token is given; you must finish reading before concluding.',
       parameters: {
         'type': 'object',
         'properties': {
-          'path': {'type': 'string', 'description': '相对工作区的路径'},
-          'offset': {'type': 'integer', 'description': '起始字节偏移，默认 0'},
-          'limit': {'type': 'integer', 'description': '最多读多少字节，默认 8000'},
-          'continuation': {'type': 'string', 'description': '上次返回的续读令牌'},
+          'path': {'type': 'string', 'description': 'Path relative to the workspace'},
+          'offset': {'type': 'integer', 'description': 'Starting byte offset, default 0'},
+          'limit': {'type': 'integer', 'description': 'Maximum bytes to read, default 8000'},
+          'continuation': {'type': 'string', 'description': 'Continuation token returned last time'},
         },
         'required': ['path'],
       },
@@ -120,15 +120,15 @@ class RuntimeTools {
     ToolDef(
       name: 'patch_plan',
       description:
-          '登记结构化修改计划（目标、操作、依据、预览、风险、回滚方式）。'
-          '没有计划就不能进入修改阶段。',
+          'Register a structured modification plan (target, operation, basis, preview, risk, rollback).'
+          'Without a plan, the modification phase cannot be entered.',
       parameters: {
         'type': 'object',
         'properties': {
-          'targetArtifact': {'type': 'string', 'description': '如 classes.dex'},
+          'targetArtifact': {'type': 'string', 'description': 'e.g. classes.dex'},
           'targetMethod': {
             'type': 'string',
-            'description': '如 Lcom/x/A;->isVip()Z',
+            'description': 'e.g. Lcom/x/A;->isVip()Z',
           },
           'operation': {
             'type': 'string',
@@ -136,14 +136,14 @@ class RuntimeTools {
                 'branch_change / string_replace / method_void / '
                 'manifest_edit / so_patch',
           },
-          'reason': {'type': 'string', 'description': '修改依据（引用证据 id 更好）'},
+          'reason': {'type': 'string', 'description': 'Basis for the modification (referencing evidence ids is better)'},
           'preconditions': {
             'type': 'array',
             'items': {'type': 'string'},
-            'description': '如 method_signature_matches',
+            'description': 'e.g. method_signature_matches',
           },
-          'before': {'type': 'string', 'description': '修改前片段'},
-          'after': {'type': 'string', 'description': '修改后片段'},
+          'before': {'type': 'string', 'description': 'Before snippet'},
+          'after': {'type': 'string', 'description': 'After snippet'},
           'risk': {
             'type': 'string',
             'description': 'low / medium / high / critical',
@@ -159,8 +159,8 @@ class RuntimeTools {
     ToolDef(
       name: 'dry_run_patch',
       description:
-          '对已登记的计划做修改前检查（目标存在且唯一、片段匹配、可回滚）。'
-          '不通过则禁止真正修改。',
+          'Pre-modification check of a registered plan (target exists and is unique, snippets match, rollback possible).'
+          'If it fails, the real modification is forbidden.',
       parameters: {
         'type': 'object',
         'properties': {
@@ -168,9 +168,9 @@ class RuntimeTools {
           'checks': {
             'type': 'array',
             'items': {'type': 'object'},
-            'description': '每项 {name, passed, detail}',
+            'description': 'Each item {name, passed, detail}',
           },
-          'passed': {'type': 'boolean', 'description': '全部检查是否通过（与 checks 一致）'},
+          'passed': {'type': 'boolean', 'description': 'Whether all checks passed (consistent with checks)'},
         },
         'required': ['patchId', 'passed'],
       },
@@ -182,68 +182,68 @@ class RuntimeTools {
     ToolDef(
       name: 'plan_probes',
       description:
-          '让系统按「当前最缺哪条证据」排出下一步探针建议（含成本与价值）。'
-          '不知道下一步该查什么、或证据卡住时用它。建议仅供参考。',
+          'Ask the system to rank next probe suggestions by "which evidence is most missing" (with cost and value).'
+          'Use it when you do not know what to check next, or when evidence is stuck. Suggestions are advisory only.',
       parameters: {
         'type': 'object',
         'properties': {
-          'limit': {'type': 'integer', 'description': '最多给几条，默认 3'},
+          'limit': {'type': 'integer', 'description': 'Maximum suggestions, default 3'},
         },
       },
     ),
     ToolDef(
       name: 'verify_apk',
       description:
-          '对产物做工程验证（能否解析、SHA-256、签名、可安装性）'
-          '并可选合并行为验证观察。工程验证与行为验证分开报告，'
-          '做不到的项会如实标 NOT VERIFIED。',
+          'Run engineering verification on the artifact (parseable, SHA-256, signature, installability)'
+          'and optionally merge behavioral verification observations. Engineering and behavioral verification are reported separately,'
+          'items that cannot be done are honestly marked NOT VERIFIED.',
       parameters: {
         'type': 'object',
         'properties': {
           'path': {
             'type': 'string',
-            'description': '产物 APK 路径（绝对路径或工作区内相对路径）；省略则取 output/ 里最新的 APK',
+            'description': 'Artifact APK path (absolute or workspace-relative); omitted means the newest APK under output/',
           },
-          'expectSha256': {'type': 'string', 'description': '预期哈希，用于比对'},
+          'expectSha256': {'type': 'string', 'description': 'Expected hash, for comparison'},
           'behavior': {
             'type': 'array',
             'items': {'type': 'object'},
             'description':
-                '行为验证观察，每项 {name, passed, detail}；'
-                '没实际观察就别传',
+                'Behavioral verification observations, each {name, passed, detail};'
+                'do not pass any without a real observation',
           },
         },
       },
     ),
     ToolDef(
       name: 'collect_delivery',
-      description: '整理交付物：列出成品、计算 SHA-256、汇总未验证项。任务收尾用。',
+      description: 'Assemble deliverables: list finished artifacts, compute SHA-256, summarize unverified items. Used to wrap up a task.',
       parameters: {
         'type': 'object',
         'properties': {
-          'note': {'type': 'string', 'description': '交付说明'},
+          'note': {'type': 'string', 'description': 'Delivery note'},
         },
       },
     ),
     ToolDef(
       name: 'workspace_cleanup',
-      description: '清理任务工作区的中间产物（保留原始 APK 与成品）。',
+      description: 'Clean intermediate artifacts in the task workspace (keeps the original APK and finished artifacts).',
       parameters: {
         'type': 'object',
         'properties': {
-          'keepAnalysis': {'type': 'boolean', 'description': '失败诊断时保留分析与证据目录'},
+          'keepAnalysis': {'type': 'boolean', 'description': 'Keep analysis and evidence directories when diagnosing a failure'},
         },
       },
     ),
     ToolDef(
       name: 'request_confirmation',
       description:
-          '需要用户明确授权才能继续时调用（高风险操作、目标不明确、'
-          '证据冲突）。调用后任务进入等待确认状态。',
+          'Call when explicit user authorization is needed to continue (high-risk operation, unclear target,'
+          'evidence conflict). After calling, the task enters awaiting-confirmation status.',
       parameters: {
         'type': 'object',
         'properties': {
-          'reason': {'type': 'string', 'description': '为什么需要用户决定'},
+          'reason': {'type': 'string', 'description': 'Why the user needs to decide'},
         },
         'required': ['reason'],
       },
@@ -260,7 +260,7 @@ class RuntimeTools {
     final runtime = session.runtime;
     final task = await session.taskFor(scopeKey);
     if (task == null) {
-      return _fail(name, 'NO_TASK', '当前对话还没有任务。先设置工作目录并选定 APK。').toToolText();
+      return _fail(name, 'NO_TASK', 'This conversation has no task yet. Set a working directory and pick an APK first.').toToolText();
     }
 
     try {
@@ -291,7 +291,7 @@ class RuntimeTools {
         case 'request_confirmation':
           return (await _requestConfirmation(task, args, runtime)).toToolText();
         default:
-          return _fail(name, 'UNKNOWN_TOOL', '未知的控制工具：$name').toToolText();
+          return _fail(name, 'UNKNOWN_TOOL', 'Unknown control tool: $name').toToolText();
       }
     } catch (e) {
       return _fail(name, 'RUNTIME_ERROR', '$e').toToolText();
@@ -326,7 +326,7 @@ class RuntimeTools {
     }
     return ToolEnvelope.success(
       tool: 'task_status',
-      summary: '${task.status.label} / 阶段 ${task.phase.label}',
+      summary: '${task.status.label} / Phase ${task.phase.label}',
       data: {
         'taskId': task.id,
         // 作用域键：本 id 是「这个作用域当前绑定的任务」；同一作用域再次
@@ -374,14 +374,14 @@ class RuntimeTools {
     final nextLabel = (args['next'] ?? '').toString();
     final next = _statusFromInput(nextLabel);
     if (next == null) {
-      return _fail('task_update', 'BAD_STATE', '无法识别的目标状态：$nextLabel');
+      return _fail('task_update', 'BAD_STATE', 'Unrecognized target status: $nextLabel');
     }
     final reason = (args['reason'] ?? '').toString();
     try {
       final updated = await runtime.advance(task.id, next, reason: reason);
       return ToolEnvelope.success(
         tool: 'task_update',
-        summary: '已推进到 ${updated.status.label}',
+        summary: 'Advanced to ${updated.status.label}',
         data: {'status': updated.status.label, 'phase': updated.phase.id},
       );
     } on AdvanceRejection catch (e) {
@@ -394,9 +394,9 @@ class RuntimeTools {
       return ToolEnvelope.failure(
         tool: 'task_update',
         code: 'ADVANCE_REJECTED',
-        message: '${e.reason}。当前状态：${e.from.label}；'
-            '允许推进到：${allowed.isEmpty ? '（无——先完成前置动作，用 task_status 看下一步）' : allowed.join(' / ')}。'
-            '本次请求的目标：${e.to.label}。',
+        message: '${e.reason}. Current status: ${e.from.label};'
+            'Allowed to advance to: ${allowed.isEmpty ? '(none - complete the prerequisite actions first; use task_status to see the next step)' : allowed.join(' / ')}。'
+            'Requested target: ${e.to.label}.',
         data: {
           'currentStatus': e.from.label,
           'requestedNext': e.to.label,
@@ -407,10 +407,10 @@ class RuntimeTools {
         // 无允许值时给出唯一的真实出路（先补齐前置动作）。
         suggestedActions: <String>[
           if (allowed.isNotEmpty)
-            '可推进到：${allowed.join(' / ')}——从中挑一个重发'
+            'Can advance to: ${allowed.join(' / ')} — pick one and resend'
           else
-            '当前没有可推进目标：先按 message 补齐前置动作，再用 task_status 复核',
-          '不要原样重发被拒的目标：${e.to.label}',
+            'No advancable target right now: complete the prerequisite actions per message first, then re-check with task_status',
+          'Do not resend the rejected target as-is: ${e.to.label}',
         ],
       );
     }
@@ -426,7 +426,7 @@ class RuntimeTools {
         .map((m) => Map<String, Object?>.from(m))
         .toList();
     if (routes.isEmpty) {
-      return _fail('route_task', 'BAD_ARGS', 'routes 不能为空');
+      return _fail('route_task', 'BAD_ARGS', 'routes must not be empty');
     }
     await runtime.store.appendEvent(
       TaskEventFactory.route(
@@ -438,7 +438,7 @@ class RuntimeTools {
     );
     return ToolEnvelope.success(
       tool: 'route_task',
-      summary: '已记录 ${routes.length} 条路线',
+      summary: 'Recorded ${routes.length} routes',
       data: {'routes': routes},
     );
   }
@@ -468,7 +468,7 @@ class RuntimeTools {
     return ToolEnvelope.success(
       tool: 'evidence_query',
       summary:
-          '共 ${filtered.length} 条${minLevel == null ? '' : '（≥${minLevel.label}）'}',
+          '${filtered.length} total${minLevel == null ? '' : ' (>= ${minLevel.label})'}',
       data: {
         'total': filtered.length,
         'returned': shown.length,
@@ -498,7 +498,7 @@ class RuntimeTools {
     TaskRuntime runtime,
   ) async {
     final rel = (args['path'] ?? '').toString().trim();
-    if (rel.isEmpty) return _fail('artifact_read', 'BAD_ARGS', '缺 path');
+    if (rel.isEmpty) return _fail('artifact_read', 'BAD_ARGS', 'Missing path');
 
     // 报告 2-10：过去这里只认 `task.workspacePath`（任务运行时工作区，形如
     // …/runtime/workspaces/task_*/），于是调用方按工具描述去读**工作目录**里的
@@ -513,13 +513,13 @@ class RuntimeTools {
       searchRoots.add((kind: 'taskWorkspace', root: task.workspacePath));
     }
     if (searchRoots.isEmpty) {
-      return _fail('artifact_read', 'NO_WORKSPACE', '工作目录与任务工作区都未建立');
+      return _fail('artifact_read', 'NO_WORKSPACE', 'Neither the working directory nor the task workspace has been created');
     }
 
     final normalized = p.normalize(rel).replaceAll('\\', '/');
     final isAbsolute = p.isAbsolute(normalized);
     if (!isAbsolute && normalized.startsWith('..')) {
-      return _fail('artifact_read', 'PATH_ESCAPE', '相对路径不能含 ..');
+      return _fail('artifact_read', 'PATH_ESCAPE', 'Relative paths must not contain ..');
     }
 
     // v16-N1：绝对路径先过**沙盒别名表**（与 file/so_analyze 同一张
@@ -546,11 +546,11 @@ class RuntimeTools {
         return ToolEnvelope.failure(
           tool: 'artifact_read',
           code: 'PATH_ESCAPE',
-          message: '绝对路径不在任何已知根内：$normalized',
+          message: 'Absolute path is not inside any known root: $normalized',
           suggestedActions: <String>[
-            '同一文件的等价写法：/workspace/<相对路径> 或直接给 <相对路径>'
-                '（二者都相对绑定的工作目录）',
-            '先 list_workspace_apks / get_apk_project_info 确认产物真实路径',
+            'Equivalent spellings for the same file: /workspace/<relative path> or just <relative path>'
+                '(both are relative to the bound working directory)',
+            'Confirm the real artifact path with list_workspace_apks / get_apk_project_info first',
           ],
           data: <String, Object?>{
             'searchedRoots': [
@@ -573,11 +573,11 @@ class RuntimeTools {
           tool: 'artifact_read',
           code: 'NOT_FOUND',
           message:
-              '文件不存在：$normalized（已在 ${searchRoots.length} 个根下查找：'
+              'File not found: $normalized (searched under ${searchRoots.length} roots:'
               '${searchRoots.map((c) => c.root).join(' 、 ')}）',
           suggestedActions: <String>[
-            '确认文件名与相对路径；产物可能躺在任务运行时工作区（input/…）而不是工作目录',
-            '用 list_workspace_apks 或 get_workspace_policy 看真实产物路径',
+            'Check the file name and relative path; the artifact may be in the task runtime workspace (input/...) rather than the working directory',
+            'See the real artifact paths with list_workspace_apks or get_workspace_policy',
           ],
           data: <String, Object?>{
             'path': normalized,
@@ -603,7 +603,7 @@ class RuntimeTools {
     if (offset >= len) {
       return ToolEnvelope.success(
         tool: 'artifact_read',
-        summary: '已到文件末尾',
+        summary: 'Reached end of file',
         data: {
           'path': normalized,
           'resolvedPath': file.path,
@@ -621,7 +621,7 @@ class RuntimeTools {
       final truncated = end < len;
       return ToolEnvelope.success(
         tool: 'artifact_read',
-        summary: '读取 $offset..$end / $len 字节',
+        summary: 'Read $offset..$end / $len bytes',
         data: {
           'path': normalized,
           // 命中的是哪个根：两处「工作区」同名不同物，必须让调用方看得见。
@@ -668,7 +668,7 @@ class RuntimeTools {
       return _fail(
         'patch_plan',
         'BAD_ARGS',
-        'targetArtifact / operation / reason 都必填',
+        'targetArtifact / operation / reason are all required',
       );
     }
     final patchId = 'patch_${DateTime.now().millisecondsSinceEpoch}';
@@ -699,11 +699,11 @@ class RuntimeTools {
       final updated = await runtime.advance(
         task.id,
         TaskStatus.planned,
-        reason: '已登记修改计划 $patchId',
+        reason: 'Registered modification plan $patchId',
       );
       return ToolEnvelope.success(
         tool: 'patch_plan',
-        summary: '计划已登记，状态推进到 ${updated.status.label}',
+        summary: 'Plan registered; status advanced to ${updated.status.label}',
         data: {'patchId': patchId, 'status': updated.status.label},
       );
     } on AdvanceRejection catch (e) {
@@ -713,15 +713,15 @@ class RuntimeTools {
       // 整条「登记→预览→推进」流程卡死。
       return ToolEnvelope.success(
         tool: 'patch_plan',
-        summary: '计划已登记（patchId=$patchId）；状态推进被跳过：${e.reason}',
+        summary: 'Plan registered (patchId=$patchId); status advance skipped: ${e.reason}',
         data: <String, Object?>{
           'patchId': patchId,
           'registered': true,
           'advanceRejected': true,
           'advanceRejectedReason': e.reason,
           'status': task.status.label,
-          'note': '登记已生效，可直接 dry_run_patch(patchId=…) 完成预览闭环；'
-              '状态推进被拒说明阶段前置条件未满足，完成前置后再 task_update。',
+          'note': 'Registration is in effect; call dry_run_patch(patchId=...) directly to close the preview loop;'
+              'A rejected status advance means phase prerequisites are unmet; complete them, then task_update.',
         },
       );
     }
@@ -733,7 +733,7 @@ class RuntimeTools {
     TaskRuntime runtime,
   ) async {
     final patchId = (args['patchId'] ?? '').toString();
-    if (patchId.isEmpty) return _fail('dry_run_patch', 'BAD_ARGS', '缺 patchId');
+    if (patchId.isEmpty) return _fail('dry_run_patch', 'BAD_ARGS', 'Missing patchId');
     final passed = args['passed'] == true;
     final checks = (args['checks'] as List? ?? const [])
         .whereType<Map>()
@@ -752,7 +752,7 @@ class RuntimeTools {
     if (!passed) {
       return ToolEnvelope.success(
         tool: 'dry_run_patch',
-        summary: 'Dry Run 未通过，禁止修改',
+        summary: 'Dry run failed; modification forbidden',
         data: {'patchId': patchId, 'passed': false, 'checks': checks},
       );
     }
@@ -760,11 +760,11 @@ class RuntimeTools {
       final updated = await runtime.advance(
         task.id,
         TaskStatus.dryRunVerified,
-        reason: 'Dry Run 通过',
+        reason: 'Dry run passed',
       );
       return ToolEnvelope.success(
         tool: 'dry_run_patch',
-        summary: 'Dry Run 通过，可以执行修改',
+        summary: 'Dry run passed; modification may proceed',
         data: {
           'patchId': patchId,
           'passed': true,
@@ -776,13 +776,13 @@ class RuntimeTools {
       // 只做 best-effort。回 ok=true + 标注，别再让「登记→预览→推进」卡死。
       return ToolEnvelope.success(
         tool: 'dry_run_patch',
-        summary: 'Dry Run 已记录（通过）；状态推进被跳过：${e.reason}',
+        summary: 'Dry run recorded (passed); status advance skipped: ${e.reason}',
         data: <String, Object?>{
           'patchId': patchId,
           'passed': true,
           'advanceRejected': true,
           'advanceRejectedReason': e.reason,
-          'note': '预览闭环已生效；推进被拒＝阶段前置未满足，完成后再 task_update。',
+          'note': 'The preview loop is closed; a rejected advance means phase prerequisites are unmet - complete them, then task_update.',
         },
       );
     }
@@ -811,8 +811,8 @@ class RuntimeTools {
     return ToolEnvelope.success(
       tool: 'plan_probes',
       summary: probes.isEmpty
-          ? (task.budget.remainingCost <= 1 ? '预算不足以执行有价值的探针' : '当前阶段没有更合适的探针')
-          : '建议先做 ${probes.first.probe}',
+          ? (task.budget.remainingCost <= 1 ? 'Budget is insufficient for a worthwhile probe' : 'No better probe for the current phase')
+          : 'Suggested first: ${probes.first.probe}',
       data: {
         'evidenceLevel': evidence.isEmpty
             ? null
@@ -849,7 +849,7 @@ class RuntimeTools {
       return _fail(
         'verify_apk',
         'NO_ARTIFACT',
-        '没有可验证的 APK：output/ 与 build/ 下都没有找到',
+        'No verifiable APK: none found under output/ or build/',
       );
     }
     // F-50（2026-10-04）：verify 实际要读 18MB 包并验签，过去 meta 落默认值
@@ -908,7 +908,7 @@ class RuntimeTools {
         final t = await runtime.advance(
           task.id,
           TaskStatus.verified,
-          reason: '工程验证全部通过',
+          reason: 'Engineering verification fully passed',
         );
         advancedTo = t.status.label;
       } on AdvanceRejection {
@@ -930,7 +930,7 @@ class RuntimeTools {
       },
       warnings: merged.notVerified.isEmpty
           ? const []
-          : ['有未验证项：${merged.notVerified.join('、')}'],
+          : ['Unverified items: ${merged.notVerified.join(', ')}'],
     );
   }
 
@@ -1047,11 +1047,11 @@ class RuntimeTools {
       artifacts: items,
       unverified: [
         ...verification.notVerified,
-        if (conflicts.isNotEmpty) '未决证据冲突 ${conflicts.length} 处',
+        if (conflicts.isNotEmpty) '${conflicts.length} unresolved evidence conflicts',
       ],
       risks: [
-        if (conflicts.isNotEmpty) '存在未决证据冲突，结论可能不稳',
-        if (verification.behaviorStatus != CheckStatus.passed) '目标行为未做运行时验证',
+        if (conflicts.isNotEmpty) 'Unresolved evidence conflicts exist; conclusions may be unstable',
+        if (verification.behaviorStatus != CheckStatus.passed) 'Target behavior has not been runtime-verified',
       ],
       cleanup: await runtime.workspace.readManifest(task.id),
       createdAt: DateTime.now().millisecondsSinceEpoch,
@@ -1085,12 +1085,12 @@ class RuntimeTools {
         final advanced = await runtime.advance(
           task.id,
           TaskStatus.delivered,
-          reason: '交付报告已生成，确认交付收口',
+          reason: 'Delivery report generated; confirming delivery wrap-up',
         );
         deliveredLabel = advanced.status.label;
       } on AdvanceRejection catch (e) {
         // 不静默：推进被拒就把原因如实放进信封 warnings
-        advanceNote = '交付状态推进被拒：${e.reason}';
+        advanceNote = 'Delivery status advance rejected: ${e.reason}';
       }
     }
     final statusLabel = deliveredLabel.isEmpty
@@ -1100,13 +1100,13 @@ class RuntimeTools {
     return ToolEnvelope.success(
       tool: 'collect_delivery',
       // v8-D16（2026-10-04 真机）：summary 不能只说目录——台账有登记产物而
-      // output/ 为空时，旧文案「交付目录还没有产物」与 registeredArtifacts
+      // output/ 为空时，旧文案「The delivery directory has no artifacts yet」与 registeredArtifacts
       // 自相矛盾（审计正是在这种状态下抓到）。
       summary: items.isEmpty
           ? (registered.isEmpty
-                ? '交付目录还没有产物'
-                : '交付目录为空，但台账有 ${registered.length} 个登记产物（见 registeredArtifacts）')
-          : '${items.length} 个交付物',
+                ? 'The delivery directory has no artifacts yet'
+                : 'Delivery directory is empty, but the ledger has ${registered.length} registered artifacts (see registeredArtifacts)')
+          : '${items.length} deliverables',
       data: {
         'note': args['note']?.toString() ?? '',
         'sourceApk': sourceApk,
@@ -1117,9 +1117,9 @@ class RuntimeTools {
         'sourceApkIsWorkspaceCopy': sourceApkIsWorkspaceCopy,
         if (sourceApkIsWorkspaceCopy)
           'sourceApkNote':
-              'sourceApk 指向任务工作区的只读副本（runtime 空间）：该任务创建于'
-              '「登记设备原件路径（originPath）」之前，且 builds 台账里没有可用的'
-              'rootSource。要引用设备原件请改用同一任务的设备侧路径复核。',
+              'sourceApk points to a read-only copy in the task workspace (runtime space): this task was created before'
+              '"register device original path (originPath)" existed, and the builds ledger has no usable'
+              'rootSource. To reference the device original, re-check with the device-side path of the same task.',
         'status': statusLabel,
         'artifacts': items,
         // 登记过的产物（含类型与血缘）——成品是哪一步出来的，这里说得清。
@@ -1149,7 +1149,7 @@ class RuntimeTools {
         // engineering:not_verified 并排，读起来像"验证过且没问题"）。
         'verificationSkipped': items.isEmpty,
         'unverified': [
-          if (items.isEmpty) '交付目录无产物，本目录未跑工程验证（台账产物见 registeredArtifacts）',
+          if (items.isEmpty) 'Delivery directory has no artifacts; engineering verification was not run for this directory (ledger artifacts: see registeredArtifacts)',
           ...report.unverified,
         ],
         'reportPath': reportFile.path,
@@ -1158,10 +1158,10 @@ class RuntimeTools {
       warnings: [
         if (items.isEmpty)
           registered.isEmpty
-              ? '交付目录为空'
-              : '交付目录为空，但台账已登记 ${registered.length} 个产物（可能不在本目录）',
+              ? 'Delivery directory is empty'
+              : 'Delivery directory is empty, but the ledger has ${registered.length} registered artifacts (possibly not in this directory)',
         if (sourceApkIsWorkspaceCopy)
-          'sourceApk 是工作区只读副本（runtime 路径），未解析到设备原件（旧任务缺 originPath）',
+          'sourceApk is a workspace read-only copy (runtime path); no device original was resolved (old task lacks originPath)',
         if (advanceNote != null) advanceNote,
       ],
     );
@@ -1257,7 +1257,7 @@ class RuntimeTools {
           {
             'name': 'tool_preview_contract',
             'passed': true,
-            'detail': '工具自带预览/确认门控，落地即通过',
+            'detail': 'The tool has its own preview/confirmation gate; landing means it passed',
           },
         ],
       ),
@@ -1297,7 +1297,7 @@ class RuntimeTools {
   /// classMethods/voidMethods/trueMethods、patch_apk_dex_strings 的
   /// replacements、patch_apk_manifest 的 removeComponents…），此前只认
   /// qualifiedId/method/target 这类字符串键 → 数组形态的调用一律退回
-  /// 「工具执行成功」，预览页只剩条目没有内容（2026-09-15 用户点名
+  /// 「Tool executed successfully」，预览页只剩条目没有内容（2026-09-15 用户点名
   /// 弹层「没有数据、不详细」）。
   static String patchReason(Map<String, dynamic> args) {
     final action = (args['action'] ?? '').toString();
@@ -1305,9 +1305,9 @@ class RuntimeTools {
     final parts = <String>[
       if (action.isNotEmpty) action,
       if (target.isNotEmpty) target,
-      if (args['edits'] is List) '${(args['edits'] as List).length} 处改动',
+      if (args['edits'] is List) '${(args['edits'] as List).length} changes',
     ];
-    return parts.isEmpty ? '工具执行成功' : parts.join(' · ');
+    return parts.isEmpty ? 'Tool executed successfully' : parts.join(' · ');
   }
 
   /// 从一次写调用的参数里取出「改的是哪」的人话描述。
@@ -1350,14 +1350,14 @@ class RuntimeTools {
     final repl = args['replacements'];
     if (repl is Map && repl.isNotEmpty) {
       final first = repl.entries.first;
-      final more = repl.length > 1 ? ' 等 ${repl.length} 组' : '';
+      final more = repl.length > 1 ? ' and ${repl.length} more groups' : '';
       return '${first.key} → ${first.value}$more';
     }
     if (repl is List && repl.isNotEmpty) {
       final first = repl.first;
       if (first is Map) {
         return '${first['from'] ?? ''} → ${first['to'] ?? ''}'
-            '${repl.length > 1 ? ' 等 ${repl.length} 组' : ''}';
+            '${repl.length > 1 ? ' and ${repl.length} more groups' : ''}';
       }
     }
     for (final key in const ['path', 'sourcePath', 'soPath', 'apkPath']) {
@@ -1371,8 +1371,8 @@ class RuntimeTools {
   static String _joinedTargets(List<dynamic> items) {
     final head = [for (final x in items.take(2)) x.toString()];
     return head.length == items.length
-        ? head.join('、')
-        : '${head.join('、')} 等 ${items.length} 处';
+        ? head.join(', ')
+        : '${head.join(', ')} and ${items.length} more places';
   }
 
   /// 风险等级：绕过签名校验 / 高危动作为 high，其余 medium。
@@ -1486,9 +1486,9 @@ class RuntimeTools {
     );
     return ToolEnvelope.success(
       tool: 'workspace_cleanup',
-      summary: '清理完成：删除 ${rec.purged.length} 项，保留 ${rec.kept.length} 项',
+      summary: 'Cleanup done: removed ${rec.purged.length} items, kept ${rec.kept.length} items',
       data: {'purged': rec.purged, 'kept': rec.kept, 'failed': rec.failed},
-      warnings: rec.failed.isEmpty ? const [] : ['部分目录删除失败'],
+      warnings: rec.failed.isEmpty ? const [] : ['Some directories failed to delete'],
     );
   }
 
@@ -1499,12 +1499,12 @@ class RuntimeTools {
   ) async {
     final reason = (args['reason'] ?? '').toString();
     if (reason.isEmpty) {
-      return _fail('request_confirmation', 'BAD_ARGS', '缺 reason');
+      return _fail('request_confirmation', 'BAD_ARGS', 'Missing reason');
     }
     await runtime.awaitConfirmation(task.id, reason: reason);
     return ToolEnvelope.success(
       tool: 'request_confirmation',
-      summary: '已转入等待用户确认',
+      summary: 'Moved to awaiting user confirmation',
       data: {'reason': reason},
     );
   }

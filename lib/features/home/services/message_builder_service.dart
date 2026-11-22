@@ -1612,6 +1612,7 @@ class MessageBuilderService {
   Future<String> detachedMemoryPrefix({
     required Assistant assistant,
     required SettingsProvider settings,
+
     /// 这条脱离生成的请求所属工作区：调用方从会话绑定解析。
     /// 没有会话（如定时任务）时传 null + [useAmbientProject] false——
     /// 后台运行不该继承「上一次生成」的项目。
@@ -1676,10 +1677,11 @@ class MessageBuilderService {
       final content = message['content'];
       final text = switch (content) {
         String value => value,
-        List parts => parts
-            .whereType<Map>()
-            .map((part) => part['text']?.toString() ?? '')
-            .join(' '),
+        List parts =>
+          parts
+              .whereType<Map>()
+              .map((part) => part['text']?.toString() ?? '')
+              .join(' '),
         _ => '',
       };
       final trimmed = text.trim();
@@ -1692,10 +1694,13 @@ class MessageBuilderService {
     required Assistant assistant,
     required MemoryPromptLang lang,
     SettingsProvider? settings,
+
     /// 当前用户消息：记忆按相关性择优注入（见 MemoryRelevance）。
     String? query,
+
     /// 显式项目（工作区）：调用方按**这条会话**解析好；见 [useAmbientProject]。
     String? projectId,
+
     /// false = [projectId] 就是最终值（null = 无项目），不取环境态活动项目。
     bool useAmbientProject = true,
   }) async {
@@ -1924,7 +1929,10 @@ class MessageBuilderService {
       // 自建助手切了 /plan，模型只看到工具被摘，却不知道自己处于什么模式。
       if (extras.isEmpty) return;
       final content = extras.join('\n\n');
-      final sysMessage = <String, dynamic>{'role': 'system', 'content': content};
+      final sysMessage = <String, dynamic>{
+        'role': 'system',
+        'content': content,
+      };
       ContextSegmentTags.replaceWithSingle(
         sysMessage,
         source: ContextSource.systemPrompt,
@@ -1941,9 +1949,7 @@ class MessageBuilderService {
       userNickname: contextProvider.read<UserProvider>().name,
     );
     final sys = PromptTransformer.replacePlaceholders(prompt, vars);
-    final content = extras.isEmpty
-        ? sys
-        : '$sys\n\n${extras.join('\n\n')}';
+    final content = extras.isEmpty ? sys : '$sys\n\n${extras.join('\n\n')}';
     final sysMessage = <String, dynamic>{'role': 'system', 'content': content};
     ContextSegmentTags.replaceWithSingle(
       sysMessage,
@@ -2044,7 +2050,9 @@ class MessageBuilderService {
       if (relevantChats.isNotEmpty) {
         final sb = StringBuffer();
         sb.writeln('<recent_chats>');
-        sb.writeln('这是用户最近的一些对话标题和摘要，你可以参考这些内容了解用户偏好和关注点');
+        sb.writeln(
+          'Here are some of the user\'s recent conversation titles and summaries; you can use them to understand the user\'s preferences and interests',
+        );
         for (final c in relevantChats) {
           sb.writeln('<conversation>');
           // Format: timestamp: title || summary
@@ -2069,7 +2077,10 @@ class MessageBuilderService {
   }
 
   String _formatCurrentHour(DateTime now) {
-    return '${now.year}年${now.month}月${now.day}日的${now.hour}点';
+    final month = now.month.toString().padLeft(2, '0');
+    final day = now.day.toString().padLeft(2, '0');
+    final hour = now.hour.toString().padLeft(2, '0');
+    return '${now.year}-$month-$day $hour:00';
   }
 
   /// Inject search tool usage prompt into apiMessages.

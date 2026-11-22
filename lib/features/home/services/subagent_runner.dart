@@ -67,11 +67,11 @@ class SubAgentRunRequest {
       'tool. Report what you actually did, with the evidence you used, and '
       'state plainly what you could not do.\n',
     );
-    buffer.write('可用工具类别：${categories.map((category) => category.wireName).join(' / ')}。');
-    buffer.write('\n步数上限 ${definition.maxSteps}，超时 ${definition.timeoutMs ~/ 1000}s。');
+    buffer.write('Available tool categories: ${categories.map((category) => category.wireName).join(' / ')}.');
+    buffer.write('\nStep limit ${definition.maxSteps}, timeout ${definition.timeoutMs ~/ 1000}s.');
     final main = mainSystemPrompt?.trim() ?? '';
     if (main.isNotEmpty) {
-      buffer.write('\n\n主对话上下文（只读参考）：\n$main');
+      buffer.write('\n\nMain conversation context (read-only reference):\n$main');
     }
     return buffer.toString();
   }
@@ -79,7 +79,7 @@ class SubAgentRunRequest {
   String get userPrompt {
     final context = this.context?.trim() ?? '';
     if (context.isEmpty) return task;
-    return '$task\n\n背景：\n$context';
+    return '$task\n\nContext:\n$context';
   }
 }
 
@@ -169,9 +169,9 @@ class SubAgentRunner {
       // 这里必然为空。错误文案要给出可执行的下一步，而不是让用户/模型猜。
       return const SubAgentOutcome(
         status: SubAgentStatus.unavailable,
-        error: '子代理的模型调用口尚未注册：本进程还没有完成过一轮模型装配。'
-            '先在对话里发一条消息（内容随意）再派子代理即可；'
-            'MCP 面同理，需要手机端先跑过一轮对话。',
+        error: 'The subagent model entry point is not registered yet: this process has not completed a model assembly round. '
+            'Send any message in the conversation first, then dispatch a subagent; '
+            'the MCP face likewise needs one conversation round on the phone first.',
       );
     }
     final scope = request.conversationId?.trim() ?? '';
@@ -181,8 +181,8 @@ class SubAgentRunner {
         running >= concurrencyLimitPerConversation) {
       return SubAgentOutcome(
         status: SubAgentStatus.error,
-        error: '同一会话同时运行的子代理已达上限'
-            '（$concurrencyLimitPerConversation），等前面的跑完再派。',
+        error: 'Concurrent subagents in this conversation have hit the limit '
+            '($concurrencyLimitPerConversation); wait for the running ones to finish before dispatching.',
       );
     }
     if (!request.bypassConcurrencyGate && scope.isNotEmpty) {
@@ -206,7 +206,7 @@ class SubAgentRunner {
     // （队列弹窗据此区分成功/超时/失败/中止，进度不造假）。
     var outcome = SubAgentOutcome(
       status: SubAgentStatus.error,
-      error: '子代理未完成',
+      error: 'Subagent did not complete',
       elapsedMs: 0,
     );
     try {
@@ -251,13 +251,13 @@ class SubAgentRunner {
       if (isCancelled()) {
         outcome = SubAgentOutcome(
           status: SubAgentStatus.cancelled,
-          error: '用户已中止这次子代理运行',
+          error: 'The user aborted this subagent run',
           elapsedMs: DateTime.now().difference(started).inMilliseconds,
           finishReason: 'cancelled',
         );
         return outcome;
       }
-      SubAgentRunMonitor.instance.updateStage(runId, '等待模型');
+      SubAgentRunMonitor.instance.updateStage(runId, 'Waiting for model');
       final text = await generator!(
         prompt: request.userPrompt,
         systemPrompt: request.systemPrompt,
@@ -266,7 +266,7 @@ class SubAgentRunner {
       if (isCancelled()) {
         outcome = SubAgentOutcome(
           status: SubAgentStatus.cancelled,
-          error: '用户已中止这次子代理运行（模型回包已丢弃）',
+          error: 'The user aborted this subagent run (model response discarded)',
           elapsedMs: DateTime.now().difference(started).inMilliseconds,
           steps: 1,
           finishReason: 'cancelled',
@@ -283,7 +283,7 @@ class SubAgentRunner {
       outcome = trimmed.isEmpty
           ? SubAgentOutcome(
               status: SubAgentStatus.error,
-              error: '子代理没有产出任何结论（subagent_empty_completion）',
+              error: 'The subagent produced no conclusion (subagent_empty_completion)',
               elapsedMs: DateTime.now().difference(started).inMilliseconds,
               steps: 1,
               finishReason: 'no_output',
@@ -298,7 +298,7 @@ class SubAgentRunner {
     } on TimeoutException {
       outcome = SubAgentOutcome(
         status: SubAgentStatus.timeout,
-        error: '子代理超时（${request.effectiveTimeoutMs ~/ 1000}s）',
+        error: 'Subagent timed out (${request.effectiveTimeoutMs ~/ 1000}s)',
         elapsedMs: DateTime.now().difference(started).inMilliseconds,
         finishReason: 'timeout',
       );

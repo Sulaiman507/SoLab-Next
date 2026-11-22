@@ -19,8 +19,8 @@ import '../solab_apk/services/apk_toolchain_service.dart';
 
 /// 检查分类（§15.1 / §15.2）。
 enum CheckCategory {
-  engineering('engineering', '工程验证'),
-  behavior('behavior', '行为验证');
+  engineering('engineering', 'Engineering verification'),
+  behavior('behavior', 'Behavior verification');
 
   const CheckCategory(this.id, this.label);
   final String id;
@@ -29,8 +29,8 @@ enum CheckCategory {
 
 /// 单项检查结果。
 enum CheckStatus {
-  passed('pass', '通过'),
-  failed('fail', '失败'),
+  passed('pass', 'Passed'),
+  failed('fail', 'Failed'),
   notVerified('not_verified', 'NOT VERIFIED');
 
   const CheckStatus(this.id, this.label);
@@ -233,7 +233,7 @@ class Verifier {
       name: 'artifact_exists',
       category: CheckCategory.engineering,
       status: exists ? CheckStatus.passed : CheckStatus.failed,
-      detail: exists ? apkPath : '文件不存在：$apkPath',
+      detail: exists ? apkPath : 'File does not exist: $apkPath',
     ));
     if (!exists) {
       return VerificationResult(
@@ -258,10 +258,10 @@ class Verifier {
           .where((f) => f.isFile && RegExp(r'^classes\d*\.dex$').hasMatch(f.name))
           .length;
       parseDetail = manifestOk
-          ? '解析正常，含 $dexCount 个 dex'
-          : '压缩包可读，但缺少 AndroidManifest.xml';
+          ? 'Parsed OK, contains $dexCount dex files'
+          : 'Archive is readable but lacks AndroidManifest.xml';
     } catch (e) {
-      parseDetail = '无法作为 APK 解析：$e';
+      parseDetail = 'Cannot be parsed as an APK: $e';
     }
     checks.add(VerificationCheck(
       name: 'apk_parseable',
@@ -278,7 +278,7 @@ class Verifier {
         category: CheckCategory.engineering,
         status:
             sha == expectSha256 ? CheckStatus.passed : CheckStatus.failed,
-        detail: '实际 $sha / 预期 $expectSha256',
+        detail: 'Actual $sha / expected $expectSha256',
       ));
     }
 
@@ -290,7 +290,7 @@ class Verifier {
       status: sig == null
           ? CheckStatus.notVerified
           : (sig ? CheckStatus.passed : CheckStatus.failed),
-      detail: sig == null ? '未接入签名校验，无法判定' : (sig ? '签名有效' : '签名无效'),
+      detail: sig == null ? 'No signature check wired in; cannot judge' : (sig ? 'Signature valid' : 'Signature invalid'),
     ));
 
     // 5) 可安装性（静态判定 + 原生探测）
@@ -301,7 +301,7 @@ class Verifier {
       status: install == null
           ? CheckStatus.notVerified
           : (install ? CheckStatus.passed : CheckStatus.failed),
-      detail: install == null ? '未做真实安装，无法判定' : (install ? '可安装' : '不可安装'),
+      detail: install == null ? 'No real install attempted; cannot judge' : (install ? 'Installable' : 'Not installable'),
     ));
 
     return VerificationResult(
@@ -329,7 +329,7 @@ class Verifier {
               name: 'target_behavior_rechecked',
               category: CheckCategory.behavior,
               status: CheckStatus.notVerified,
-              detail: '未做运行时行为验证（需装上设备实际观察）',
+              detail: 'No runtime behavior verification done (requires installing on a device and observing)',
             ),
           ]
         : observed

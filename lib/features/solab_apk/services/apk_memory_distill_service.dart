@@ -263,11 +263,11 @@ class ApkMemoryDistillService {
     }
     if (droppedLines == 0 && droppedChars == 0) return out;
     final notes = <String>[
-      if (droppedLines > 0) '另有 $droppedLines 行',
-      if (droppedChars > 0) '约 $droppedChars 字',
+      if (droppedLines > 0) 'another $droppedLines lines',
+      if (droppedChars > 0) 'about $droppedChars characters',
     ];
     // 完整原文留在归档条目里（applyDistill 是归档而不是删除）。
-    return '$out\n…（${notes.join('、')}已省略，完整内容见归档条目）';
+    return '$out\n…(${notes.join(', ')} omitted; see the archived entry for the full content)';
   }
 
   /// 写回：新增一条合并结果，**归档**（而不是删除）被合并的旧条目。
@@ -320,23 +320,23 @@ class ApkMemoryDistillService {
       );
     }
     return '''
-你是 APK 修改经验整理助手。下面是同一个 APP 或同类 APK 的多条修改经验。必须合并为一条完整、精简、可继续更新的长期记忆。
+You are an APK modification experience consolidation assistant. Below are several modification experiences for the same APP or similar APKs. Merge them into one complete, concise, updatable long-term memory.
 
-要求：
-1. 只输出 JSON（不要任何解释或 Markdown 代码块）。
-2. JSON 字段：title、solution、operation、fingerprint、pitfall、targets。fingerprint 必须原样保留；targets 是去重后的字符串数组。
-3. 不得丢失任何已验证改点、真实字节依据、易错点和定位符。相同内容去重；verified_success 作为结论，verified_failure 只并入 pitfall。
-4. solution **固定四节**（每节以标记开头，顺序固定，最多 $maxSolutionLines 行 / $maxSolutionChars 字）：
-   [结论] 一句话说清最终做法
-   [改点] 每条一行：定位符 + 操作（多个改点各占一行）
-   [坑] 怎么改会错（verified_failure 与易错点并入这里）
-   [证据] 关键字节依据 / 产物指纹，一行一条
-   没有内容的节可以省略；**不要**写排查流水、不要复述原文。
-5. title ≤ 40 字；pitfall ≤ $maxPitfallChars 字且不换行。
+Requirements:
+1. Output JSON only (no explanations or Markdown code blocks).
+2. JSON fields: title, solution, operation, fingerprint, pitfall, targets. Keep fingerprint exactly as-is; targets is a deduplicated string array.
+3. Do not lose any verified change point, real byte evidence, pitfall or locator. Deduplicate identical content; verified_success is the conclusion, verified_failure goes only into pitfall.
+4. solution has a **fixed four sections** (each starts with a marker, fixed order, at most $maxSolutionLines lines / $maxSolutionChars characters):
+   [Conclusion] One sentence stating the final approach
+   [Changes] One line per change: locator + operation (each change on its own line)
+   [Pitfalls] What goes wrong if done differently (verified_failure and pitfalls go here)
+   [Evidence] Key byte evidence / artifact fingerprints, one per line
+   Sections with no content may be omitted; **do not** write investigation logs or restate the source text.
+5. title ≤ 40 characters; pitfall ≤ $maxPitfallChars characters, no line breaks.
 
-指纹参考（原样保留）：${jsonEncode(ApkPatchMemoryService.entryFingerprint(group.first))}
+Fingerprint reference (keep as-is): ${jsonEncode(ApkPatchMemoryService.entryFingerprint(group.first))}
 
-经验列表：
+Experience list:
 ${lines.join('\n')}
 ''';
   }

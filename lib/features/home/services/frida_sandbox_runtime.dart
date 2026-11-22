@@ -4,7 +4,11 @@ import 'package:flutter/foundation.dart';
 
 /// 在 Linux 沙盒里跑一条命令的结果。
 class FridaExecResult {
-  const FridaExecResult({required this.exitCode, this.stdout = '', this.stderr = ''});
+  const FridaExecResult({
+    required this.exitCode,
+    this.stdout = '',
+    this.stderr = '',
+  });
 
   final int exitCode;
   final String stdout;
@@ -14,10 +18,8 @@ class FridaExecResult {
 }
 
 /// 沙盒执行口（可注入：单测里用假的，生产里走 workspace runtime 的 run()）。
-typedef FridaExec = Future<FridaExecResult> Function(
-  String command, {
-  int timeoutMs,
-});
+typedef FridaExec =
+    Future<FridaExecResult> Function(String command, {int timeoutMs});
 
 /// Frida P2：运行期驱动（宿主侧注入 gadget，沙盒侧 python frida 连接）。
 ///
@@ -55,15 +57,17 @@ class FridaSandboxRuntime {
         if (!install.ok) {
           return _error(
             'FRIDA_CLIENT_INSTALL_FAILED',
-            '沙盒里装不上 frida 客户端：${_tail(install.stderr)}',
-            next: '先在「工作区 → 依赖」装好 Python，或手动在沙盒里 pip install frida',
+            'Could not install the frida client in the sandbox: ${_tail(install.stderr)}',
+            next:
+                'Install Python under "Workspace → Dependencies" first, or manually run pip install frida in the sandbox',
           );
         }
       } else {
         return _error(
           'environment_not_ready',
-          '沙盒里没有可用的 python3：${_tail(probe.stderr)}',
-          next: '先在设置里安装 Linux 环境与 Python 依赖',
+          'No usable python3 in the sandbox: ${_tail(probe.stderr)}',
+          next:
+              'Install the Linux environment and Python dependencies in Settings first',
         );
       }
     }
@@ -72,8 +76,8 @@ class FridaSandboxRuntime {
     if (source == null) {
       return _error(
         'invalid_arguments',
-        'frida(action=$action) 缺少必要参数'
-            '${action == 'hook' ? '（hook 需要 script）' : ''}',
+        'frida(action=$action) is missing required arguments'
+            '${action == 'hook' ? ' (hook requires script)' : ''}',
       );
     }
     final spec = <String, dynamic>{
@@ -91,16 +95,25 @@ class FridaSandboxRuntime {
       };
     }
 
-    final write = await exec(_writeCommand(driverPath, _driverScript), timeoutMs: 30000);
+    final write = await exec(
+      _writeCommand(driverPath, _driverScript),
+      timeoutMs: 30000,
+    );
     if (!write.ok) {
-      return _error('FRIDA_DRIVER_WRITE_FAILED', '写驱动脚本失败：${_tail(write.stderr)}');
+      return _error(
+        'FRIDA_DRIVER_WRITE_FAILED',
+        'Failed to write the driver script: ${_tail(write.stderr)}',
+      );
     }
     final writeSpec = await exec(
       _writeCommand(specPath, jsonEncode(spec)),
       timeoutMs: 30000,
     );
     if (!writeSpec.ok) {
-      return _error('FRIDA_SPEC_WRITE_FAILED', '写调用参数失败：${_tail(writeSpec.stderr)}');
+      return _error(
+        'FRIDA_SPEC_WRITE_FAILED',
+        'Failed to write the call arguments: ${_tail(writeSpec.stderr)}',
+      );
     }
 
     final timeoutMs = ((spec['waitMs'] as int) + 60000).clamp(60000, 300000);
@@ -111,19 +124,25 @@ class FridaSandboxRuntime {
     if (!result.ok) {
       return _error(
         'FRIDA_RUN_FAILED',
-        _tail(result.stderr).isEmpty ? 'frida 驱动退出码 ${result.exitCode}' : _tail(result.stderr),
-        next: '确认目标已安装并启动注入版（frida(action=inject) + apk_sign 后安装），'
-            '且 gadget 正在监听 $host',
+        _tail(result.stderr).isEmpty
+            ? 'frida driver exited with code ${result.exitCode}'
+            : _tail(result.stderr),
+        next:
+            'Confirm the target is installed and the injected build is running (frida(action=inject) + apk_sign, then install), '
+            'and that the gadget is listening on $host',
       );
     }
     final payload = _lastJsonLine(result.stdout);
     if (payload == null) {
-      return _error('FRIDA_BAD_OUTPUT', 'frida 驱动没有输出 JSON：${_tail(result.stdout)}');
+      return _error(
+        'FRIDA_BAD_OUTPUT',
+        'frida driver produced no JSON output: ${_tail(result.stdout)}',
+      );
     }
     if (payload['ok'] != true) {
       return _error(
         payload['error']?.toString() ?? 'FRIDA_ACTION_FAILED',
-        payload['message']?.toString() ?? 'frida 动作失败',
+        payload['message']?.toString() ?? 'frida action failed',
       );
     }
     return <String, dynamic>{
@@ -164,15 +183,11 @@ class FridaSandboxRuntime {
     String code,
     String message, {
     String? next,
-  }) =>
-      <String, dynamic>{
-        'ok': false,
-        'error': <String, dynamic>{
-          'code': code,
-          'message': message,
-        },
-        if (next != null) 'nextActions': <String>[next],
-      };
+  }) => <String, dynamic>{
+    'ok': false,
+    'error': <String, dynamic>{'code': code, 'message': message},
+    if (next != null) 'nextActions': <String>[next],
+  };
 
   /// 每个动作对应的 JS 片段（rpc 名与 spec.rpc.name 对齐）。
   static String? _sourceFor(String action, Map<String, dynamic> args) {
@@ -257,11 +272,16 @@ if __name__ == '__main__':
 
   /// 供状态动作展示：沙盒侧依赖是否就绪。
   Future<Map<String, dynamic>> clientStatus() async {
-    final probe = await exec('python3 -c "import frida; print(frida.__version__)"', timeoutMs: 30000);
+    final probe = await exec(
+      'python3 -c "import frida; print(frida.__version__)"',
+      timeoutMs: 30000,
+    );
     if (!probe.ok) {
       return <String, dynamic>{
         'sandboxClient': false,
-        'sandboxClientError': _tail(probe.stderr).isEmpty ? 'python3/frida 不可用' : _tail(probe.stderr),
+        'sandboxClientError': _tail(probe.stderr).isEmpty
+            ? 'python3/frida is unavailable'
+            : _tail(probe.stderr),
       };
     }
     return <String, dynamic>{

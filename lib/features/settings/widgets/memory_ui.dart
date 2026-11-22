@@ -29,11 +29,11 @@ String memoryTypeLabel(AppLocalizations l10n, MemoryType type) {
     case MemoryType.instruction:
       return l10n.memoryEntryTypeInstruction;
     case MemoryType.apkPatch:
-      return 'APK 经验';
+      return l10n.memoryTypeApkExperience;
     case MemoryType.apkNote:
-      return 'APK 笔记';
+      return l10n.memoryTypeApkNote;
     case MemoryType.apkFailure:
-      return 'APK 失败';
+      return l10n.memoryTypeApkFailure;
   }
 }
 
@@ -178,16 +178,20 @@ String _memoryOutcomeKey(String code) {
 /// 与 [memoryOutcomeLabel]（记忆管线错误码）不是一套：这里是 APK 补丁经验自己的
 /// verified_success / verified_failure / unverified。
 ({String label, Color color}) memoryApkOutcomeBadge(
+  AppLocalizations l10n,
   ColorScheme cs,
   String outcome,
 ) {
   switch (outcome) {
     case 'verified_success':
-      return (label: '已验证成功', color: cs.primary);
+      return (label: l10n.memoryApkOutcomeVerifiedSuccess, color: cs.primary);
     case 'verified_failure':
-      return (label: '已验证失败', color: cs.error);
+      return (label: l10n.memoryApkOutcomeVerifiedFailure, color: cs.error);
     default:
-      return (label: '未验证', color: cs.onSurface.withValues(alpha: 0.6));
+      return (
+        label: l10n.memoryApkOutcomeUnverified,
+        color: cs.onSurface.withValues(alpha: 0.6),
+      );
   }
 }
 
@@ -1488,6 +1492,7 @@ class MemoryEntryCard extends StatelessWidget {
   /// `content`——用户 2026-10-04「感觉不好管理」的直接原因。这里把字段按类型
   /// 摊开，`content` 仍然显示在下方作为正文。
   Widget? _structuredHeader(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final extra = entry.extraJson ?? const <String, dynamic>{};
     TextStyle metaStyle() => TextStyle(
@@ -1499,6 +1504,7 @@ class MemoryEntryCard extends StatelessWidget {
       case MemoryType.apkPatch:
         final title = (extra['title'] ?? '').toString().trim();
         final badge = memoryApkOutcomeBadge(
+          l10n,
           cs,
           (extra['outcome'] ?? '').toString(),
         );
@@ -1530,14 +1536,17 @@ class MemoryEntryCard extends StatelessWidget {
               children: [
                 MemoryBadge(label: badge.label, color: badge.color),
                 if (targets.isNotEmpty)
-                  Text('改点 ${targets.length}', style: metaStyle()),
+                  Text(
+                    l10n.memoryApkTargetsCount(targets.length),
+                    style: metaStyle(),
+                  ),
               ],
             ),
             if (pitfall.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 5),
                 child: Text(
-                  '坑：$pitfall',
+                  l10n.memoryApkPitfall(pitfall),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1578,7 +1587,7 @@ class MemoryEntryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${notes.length} 个修改点',
+              l10n.memoryApkNotesCount(notes.length),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: AppFontWeights.semibold,

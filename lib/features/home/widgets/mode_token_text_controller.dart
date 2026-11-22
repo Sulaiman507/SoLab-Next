@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../icons/lucide_adapter.dart';
+import '../../../l10n/app_localizations.dart';
 import '../services/session_mode.dart';
 import '../services/slash_commands.dart';
 
@@ -31,8 +32,9 @@ class ModeTokenTextEditingController extends TextEditingController {
     final parsed = SlashCommands.parse(text);
     if (parsed == null || !parsed.command.changesSession) return null;
     final base = 1 + parsed.command.name.length;
-    final withSpace =
-        base < text.length && text.codeUnitAt(base) == 0x20 ? base + 1 : base;
+    final withSpace = base < text.length && text.codeUnitAt(base) == 0x20
+        ? base + 1
+        : base;
     return withSpace.clamp(0, text.length);
   }
 
@@ -81,6 +83,13 @@ class ModeTokenTextEditingController extends TextEditingController {
     super.value = newValue;
   }
 
+  /// 胶囊里的模式名（本地化；无 l10n 时回落到内嵌中文）。
+  static String _modeTokenLabel(BuildContext context, SessionMode mode) {
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) return '${mode.title}模式';
+    return l10n.sessionModeTokenLabel(mode.localizedTitle(l10n));
+  }
+
   @override
   TextSpan buildTextSpan({
     required BuildContext context,
@@ -88,13 +97,23 @@ class ModeTokenTextEditingController extends TextEditingController {
     required bool withComposing,
   }) {
     // 输入法组词中不接管绘制，避免打断中文/拼音输入。
-    if (withComposing && value.composing.isValid && !value.composing.isCollapsed) {
-      return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
+    if (withComposing &&
+        value.composing.isValid &&
+        !value.composing.isCollapsed) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
     }
     final mode = pendingMode;
     final tokenLength = _tokenLength;
     if (mode == null || tokenLength == null) {
-      return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
     }
     final rest = text.substring(tokenLength);
 
@@ -118,7 +137,10 @@ class ModeTokenTextEditingController extends TextEditingController {
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: color.withValues(alpha: 0.45), width: 1),
+              border: Border.all(
+                color: color.withValues(alpha: 0.45),
+                width: 1,
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -126,7 +148,7 @@ class ModeTokenTextEditingController extends TextEditingController {
                 Icon(icon, size: 12, color: color),
                 const SizedBox(width: 3),
                 Text(
-                  '${mode.title}模式',
+                  _modeTokenLabel(context, mode),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: color,
                     fontWeight: FontWeight.w600,

@@ -93,7 +93,7 @@ class RuntimeBridge {
     final workDir = await ApkWorkspaceBindingService.workDir();
     return session.ensureTask(
       scopeKey: scopeKey ?? 'workbench',
-      goal: goal ?? '分析并按要求处理当前 APK',
+      goal: goal ?? 'Analyze the current APK and handle it as requested',
       apkPath: target,
       workDir: workDir,
       // 血缘归并（2026-09-14「一个 APP 几十份报告」）：同一产物链上的
@@ -370,7 +370,7 @@ class RuntimeBridge {
         '- Tool results keep their original fields; the runtime only adds '
         '`truncated` (continue with `continuation` before concluding), '
         '`nextActions` (suggested next steps) and `evidenceIds` when present. '
-        'Do not report build success as task success; report 未验证项 explicitly.';
+        'Do not report build success as task success; report unverified items explicitly.';
   }
 
   /// 系统提示用的运行时上下文（§6.5）：当前阶段 + 预算。
@@ -437,7 +437,7 @@ class RuntimeBridge {
       if (idx + 1 >= TaskStatus.linear.length) return;
       final next = TaskStatus.linear[idx + 1];
       try {
-        cur = await runtime.advance(taskId, next, reason: '工具执行成功，状态推进');
+        cur = await runtime.advance(taskId, next, reason: 'Tool executed successfully; advancing state');
       } on AdvanceRejection {
         return; // 进入条件未满足：不是错误，只是还没到那一步
       }
@@ -508,7 +508,7 @@ class RuntimeBridge {
       'error': err?.code ?? 'tool_error',
       'message': (err?.message.isNotEmpty ?? false)
           ? err!.message
-          : (env.summary.isNotEmpty ? env.summary : '工具执行失败'),
+          : (env.summary.isNotEmpty ? env.summary : 'Tool execution failed'),
       'recoverable': err?.retryable ?? true,
       if (env.nextActions.isNotEmpty)
         'nextActions': [for (final a in env.nextActions) a.toJson()],

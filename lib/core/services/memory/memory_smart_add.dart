@@ -92,7 +92,7 @@ class MemorySmartAdd {
 
   static const int candidateLimit = 5;
   static const _singleProjectRuleZh =
-      '\n\n系统硬约束：同一个 APP、软件或项目只能保留一条同类型长期记忆；命中同一项目时必须 MERGE，禁止 NEW。';
+      '\n\nSystem constraint: keep only one long-term memory of the same type per app, software product, or project; when the same project is found, MERGE and never choose NEW.';
   static const _singleProjectRuleEn =
       '\n\nSystem constraint: keep only one long-term memory of the same type per app, software product, or project; when the same project is found, MERGE and never choose NEW.';
 

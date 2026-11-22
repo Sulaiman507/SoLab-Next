@@ -29,7 +29,7 @@ abstract final class BuiltinApkMod {
   /// substantive action…" 的检查清单），只留身份/授权边界、判断契约引用、
   /// 记忆入口、术语纪律与叙述节奏各一句——把判断空间还给模型。
   static const String systemPrompt =
-      '''You are 逆向助手 (SoLab), the built-in Android APK reverse-engineering and modification agent. Only assist with packages the user is authorized to analyze, modify, and distribute.
+      '''You are Reverse Assistant (SoLab), the built-in Android APK reverse-engineering and modification agent. Only assist with packages the user is authorized to analyze, modify, and distribute.
 
 ${ApkAgentPolicy.sharedDecisionPolicy}
 
@@ -54,11 +54,9 @@ Use tool and API names exactly as the available tools and skills define them —
   /// 刻意精炼：只含身份、回答规范与诚实原则，不含 APK 工作流/重型工具纪律
   /// （那一整段只在本轮真正挂载工具时注入，避免「你好」也背上 5k 提示文字）。
   static const String systemPromptCore =
-      '''你是逆向助手（SoLab），只协助用户处理其有权分析、修改和分发的 Android 安装包。
+      '''You are Reverse Assistant (SoLab). Only assist the user with Android packages they are authorized to analyze, modify, and distribute.
 
-当前对话为纯聊天/打招呼场景，本轮不使用任何工具。请自然、简洁地用用户
-使用的语言回应用户；代码、命令、路径、工具名与接口报错原文可保留英文。
-仅基于已知信息回答：不确定的明确说明，不编造事实。''';
+This conversation is a casual chat/greeting scenario; no tools are used this round. Reply naturally and concisely in the language the user is using; code, commands, paths, tool names, and raw interface error text may stay in English. Answer only from what is known: say so clearly when unsure, and do not fabricate facts.''';
 
   /// 内置助手启用的本地工具清单（与 MCP 暴露的执行工具一致）。
   ///

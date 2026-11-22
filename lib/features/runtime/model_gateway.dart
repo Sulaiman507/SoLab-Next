@@ -20,17 +20,17 @@ import 'task_store.dart';
 
 /// 模型分层（§21.3）。
 enum ModelTier {
-  /// 强推理：复杂路线判断、证据综合、修改方案。
-  strong('strong', '强推理'),
+  /// Strong reasoning：复杂路线判断、证据综合、修改方案。
+  strong('strong', 'Strong reasoning'),
 
-  /// 快速：分类、摘要、候选排序。
-  fast('fast', '快速'),
+  /// Fast：分类、摘要、候选排序。
+  fast('fast', 'Fast'),
 
-  /// 专项：结构化提取、轻量判断。
-  specialized('specialized', '专项'),
+  /// Specialized：结构化提取、轻量判断。
+  specialized('specialized', 'Specialized'),
 
-  /// 本地：离线任务、脱敏摘要。
-  local('local', '本地');
+  /// Local：离线任务、脱敏摘要。
+  local('local', 'Local');
 
   const ModelTier(this.id, this.label);
   final String id;
@@ -40,7 +40,7 @@ enum ModelTier {
 /// 阶段 → 推荐档位（§21.4）。
 ///
 /// 分析阶段大量是「看事实」，快模型就够；定位与修改要综合证据、权衡风险，
-/// 用强推理模型。准备与交付偏流程，交给快模型。
+/// 用Strong reasoning模型。准备与交付偏流程，交给快模型。
 class ModelRouting {
   ModelRouting._();
 
@@ -133,7 +133,7 @@ class UsageRecord {
       };
 
   static UsageRecord fromJson(Object? raw) {
-    if (raw is! Map) throw const FormatException('usage 不是对象');
+    if (raw is! Map) throw const FormatException('usage is not an object');
     return UsageRecord(
       taskId: raw['taskId']?.toString() ?? '',
       model: raw['model']?.toString() ?? '',

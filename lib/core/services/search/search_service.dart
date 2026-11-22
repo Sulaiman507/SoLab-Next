@@ -209,15 +209,15 @@ class SearchDegradation {
       return SearchDegradation(
         code: 'network_timeout',
         message:
-            '外部搜索超时（${timeout?.inMilliseconds ?? '?'}ms 未响应）：网络不可达或被墙。'
-            '已跳过本次外部搜索，这不是工具故障；可用已有证据继续，或换一个可达的搜索服务后重试。',
+            'Web search timed out (no response within ${timeout?.inMilliseconds ?? '?'} ms): network unreachable or blocked.'
+            'This web search was skipped; this is not a tool failure. Continue with the evidence you already have, or retry with a reachable search service.',
         provider: provider,
       );
     }
     if (error is SocketException) {
       return SearchDegradation(
         code: 'network_unreachable',
-        message: '外部搜索网络不可达（${error.message}）：已跳过本次外部搜索。',
+        message: 'Web search network unreachable (${error.message}): this web search was skipped.',
         provider: provider,
       );
     }
@@ -225,14 +225,14 @@ class SearchDegradation {
     if (text.contains('Failed to fetch results:')) {
       return SearchDegradation(
         code: 'http_status',
-        message: '外部搜索返回非 200：$text（上游拒绝/限流，不是网络问题）。',
+        message: 'Web search returned a non-200 status: $text (upstream refused / rate-limited, not a network problem).',
         provider: provider,
         retryable: false,
       );
     }
     return SearchDegradation(
       code: 'unknown',
-      message: '外部搜索失败：$text',
+      message: 'Web search failed: $text',
       provider: provider,
     );
   }

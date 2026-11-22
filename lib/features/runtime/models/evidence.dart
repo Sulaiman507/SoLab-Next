@@ -1,32 +1,36 @@
+library;
+
+import '../../../l10n/app_localizations.dart';
+
 /// 证据模型与证据等级（§11 Evidence Store）。
 ///
 /// 三个硬约束：
 /// - 候选不等于定位（§11.3）：只有 Candidate 等级时必须继续升级；
 /// - 数字置信度只能用于排序，不能替代等级（§11.5）；
 /// - 两个低成本探针冲突时不能拍脑袋选一个，要引入第三个独立探针（§11.4）。
-library;
 
 /// 证据等级（§11.3）。
 enum EvidenceLevel {
-  candidate('Candidate', '候选：字符串命中、命名相关、模糊匹配'),
-  observed('Observed', '已观察：真实字段读写点、真实调用关系、实际分支'),
-  correlated('Correlated', '已关联：多个证据互相支持，指向同一行为'),
-  verified('Verified', '已验证：运行时验证、修改前后对比、安装测试');
+  candidate('Candidate', 'Candidate: string hits, name relevance, fuzzy match'),
+  observed('Observed', 'Observed: real field read/write points, real call relations, actual branches'),
+  correlated('Correlated', 'Correlated: multiple pieces of evidence support each other, pointing at the same behavior'),
+  verified('Verified', 'Verified: runtime verification, before/after comparison, install test');
 
   const EvidenceLevel(this.label, this.description);
 
   /// 英文名，落库与日志用。**不要直接显示给用户**。
   final String label;
 
-  /// 中文说明，UI 用。
+  /// English explanation of the level.
   final String description;
 
-  /// 界面显示用的中文等级名（与 [label] 分开，label 是持久化契约）。
-  String get displayName => switch (this) {
-        EvidenceLevel.candidate => '候选',
-        EvidenceLevel.observed => '已观察',
-        EvidenceLevel.correlated => '已关联',
-        EvidenceLevel.verified => '已验证',
+  /// Localized display name for the UI (via ARB; [label] stays the
+  /// English persistence contract).
+  String displayName(AppLocalizations l10n) => switch (this) {
+        EvidenceLevel.candidate => l10n.evidenceLevelCandidate,
+        EvidenceLevel.observed => l10n.evidenceLevelObserved,
+        EvidenceLevel.correlated => l10n.evidenceLevelCorrelated,
+        EvidenceLevel.verified => l10n.evidenceLevelVerified,
       };
 
   /// 等级强弱，用于排序与「是否够用」判断。
@@ -186,9 +190,9 @@ class Evidence {
       };
 
   static Evidence fromJson(Object? raw) {
-    if (raw is! Map) throw const FormatException('evidence 不是对象');
+    if (raw is! Map) throw const FormatException('evidence is not an object');
     final id = raw['id']?.toString() ?? '';
-    if (id.isEmpty) throw const FormatException('evidence 缺少 id');
+    if (id.isEmpty) throw const FormatException('evidence is missing id');
     return Evidence(
       id: id,
       taskId: raw['taskId']?.toString() ?? '',
@@ -240,7 +244,7 @@ class EvidenceConflict {
       };
 
   static EvidenceConflict fromJson(Object? raw) {
-    if (raw is! Map) throw const FormatException('conflict 不是对象');
+    if (raw is! Map) throw const FormatException('conflict is not an object');
     return EvidenceConflict(
       id: raw['id']?.toString() ?? '',
       taskId: raw['taskId']?.toString() ?? '',

@@ -23,16 +23,16 @@ Map<String, Object?>? normalizeSigningSchemeView(Object? raw) {
   final unknown = v2 == 'unknown' || v3 == 'unknown';
   if (!unknown && (v2 is bool || v3 is bool)) {
     map['note'] =
-        '以 apksig 验签为准：v1/v2/v3 均为验签真值（v1=$v1, v2=$v2, v3=$v3）；'
-        'v1SignatureFiles 只是 META-INF 枚举结果，文件在场不等于该方案验签通过。';
+        'apksig verification is authoritative: v1/v2/v3 are all verification ground truth (v1=$v1, v2=$v2, v3=$v3); '
+        'v1SignatureFiles is only a META-INF enumeration — a file being present does not mean that scheme passed verification.';
     if (v1 == false && files.isNotEmpty && map['v1Conflict'] == null) {
       map['v1Conflict'] =
-          'META-INF 存在 v1 签名文件（${files.join('、')}）但 apksig 判定 v1 未通过'
-          '（常见于 v1 摘要未覆盖全部条目/后续增改文件）。以 apksig 的 v1=false 为准；'
-          '需要第三方交叉验证时用 MT 验签。';
+          'META-INF contains v1 signature files (${files.join(', ')}) but apksig judges v1 as failed '
+          '(common when the v1 digest does not cover all entries or files were added/modified afterwards). Trust apksig\'s v1=false; '
+          'use MT verification for third-party cross-checks.';
     }
   } else if (unknown) {
-    map['note'] = '本地无法可靠判断 v2/v3，已输出 unknown；以 MT 验签为准';
+    map['note'] = 'v2/v3 cannot be reliably judged locally; unknown was output. Use MT verification as the authority';
   }
   return map;
 }

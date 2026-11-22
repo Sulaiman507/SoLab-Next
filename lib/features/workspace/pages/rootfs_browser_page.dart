@@ -127,8 +127,7 @@ class _RootfsBrowserPageState extends State<RootfsBrowserPage> {
                     if (_missingRoot != null) ...[
                       const SizedBox(height: 10),
                       Text(
-                        'rootfs 目录不存在：\n$_missingRoot\n'
-                        '请先在上方「环境」里安装/重新安装 Linux 环境。',
+                        l10n.workspaceEnvRootfsMissing(_missingRoot!),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12.5,

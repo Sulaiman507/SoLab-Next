@@ -460,7 +460,7 @@ class _SubagentsSettingsPageState extends State<SubagentsSettingsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${definition.name}  ·  ${definition.domain.title}',
+                    '${definition.name}  ·  ${_domainLabel(l10n, definition.domain)}',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: AppFontWeights.semibold,
@@ -528,40 +528,69 @@ class SubagentRolePreset {
   final Set<SubAgentCategory> categories;
   final String systemPrompt;
 
-  static const List<SubagentRolePreset> all = <SubagentRolePreset>[
-    SubagentRolePreset(
-      label: '调研',
-      categories: <SubAgentCategory>{SubAgentCategory.read},
-      systemPrompt: SubAgentRegistry.researcherPromptExample,
-    ),
-    SubagentRolePreset(
-      label: '实现',
-      categories: <SubAgentCategory>{
-        SubAgentCategory.read,
-        SubAgentCategory.write,
-      },
-      systemPrompt: SubAgentRegistry.implementerPromptExample,
-    ),
-    SubagentRolePreset(
-      label: '复核',
-      categories: <SubAgentCategory>{SubAgentCategory.read},
-      systemPrompt: SubAgentRegistry.reviewerPromptExample,
-    ),
-    SubagentRolePreset(
-      label: '逆向分析',
-      categories: <SubAgentCategory>{SubAgentCategory.read},
-      systemPrompt: SubAgentRegistry.apkAnalystPromptExample,
-    ),
-    SubagentRolePreset(
-      label: '补丁',
-      categories: <SubAgentCategory>{
-        SubAgentCategory.read,
-        SubAgentCategory.write,
-      },
-      systemPrompt: SubAgentRegistry.apkPatcherPromptExample,
-    ),
-  ];
+  /// 角色预设（标签按当前语言取自 ARB；提示词是给模型的英文指令）。
+  static List<SubagentRolePreset> all(AppLocalizations l10n) =>
+      <SubagentRolePreset>[
+        SubagentRolePreset(
+          label: l10n.subagentPresetResearch,
+          categories: <SubAgentCategory>{SubAgentCategory.read},
+          systemPrompt: SubAgentRegistry.researcherPromptExample,
+        ),
+        SubagentRolePreset(
+          label: l10n.subagentPresetImplement,
+          categories: <SubAgentCategory>{
+            SubAgentCategory.read,
+            SubAgentCategory.write,
+          },
+          systemPrompt: SubAgentRegistry.implementerPromptExample,
+        ),
+        SubagentRolePreset(
+          label: l10n.subagentPresetReview,
+          categories: <SubAgentCategory>{SubAgentCategory.read},
+          systemPrompt: SubAgentRegistry.reviewerPromptExample,
+        ),
+        SubagentRolePreset(
+          label: l10n.subagentPresetAnalyze,
+          categories: <SubAgentCategory>{SubAgentCategory.read},
+          systemPrompt: SubAgentRegistry.apkAnalystPromptExample,
+        ),
+        SubagentRolePreset(
+          label: l10n.subagentPresetPatch,
+          categories: <SubAgentCategory>{
+            SubAgentCategory.read,
+            SubAgentCategory.write,
+          },
+          systemPrompt: SubAgentRegistry.apkPatcherPromptExample,
+        ),
+      ];
 }
+
+/// 域标签（界面显示用已有的 ARB 键；枚举自身的 title 是英文元数据）。
+String _domainLabel(AppLocalizations l10n, SubAgentDomain domain) =>
+    switch (domain) {
+      SubAgentDomain.any => l10n.subagentsDomainAny,
+      SubAgentDomain.dev => l10n.subagentsDomainDev,
+      SubAgentDomain.apk => l10n.subagentsDomainApk,
+    };
+
+/// 内置专家团名（按 id 取 ARB；自定义团显示用户自己起的名字）。
+String _teamDisplayName(AppLocalizations l10n, SubAgentTeam team) =>
+    switch (team.id) {
+      'dev-team' => l10n.subagentTeamDevName,
+      'apk-team' => l10n.subagentTeamApkName,
+      _ => team.name,
+    };
+
+/// 内置团成员名（存的是英文角色名；界面按它取 ARB，自定义成员显示原名）。
+String _memberDisplayName(AppLocalizations l10n, String name) =>
+    switch (name) {
+      'Research' => l10n.subagentMemberResearch,
+      'Implement' => l10n.subagentMemberImplement,
+      'Review' => l10n.subagentMemberReview,
+      'Analyze' => l10n.subagentMemberAnalyze,
+      'Modify' => l10n.subagentMemberModify,
+      _ => name,
+    };
 
 /// 子代理编辑器（新建 / 编辑共用）。
 class SubagentEditorPage extends StatefulWidget {
@@ -762,7 +791,7 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
                       children: [
                         for (final domain in SubAgentDomain.values)
                           ChoiceChip(
-                            label: Text(domain.title),
+                            label: Text(_domainLabel(l10n, domain)),
                             selected: _domain == domain,
                             onSelected: (_) => setState(() => _domain = domain),
                           ),
@@ -821,18 +850,16 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
                   children: [
                     TextField(
                       controller: _skills,
-                      decoration: const InputDecoration(
-                        labelText: '启用的技能（可留空）',
-                        hintText: '例如：so-lab，com.example.pack，用逗号分隔',
+                      decoration: InputDecoration(
+                        labelText: l10n.subagentsEnabledSkillsLabel,
+                        hintText: l10n.subagentsEnabledSkillsHint,
                         isDense: true,
                         border: InputBorder.none,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '填了就在这个子代理的提示里点名这些技能，并授予技能读取工具'
-                      '（get_solab_skill / get_installed_skills）；留空表示不启用。'
-                      '技能只是工作流建议，不会绕过只读与审批边界。',
+                      l10n.subagentsEnabledSkillsNote,
                       style: TextStyle(
                         fontSize: 11.5,
                         height: 1.35,
@@ -909,7 +936,7 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        for (final preset in SubagentRolePreset.all)
+                        for (final preset in SubagentRolePreset.all(l10n))
                           ActionChip(
                             label: Text(preset.label),
                             onPressed: () => _applyPreset(preset),
@@ -1223,8 +1250,12 @@ class _TeamRow extends StatelessWidget {
     for (final member in team.members) {
       final waits = member.blockedBy.isEmpty
           ? ''
-          : '（等 ${member.blockedBy.join('/')}）';
-      chain.add('${member.name}$waits');
+          : l10n.subagentTeamWaitsFor(
+              member.blockedBy
+                  .map((name) => _memberDisplayName(l10n, name))
+                  .join('/'),
+            );
+      chain.add('${_memberDisplayName(l10n, member.name)}$waits');
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -1237,7 +1268,7 @@ class _TeamRow extends StatelessWidget {
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
-                  team.name,
+                  _teamDisplayName(l10n, team),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: AppFontWeights.semibold,
@@ -1246,7 +1277,7 @@ class _TeamRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              _Tag(label: team.domain.title),
+              _Tag(label: _domainLabel(l10n, team.domain)),
             ],
           ),
           const SizedBox(height: 4),

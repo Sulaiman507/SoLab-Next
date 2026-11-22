@@ -1,3 +1,4 @@
+import '../../../l10n/app_localizations.dart';
 import '../models/workflow_models.dart';
 
 /// 工作流静态校验（运行前预检）。
@@ -75,14 +76,15 @@ const Map<WorkflowNodeType, String> _requiredConfigKey =
 WorkflowValidationResult validateWorkflow(
   WorkflowDefinition definition, {
   bool supportsCommands = false,
+  AppLocalizations? l10n,
 }) {
   final issues = <WorkflowIssue>[];
 
   if (definition.nodes.isEmpty) {
-    return const WorkflowValidationResult(<WorkflowIssue>[
+    return WorkflowValidationResult(<WorkflowIssue>[
       WorkflowIssue(
         code: 'empty_graph',
-        message: '工作流里没有任何节点',
+        message: l10n?.workflowValidationEmptyGraph ?? '工作流里没有任何节点',
         fatal: true,
       ),
     ]);
@@ -100,7 +102,7 @@ WorkflowValidationResult validateWorkflow(
   for (final id in duplicateIds) {
     issues.add(WorkflowIssue(
       code: 'duplicate_node_id',
-      message: '节点 id 重复：$id',
+      message: l10n?.workflowValidationDuplicateNodeId(id) ?? '节点 id 重复：$id',
       nodeId: id,
       fatal: true,
     ));
@@ -111,15 +113,15 @@ WorkflowValidationResult validateWorkflow(
       if (node.type == WorkflowNodeType.start) node,
   ];
   if (starts.isEmpty) {
-    issues.add(const WorkflowIssue(
+    issues.add(WorkflowIssue(
       code: 'missing_start',
-      message: '工作流缺少「开始」节点',
+      message: l10n?.workflowValidationMissingStart ?? '工作流缺少「开始」节点',
       fatal: true,
     ));
   } else if (starts.length > 1) {
     issues.add(WorkflowIssue(
       code: 'multiple_start',
-      message: '有 ${starts.length} 个「开始」节点，它们会各跑一条链',
+      message: l10n?.workflowValidationMultipleStart(starts.length) ?? '有 ${starts.length} 个「开始」节点，它们会各跑一条链',
       nodeId: starts.first.id,
     ));
   }
@@ -132,8 +134,13 @@ WorkflowValidationResult validateWorkflow(
     if (from == null || to == null) {
       issues.add(WorkflowIssue(
         code: 'edge_unknown_node',
-        message: '连线 ${edge.id} 指向了不存在的节点'
-            '（${from == null ? edge.fromNodeId : edge.toNodeId}）',
+        message:
+            l10n?.workflowValidationEdgeUnknownNode(
+              edge.id,
+              from == null ? edge.fromNodeId : edge.toNodeId,
+            ) ??
+            '连线 ${edge.id} 指向了不存在的节点'
+                '（${from == null ? edge.fromNodeId : edge.toNodeId}）',
         nodeId: from == null ? edge.toNodeId : edge.fromNodeId,
         fatal: true,
       ));
@@ -142,7 +149,7 @@ WorkflowValidationResult validateWorkflow(
     if (edge.fromNodeId == edge.toNodeId) {
       issues.add(WorkflowIssue(
         code: 'self_edge',
-        message: '连线 ${edge.id} 把「${from.name}」连到了自己',
+        message: l10n?.workflowValidationSelfEdge(edge.id, from.name) ?? '连线 ${edge.id} 把「${from.name}」连到了自己',
         nodeId: from.id,
         fatal: true,
       ));
@@ -151,7 +158,7 @@ WorkflowValidationResult validateWorkflow(
     if (!from.type.outputPorts.contains(edge.fromPort)) {
       issues.add(WorkflowIssue(
         code: 'edge_unknown_port',
-        message: '「${from.name}」没有输出端口 ${edge.fromPort}',
+        message: l10n?.workflowValidationNoOutputPort(from.name, edge.fromPort) ?? '「${from.name}」没有输出端口 ${edge.fromPort}',
         nodeId: from.id,
         fatal: true,
       ));
@@ -160,7 +167,7 @@ WorkflowValidationResult validateWorkflow(
     if (!to.type.inputPorts.contains(edge.toPort)) {
       issues.add(WorkflowIssue(
         code: 'edge_unknown_port',
-        message: '「${to.name}」没有输入端口 ${edge.toPort}',
+        message: l10n?.workflowValidationNoInputPort(to.name, edge.toPort) ?? '「${to.name}」没有输入端口 ${edge.toPort}',
         nodeId: to.id,
         fatal: true,
       ));
@@ -182,7 +189,7 @@ WorkflowValidationResult validateWorkflow(
       final node = nodesById[id];
       issues.add(WorkflowIssue(
         code: 'cycle',
-        message: '工作流里存在环：${node?.name ?? id} 回到了自己',
+        message: l10n?.workflowValidationCycle(node?.name ?? id) ?? '工作流里存在环：${node?.name ?? id} 回到了自己',
         nodeId: id,
         fatal: true,
       ));
@@ -214,7 +221,7 @@ WorkflowValidationResult validateWorkflow(
     if (!reachable.contains(node.id)) {
       issues.add(WorkflowIssue(
         code: 'unreachable_node',
-        message: '「${node.name}」从开始节点走不到，运行时不会执行',
+        message: l10n?.workflowValidationUnreachableNode(node.name) ?? '「${node.name}」从开始节点走不到，运行时不会执行',
         nodeId: node.id,
       ));
       continue;
@@ -222,7 +229,7 @@ WorkflowValidationResult validateWorkflow(
     if (node.type == WorkflowNodeType.command && !supportsCommands) {
       issues.add(WorkflowIssue(
         code: 'command_not_wired',
-        message: '「${node.name}」是命令节点，需要沙盒环境（当前环境未接线）',
+        message: l10n?.workflowValidationCommandNotWired(node.name) ?? '「${node.name}」是命令节点，需要沙盒环境（当前环境未接线）',
         nodeId: node.id,
         fatal: true,
       ));
@@ -235,7 +242,7 @@ WorkflowValidationResult validateWorkflow(
       if (!branches.contains('true') && !branches.contains('false')) {
         issues.add(WorkflowIssue(
           code: 'condition_no_branch',
-          message: '条件节点「${node.name}」的 true/false 出口都没接，走到这里就断了',
+          message: l10n?.workflowValidationConditionNoBranch(node.name) ?? '条件节点「${node.name}」的 true/false 出口都没接，走到这里就断了',
           nodeId: node.id,
         ));
       }
@@ -246,7 +253,7 @@ WorkflowValidationResult validateWorkflow(
       if (value.isEmpty) {
         issues.add(WorkflowIssue(
           code: 'missing_config',
-          message: '「${node.name}」还没填「$requiredKey」',
+          message: l10n?.workflowValidationMissingConfig(node.name, requiredKey) ?? '「${node.name}」还没填「$requiredKey」',
           nodeId: node.id,
         ));
       }

@@ -13,13 +13,13 @@ import 'task_runtime.dart';
 /// 单条条件的判定。
 enum ConditionStatus {
   /// 结构上已经具备，且有代码/测试为证。
-  met('met', '已满足'),
+  met('met', 'Met'),
 
   /// 还不具备。
-  notMet('not_met', '未满足'),
+  notMet('not_met', 'Not met'),
 
   /// 得由人拍板（系统无法自证）。
-  needsJudgement('needs_judgement', '需人工判断');
+  needsJudgement('needs_judgement', 'Needs human judgement');
 
   const ConditionStatus(this.id, this.label);
   final String id;
@@ -103,44 +103,44 @@ class SubagentGate {
     final conditions = <ReadinessCondition>[
       // 这几条是结构性的，代码里已经具备
       const ReadinessCondition(
-        requirement: '子任务可以独立定义输入和输出',
+        requirement: 'A sub-task can define its inputs and outputs independently',
         status: ConditionStatus.met,
-        evidence: 'workers.dart: RouteExploreContext（输入）/ WorkerResult（输出）',
+        evidence: 'workers.dart: RouteExploreContext (input) / WorkerResult (output)',
       ),
       const ReadinessCondition(
-        requirement: '子任务结果可以结构化交接',
+        requirement: 'Sub-task results can be handed over in a structured form',
         status: ConditionStatus.met,
-        evidence: 'WorkerResult 按 §20.4 固定字段交接（含成本与未解决问题）',
+        evidence: 'WorkerResult hands over fixed fields per §20.4 (including cost and open issues)',
       ),
       const ReadinessCondition(
-        requirement: '子任务有明确预算',
+        requirement: 'A sub-task has an explicit budget',
         status: ConditionStatus.met,
-        evidence: '子探针走主循环，成本计入 TaskBudget（§12.3）',
+        evidence: 'Sub-probes run in the main loop; cost is charged to TaskBudget (§12.3)',
       ),
       const ReadinessCondition(
-        requirement: '子任务失败不会污染主任务',
+        requirement: 'A sub-task failure does not contaminate the main task',
         status: ConditionStatus.met,
-        evidence: 'RouteWorker.guard 把异常收成 status=failed，其余路线照常',
+        evidence: 'RouteWorker.guard collects exceptions as status=failed; other routes continue',
       ),
       const ReadinessCondition(
-        requirement: '子任务有明确的终止条件',
+        requirement: 'A sub-task has explicit termination conditions',
         status: ConditionStatus.met,
-        evidence: '探针成本上限 + 任务预算耗尽即停',
+        evidence: 'Probe cost cap + stop when the task budget is exhausted',
       ),
       const ReadinessCondition(
-        requirement: '子任务拥有独立上下文',
+        requirement: 'A sub-task owns an independent context',
         status: ConditionStatus.needsJudgement,
-        evidence: '当前 Worker 是确定性引擎，不持有对话上下文；'
-            '若换成 LLM 子 Agent 需要专门设计其上下文边界',
+        evidence: 'The current Worker is a deterministic engine and holds no conversation context; '
+            'switching to an LLM sub-agent needs its context boundary designed explicitly',
       ),
       ReadinessCondition(
-        requirement: '单 Agent 内核已经稳定',
+        requirement: 'The single-agent core is already stable',
         status: stabilityConfirmed == true
             ? ConditionStatus.met
             : ConditionStatus.needsJudgement,
         evidence: stabilityConfirmed == true
-            ? '已由人工确认'
-            : '系统不能自证稳定；参考实测量后由人拍板',
+            ? 'Confirmed by a human'
+            : 'The system cannot certify its own stability; a human decides after reviewing the measurements',
       ),
     ];
 

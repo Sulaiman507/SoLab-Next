@@ -10,49 +10,54 @@ class SolabDevSkills {
 
   static const activationHints = <String, String>{
     'dev_android_native':
-        'Android 原生：Kotlin/Java、Gradle/AGP、Manifest、权限、打包与签名',
-    'dev_flutter_dart': 'Flutter/Dart 实现与典型报错（约束、rebuild、生命周期）',
-    'dev_web_frontend': 'Web 前端：性能预算、可访问性、状态与组件边界',
-    'dev_web_backend_api': '后端接口：契约、错误分级、分页、幂等与重试',
-    'dev_debug_perf': '排错与性能：定位方法、可观测手段、前后对比',
-    'dev_deps_build': '依赖与构建排错：锁文件、原生资产、插件注册顺序',
+        'Android native: Kotlin/Java, Gradle/AGP, Manifest, permissions, packaging and signing',
+    'dev_flutter_dart':
+        'Flutter/Dart implementation and typical errors (constraints, rebuild, lifecycle)',
+    'dev_web_frontend':
+        'Web frontend: performance budgets, accessibility, state and component boundaries',
+    'dev_web_backend_api':
+        'Backend APIs: contracts, error taxonomy, pagination, idempotency and retries',
+    'dev_debug_perf':
+        'Debugging and performance: how to localise, observability, before/after comparison',
+    'dev_deps_build':
+        'Dependency and build triage: lockfiles, native assets, plugin registration order',
   };
 
   static const activationRules = <String, List<String>>{
     'dev_android_native': [
-      '改 API 前先核对 minSdk/targetSdk 与 AGP/Gradle 版本；高于 minSdk 的 API 必须加版本分支或兼容库。',
-      '权限与组件必须与 Manifest 同步改；有 intent-filter 的组件必须显式 android:exported。',
-      'release 才暴露的崩溃（反射/JNI/序列化）优先怀疑 R8/ProGuard 未保留，别在 debug 里找。',
-      '打包/安装失败先分类：工具链环境、缓存、插件注册顺序、原生 ABI/对齐，最后才是业务代码。',
+      'Before changing an API, check minSdk/targetSdk and the AGP/Gradle versions; APIs above minSdk need a version branch or a compat library.',
+      'Permissions and components must change in sync with the Manifest; any component with an intent-filter must declare android:exported explicitly.',
+      'For crashes that only appear in release (reflection/JNI/serialization), suspect R8/ProGuard stripping first — do not hunt for them in debug builds.',
+      'For packaging/install failures, classify first: toolchain environment, cache, plugin registration order, native ABI/alignment — business code last.',
     ],
     'dev_flutter_dart': [
-      '溢出/约束类报错先看约束是否无界（Expanded/Flexible/SizedBox 定界），不要用 clip 掩盖。',
-      'Future/Stream 不能在 build 里创建；异步回调必须 mounted 守卫并在 dispose 里取消。',
-      '状态提升到共享层前先确认「谁真的需要跨页读」；一条数据流只留一个事实源。',
-      '卡顿先量再改：看 rebuild 范围与重绘边界，优先 const 与局部 select，而不是盲目加缓存。',
+      'For overflow/constraint errors, check whether a constraint is unbounded first (bound it with Expanded/Flexible/SizedBox); do not hide it with clip.',
+      'Never create a Future/Stream inside build; async callbacks need a mounted guard and must be cancelled in dispose.',
+      'Before lifting state to a shared layer, confirm who really needs to read it across pages; keep one source of truth per data flow.',
+      'Measure jank before changing anything: look at rebuild scope and repaint boundaries, prefer const and local select over blindly adding caches.',
     ],
     'dev_web_frontend': [
-      '性能看指标：LCP（关键图/字体预加载）、CLS（预留尺寸）、INP（拆分长任务、读写 DOM 分批）。',
-      '组件单一职责、数据获取与展示分离；样式复用既有 token，不引入一次性魔法数。',
-      '补齐 loading/空/错误/超长四态；交互必须键盘可达、对比度达标、尊重 reduced-motion。',
-      '包体：按路由分包、去重复依赖、查看 bundle 报告，发布带 source map。',
+      'Judge performance by metrics: LCP (preload critical images/fonts), CLS (reserve sizes), INP (split long tasks, batch DOM reads/writes).',
+      'One responsibility per component; separate data fetching from presentation; reuse existing tokens, never introduce one-off magic numbers.',
+      'Cover the loading/empty/error/overlong states; interactions must be keyboard reachable, meet contrast, and respect reduced-motion.',
+      'Bundle: split by route, remove duplicate dependencies, check the bundle report, ship with source maps.',
     ],
     'dev_web_backend_api': [
-      '先定契约（字段、类型、错误码、分页、幂等、超时）再写实现；调用方按契约写。',
-      '错误分级返回结构化信息（校验/未认证/未授权/不存在/冲突/限流/服务端），带 retryable。',
-      '禁止用空数组或 200 表示「未知/失败」；这会把线上问题伪装成「没有数据」。',
-      '可重试的写操作要幂等键；客户端只重试幂等操作，退避要带抖动。',
+      'Define the contract first (fields, types, error codes, pagination, idempotency, timeouts), then implement; callers code against the contract.',
+      'Return structured error information with an error taxonomy (validation/unauthenticated/unauthorized/not-found/conflict/rate-limited/server) and a retryable flag.',
+      'Never use an empty array or 200 to mean "unknown/failure"; it disguises a production problem as "no data".',
+      'Retryable writes need an idempotency key; clients retry only idempotent operations, with jittered backoff.',
     ],
     'dev_debug_perf': [
-      '先复现并拿到观测数据（日志、耗时、帧/内存曲线），再提假设；无数据的「优化」不接受。',
-      '一次只改一个变量并复测；结论要说清根因，而不只是「改完好了」。',
-      '性能必须有前后对比（指标、方法、样本），并说明是否影响正确性。',
+      'Reproduce first and capture observability data (logs, timings, frame/memory curves) before forming a hypothesis; "optimisation" without data is not accepted.',
+      'Change one variable at a time and re-measure; the conclusion must state the root cause, not just "it works now".',
+      'Performance claims need a before/after comparison (metric, method, sample) and a note on whether correctness is affected.',
     ],
     'dev_deps_build': [
-      '先读锁文件与版本约束，再做最小解析变更；避免 latest 式升级。',
-      '构建失败按类分：工具链/环境、缓存、插件注册顺序、原生资产、代码；逐类排除而不是乱改。',
-      '原生依赖改动后必须清缓存重建并核对生成物（注册表/资产清单），不要手改生成文件。',
-      '记录能复现与能修复的确切命令，供下一次直接照做。',
+      'Read the lockfile and version constraints first, then make the minimal resolution change; avoid latest-style upgrades.',
+      'Classify build failures: toolchain/environment, cache, plugin registration order, native assets, code — exclude them one class at a time instead of changing things at random.',
+      'After changing a native dependency, clear the cache, rebuild, and verify the generated artifacts (registry/asset manifest); never hand-edit generated files.',
+      'Record the exact commands that reproduce and fix the failure, so next time they can be followed directly.',
     ],
   };
 

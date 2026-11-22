@@ -50,7 +50,7 @@ class ToolError {
 
   static ToolError fromJson(Object? raw) {
     if (raw is! Map) {
-      return ToolError(code: 'unknown', message: raw?.toString() ?? '未知错误');
+      return ToolError(code: 'unknown', message: raw?.toString() ?? 'Unknown error');
     }
     return ToolError(
       code: raw['code']?.toString() ?? 'unknown',
@@ -368,7 +368,7 @@ class ToolEnvelope {
       return ToolEnvelope.failure(
         tool: '',
         code: 'malformed_result',
-        message: '工具返回不是对象',
+        message: 'Tool result is not an object',
       );
     }
     return ToolEnvelope(

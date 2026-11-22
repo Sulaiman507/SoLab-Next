@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../icons/lucide_adapter.dart';
+import '../../../l10n/app_localizations.dart';
 import '../services/composer_notices.dart';
 import '../services/local_tools_service.dart';
 import '../services/session_mode.dart';
@@ -55,7 +56,12 @@ class SolabComposerSessionMode {
     await ensureLoaded(onChanged);
   }
 
-  void _showStatus(String text, {bool isError = false, bool busy = false, required VoidCallback onChanged}) {
+  void _showStatus(
+    String text, {
+    bool isError = false,
+    bool busy = false,
+    required VoidCallback onChanged,
+  }) {
     _statusTimer?.cancel();
     _status = _SolabCommandStatus(text: text, isError: isError, busy: busy);
     onChanged();
@@ -138,7 +144,7 @@ class SolabComposerSessionMode {
   }
 
   /// 面板内容：只列模式命令（`/plan`、`/goal`；已在模式内时补 `/build` 作为出口）。
-  List<SlashPaletteEntry> entriesFor(String text) {
+  List<SlashPaletteEntry> entriesFor(String text, {AppLocalizations? l10n}) {
     final isCommandDraft = text.startsWith('/') && !text.contains('\n');
     if (!isCommandDraft) return const <SlashPaletteEntry>[];
     // 已经是完整命令（例如选完写回的 `/plan `）→ 收起面板。
@@ -148,10 +154,9 @@ class SolabComposerSessionMode {
       SessionMode.goal,
       if (_mode != SessionMode.build) SessionMode.build,
     };
-    return buildSlashPalette(query: text.substring(1))
+    return buildSlashPalette(query: text.substring(1), l10n: l10n)
         .where(
-          (entry) =>
-              paletteModes.any((m) => m.wireName == entry.commandName),
+          (entry) => paletteModes.any((m) => m.wireName == entry.commandName),
         )
         .toList(growable: false);
   }
@@ -201,21 +206,35 @@ class SolabComposerSessionMode {
             conversationId: conversationId,
             assistant: assistant,
           ),
+      l10n: AppLocalizations.of(context),
     );
     if (command.longRunning) {
-      _showStatus('正在执行 /${command.name} …', busy: true, onChanged: onChanged);
+      _showStatus(
+        AppLocalizations.of(context)?.slashCommandRunning(command.name) ??
+            '正在执行 /${command.name} …',
+        busy: true,
+        onChanged: onChanged,
+      );
     }
+    // Capture l10n before the await below (BuildContext across async gaps).
+    final l10n = AppLocalizations.of(context);
     final SlashCommandResult result;
     try {
       result = await command.run(commandContext, parsed.args);
     } catch (error) {
       // 命令异常必须收成用户看得见的一行：否则就是「点了发送什么都没发生」。
-      _showStatus('/${command.name} 执行失败：$error', isError: true, onChanged: onChanged);
+      _showStatus(
+        l10n?.slashCommandFailed(command.name, '$error') ??
+            '/${command.name} 执行失败：$error',
+        isError: true,
+        onChanged: onChanged,
+      );
       return true;
     }
     final notice = result.notice?.trim() ?? '';
     // 模式命令不重复展示提示：输入框上方常驻横幅就是反馈（用户不要 toast）。
-    final showNotice = notice.isNotEmpty &&
+    final showNotice =
+        notice.isNotEmpty &&
         (!command.changesSession || result.isError || result.draft != null);
     if (showNotice) {
       _showStatus(notice, isError: result.isError, onChanged: onChanged);
@@ -247,7 +266,8 @@ class SolabComposerSessionMode {
     Color? borderColor,
   }) {
     final theme = Theme.of(context);
-    final entries = entriesFor(draftText);
+    final l10n = AppLocalizations.of(context)!;
+    final entries = entriesFor(draftText, l10n: l10n);
     return <Widget>[
       if (_status != null)
         Padding(
@@ -266,9 +286,7 @@ class SolabComposerSessionMode {
                 )
               else
                 Icon(
-                  _status!.isError
-                      ? Lucide.TriangleAlert
-                      : Lucide.CheckCircle,
+                  _status!.isError ? Lucide.TriangleAlert : Lucide.CheckCircle,
                   size: 13,
                   color: _status!.isError
                       ? theme.colorScheme.error
@@ -288,7 +306,7 @@ class SolabComposerSessionMode {
                 ),
               ),
               Tooltip(
-                message: '收起这条提示',
+                message: l10n.slashCommandDismissNotice,
                 child: InkWell(
                   onTap: () => clearStatus(onChanged),
                   borderRadius: BorderRadius.circular(10),
@@ -317,8 +335,10 @@ class SolabComposerSessionMode {
               Expanded(
                 child: Text(
                   _mode == SessionMode.plan
-                      ? '计划模式 · 只调研、出分步计划'
-                      : (_goal.isEmpty ? '目标模式' : '目标模式 · $_goal'),
+                      ? l10n.sessionModePlanBanner
+                      : (_goal.isEmpty
+                            ? l10n.sessionModeGoalBanner
+                            : l10n.sessionModeGoalBannerWithGoal(_goal)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -327,7 +347,7 @@ class SolabComposerSessionMode {
                 ),
               ),
               Tooltip(
-                message: '退出模式（回普通）',
+                message: l10n.sessionModeExitTooltip,
                 child: InkWell(
                   onTap: () => exitMode(onChanged),
                   borderRadius: BorderRadius.circular(10),
@@ -352,8 +372,8 @@ class SolabComposerSessionMode {
             (entry) => entry.commandName == _mode.wireName,
           ),
           fillColor: fillColor ?? theme.colorScheme.surface,
-          borderColor: borderColor ??
-              theme.colorScheme.outline.withValues(alpha: 0.20),
+          borderColor:
+              borderColor ?? theme.colorScheme.outline.withValues(alpha: 0.20),
         ),
     ];
   }

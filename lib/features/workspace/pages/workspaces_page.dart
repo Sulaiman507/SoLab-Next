@@ -480,7 +480,7 @@ class _WorkspaceRow extends StatelessWidget {
     // 默认工作区过去固定写「不挂环境」，与它真实的 envMode 已经对不上了。
     final envReady = _environmentReady(context);
     final kind = needsRoot
-        ? '未设置工作目录 · 点这里选一个'
+        ? l10n.workspaceCardNoDirectory
         : workspace.envMode == WorkspaceEnvMode.sandbox
         ? (envReady == null
               ? l10n.workspaceRowSandboxUnknown
@@ -509,7 +509,7 @@ class _WorkspaceRow extends StatelessWidget {
           : workspace.kind == WorkspaceKind.linked
           ? Lucide.Link
           : Lucide.FolderCode,
-      label: workspace.name,
+      label: isDefault ? l10n.workspaceEntryDefaultWorkspace : workspace.name,
       labelWeight: AppFontWeights.medium,
       subtitle: detail,
       onTap: onOpen,
@@ -934,6 +934,7 @@ Future<void> _copyDirectoryTree(
 /// Android 11+ 需要「所有文件访问」（`MANAGE_EXTERNAL_STORAGE`）：拒绝/受限时当场
 /// 提示并返回 null，不要静默失败。返回 null = 用户取消或没权限。
 Future<String?> pickHostDirectory(BuildContext context) async {
+  final l10n = AppLocalizations.of(context)!;
   final manage = Permission.manageExternalStorage;
   final current = await manage.status;
   var granted = current.isGranted;
@@ -949,7 +950,7 @@ Future<String?> pickHostDirectory(BuildContext context) async {
     if (context.mounted) {
       showAppSnackBar(
         context,
-        message: '需要「所有文件访问」权限才能选择目录',
+        message: l10n.workspaceNeedsAllFilesAccess,
         type: NotificationType.error,
       );
     }
@@ -1129,9 +1130,9 @@ class _WorkspaceSettingsFormState extends State<_WorkspaceSettingsForm> {
           // 默认工作区在这里改就是改「本机目录」；其它工作区改就是换根。
           IosNavRow(
             icon: Lucide.FolderOpen,
-            label: '工作目录',
+            label: l10n.workspacesPageWorkDirLabel,
             subtitle: ((_hostPath ?? workspace.hostPath) ?? '').trim().isEmpty
-                ? '应用私有目录（未指定）'
+                ? l10n.workspacesPageAppPrivateDirUnset
                 : (_hostPath ?? workspace.hostPath)!,
             onTap: () => unawaited(_pickHostPath()),
           ),
@@ -1140,7 +1141,7 @@ class _WorkspaceSettingsFormState extends State<_WorkspaceSettingsForm> {
           // 关 = 直连 Android 文件系统（就是「APK 工作台目录」那套，产物用户自己
           // 就能取出）；开 = 挂 Linux（PRoot）环境，工作区根成为沙盒 /workspace。
           FormSheetSwitchRow(
-            label: '挂载 Linux 环境（沙盒）',
+            label: l10n.workspacesPageMountLinuxEnv,
             value: (_envMode ?? workspace.envMode) == WorkspaceEnvMode.sandbox,
             onChanged: (value) => setState(
               () => _envMode = value

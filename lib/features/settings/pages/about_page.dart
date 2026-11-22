@@ -466,7 +466,7 @@ class _AboutPageState extends State<AboutPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '关于 SoLab',
+                        l10n.aboutSolabTitle,
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: AppFontWeights.semibold,
@@ -498,7 +498,7 @@ class _AboutPageState extends State<AboutPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
                 child: Text(
-                  '基于 Kelivo 继续演进，项目代码按 AGPL-3.0 发布。',
+                  l10n.aboutSolabIntro,
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.5,
@@ -510,7 +510,7 @@ class _AboutPageState extends State<AboutPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
                 child: Text(
-                  '仅处理你拥有或已获明确授权的 APK。许可证、实际组件与历史来源已在下方分组列明。',
+                  l10n.aboutSolabAuthorizedOnly,
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.45,
@@ -540,7 +540,7 @@ class _AboutPageState extends State<AboutPage> {
               _iosNavRow(
                 context,
                 icon: Lucide.User,
-                label: '软件作者',
+                label: l10n.aboutAuthorLabel,
                 detailBuilder: (_) => const Text('酷安 Chooseu · MT 永闲居士'),
                 onTap: null,
               ),
@@ -565,40 +565,58 @@ class _AboutPageState extends State<AboutPage> {
   }
 
   /// SoLab 当前能力清单（纯展示行，不可点击）。
-  static const List<({String icon, String title, String desc})>
-  _solabFeatures = [
+  static List<({String icon, String title, String desc})> _solabFeatures(
+    AppLocalizations l10n,
+  ) => [
     (
       icon: 'toolbox',
-      title: 'APK 工作台',
-      desc: '授权 APK 的解包 / 分析 / 修改 / 重签名，产物在工作目录单独生成',
+      title: l10n.aboutFeatureApkWorkbenchTitle,
+      desc: l10n.aboutFeatureApkWorkbenchDesc,
     ),
     (
       icon: 'server',
-      title: '进程内 MCP 服务器',
-      desc: '可选局域网 HTTP MCP 服务；开启时本地 Agent 工具暂停',
+      title: l10n.aboutFeatureMcpServerTitle,
+      desc: l10n.aboutFeatureMcpServerDesc,
     ),
     (
       icon: 'search',
-      title: 'DEX 分析与修补引擎',
-      desc: 'methods/fields 定位、smali 读写、交叉引用、混淆类反查',
+      title: l10n.aboutFeatureDexTitle,
+      desc: l10n.aboutFeatureDexDesc,
     ),
-    (icon: 'cpu', title: 'SO 分析引擎', desc: 'ELF 解析、函数/控制流/加密识别、反汇编、模拟执行'),
+    (
+      icon: 'cpu',
+      title: l10n.aboutFeatureSoTitle,
+      desc: l10n.aboutFeatureSoDesc,
+    ),
     (
       icon: 'flame',
-      title: 'Flutter AOT 解析工具',
-      desc: '内置隔离 runner 并自动匹配版本；建立对象池、字符串和函数索引，缺失函数体时回退原生反汇编，验证后可写回 libapp.so',
+      title: l10n.aboutFeatureFlutterAotTitle,
+      desc: l10n.aboutFeatureFlutterAotDesc,
     ),
-    (icon: 'shield', title: '特征规则库', desc: '广告 SDK 特征、厂商快速开关与可选订阅同步'),
+    (
+      icon: 'shield',
+      title: l10n.aboutFeatureRuleLibraryTitle,
+      desc: l10n.aboutFeatureRuleLibraryDesc,
+    ),
     (
       icon: 'report',
-      title: '分析报告体系',
-      desc: 'reportSourceApk / boundApk 一致性与 reportFreshness 新鲜度校验',
+      title: l10n.aboutFeatureReportTitle,
+      desc: l10n.aboutFeatureReportDesc,
     ),
-    (icon: 'brain', title: 'AI 基础设施', desc: '世界书、助手记忆、指令注入、内置 SoLab 助手'),
-    (icon: 'chat', title: 'AI 对话与多模型接入', desc: '基于开源框架 Kelivo 二次开发'),
+    (
+      icon: 'brain',
+      title: l10n.aboutFeatureAiInfraTitle,
+      desc: l10n.aboutFeatureAiInfraDesc,
+    ),
+    (
+      icon: 'chat',
+      title: l10n.aboutFeatureChatTitle,
+      desc: l10n.aboutFeatureChatDesc,
+    ),
   ];
 
   List<Widget> _solabFeatureRows(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     const icons = {
       'toolbox': Lucide.Wrench,
@@ -612,7 +630,7 @@ class _AboutPageState extends State<AboutPage> {
       'chat': Lucide.MessageSquare,
     };
     return [
-      for (final f in _solabFeatures)
+      for (final f in _solabFeatures(l10n))
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: Row(

@@ -10,6 +10,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/logging/flutter_logger.dart';
 import '../../../icons/lucide_adapter.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/settings_section.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../theme/app_font_weights.dart';
@@ -60,26 +61,27 @@ class _SolabApkPageState extends State<SolabApkPage> {
 
 
   Future<void> _pickSignatureBypassDefault() async {
+    final l10n = AppLocalizations.of(context)!;
     final selected = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('默认去签名'),
+        title: Text(l10n.apkSignatureBypassTitle),
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.of(ctx).pop('off'),
-            child: const Text('不开启'),
+            child: Text(l10n.apkSignatureBypassOff),
           ),
           SimpleDialogOption(
             onPressed: () => Navigator.of(ctx).pop('normal'),
-            child: const Text('普通去签'),
+            child: Text(l10n.apkSignatureBypassNormal),
           ),
           SimpleDialogOption(
             onPressed: () => Navigator.of(ctx).pop('original_apk'),
-            child: const Text('原包去签'),
+            child: Text(l10n.apkSignatureBypassOriginalApk),
           ),
           SimpleDialogOption(
             onPressed: () => Navigator.of(ctx).pop('dpatch'),
-            child: const Text('DPatch 去签'),
+            child: Text(l10n.apkSignatureBypassDpatch),
           ),
         ],
       ),
@@ -89,39 +91,42 @@ class _SolabApkPageState extends State<SolabApkPage> {
     if (mounted) setState(() => _signatureBypassDefault = selected);
   }
 
-  String get _signatureBypassDefaultLabel => switch (_signatureBypassDefault) {
-    'normal' => '普通去签',
-    'original_apk' => '原包去签',
-    'dpatch' => 'DPatch 去签',
-    _ => '不开启（不去签名）',
-  };
+  String _signatureBypassDefaultLabel(AppLocalizations l10n) =>
+      switch (_signatureBypassDefault) {
+        'normal' => l10n.apkSignatureBypassNormal,
+        'original_apk' => l10n.apkSignatureBypassOriginalApk,
+        'dpatch' => l10n.apkSignatureBypassDpatch,
+        _ => l10n.apkSignatureBypassOff,
+      };
 
-  String get _fieldRefsIndexLabel => switch (_fieldRefsMode) {
-    'on' => '始终预建索引',
-    'off' => '始终扫描',
-    _ => '自适应（推荐）',
-  };
+  String _fieldRefsIndexLabel(AppLocalizations l10n) =>
+      switch (_fieldRefsMode) {
+        'on' => l10n.fieldRefsModeAlwaysIndex,
+        'off' => l10n.fieldRefsModeAlwaysScan,
+        _ => l10n.fieldRefsModeAuto,
+      };
 
   /// FieldRefs 模式切换（自适应三态，2026-09-02）：auto = 自适应（默认，
   /// 冷启动扫描开工，重复查询自动建索引后切索引查询）；on = 始终预建；
   /// off = 始终扫描。用户一般无需手动切换。
   Future<void> _pickFieldRefsMode() async {
+    final l10n = AppLocalizations.of(context)!;
     final selected = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('FieldRefs 索引模式'),
+        title: Text(l10n.fieldRefsIndexModeTitle),
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.of(ctx).pop('auto'),
-            child: const Text('自适应（推荐）：冷启动即开工，重复查询自动建索引'),
+            child: Text(l10n.fieldRefsModeAutoDesc),
           ),
           SimpleDialogOption(
             onPressed: () => Navigator.of(ctx).pop('on'),
-            child: const Text('始终预建索引'),
+            child: Text(l10n.fieldRefsModeAlwaysIndex),
           ),
           SimpleDialogOption(
             onPressed: () => Navigator.of(ctx).pop('off'),
-            child: const Text('始终扫描（不建索引）'),
+            child: Text(l10n.fieldRefsModeAlwaysScanDesc),
           ),
         ],
       ),
@@ -134,7 +139,7 @@ class _SolabApkPageState extends State<SolabApkPage> {
         () => _fieldRefsMode = (res.data?['mode'] as String?) ?? selected,
       );
     } else {
-      showAppSnackBar(context, message: res.message ?? '切换 FieldRefs 模式失败', type: NotificationType.error);
+      showAppSnackBar(context, message: res.message ?? l10n.apkFieldRefsSwitchFailed, type: NotificationType.error);
     }
   }
 
@@ -142,25 +147,21 @@ class _SolabApkPageState extends State<SolabApkPage> {
   /// 打开会让已建索引按新口径重建（体积/构建耗时下降，但被跳过的子树只能用
   /// `fullScan=true` 搜原文），所以先确认再落。
   Future<void> _toggleSkipNoisySubtrees(bool value) async {
+    final l10n = AppLocalizations.of(context)!;
     if (value) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('跳过数据性/生成代码子树？'),
-          content: const Text(
-            '语义索引将不再为本地化文案、高亮词表、intl 消息、生成代码等文件建行，'
-            '索引体积与构建耗时随之下降。\n\n'
-            '代价：这些文件在语义检索里搜不到，需要时用 search scope=asm '
-            'fullScan=true 扫原文。切换后索引会按新口径重建一次。',
-          ),
+          title: Text(l10n.apkSkipNoisyTitle),
+          content: Text(l10n.apkSkipNoisyBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('取消'),
+              child: Text(l10n.apkCancel),
             ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('开启'),
+              child: Text(l10n.apkSkipNoisyEnable),
             ),
           ],
         ),
@@ -178,7 +179,7 @@ class _SolabApkPageState extends State<SolabApkPage> {
     } else {
       showAppSnackBar(
         context,
-        message: res.message ?? '切换语义索引子树策略失败',
+        message: res.message ?? l10n.apkSemanticIndexSwitchFailed,
         type: NotificationType.error,
       );
     }
@@ -189,6 +190,7 @@ class _SolabApkPageState extends State<SolabApkPage> {
   }
 
   Future<void> _distill() async {
+    final l10n = AppLocalizations.of(context)!;
     final memoryProvider = context.read<MemoryProviderV2>();
     final repo = memoryProvider.repository;
     final settings = context.read<SettingsProvider>();
@@ -198,7 +200,7 @@ class _SolabApkPageState extends State<SolabApkPage> {
     if (groups.isEmpty) {
       showAppSnackBar(
         context,
-        message: _noDistillReason(scan),
+        message: _noDistillReason(l10n, scan),
         type: NotificationType.success,
       );
       return;
@@ -249,7 +251,7 @@ class _SolabApkPageState extends State<SolabApkPage> {
     if (!mounted) return;
     setState(() => _distilling = false);
     if (drafts.isEmpty) {
-      showAppSnackBar(context, message: '蒸馏失败：没有产出任何合并草案。', type: NotificationType.error);
+      showAppSnackBar(context, message: l10n.apkDistillFailedEmpty, type: NotificationType.error);
       return;
     }
 
@@ -285,11 +287,16 @@ class _SolabApkPageState extends State<SolabApkPage> {
     }
     await memoryProvider.reloadCurrentScope();
     if (!mounted) return;
-    final skipNote = skippedGroups > 0 ? '；另有 $skippedGroups 组无法合并已跳过' : '';
+    final skipNote = skippedGroups > 0
+        ? l10n.apkDistillSkippedNote(skippedGroups)
+        : '';
     final message = (failedTitles.isEmpty
-            ? '已整理 $distilled 个 APP，每个 APP 只保留一条完整经验'
-            : '已整理 $distilled 个；${failedTitles.length} 个失败（原条目未改动）：'
-                '${_summarizeTitles(failedTitles)}') +
+            ? l10n.apkDistillDone(distilled)
+            : l10n.apkDistillDoneWithFailures(
+                distilled,
+                failedTitles.length,
+                _summarizeTitles(l10n, failedTitles),
+              )) +
         skipNote;
     // 成功也走 error 样式会让用户以为失败（2026-09-29 修复）：按失败数定类型。
     showAppSnackBar(
@@ -302,28 +309,34 @@ class _SolabApkPageState extends State<SolabApkPage> {
   }
 
   /// 「无需整理」要说清为什么（用户 2026-10-04：只看到一句话等于黑盒）。
-  String _noDistillReason(ApkDistillScan scan) {
-    if (scan.activePatchCount == 0) return '暂无 APK 经验可整理。';
+  String _noDistillReason(AppLocalizations l10n, ApkDistillScan scan) {
+    if (scan.activePatchCount == 0) return l10n.apkDistillNoEntries;
     final parts = <String>[
-      if (scan.appsWithSingle > 0) '${scan.appsWithSingle} 个 APP 各只有一条经验',
+      if (scan.appsWithSingle > 0)
+        l10n.apkDistillReasonSingle(scan.appsWithSingle),
       if (scan.withoutAppId > 0)
-        '${scan.withoutAppId} 条缺包名（无法判定是否同一 APP，保守不合并）',
-      if (scan.degenerate > 0) '${scan.degenerate} 条指纹退化（无厂商/无壳/无指纹）',
+        l10n.apkDistillReasonNoAppId(scan.withoutAppId),
+      if (scan.degenerate > 0)
+        l10n.apkDistillReasonDegenerate(scan.degenerate),
     ];
-    if (parts.isEmpty) return '无需整理：当前每个 APP 已只有一条经验。';
-    return '无需整理：${parts.join('；')}。';
+    if (parts.isEmpty) return l10n.apkDistillNothingToDo;
+    return l10n.apkDistillNothingToDoReasons(parts.join('；'));
   }
 
   /// 汇总失败条目标题：超过 3 条只列前 3 条，避免长标题把 SnackBar 撑爆。
-  String _summarizeTitles(List<String> titles) {
+  String _summarizeTitles(AppLocalizations l10n, List<String> titles) {
     if (titles.length <= 3) return titles.join('、');
-    return '${titles.take(3).join('、')} 等 ${titles.length} 个';
+    return l10n.apkDistillTitlesMore(
+      titles.length,
+      titles.take(3).join('、'),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('APK 设置')),
+      appBar: AppBar(title: Text(l10n.apkSettingsTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -334,22 +347,24 @@ class _SolabApkPageState extends State<SolabApkPage> {
             children: [
               SettingsActionRow(
                 icon: Lucide.Shield,
-                label: '默认去签名',
-                detailText: _signatureBypassDefaultLabel,
+                label: l10n.apkSignatureBypassTitle,
+                detailText: _signatureBypassDefaultLabel(l10n),
                 trailing: const Icon(Lucide.ChevronRight, size: 18),
                 onTap: _pickSignatureBypassDefault,
               ),
               SettingsActionRow(
                 icon: Lucide.Database,
-                label: 'FieldRefs 索引模式',
-                detailText: _fieldRefsIndexLabel,
+                label: l10n.fieldRefsIndexModeTitle,
+                detailText: _fieldRefsIndexLabel(l10n),
                 trailing: const Icon(Lucide.ChevronRight, size: 18),
                 onTap: _pickFieldRefsMode,
               ),
               SettingsActionRow(
                 icon: Lucide.Filter,
-                label: '语义索引跳过噪音子树',
-                detailText: _skipNoisySubtrees ? '已开启（重建后生效）' : '关闭（默认）',
+                label: l10n.semanticIndexSkipNoisyLabel,
+                detailText: _skipNoisySubtrees
+                    ? l10n.semanticIndexSkipOn
+                    : l10n.semanticIndexSkipOff,
                 trailing: Switch(
                   value: _skipNoisySubtrees,
                   onChanged: _toggleSkipNoisySubtrees,
@@ -365,22 +380,24 @@ class _SolabApkPageState extends State<SolabApkPage> {
             children: [
               SettingsActionRow(
                 icon: Lucide.ScanSearch,
-                label: '自定义特征',
-                detailText: '广告特征规则库：分类浏览 / 订阅同步 / 厂商开关',
+                label: l10n.apkCustomFeaturesLabel,
+                detailText: l10n.apkCustomFeaturesDetail,
                 trailing: const Icon(Lucide.ChevronRight, size: 18),
                 onTap: () => _openPage(const ApkRulePage()),
               ),
               SettingsActionRow(
                 icon: Lucide.Bookmark,
-                label: '记忆（经验 / 笔记）',
-                detailText: 'APK 经验与修改笔记已并入记忆系统，统一管理',
+                label: l10n.apkMemoryLabel,
+                detailText: l10n.apkMemoryDetail,
                 trailing: const Icon(Lucide.ChevronRight, size: 18),
                 onTap: () => _openPage(const MemoryEntriesPage()),
               ),
               SettingsActionRow(
                 icon: Lucide.Sparkles,
-                label: '整理蒸馏经验',
-                detailText: _distilling ? '正在生成合并草案…' : '同一 APP 的零散经验合并为唯一一条',
+                label: l10n.apkDistillLabel,
+                detailText: _distilling
+                    ? l10n.apkDistillBusy
+                    : l10n.apkDistillDetail,
                 trailing: _distilling
                     ? const SizedBox.square(
                         dimension: 16,
@@ -417,6 +434,7 @@ class _DistillPreviewSheetState extends State<_DistillPreviewSheet> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -434,7 +452,7 @@ class _DistillPreviewSheetState extends State<_DistillPreviewSheet> {
                     children: [
                       Expanded(
                         child: Text(
-                          '蒸馏预览（${widget.drafts.length} 组）',
+                          l10n.apkDistillPreviewTitle(widget.drafts.length),
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: AppFontWeights.semibold,
@@ -453,8 +471,8 @@ class _DistillPreviewSheetState extends State<_DistillPreviewSheet> {
                   const SizedBox(height: 2),
                   Text(
                     widget.usedLlm
-                        ? '由记忆模型合并；确认后只保留一条完整记忆'
-                        : '未配置记忆模型，使用确定性完整合并',
+                        ? l10n.apkDistillPreviewLlm
+                        : l10n.apkDistillPreviewDeterministic,
                     style: TextStyle(
                       fontSize: 12,
                       color: cs.onSurface.withValues(alpha: .6),
@@ -479,7 +497,9 @@ class _DistillPreviewSheetState extends State<_DistillPreviewSheet> {
                     controlAffinity: ListTileControlAffinity.leading,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     title: Text(
-                      d.merged.title.isEmpty ? '（无标题）' : d.merged.title,
+                      d.merged.title.isEmpty
+                          ? l10n.apkDistillNoTitle
+                          : d.merged.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -491,7 +511,10 @@ class _DistillPreviewSheetState extends State<_DistillPreviewSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${d.group.length} 条 → ${d.merged.solution}',
+                          l10n.apkDistillPreviewGroup(
+                            d.group.length,
+                            d.merged.solution,
+                          ),
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12.5, height: 1.3),
@@ -531,7 +554,10 @@ class _DistillPreviewSheetState extends State<_DistillPreviewSheet> {
                           ? null
                           : () => Navigator.of(context).pop(_checked.toList()),
                       child: Text(
-                        '合并 ${_checked.length}/${widget.drafts.length} 组',
+                        l10n.apkDistillMergeButton(
+                          _checked.length,
+                          widget.drafts.length,
+                        ),
                       ),
                     ),
                   ),
@@ -571,6 +597,7 @@ class _ProgressCardState extends State<_ProgressCard> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final progress = ApkProgressService.instance;
     if (!progress.hasProgress) return const SizedBox.shrink();
     // 原生进度从 5 起步、结束时发 100/"分析完成"（SolabChannel.kt:770；SO 引擎
@@ -582,9 +609,9 @@ class _ProgressCardState extends State<_ProgressCard> {
         ? '${progress.soStage} ${progress.soPercent}%'
         : null;
     final text = done
-        ? '分析已完成 · ${progress.stage}'
+        ? l10n.apkAnalysisDone(progress.stage)
         : [
-            '分析中 ${progress.percent}% · ${progress.stage}',
+            l10n.apkAnalysisProgress(progress.percent, progress.stage),
             if (soText != null) soText,
           ].join('  ·  ');
     return SettingsSectionCard(

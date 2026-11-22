@@ -109,7 +109,7 @@ abstract final class ModelCatalogAutoRefresh {
         );
       } catch (error) {
         failed[cfg.id] = error.toString();
-        debugPrint('[ModelCatalogAutoRefresh] ${cfg.id} 刷新失败: $error');
+        debugPrint('[ModelCatalogAutoRefresh] Failed to refresh ${cfg.id}: $error');
       }
     }
 
@@ -182,7 +182,7 @@ abstract final class ModelCatalogAutoRefresh {
       }
       return out;
     } catch (error) {
-      debugPrint('[ModelCatalogAutoRefresh] ${cfg.id} 端点声明拉取失败: $error');
+      debugPrint('[ModelCatalogAutoRefresh] Failed to fetch endpoint declaration for ${cfg.id}: $error');
       return const <String, dynamic>{};
     }
   }

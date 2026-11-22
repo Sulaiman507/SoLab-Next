@@ -97,14 +97,14 @@ class ApkTaskCommandDispatcher {
             if (hit.className != null) 'className': hit.className!,
             'apkPath': (resumeState['activeApk'] ?? '').toString(),
           },
-          extra: '本命令是 B 类固定链：一次调用内由程序完成 FIELD_USAGE → '
-              'WRITE_FIELD 优先 → METHOD_BODY（权威写入方 smali）→ caller 摘要，'
-              '不要拆成多次探针调用，也不要先 route_task。\n'
-              '返回 ok：只基于 evidence 与 llmJudgment 给出判断'
-              '（支持/反驳/待验证）+ primary locator + 不确定点，状态报 Located。\n'
-              '返回 failureReason=NO_WRITER：如实报告「只有读取、无写入方」，'
-              '下一步建议在 nextActions 里选择，不自行补跑同类探针。\n'
-              'apkPath 缺失或工作目录未设置时工具会返回结构化错误，如实转述。',
+          extra: 'This command is a fixed class-B chain: in one call the program completes FIELD_USAGE → '
+              'WRITE_FIELD first → METHOD_BODY (authoritative writer smali) → caller summary,'
+              'Do not split into multiple probe calls, and do not call route_task first.\n'
+              'On ok: judge only from evidence and llmJudgment'
+              '(supports / refutes / needs verification) + primary locator + uncertainties; report status Located.\n'
+              'On failureReason=NO_WRITER: report honestly "readers only, no writer",'
+              'pick the next step from nextActions instead of running more probes of the same kind.\n'
+              'If apkPath is missing or the workdir is unset, the tool returns a structured error; relay it as-is.',
         );
       case 'FIELD_CANDIDATE_MINE':
         return _match(
@@ -115,17 +115,17 @@ class ApkTaskCommandDispatcher {
             'semantic': hit.semantic ?? '',
             'apkPath': (resumeState['activeApk'] ?? '').toString(),
           },
-          extra: '本命令是 B 类固定链：一次调用内由程序完成关键词展开 → '
-              'DexKit 字段名/字符串双探针 → 候选类聚合 → class_outline 字段'
-              '枚举 → 可改性打分，产出 fieldCandidates[]。不要拆成多次探针'
-              '调用，也不要先 route_task。\n'
-              '返回 fieldCandidates 非空：按 score/form 摘要前 3~5 条'
-              '（fieldLocator + 形态 + 打分依据），请用户确认目标后再用 '
-              'FIELD_STATE_LOCATE 深挖；本轮禁止直接修改任何字段。\n'
-              '返回 failureReason=NO_CANDIDATES / DEX_SEARCH_FAILED：如实报告，'
-              '建议用户补充更具体的语义描述（成员名/UI 文案）。\n'
-              'Flutter 应用（flutterApp.detected=true）业务字段在 libapp.so，'
-              'DEX 候选为空属正常现象，如实说明并建议改走 so_analyze blutter。',
+          extra: 'This command is a fixed class-B chain: in one call the program completes keyword expansion → '
+              'DexKit field-name/string dual probes → candidate-class aggregation → class_outline field'
+              'enumeration → modifiability scoring, producing fieldCandidates[]. Do not split into multiple probe'
+              'calls, and do not call route_task first.\n'
+              'On non-empty fieldCandidates: summarize the top 3-5 by score/form'
+              '(fieldLocator + form + scoring basis), ask the user to confirm the target, then use '
+              'FIELD_STATE_LOCATE to dig deeper; do not modify any field this round.\n'
+              'On failureReason=NO_CANDIDATES / DEX_SEARCH_FAILED: report as-is;'
+              'suggest the user add a more specific semantic description (member name / UI text).\n'
+              'In a Flutter app (flutterApp.detected=true) business fields live in libapp.so,'
+              'so empty DEX candidates are normal; say so and suggest so_analyze blutter instead.',
         );
       case 'VERIFY_ARTIFACT':
         return _match(
@@ -137,15 +137,15 @@ class ApkTaskCommandDispatcher {
             if (hit.install) 'install': true,
           },
           extra:
-              '一次调用内程序化完成三项检查：产物存在 → 血缘正确（产物索引/活动链）→ '
-              '签名有效（内置 ApkVerifier，R7）。不要拆成多次调用。\n'
-              '${hit.install ? '三项检查 PASS 后自动发起系统安装：屏幕会弹出系统确认页，'
-                  '由用户人工同意；安装 SUCCESS 才可声称 Verified。\n' : ''}'
-              'verdict=PASS：报告「Signed、签名校验通过」并附证书指纹；\n'
+              'Complete three checks programmatically in one call: artifact exists → lineage correct (artifact index / active chain) → '
+              'signature valid (built-in ApkVerifier, R7). Do not split into multiple calls.\n'
+              '${hit.install ? 'After all three checks PASS, the system install is launched automatically: the system confirmation page appears,'
+                  'and the user approves it manually; only an install SUCCESS may be called Verified.\n' : ''}'
+              'verdict=PASS: report "Signed, signature check passed" with the certificate fingerprint;\n'
               'failureReason=ARTIFACT_MISSING / SIGNATURE_INVALID / '
-              'LINEAGE_UNTRACKED / INSTALL_*：如实报告，nextActions 由用户决定。\n'
-              '状态口径：未请求安装或安装未完成时只到 Signed（待真机验证）；'
-              '仅 deviceInstall=SUCCESS 才可声称 Verified（R9）。',
+              'failureReason=ARTIFACT_MISSING / SIGNATURE_INVALID / LINEAGE_UNTRACKED / INSTALL_*: report as-is; nextActions are the user\'s call.\n'
+              'Status wording: if install was not requested or has not finished, report only Signed (pending on-device verification);'
+              'only deviceInstall=SUCCESS may be called Verified (R9).',
         );
       case 'SIGN_CURRENT_APK':
         // 不预填路径：由 handler 解析当前连续修改链目标，其「已签名成品
@@ -154,9 +154,9 @@ class ApkTaskCommandDispatcher {
           command: hit.command,
           tool: LocalToolNames.apkSign,
           args: const <String, Object?>{},
-          extra: '目标是当前连续修改链的 activeApk（由工具自行解析，不要自传路径）。\n'
-              '返回 already_signed_confirm_required 时：目标已是签名成品，'
-              '先向用户确认，用户同意后才允许在下一轮加 confirm=true 重签。',
+          extra: 'The target is the activeApk of the current continuous modification chain (resolved by the tool itself; do not pass a path).\n'
+              'On already_signed_confirm_required: the target is already a signed artifact;'
+              'ask the user first, and only add confirm=true in the next round after the user agrees to re-sign.',
         );
       case 'SIGNATURE_BYPASS':
         // 铁律：去签必须作用于未改原包。activeArtifact 存在时按
@@ -180,12 +180,12 @@ class ApkTaskCommandDispatcher {
             'apkPath': originalPath,
             if (hit.mode != null) 'mode': hit.mode!,
           },
-          extra: 'apkPath 已由程序固定为未改原包，不要改动。\n'
-              'mode 未传时使用工作台默认方案；返回 signature_bypass_disabled '
-              '时如实转述，请用户在工作台选择去签方案，不要猜测 mode。\n'
-              '返回 ok 且有 outputPath：继续调用 ${LocalToolNames.apkSign}'
-              '(path=outputPath) 完成签名交付链后再汇报；'
-              'dpatch 产物的 outputPath 是唯一后续修改输入（决策政策第 9 条）。',
+          extra: 'apkPath is already fixed by the program to the unmodified original package; do not change it.\n'
+              'When mode is not passed, the workbench default is used; on signature_bypass_disabled, '
+              'relay it as-is and ask the user to pick a bypass plan in the workbench — do not guess mode.\n'
+              'On ok with outputPath: continue with ${LocalToolNames.apkSign}'
+              '(path=outputPath) to finish the sign-and-deliver chain before reporting;'
+              'A dpatch artifact\'s outputPath is the only input for later modifications (decision policy #9).',
         );
       case 'CLEAN_WORKSPACE':
         // 删除动作纪律：dryRun 预览 → 相同参数 + applyAfterPreview +
@@ -197,28 +197,28 @@ class ApkTaskCommandDispatcher {
             'dryRun': true,
             if (hit.aggressive) 'aggressive': true,
           },
-          extra: '本次首调固定 dryRun=true，只获取清理预览与 previewToken。\n'
-              '随后必须立即以相同参数 + applyAfterPreview=true + '
-              'previewToken=返回值 发起第二次调用执行；不得跳过预览直接删除。\n'
-              '汇报清理条目数与释放体积。',
+          extra: 'This first call is fixed to dryRun=true, only to get the cleanup preview and previewToken.\n'
+              'Then immediately issue a second call with the same arguments + applyAfterPreview=true + '
+              'previewToken=<returned value> to execute; never delete by skipping the preview.\n'
+              'Report the number of cleaned entries and the freed size.',
         );
       case 'SO_ANALYZE_ONCE':
         return _match(
           command: hit.command,
           tool: LocalToolNames.soAnalyze,
           args: <String, Object?>{'action': 'overview', 'path': hit.soPath},
-          extra: 'path 由程序解析自用户消息（相对工作目录，工具会自动解析'
-              '并开临时 workspace）。\n返回后一句话总结 SO 概览：架构 / JNI 导出面 / '
-              '熵与加固难度评分 / 攻击面要点。如需更深证据由用户下一轮再指定。',
+          extra: 'path is parsed by the program from the user message (relative to the workdir; the tool resolves it'
+              'and opens a temporary workspace).\nSummarize the SO overview in one sentence after it returns: architecture / JNI export surface / '
+              'entropy and hardening-difficulty score / attack-surface highlights. Deeper evidence is for the user to request next round.',
         );
       case 'ANALYZE_CURRENT_APK':
         return _match(
           command: hit.command,
           tool: LocalToolNames.apkAnalyzeWorkspace,
           args: const <String, Object?>{},
-          extra: '不带 fileName：工具按工作区 resumable 链自行解析当前目标。\n'
-              '返回 ok → 一句话状态结论（Analyzed），附 adSdkMatches / '
-              'flutterDetected / reportFreshness 摘要；失败 → 原样转述结构化错误。',
+          extra: 'Without fileName: the tool resolves the current target itself via the workspace resumable chain.\n'
+              'On ok → one-sentence status conclusion (Analyzed) with adSdkMatches / '
+              'flutterDetected / reportFreshness summary; on failure → relay the structured error as-is.',
         );
       default:
         return null;
@@ -354,16 +354,16 @@ class ApkTaskCommandDispatcher {
       args: args,
       directive:
           '<apk_task_command command="$command" tool="$tool">\n'
-          '本轮用户消息已被程序预分流为 Task Command $command'
-          '（Direct Command 2.0，A 类明确单动作）。\n'
-          '第一轮直接调用工具 $tool，参数原样传递：${jsonEncode(args)}\n'
-          '禁止 route_task / get_current_apk_report / apk_note_read / '
-          'get_apk_patch_memory / get_solab_tool_map 等任何准备轮；'
-          '不要再调用 ask_user_input_v0 询问怎么做。\n'
+          'This round\'s user message was pre-routed by the program into Task Command $command'
+          '(Direct Command 2.0, class-A explicit single action).\n'
+          'Call tool $tool directly in the first round, passing the arguments as-is: ${jsonEncode(args)}\n'
+          'No route_task / get_current_apk_report / apk_note_read / '
+          'get_apk_patch_memory / get_solab_tool_map or any other preparation round;'
+          'do not call ask_user_input_v0 to ask how to proceed.\n'
           '$extra\n'
-          '汇报口径：只能报告 Analyzed / Located / dryRun\'d / Modified / '
-          'Signed / Verified 等真实状态；失败时原样转述结构化 error 与 '
-          'nextActions，不得猜测或粉饰。\n'
+          'Reporting wording: only report real states such as Analyzed / Located / dryRun\'d / Modified / '
+          'Signed / Verified; on failure, relay the structured error and '
+          'nextActions as-is — never guess or sugar-coat.\n'
           '</apk_task_command>',
     );
   }

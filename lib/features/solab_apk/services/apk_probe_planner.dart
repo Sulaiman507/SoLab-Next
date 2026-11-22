@@ -32,10 +32,10 @@ abstract final class ApkProbePlanner {
     if (s.hasMethodBody) {
       if (!s.hasCallers && remaining >= ApkProbeCost.xref) {
         return _probe(s, seq, ApkProbeKind.xref, Rules.r4bCallersContext,
-            '已有方法体直接证据；补 caller/数据流上下文后收束（预算内 R4B）');
+            'Direct method-body evidence already exists; add caller/data-flow context, then converge (within budget, R4B)');
       }
       return _stop(s, seq, Rules.r4StopOnDirectEvidence,
-          '已有精确 locator + 方法体直接证据 → 停止继续探索（蓝图规则 4）');
+          'Precise locator + direct method-body evidence already exist → stop exploring (blueprint rule 4)');
     }
 
     // R5：预算不足且没有信息增益 → 收束并报告缺口（蓝图规则 5）。
@@ -48,7 +48,7 @@ abstract final class ApkProbePlanner {
         s,
         seq,
         Rules.r5BudgetExhausted,
-        '预算不足（剩余 $remaining < $cheapestNext）且无信息增益 → 收束并报告缺口（蓝图规则 5）',
+        'Budget insufficient (remaining $remaining < $cheapestNext) with no information gain → converge and report the gap (blueprint rule 5)',
         gap: 'BUDGET_EXHAUSTED',
       );
     }
@@ -56,7 +56,7 @@ abstract final class ApkProbePlanner {
     // R1：缺 writer 证据 → 优先 FIELD_USAGE（蓝图规则 1）。
     if (!s.hasFieldUsage) {
       return _probe(s, seq, ApkProbeKind.fieldUsage, Rules.r1NoWriterEvidence,
-          '缺 writer → 优先 FIELD_USAGE（蓝图规则 1）');
+          'Missing writer → prefer FIELD_USAGE (blueprint rule 1)');
     }
 
     // R2：FIELD_USAGE 已跑但只有读取（无写入方）→ 收束 + patch 禁止。
@@ -66,7 +66,7 @@ abstract final class ApkProbePlanner {
         s,
         seq,
         Rules.r2NoPatchWithoutDirectEvidence,
-        '字段只有读取证据、无写入方（NO_WRITER）：不允许进入 patch，收束并报告缺口',
+        'Field has only read evidence and no writer (NO_WRITER): patching is not allowed; converge and report the gap',
         gap: 'NO_WRITER',
       );
     }
@@ -81,8 +81,8 @@ abstract final class ApkProbePlanner {
           ? Rules.r3CompetingTargets
           : Rules.r6WriterBody,
       s.writes > 1
-          ? '存在 ${s.writes} 个竞争写入方 → 增加独立第三探针（蓝图规则 3，读权威写入方方法体判别）'
-          : '唯一写入方：读方法体把间接证据升级为直接证据',
+          ? '${s.writes} competing writers exist → add an independent third probe (blueprint rule 3, discriminate by reading the authoritative writer\'s method body)'
+          : 'Single writer: read the method body to upgrade indirect evidence to direct evidence',
     );
   }
 

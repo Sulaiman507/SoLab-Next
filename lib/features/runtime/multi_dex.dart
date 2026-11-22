@@ -199,30 +199,30 @@ class MultiDexGuard {
       return _rebuild(
         env,
         meta: meta,
-        summary: '已扫描全部 ${scope.totalDexCount} 个 DEX，未命中',
+        summary: 'Scanned all ${scope.totalDexCount} DEX files, no hit',
       );
     }
 
     final coverage = scope.totalDexCount == null
-        ? '工具没有报告扫描范围'
-        : '只确认扫了 ${scope.searchedDexCount} / ${scope.totalDexCount} 个 DEX';
+        ? 'The tool did not report the scan scope'
+        : 'Only confirmed ${scope.searchedDexCount} / ${scope.totalDexCount} DEX files were searched';
     return _rebuild(
       env,
       meta: meta,
       statusOverride: ToolStatus.partial,
-      summary: '未命中，但搜索范围不完整（$coverage）',
+      summary: 'No hit, but the search scope is incomplete ($coverage)',
       extraWarnings: [
-        '「没找到」此刻不可信：$coverage。'
-            '先确认包里有几个 DEX，再决定换关键词还是换路线。',
+        '"Not found" is not trustworthy right now: $coverage.'
+            'First confirm how many DEX files are in the package, then decide whether to change keywords or change approach.',
       ],
       extraActions: const [
         ToolNextAction(
           action: 'apk_archive',
-          reason: '先列出包内 classes*.dex，确认一共有几个 DEX',
+          reason: 'List classes*.dex in the package first to confirm how many DEX files there are',
         ),
         ToolNextAction(
           action: 'dex_search',
-          reason: '换关键词或扩大范围后再搜一次',
+          reason: 'Search again with different keywords or a wider scope',
         ),
       ],
     );

@@ -88,9 +88,9 @@ class Artifact {
       };
 
   static Artifact fromJson(Object? raw) {
-    if (raw is! Map) throw const FormatException('artifact 不是对象');
+    if (raw is! Map) throw const FormatException('artifact is not an object');
     final id = raw['id']?.toString() ?? '';
-    if (id.isEmpty) throw const FormatException('artifact 缺少 id');
+    if (id.isEmpty) throw const FormatException('artifact is missing id');
     return Artifact(
       id: id,
       taskId: raw['taskId']?.toString() ?? '',

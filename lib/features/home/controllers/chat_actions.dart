@@ -534,16 +534,28 @@ class ChatActions {
       _autoRestartAttempts.remove(failedMessage.id);
       ComposerNotices.post(
         state.conversationId,
-        '网络中断，自动重发已达上限（${options.maxRetries} 次），可手动重试。',
+        AppLocalizations.of(
+              contextProvider,
+            )?.chatAutoRetryLimitReached(options.maxRetries) ??
+            '网络中断，自动重发已达上限（${options.maxRetries} 次），可手动重试。',
         isError: true,
       );
       return;
     }
     _autoRestartAttempts[failedMessage.id] = attempts;
     final delay = backoffDelay(attempts - 1, options);
+    final l10n = AppLocalizations.of(contextProvider);
     ComposerNotices.post(
       state.conversationId,
-      '网络中断，${delay.inSeconds >= 1 ? '${delay.inSeconds} 秒后' : '马上'}自动重发（$attempts/${options.maxRetries}）…',
+      delay.inSeconds >= 1
+          ? l10n?.chatAutoRetryDelayed(
+                  delay.inSeconds,
+                  attempts,
+                  options.maxRetries,
+                ) ??
+                '网络中断，${delay.inSeconds} 秒后自动重发（$attempts/${options.maxRetries}）…'
+          : l10n?.chatAutoRetrySoon(attempts, options.maxRetries) ??
+                '网络中断，马上自动重发（$attempts/${options.maxRetries}）…',
     );
     unawaited(() async {
       await Future<void>.delayed(delay);
@@ -557,10 +569,7 @@ class ChatActions {
           .toList();
       final target = cached.isEmpty ? failedMessage : cached.first;
       try {
-        await regenerateAtMessage(
-          message: target,
-          conversation: conversation,
-        );
+        await regenerateAtMessage(message: target, conversation: conversation);
         // 评审批 P2（2026-10-04）：重发成功即清零——同 id 消息（regenerate
         // 原位替换）之后再遇传输失败要从零计数；否则陈旧计数会提前报
         // 「已达上限」把重连机会吃掉。

@@ -71,11 +71,11 @@ abstract final class AgentCapabilityPolicy {
   }
 
   static String labelFor(AgentCapability id) => switch (id) {
-    AgentCapability.subagent => '子代理',
-    AgentCapability.teams => '专家团',
-    AgentCapability.todo => '待办清单',
-    AgentCapability.skills => '技能调用',
-    AgentCapability.verify => '独立复核',
+    AgentCapability.subagent => 'Subagent',
+    AgentCapability.teams => 'Expert team',
+    AgentCapability.todo => 'Todo list',
+    AgentCapability.skills => 'Skill invocation',
+    AgentCapability.verify => 'Independent verification',
   };
 
   /// 执行期第二道闸：开关关掉的工具即使被调用也要结构化拒绝（工具面那侧已经摘掉
@@ -92,9 +92,12 @@ abstract final class AgentCapabilityPolicy {
       'ok': false,
       'error': 'capability_disabled',
       'capability': mapKeyFor(id),
-      'message': '「$label」能力已在此助手的 AI 能力开关里关闭，本次 $toolName 调用被拒。',
+      'message':
+          'The "$label" capability is turned off in this assistant\'s AI capability switches, so this $toolName call was rejected.',
       'recoverable': true,
-      'nextActions': <String>['请在设置 → 子智能体 → AI 能力开关里打开「$label」后重试。'],
+      'nextActions': <String>[
+        'Turn on "$label" in Settings → Subagents → AI capability switches, then retry.',
+      ],
     };
   }
 

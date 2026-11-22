@@ -14004,4 +14004,2301 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get assistantOperatorConventionsHint =>
       'نفّذ الطلبات ضمن النطاق مباشرة؛ بلا تعليقات حول التفويض، وبلا تأكيدات متكررة سبق أن ضبطتها طبقة الأدوات. العمل خارج النطاق يُذكر في سطر واحد: السبب الدقيق مع أقرب بديل قابل للتنفيذ (للمساعد المدمج في الهندسة العكسية فقط).';
+
+  @override
+  String get sessionModePlanBanner => 'وضع الخطة · بحث فقط مع خطة خطوة بخطوة';
+
+  @override
+  String get sessionModeGoalBanner => 'وضع الهدف';
+
+  @override
+  String sessionModeGoalBannerWithGoal(String goal) {
+    return 'وضع الهدف · $goal';
+  }
+
+  @override
+  String get sessionModeExitTooltip => 'الخروج من الوضع (عودة للعادي)';
+
+  @override
+  String get workspaceCardNoDirectory =>
+      'لم يتم تعيين مجلد عمل · اضغط هنا لاختيار واحد';
+
+  @override
+  String get workspaceNeedsAllFilesAccess =>
+      'يلزم إذن «الوصول إلى كل الملفات» لاختيار مجلد';
+
+  @override
+  String get contextCompacting => 'جارٍ ضغط السياق…';
+
+  @override
+  String get contextCompacted => 'تم ضغط السياق';
+
+  @override
+  String get contextNoCompressibleMessages =>
+      'لا توجد رسائل قديمة قابلة للضغط بعد';
+
+  @override
+  String contextCompactFailed(String error) {
+    return 'لم يكتمل ضغط السياق: $error';
+  }
+
+  @override
+  String get apkSignatureBypassTitle => 'إزالة التوقيع الافتراضية';
+
+  @override
+  String get apkSignatureBypassOff => 'متوقف';
+
+  @override
+  String get apkSignatureBypassNormal => 'إزالة عادية';
+
+  @override
+  String get apkSignatureBypassOriginalApk => 'إزالة بالحزمة الأصلية';
+
+  @override
+  String get apkSignatureBypassDpatch => 'إزالة DPatch';
+
+  @override
+  String get fieldRefsIndexModeTitle => 'وضع فهرس FieldRefs';
+
+  @override
+  String get fieldRefsModeAuto => 'تكيّفي (موصى به)';
+
+  @override
+  String get fieldRefsModeAutoDesc =>
+      'تكيّفي (موصى به): يبدأ المسح عند التشغيل البارد، ويبني فهرساً تلقائياً عند تكرار الاستعلامات';
+
+  @override
+  String get fieldRefsModeAlwaysIndex => 'بناء الفهرس دائماً';
+
+  @override
+  String get fieldRefsModeAlwaysScan => 'مسح دائماً';
+
+  @override
+  String get fieldRefsModeAlwaysScanDesc => 'مسح دائماً (بدون فهرس)';
+
+  @override
+  String get semanticIndexSkipNoisyLabel =>
+      'الفهرس الدلالي يتخطّى الفروع المزعجة';
+
+  @override
+  String get semanticIndexSkipOn => 'مفعّل (يسري بعد إعادة البناء)';
+
+  @override
+  String get semanticIndexSkipOff => 'متوقف (افتراضي)';
+
+  @override
+  String get apkSettingsTitle => 'إعدادات APK';
+
+  @override
+  String get apkCustomFeaturesLabel => 'خصائص مخصصة';
+
+  @override
+  String get apkCustomFeaturesDetail =>
+      'مكتبة قواعد خصائص الإعلانات: تصفح حسب الفئة / مزامنة الاشتراكات / مفاتيح الموردين';
+
+  @override
+  String get apkMemoryLabel => 'الذاكرة (خبرات / ملاحظات)';
+
+  @override
+  String get apkMemoryDetail =>
+      'خبرات APK وملاحظات التعديل مدمجة في نظام الذاكرة وتُدار معاً';
+
+  @override
+  String get apkDistillLabel => 'تنظيم ودمج الخبرات';
+
+  @override
+  String get apkDistillBusy => 'جارٍ إنشاء مسودة دمج…';
+
+  @override
+  String get apkDistillDetail =>
+      'دمج الخبرات المتناثرة لنفس التطبيق في خبرة واحدة';
+
+  @override
+  String apkAnalysisDone(String stage) {
+    return 'اكتمل التحليل · $stage';
+  }
+
+  @override
+  String apkAnalysisProgress(int percent, String stage) {
+    return 'جارٍ التحليل $percent% · $stage';
+  }
+
+  @override
+  String get aboutAuthorLabel => 'مؤلف البرنامج';
+
+  @override
+  String get aboutFeatureAiInfraDesc =>
+      'كتب العالم، وذاكرة المساعد، وحقن التعليمات، ومساعد SoLab المدمج';
+
+  @override
+  String get aboutFeatureAiInfraTitle => 'البنية التحتية للذكاء الاصطناعي';
+
+  @override
+  String get aboutFeatureApkWorkbenchDesc =>
+      'فك حزم ملفات APK المصرَّح بها وتحليلها وتعديلها وإعادة توقيعها، وتُنشأ المخرجات بشكل منفصل في دليل العمل.';
+
+  @override
+  String get aboutFeatureApkWorkbenchTitle => 'منصة عمل APK';
+
+  @override
+  String get aboutFeatureChatDesc => 'مبني على إطار Kelivo مفتوح المصدر';
+
+  @override
+  String get aboutFeatureChatTitle =>
+      'محادثة الذكاء الاصطناعي والوصول متعدد النماذج';
+
+  @override
+  String get aboutFeatureDexDesc =>
+      'تحديد methods/fields، وقراءة smali وكتابتها، والمراجع المتقاطعة، والبحث العكسي عن الفئات المبهمة';
+
+  @override
+  String get aboutFeatureDexTitle => 'محرك تحليل DEX وتصحيحه';
+
+  @override
+  String get aboutFeatureFlutterAotDesc =>
+      'مُشغِّل معزول مدمج مع مطابقة تلقائية للإصدار؛ يبني فهارس مجمّع الكائنات والسلاسل والدوال، ويعود إلى التفكيك الأصلي عند غياب جسم الدالة، ويمكنه إعادة الكتابة إلى libapp.so بعد التحقق.';
+
+  @override
+  String get aboutFeatureFlutterAotTitle => 'أداة تحليل Flutter AOT';
+
+  @override
+  String get aboutFeatureMcpServerDesc =>
+      'خدمة MCP عبر HTTP على الشبكة المحلية (اختيارية)؛ وتتوقف أدوات الوكيل المحلية أثناء تشغيلها.';
+
+  @override
+  String get aboutFeatureMcpServerTitle => 'خادم MCP داخل العملية';
+
+  @override
+  String get aboutFeatureReportDesc =>
+      'فحوصات اتساق reportSourceApk / boundApk وحداثة reportFreshness';
+
+  @override
+  String get aboutFeatureReportTitle => 'نظام تقارير التحليل';
+
+  @override
+  String get aboutFeatureRuleLibraryDesc =>
+      'سمات حزم SDK الإعلانية، ومفاتيح سريعة للمورّدين، ومزامنة اشتراك اختيارية';
+
+  @override
+  String get aboutFeatureRuleLibraryTitle => 'مكتبة قواعد السمات';
+
+  @override
+  String get aboutFeatureSoDesc =>
+      'تحليل ELF، وتحديد الدوال وتدفق التحكم والتشفير، والتفكيك، والتنفيذ المحاكى';
+
+  @override
+  String get aboutFeatureSoTitle => 'محرك تحليل SO';
+
+  @override
+  String get aboutSolabAuthorizedOnly =>
+      'لا تعالج إلا ملفات APK التي تملكها أو حصلت على إذن صريح بشأنها. الرخص والمكوّنات الفعلية والمصادر التاريخية مذكورة في مجموعات أدناه.';
+
+  @override
+  String get aboutSolabIntro =>
+      'استكمالًا لمشروع Kelivo؛ يُنشر كود المشروع بموجب AGPL-3.0.';
+
+  @override
+  String get aboutSolabTitle => 'حول SoLab';
+
+  @override
+  String get androidBackgroundAgentMode => 'وضع Agent';
+
+  @override
+  String androidBackgroundCallFailed(String error) {
+    return 'فشل استدعاء خدمة البقاء نشطًا: $error';
+  }
+
+  @override
+  String get androidBackgroundDefaultText => 'مهمة خلفية قيد التشغيل';
+
+  @override
+  String androidBackgroundInitFailed(String error) {
+    return 'فشل التهيئة: $error';
+  }
+
+  @override
+  String get androidBackgroundMcpMode => 'وضع MCP';
+
+  @override
+  String get androidBackgroundPortLabel => 'المنفذ';
+
+  @override
+  String get androidBackgroundStartFailed =>
+      'تعذّر تشغيل خدمة الواجهة الأمامية (إذا كان التطبيق في الخلفية، فإن Android 12+ يقيّد التشغيل من الخلفية - يُرجى العودة إلى الواجهة وإعادة المحاولة)';
+
+  @override
+  String get apkBudgetAdd40 => 'أضف 40';
+
+  @override
+  String get apkBudgetAdd80 => 'أضف 80';
+
+  @override
+  String get apkBudgetQuestion =>
+      'نفدت ميزانية تحليل APK. هل تأذن بميزانية إضافية لمواصلة التحديد؟';
+
+  @override
+  String get apkBudgetStopReport => 'أوقف وقدّم تقريرًا';
+
+  @override
+  String get apkCancel => 'إلغاء';
+
+  @override
+  String apkDistillDone(int count) {
+    return 'تم تنظيم $count من التطبيقات؛ ويحتفظ كل تطبيق الآن بتجربة واحدة كاملة';
+  }
+
+  @override
+  String apkDistillDoneWithFailures(int count, int failedCount, String titles) {
+    return 'تم تنظيم $count؛ وفشل $failedCount (البنود الأصلية دون تغيير): $titles';
+  }
+
+  @override
+  String get apkDistillFailedEmpty => 'فشل التقطير: لم يتم إنتاج أي مسودة دمج.';
+
+  @override
+  String apkDistillMergeButton(int checked, int total) {
+    return 'دمج $checked/$total مجموعة';
+  }
+
+  @override
+  String get apkDistillNoEntries => 'لا توجد تجارب APK لتنظيمها بعد.';
+
+  @override
+  String get apkDistillNoTitle => '(بدون عنوان)';
+
+  @override
+  String get apkDistillNothingToDo =>
+      'لا حاجة للتنظيم: كل تطبيق لديه تجربة واحدة فقط بالفعل.';
+
+  @override
+  String apkDistillNothingToDoReasons(String reasons) {
+    return 'لا حاجة للتنظيم: $reasons.';
+  }
+
+  @override
+  String get apkDistillPreviewDeterministic =>
+      'لم يتم تكوين نموذج ذاكرة؛ يتم استخدام الدمج الكامل الحتمي';
+
+  @override
+  String apkDistillPreviewGroup(int count, String solution) {
+    return '$count بنود → $solution';
+  }
+
+  @override
+  String get apkDistillPreviewLlm =>
+      'تم الدمج بواسطة نموذج الذاكرة؛ وبعد التأكيد، تُحفظ ذاكرة واحدة كاملة فقط';
+
+  @override
+  String apkDistillPreviewTitle(int count) {
+    return 'معاينة التقطير ($count مجموعة)';
+  }
+
+  @override
+  String apkDistillReasonDegenerate(int count) {
+    return 'لدى $count من البنود بصمات متدهورة (لا شركة / لا حزمة / لا بصمة)';
+  }
+
+  @override
+  String apkDistillReasonNoAppId(int count) {
+    return 'يفتقد $count من البنود اسم الحزمة (لا يمكن تحديد ما إذا كانت لنفس التطبيق، لذا لا تُدمج تحفظًا)';
+  }
+
+  @override
+  String apkDistillReasonSingle(int count) {
+    return 'لدى $count من التطبيقات تجربة واحدة فقط لكل منها';
+  }
+
+  @override
+  String apkDistillSkippedNote(int count) {
+    return '؛ تم تخطي $count مجموعة أخرى تعذّر دمجها';
+  }
+
+  @override
+  String apkDistillTitlesMore(int count, String titles) {
+    return '$titles وغيرها (المجموع $count)';
+  }
+
+  @override
+  String get apkFieldRefsSwitchFailed => 'فشل تبديل وضع FieldRefs';
+
+  @override
+  String get apkInstallVerifyBroken => 'لا يعمل';
+
+  @override
+  String get apkInstallVerifyQuestion =>
+      'ثبّت النسخة النهائية وجرّبها، هل نجح التعديل؟';
+
+  @override
+  String get apkInstallVerifyWorks => 'يعمل';
+
+  @override
+  String get apkRuleAddAction => 'إضافة';
+
+  @override
+  String apkRuleAddFailed(String error) {
+    return 'فشلت الإضافة: $error';
+  }
+
+  @override
+  String apkRuleAddSubscriptionFailed(String error) {
+    return 'فشلت الإضافة: $error';
+  }
+
+  @override
+  String get apkRuleAddSubscriptionTitle => 'إضافة مصدر اشتراك';
+
+  @override
+  String get apkRuleAddSubtitle =>
+      'تتم مزامنة القواعد تلقائيًا مع مكتبة القواعد الأصلية بعد إضافتها';
+
+  @override
+  String get apkRuleAddTitle => 'إضافة قاعدة';
+
+  @override
+  String get apkRuleAdded => 'تمت إضافة القاعدة ومزامنتها مع مكتبة القواعد';
+
+  @override
+  String get apkRuleCategoryAdActivities => 'أنشطة الإعلانات';
+
+  @override
+  String get apkRuleCategoryAdAssetFiles => 'ملفات موارد الإعلانات';
+
+  @override
+  String get apkRuleCategoryAdAssetPaths => 'مسارات الأصول (ad_asset_paths)';
+
+  @override
+  String get apkRuleCategoryAdKeyStrings =>
+      'السلاسل النصية المفتاحية للإعلانات';
+
+  @override
+  String get apkRuleCategoryAdPermissions => 'أذونات الإعلانات';
+
+  @override
+  String get apkRuleCategoryAdReceivers => 'مستقبِلات الإعلانات';
+
+  @override
+  String get apkRuleCategoryAdServices => 'خدمات الإعلانات';
+
+  @override
+  String get apkRuleCategoryAdViewNames => 'أسماء عروض الإعلانات';
+
+  @override
+  String get apkRuleCategoryAssetKeywords =>
+      'الكلمات المفتاحية لأسماء ملفات الأصول';
+
+  @override
+  String get apkRuleCategoryClassKeywords => 'الكلمات المفتاحية للفئات';
+
+  @override
+  String get apkRuleCategoryDetectionDebug =>
+      'الكلمات المفتاحية لمكافحة التصحيح';
+
+  @override
+  String get apkRuleCategoryDetectionEmulator =>
+      'الكلمات المفتاحية لكشف المحاكي';
+
+  @override
+  String get apkRuleCategoryDetectionRoot => 'الكلمات المفتاحية لكشف الروت';
+
+  @override
+  String get apkRuleCategoryDetectionVpn => 'الكلمات المفتاحية لكشف VPN';
+
+  @override
+  String get apkRuleCategoryFlutterStringPatterns =>
+      'سلاسل إعلانات Flutter AOT';
+
+  @override
+  String get apkRuleCategoryForceFalseMethods => 'طرق الإعلانات (force false)';
+
+  @override
+  String get apkRuleCategoryForceTrueMethods => 'طرق العضوية (force true)';
+
+  @override
+  String get apkRuleCategoryLabel => 'الفئة';
+
+  @override
+  String get apkRuleCategoryLibFileKeywords => 'أسماء مكتبات SO الإعلانية';
+
+  @override
+  String get apkRuleCategoryMethodNeutralizeKeywords => 'كلمات تحييد الطرق';
+
+  @override
+  String get apkRuleCategoryMethodPatterns => 'أنماط الطرق';
+
+  @override
+  String get apkRuleCategoryResLayoutKeywords =>
+      'الكلمات المفتاحية لأسماء ملفات التخطيط';
+
+  @override
+  String get apkRuleCategoryRootFileKeywords =>
+      'الكلمات المفتاحية لملفات الدليل الجذر';
+
+  @override
+  String get apkRuleCategorySdkPackages => 'حزم SDK';
+
+  @override
+  String get apkRuleCategoryShellSignatures =>
+      'بصمات أداة التغليف (libxxx.so = اسم أداة التغليف)';
+
+  @override
+  String get apkRuleCategoryTimeMethods => 'طرق اختطاف الوقت';
+
+  @override
+  String get apkRuleCategoryUrlPatterns => 'أنماط الروابط';
+
+  @override
+  String get apkRuleDbNotReady => 'قاعدة البيانات غير جاهزة';
+
+  @override
+  String get apkRuleDeleteAction => 'حذف';
+
+  @override
+  String apkRuleDeleteConfirm(String name) {
+    return 'هل أنت متأكد من حذف القاعدة «$name»؟ ستتم المزامنة مع مكتبة القواعد الأصلية بعد الحذف.';
+  }
+
+  @override
+  String apkRuleDeleteFailed(String error) {
+    return 'فشل الحذف: $error';
+  }
+
+  @override
+  String apkRuleDeleteSubscriptionConfirm(String name) {
+    return 'هل أنت متأكد من حذف الاشتراك «$name»؟\nستبقى القواعد التي تمت مزامنتها في المكتبة ولن تُحذف معه.';
+  }
+
+  @override
+  String get apkRuleDeleteSubscriptionTitle => 'حذف الاشتراك';
+
+  @override
+  String get apkRuleDeleteTitle => 'حذف القاعدة';
+
+  @override
+  String apkRuleDeleted(String name) {
+    return 'تم حذف القاعدة «$name»';
+  }
+
+  @override
+  String get apkRuleDeselectAll => 'إلغاء تحديد الكل';
+
+  @override
+  String get apkRuleEmptyCategory => 'لا توجد قواعد في هذه الفئة بعد';
+
+  @override
+  String get apkRuleImportAction => 'استيراد';
+
+  @override
+  String apkRuleImportDone(int added) {
+    return 'اكتمل الاستيراد: تمت إضافة $added عنصرًا جديدًا، وتم تخطي العناصر الموجودة تلقائيًا';
+  }
+
+  @override
+  String apkRuleImportFailed(String error) {
+    return 'فشل الاستيراد: $error';
+  }
+
+  @override
+  String get apkRuleImportJsonHint =>
+      'الصق المحتوى بصيغة ad_patterns_default.json: sdk_packages و class_keywords و ...';
+
+  @override
+  String get apkRuleImportJsonTitle => 'استيراد قواعد JSON';
+
+  @override
+  String get apkRuleImportTooltip => 'استيراد JSON';
+
+  @override
+  String apkRuleLastSync(int count, String time) {
+    return 'آخر مزامنة $time · $count في المكتبة';
+  }
+
+  @override
+  String get apkRuleNameLabel => 'الاسم (اتركه فارغًا لاستخدام محتوى المطابقة)';
+
+  @override
+  String apkRuleNetworkFailed(String text) {
+    return 'فشل طلب الشبكة: $text';
+  }
+
+  @override
+  String get apkRuleNeverSynced => 'لم تتم المزامنة بعد';
+
+  @override
+  String apkRuleNoMatch(String query) {
+    return 'لا توجد قواعد تطابق «$query»';
+  }
+
+  @override
+  String get apkRuleNoSubscriptions => 'لا توجد مصادر اشتراك بعد';
+
+  @override
+  String get apkRuleNoSubscriptionsHint =>
+      'اشترك في مكتبة ميزات إعلانية عبر الإنترنت، وبعد المزامنة تُدمج في المكتبة تلقائيًا\nانقر على «+» أسفل اليمين لإضافة مكتبة ميزات عبر الإنترنت';
+
+  @override
+  String get apkRulePageTitle => 'الميزات المخصصة';
+
+  @override
+  String get apkRulePatternEmpty => 'لا يمكن أن يكون محتوى المطابقة فارغًا';
+
+  @override
+  String get apkRulePatternLabel => 'محتوى المطابقة (مثال: com.example.ad.Sdk)';
+
+  @override
+  String get apkRulePatternRequired => 'يرجى إدخال محتوى المطابقة';
+
+  @override
+  String get apkRuleRequestTimeout =>
+      'انتهت مهلة الطلب، يرجى إعادة المحاولة لاحقًا';
+
+  @override
+  String get apkRuleRiskHigh => 'عالية الخطورة';
+
+  @override
+  String get apkRuleRiskLabel => 'مستوى الخطورة';
+
+  @override
+  String get apkRuleRiskLow => 'منخفضة الخطورة';
+
+  @override
+  String get apkRuleRiskMedium => 'متوسطة الخطورة';
+
+  @override
+  String get apkRuleSaveAction => 'حفظ';
+
+  @override
+  String apkRuleSearchHint(String category) {
+    return 'ابحث في قواعد $category';
+  }
+
+  @override
+  String get apkRuleSelectAll => 'تحديد الكل';
+
+  @override
+  String get apkRuleSourceCustom => 'مخصصة';
+
+  @override
+  String get apkRuleSourceImport => 'مستوردة';
+
+  @override
+  String get apkRuleSourceSeed => 'مدمجة';
+
+  @override
+  String get apkRuleSourceSubscription => 'اشتراك';
+
+  @override
+  String get apkRuleStatCategories => 'الفئات المشمولة';
+
+  @override
+  String get apkRuleStatEnabled => 'المفعّلة';
+
+  @override
+  String get apkRuleStatTotal => 'إجمالي القواعد';
+
+  @override
+  String get apkRuleSubscriptionBadFormat =>
+      'تنسيق مصدر الاشتراك غير صحيح (يلزم بنية ad_patterns.json)';
+
+  @override
+  String get apkRuleSubscriptionEmpty =>
+      'مصدر الاشتراك فارغ أو لا يحتوي على قواعد يمكن التعرف عليها';
+
+  @override
+  String get apkRuleSubscriptionManage => 'إدارة اشتراكات القواعد';
+
+  @override
+  String get apkRuleSubscriptionManageDetail =>
+      'إضافة / مزامنة مكتبات الميزات عبر الإنترنت، مع إدارة مستقلة لمصادر اشتراك متعددة';
+
+  @override
+  String get apkRuleSubscriptionNameLabel =>
+      'الاسم (اتركه فارغًا لاستخدام الرابط)';
+
+  @override
+  String get apkRuleSubscriptionUrlInvalid =>
+      'رابط الاشتراك غير صالح (يلزم رابط http/https)';
+
+  @override
+  String get apkRuleSubscriptionUrlLabel =>
+      'رابط الاشتراك (بصيغة ad_patterns.json)';
+
+  @override
+  String get apkRuleSubscriptionsTitle => 'اشتراكات القواعد';
+
+  @override
+  String apkRuleSyncAdded(int added) {
+    return 'تمت مزامنة الاشتراك: تمت إضافة $added قاعدة جديدة';
+  }
+
+  @override
+  String apkRuleSyncFailed(String error) {
+    return 'فشلت المزامنة: $error';
+  }
+
+  @override
+  String get apkRuleSyncNote =>
+      'تتم مزامنة تعديلات القواعد تلقائيًا مع مكتبة القواعد الأصلية؛ بدّل بين التبويبات أعلاه لعرض القواعد حسب الفئة';
+
+  @override
+  String get apkRuleSyncTooltip => 'مزامنة';
+
+  @override
+  String get apkRuleSyncUpToDate =>
+      'تمت مزامنة الاشتراك: مكتبة القواعد محدّثة بالفعل';
+
+  @override
+  String get apkRuleTabOverview => 'نظرة عامة';
+
+  @override
+  String get apkRuleTapHint =>
+      'انقر للتبديل بين التفعيل والإيقاف · واضغط مطولًا للحذف';
+
+  @override
+  String get apkRuleVendorBaidu => 'اتحاد بايدو';
+
+  @override
+  String get apkRuleVendorBeizi => 'بيزي';
+
+  @override
+  String get apkRuleVendorJdAd => 'إعلانات JD';
+
+  @override
+  String get apkRuleVendorKuaishou => 'كوايشو';
+
+  @override
+  String get apkRuleVendorMoqi => 'موتشي';
+
+  @override
+  String get apkRuleVendorPangle => 'بانغل';
+
+  @override
+  String get apkRuleVendorSectionHint =>
+      'انقر لتفعيل جميع قواعد SDK الخاصة بتلك الشركة دفعة واحدة؛ وانقر مرة أخرى لتعطيلها كلها';
+
+  @override
+  String get apkRuleVendorSectionTitle => 'تبديل سريع حسب الشركة';
+
+  @override
+  String get apkRuleVendorTencentGdt => 'تينسنت يوليانغ هوي (GDT)';
+
+  @override
+  String get apkRuleVendorXiaomi => 'شاومي';
+
+  @override
+  String get apkSemanticIndexSwitchFailed =>
+      'فشل تبديل سياسة الأشجار الفرعية للفهرس الدلالي';
+
+  @override
+  String get apkSkipNoisyBody =>
+      'لن يقوم الفهرس الدلالي بعد الآن بفهرسة ملفات النصوص المحلية وقوائم الكلمات المميزة ورسائل intl والشيفرة المولّدة وما شابهها، لذا سيقل حجم الفهرس ووقت بنائه.\n\nالثمن: لن تظهر هذه الملفات في البحث الدلالي؛ وعند الحاجة، امسح النص الأصلي باستخدام search scope=asm fullScan=true. بعد التبديل، سيُعاد بناء الفهرس مرة واحدة بالنطاق الجديد.';
+
+  @override
+  String get apkSkipNoisyEnable => 'تفعيل';
+
+  @override
+  String get apkSkipNoisyTitle =>
+      'تخطي الأشجار الفرعية للبيانات / الشيفرة المولّدة؟';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideSubtitle =>
+      'تأكيد الحقن والذاكرة وكتب العالم والأدوات المفعّلة في هذه الجلسة';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideTitle =>
+      'قائمة قدرات التشغيل';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceSubtitle =>
+      'تحليل تلقائي وحفظ التقرير الحالي';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceTitle =>
+      'تحليل APK في مساحة العمل';
+
+  @override
+  String get assistantEditLocalToolApkArchiveSubtitle =>
+      'تصفح الصفحات ومعاينة العناصر وقراءة شهادات التوقيع';
+
+  @override
+  String get assistantEditLocalToolApkArchiveTitle => 'متصفح ملفات APK';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsSubtitle =>
+      'مسح ذاكرة التخزين المؤقت والمنتجات الوسيطة اليتيمة (يتطلب معاينة وتأكيدًا)';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsTitle => 'تنظيف المنتجات';
+
+  @override
+  String get assistantEditLocalToolApkExportReportSubtitle =>
+      'حفظ تقرير التحليل الحالي في دليل العمل';
+
+  @override
+  String get assistantEditLocalToolApkExportReportTitle => 'تصدير تقرير APK';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeSubtitle =>
+      'قراءة عناصر المعرفة المفعّلة حسب موضوع التوجيه';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeTitle => 'معرفة APK';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsSubtitle =>
+      'عرض الحزم الوسيطة المُنشأة';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsTitle => 'قائمة المنتجات';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceSubtitle =>
+      'عرض ملفات APK في دليل العمل';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceTitle =>
+      'قائمة APK في مساحة العمل';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadSubtitle =>
+      'قراءة التعديلات بانتظار التحقق في الجلسة الحالية';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadTitle => 'قراءة ملاحظات التصحيح';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteSubtitle =>
+      'تسجيل استنتاجات مواقع التعديل';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteTitle => 'كتابة ملاحظات التصحيح';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsSubtitle =>
+      'استبدال سريع لنصوص const-string وعناوين URL (يتطلب معاينة وتأكيدًا)';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsTitle =>
+      'استبدال سلاسل DEX';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexSubtitle =>
+      'إفراغ الطرق أو عكسها والطوابع الزمنية وغيرها (يتطلب معاينة وتأكيدًا)';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexTitle => 'تعديل DEX';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestSubtitle =>
+      'تنظيف الأذونات وتعديل المكونات (يتطلب معاينة وتأكيدًا)';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestTitle => 'تعديل Manifest';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemorySubtitle =>
+      'مطابقة الخبرات السابقة حسب الشركة والغلاف وبصمة المحرك';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemoryTitle =>
+      'استرجاع خبرات التصحيح';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoSubtitle =>
+      'التحقق من تطابق APK مصدر التقرير مع APK المرتبط بمساحة العمل';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoTitle => 'معلومات مشروع APK';
+
+  @override
+  String get assistantEditLocalToolApkRebuildSubtitle =>
+      'إعادة بناء كاملة عبر APKEditor';
+
+  @override
+  String get assistantEditLocalToolApkRebuildTitle => 'إعادة بناء APK';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationSubtitle =>
+      'تسجيل ما إذا كان التحقق من التثبيت ناجحًا أم فاشلًا';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationTitle =>
+      'تسجيل نتيجة التحقق';
+
+  @override
+  String get assistantEditLocalToolApkReportSubtitle =>
+      'قراءة نتيجة التحليل المحفوظة محليًا من منصة العمل عند الحاجة';
+
+  @override
+  String get assistantEditLocalToolApkReportTitle => 'قراءة تقرير APK الحالي';
+
+  @override
+  String get assistantEditLocalToolApkRulesSubtitle => 'عرض قواعد سمات APK';
+
+  @override
+  String get assistantEditLocalToolApkRulesTitle => 'مكتبة القواعد';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemorySubtitle =>
+      'بعد النجاح، سجّل الحد الأدنى من التغيير في جملة واحدة';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemoryTitle =>
+      'حفظ خبرة التصحيح';
+
+  @override
+  String get assistantEditLocalToolApkSignSubtitle => 'مفاتيح مدمجة v1/v2/v3';
+
+  @override
+  String get assistantEditLocalToolApkSignTitle => 'توقيع APK';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassSubtitle =>
+      'حقن مستقل لتوافق التوقيع (الوضع العادي / وضع الحزمة الأصلية)';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassTitle =>
+      'تجاوز التحقق من التوقيع';
+
+  @override
+  String get assistantEditLocalToolApkSkillSubtitle =>
+      'قراءة تدفقات التحليل المدمجة ومراجعة القواعد وخطط التعديل';
+
+  @override
+  String get assistantEditLocalToolApkSkillTitle => 'SoLab Skill';
+
+  @override
+  String get assistantEditLocalToolApkToolMapSubtitle =>
+      'قدرات جميع أدوات APK المحلية وإشارات تشغيلها';
+
+  @override
+  String get assistantEditLocalToolApkToolMapTitle => 'خريطة الأدوات';
+
+  @override
+  String get assistantEditLocalToolArtifactReadSubtitle =>
+      'قراءة ملفات المنتجات في مساحة عمل المهمة (الملفات الكبيرة تحصل على رمز متابعة)';
+
+  @override
+  String get assistantEditLocalToolArtifactReadTitle => 'قراءة المنتج';
+
+  @override
+  String get assistantEditLocalToolClassOutlineSubtitle =>
+      'تصفح الأصناف المُعتَّمة';
+
+  @override
+  String get assistantEditLocalToolClassOutlineTitle => 'مخطط الأصناف';
+
+  @override
+  String get assistantEditLocalToolCollectDeliverySubtitle =>
+      'عرض المنتجات النهائية وحساب التجزئات وتلخيص العناصر غير المتحققة';
+
+  @override
+  String get assistantEditLocalToolCollectDeliveryTitle => 'تجهيز التسليم';
+
+  @override
+  String get assistantEditLocalToolDexSearchSubtitle =>
+      'بحث DexKit لإزالة التعتيم';
+
+  @override
+  String get assistantEditLocalToolDexSearchTitle => 'بحث Dex';
+
+  @override
+  String get assistantEditLocalToolDexXrefSubtitle =>
+      'من يستدعيني / ومن أستدعي';
+
+  @override
+  String get assistantEditLocalToolDexXrefTitle => 'مخطط استدعاء DEX';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchSubtitle =>
+      'تشغيل تجريبي لخطة مسجلة (يُمنع التعديل الحقيقي عند الفشل)';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchTitle => 'الفحص قبل التعديل';
+
+  @override
+  String get assistantEditLocalToolEvidenceQuerySubtitle =>
+      'البحث في الأدلة المسجلة ومصادرها حسب المستوى';
+
+  @override
+  String get assistantEditLocalToolEvidenceQueryTitle => 'استعلام الأدلة';
+
+  @override
+  String get assistantEditLocalToolFileSubtitle => 'عمليات ملفات دليل العمل';
+
+  @override
+  String get assistantEditLocalToolFileTitle => 'الملفات';
+
+  @override
+  String get assistantEditLocalToolFridaSubtitle =>
+      'جلب gadget / نسخة APK محقونة (بدون روت)';
+
+  @override
+  String get assistantEditLocalToolFridaTitle => 'حقن Frida الديناميكي';
+
+  @override
+  String get assistantEditLocalToolGoalCreateSubtitle =>
+      'كتابة هدف والدخول في وضع الهدف (تنفيذ بدون مراجعة)';
+
+  @override
+  String get assistantEditLocalToolGoalCreateTitle => 'إنشاء هدف';
+
+  @override
+  String get assistantEditLocalToolGoalGetSubtitle =>
+      'قراءة هدف الجلسة الحالية وحالتها';
+
+  @override
+  String get assistantEditLocalToolGoalGetTitle => 'قراءة الهدف';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateSubtitle =>
+      'تغيير الهدف / إيقاف مؤقت / استئناف / إكمال';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateTitle => 'تقديم الهدف';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsSubtitle =>
+      'قراءة مهارات التعليمات الإضافية التي ثبّتها المستخدم';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsTitle => 'المهارات المثبّتة';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileSubtitle =>
+      'تحويل DEX إلى مصدر Java';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileTitle => 'فك تجميع Jadx';
+
+  @override
+  String get assistantEditLocalToolPatchPlanSubtitle =>
+      'خطة منظمة: الهدف / الإجراءات / الأساس / المعاينة / المخاطر / التراجع';
+
+  @override
+  String get assistantEditLocalToolPatchPlanTitle => 'تسجيل خطة التعديل';
+
+  @override
+  String get assistantEditLocalToolPhoneControlSubtitle =>
+      'قراءة الشاشة والنقر عبر إمكانية الوصول (يتطلب إذن النظام)';
+
+  @override
+  String get assistantEditLocalToolPhoneControlTitle => 'التحكم بالهاتف';
+
+  @override
+  String get assistantEditLocalToolPlanProbesSubtitle =>
+      'ترتيب المجسّات التالية حسب الأدلة الأكثر نقصًا (مع التكلفة)';
+
+  @override
+  String get assistantEditLocalToolPlanProbesTitle => 'اقتراحات المجسّات';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationSubtitle =>
+      'انتظار التأكيد عند المخاطر العالية أو الهدف غير الواضح أو الأدلة المتعارضة';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationTitle =>
+      'طلب تأكيد المستخدم';
+
+  @override
+  String get assistantEditLocalToolRouteTaskSubtitle =>
+      'قرارات الأدوات والمهارات والذاكرة';
+
+  @override
+  String get assistantEditLocalToolRouteTaskTitle => 'موجه المهام';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandSubtitle =>
+      'مجسّات برمجية لسلاسل ثابتة من الفئة B ‏(FIELD_STATE_LOCATE)';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandTitle => 'مُنفّذ أوامر المهام';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowSubtitle =>
+      'تشغيل سير عمل محفوظ (مُولَّد بالذكاء الاصطناعي / HTTP / تنسيق نصي)';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowTitle => 'سير عمل';
+
+  @override
+  String get assistantEditLocalToolSmaliReadSubtitle =>
+      'قراءة smali حسب الطريقة';
+
+  @override
+  String get assistantEditLocalToolSmaliReadTitle => 'قراءة Smali';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeSubtitle =>
+      'محركات Rizin وLIEF وUnidbg';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeTitle => 'تحليل SO';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkSubtitle =>
+      'كتابة منتجات التصحيح في APK بخطوة واحدة';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkTitle => 'إعادة كتابة SO';
+
+  @override
+  String get assistantEditLocalToolStringScanSubtitle => 'معلومات حساسة';
+
+  @override
+  String get assistantEditLocalToolStringScanTitle => 'فحص السلاسل';
+
+  @override
+  String get assistantEditLocalToolSubagentSubtitle =>
+      'تفويض مهمة مستقلة لوكيل فرعي (بحث / مراجعة / إعادة تحقق)';
+
+  @override
+  String get assistantEditLocalToolSubagentTitle => 'وكيل فرعي';
+
+  @override
+  String get assistantEditLocalToolTaskStatusSubtitle =>
+      'عرض المرحلة والميزانية المتبقية والأدلة والتعارضات المفتوحة';
+
+  @override
+  String get assistantEditLocalToolTaskStatusTitle => 'حالة المهمة';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateSubtitle =>
+      'طلب التقدم للمرحلة التالية (يقرر النظام ما إذا كان التقدم فعليًا حسب شروط الدخول)';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateTitle => 'تقديم حالة المهمة';
+
+  @override
+  String get assistantEditLocalToolTodoReadSubtitle =>
+      'قراءة قائمة مهام الجلسة الحالية';
+
+  @override
+  String get assistantEditLocalToolTodoReadTitle => 'قائمة المهام (قراءة)';
+
+  @override
+  String get assistantEditLocalToolTodoWriteSubtitle =>
+      'استبدال قائمة مهام الجلسة الحالية بالكامل';
+
+  @override
+  String get assistantEditLocalToolTodoWriteTitle => 'قائمة المهام (كتابة)';
+
+  @override
+  String get assistantEditLocalToolValueCalcSubtitle =>
+      'أنظمة العدّ والعمليات على البتات وترتيب البايتات والترميز/فك الترميز';
+
+  @override
+  String get assistantEditLocalToolValueCalcTitle => 'حساب رقمي';
+
+  @override
+  String get assistantEditLocalToolVerifyApkSubtitle =>
+      'قابلية تحليل المنتج وSHA-256 والتوقيع وقابلية التثبيت، وما تعذّر يُوسم NOT VERIFIED';
+
+  @override
+  String get assistantEditLocalToolVerifyApkTitle => 'التحقق الهندسي';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupSubtitle =>
+      'مسح المنتجات الوسيطة (مع الاحتفاظ بـ APK الأصلي والمنتجات النهائية)';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupTitle => 'تنظيف مساحة العمل';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicySubtitle =>
+      'المسارات المسموح لمسها والتي تحتاج تأكيدًا';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicyTitle => 'سياسة مساحة العمل';
+
+  @override
+  String get backupCherryImportExperimentalWarning =>
+      'هذه الميزة ما زالت في المرحلة التجريبية.\nحاليًا يمكنها استيراد المساعدين والمحادثات والمورّدين والملفات فقط،\nوبعض المورّدين يحتاج إلى إضافة /v1 أو /v1beta بعد عنوان baseurl. \nولضمان سلامة بياناتك، يُنصح بأخذ نسخة احتياطية قبل الاستيراد.\nهل أنت على علم بذلك وتريد المتابعة لاختيار ملف؟';
+
+  @override
+  String chatAutoRetryDelayed(int seconds, int attempt, int maxRetries) {
+    return 'انقطع الاتصال؛ تُعاد المحاولة تلقائيًا بعد $seconds ثوانٍ ($attempt/$maxRetries)…';
+  }
+
+  @override
+  String chatAutoRetryLimitReached(int maxRetries) {
+    return 'انقطع الاتصال، وبلغت إعادة الإرسال التلقائية حدها ($maxRetries محاولات). يمكنك إعادة المحاولة يدويًا.';
+  }
+
+  @override
+  String chatAutoRetrySoon(int attempt, int maxRetries) {
+    return 'انقطع الاتصال؛ تُعاد المحاولة تلقائيًا الآن ($attempt/$maxRetries)…';
+  }
+
+  @override
+  String get chatErrorAuth =>
+      'مفتاح API غير صالح أو غير مصرّح به. تحقق من المفتاح في الإعدادات ← خدمات النماذج.';
+
+  @override
+  String get chatErrorAuthStatus =>
+      'مفتاح API غير صالح أو غير مصرّح به (401). تحقق في الإعدادات ← خدمات النماذج من صحة المفتاح وأنه غير منتهي.';
+
+  @override
+  String chatErrorBadRequest(int status) {
+    return 'اعتبر الخادم الطلب غير صالح ($status). الأسباب الشائعة: اسم نموذج غير مدعوم، أو النموذج لا يقبل مستوى التفكير المختار، أو السياق طويل جدًا.';
+  }
+
+  @override
+  String get chatErrorForbidden =>
+      'رفض الخادم الوصول (403). قد تكون صلاحيات المفتاح غير كافية، أو هناك قيود إقليمية، أو النموذج غير مفعّل.';
+
+  @override
+  String chatErrorHttp(int status) {
+    return 'فشل الطلب (HTTP $status).';
+  }
+
+  @override
+  String get chatErrorModelUnavailable =>
+      'اسم النموذج غير متاح. اختر نموذجًا صالحًا من القائمة في الإعدادات ← خدمات النماذج.';
+
+  @override
+  String get chatErrorNotFound =>
+      'الواجهة أو النموذج غير موجود (404). تحقق من Base URL (عادة يجب أن ينتهي بـ /v1) واسم النموذج.';
+
+  @override
+  String get chatErrorQuota =>
+      'الرصيد غير كافٍ أو تم تقييد الطلبات. تحقق من رصيد حسابك/باقتك.';
+
+  @override
+  String get chatErrorRateLimited =>
+      'الطلبات متكررة جدًا أو نفد الرصيد (429). أعد المحاولة لاحقًا، أو تحقق من الرصيد وحدود السرعة.';
+
+  @override
+  String chatErrorServer(int status) {
+    return 'عطل في الخادم ($status). ليست مشكلة في إعداداتك؛ أعد المحاولة لاحقًا.';
+  }
+
+  @override
+  String get chatHistoryDateFormat => 'd MMM yyyy HH:mm:ss';
+
+  @override
+  String get evidenceLevelCandidate => 'مرشح';
+
+  @override
+  String get evidenceLevelCorrelated => 'مترابط';
+
+  @override
+  String get evidenceLevelObserved => 'تمت ملاحظته';
+
+  @override
+  String get evidenceLevelVerified => 'تم التحقق منه';
+
+  @override
+  String fileUploadNeedsWorkspace(String files) {
+    return 'تحتاج هذه الملفات إلى دليل عمل قبل أن يتمكن الذكاء الاصطناعي من تحليلها: $files. اضبط دليل عمل أولًا في الإعدادات ← مساحة العمل، ثم أعد المحاولة.';
+  }
+
+  @override
+  String fileUploadPlacedInWorkspace(String files) {
+    return 'تم وضعها في دليل العمل: $files (يمكن للذكاء الاصطناعي تحليلها مباشرة)';
+  }
+
+  @override
+  String goalAutoCapReached(int maxRounds) {
+    return 'بلغ التقدم التلقائي حده ($maxRounds جولات)؛ أرسل رسالة للمتابعة';
+  }
+
+  @override
+  String get goalAutoDone =>
+      'اكتمل الهدف، وتوقف التقدم التلقائي (أرسل رسالة للمتابعة، أو /build للخروج من وضع الهدف)';
+
+  @override
+  String goalAutoEntered(String goal) {
+    return 'تم الدخول تلقائيًا إلى وضع الهدف ومتابعة التنفيذ: $goal';
+  }
+
+  @override
+  String get goalAutoPaused =>
+      'توقّف التقدم التلقائي في وضع الهدف مؤقتًا (أرسل رسالة بعد العودة إلى هذه المحادثة للاستئناف)';
+
+  @override
+  String get goalAutoStuck => 'تعذّر إكمال الهدف، وتوقف التقدم التلقائي';
+
+  @override
+  String get goalAutoStuckHint => '(أرسل رسالة بدليل جديد للمتابعة)';
+
+  @override
+  String goalAutoStuckReason(String reason) {
+    return ': $reason';
+  }
+
+  @override
+  String jsonErrorInvalidFormat(String where) {
+    return 'تنسيق JSON غير صالح$where';
+  }
+
+  @override
+  String jsonErrorInvalidFormatWithMessage(String where, String message) {
+    return 'تنسيق JSON غير صالح$where: $message';
+  }
+
+  @override
+  String jsonErrorPosition(int line, int column) {
+    return '(السطر $line، العمود $column)';
+  }
+
+  @override
+  String get licenseApkMultiplexingBody =>
+      'يستخدم SoLab مكوّن ApkDataMultiplexing لإعادة استخدام بيانات الحزمة الأصلية والتوقيع V2/V3. ولا يحتوي المستودع الأصلي حاليًا على ملف LICENSE، لذا يُذكر المصدر هنا مع توضيح صريح، دون وصفه خطأً بأنه رخصة مفتوحة المصدر.';
+
+  @override
+  String get licenseApkMultiplexingSummary =>
+      'إعادة استخدام بيانات APK والتوقيع V2/V3 · ‏L-JINBIN';
+
+  @override
+  String get licenseApkSigKillerBody =>
+      'يستند SoLab إلى عرض ApkSignatureKillerEx لمبدأ إزالة MT للتحقق من التوقيع وطرق مواجهته. ولم يعد عنوان المستودع المسجَّل سابقًا يعمل، فاستُبدل بمستودع أصلي يمكن الوصول إليه. ولا يحتوي هذا المستودع حاليًا على ملف LICENSE.';
+
+  @override
+  String get licenseApkSigKillerSummary =>
+      'مرجع معالجة التحقق من توقيع الحزمة الأصلية · المؤلف: L-JINBIN';
+
+  @override
+  String get licenseAssetApachePpTool => 'رخصة Apache-2.0 (PPTool)';
+
+  @override
+  String get licenseAssetGpl3Xuanxing => 'نص GPL-3.0 المرفق مع المادة المرجعية';
+
+  @override
+  String get licenseAssetMitBlutter => 'رخصة MIT (Blutter)';
+
+  @override
+  String get licenseBadgeComponentMtForum => 'سجل مصدر المكوّن · منتدى MT';
+
+  @override
+  String get licenseBadgeComponentUnlicensed =>
+      'مكوّن مستخدم · بدون رخصة معلنة';
+
+  @override
+  String get licenseBadgeHistoryUnlicensed => 'شيفرة تاريخية · بدون رخصة معلنة';
+
+  @override
+  String get licenseBadgePayloadUncertain => 'حمولة مرفقة · مصدر غير محدد';
+
+  @override
+  String get licenseBadgeReferenceGpl3 => 'مادة مرجعية · مرفقة مع GPL-3.0';
+
+  @override
+  String get licenseBadgeReferenceUnlicensed => 'مرجع هندسي · بدون رخصة معلنة';
+
+  @override
+  String get licenseBlutterBody =>
+      'طوَّر Worawit Wangwarunyoo (‏@worawit) أداة Blutter لتحليل منتجات Flutter Dart AOT وإنتاج مجمّعات الكائنات والتجميع والمراجع المتقاطعة ومعلومات مشابهة. وتستخدم قدرة SoLab على تحليل Flutter AOT تقنية هذا المشروع ومكوّناته.';
+
+  @override
+  String get licenseBlutterSummary => 'محرك تحليل Flutter AOT العكسي · worawit';
+
+  @override
+  String get licenseBlutterTermuxBody =>
+      'إن مُشغِّل libblutter_<إصدار Dart>.so المضمّن في SoLab من إنتاج هذا الفرع: فقد نقل Blutter إلى Termux/Android (استبدال std::format بـ fmt، وطبقة توافق ICU، وتجميع متقاطع إلى arm64-v8a)، وقدّم دعم اللقطة الواحدة لـ Dart 3.13 مبكرًا. ويرث هذا الفرع رخصة MIT الأصلية، وحقوق النشر تعود إلى المؤلف الأصلي Worawit Wangwarunyoo.';
+
+  @override
+  String get licenseBlutterTermuxSummary =>
+      'فرع نقل Blutter إلى Termux/Android · ‏dedshit';
+
+  @override
+  String get licenseBlutterTermuxTitle =>
+      'Blutter Termux (مُشغِّل مُجمَّع مسبقًا لنظام Android)';
+
+  @override
+  String get licenseDafeiyuBody =>
+      'تستخدم شخصية «السمكة السمينة الكبيرة» في النافذة العائمة لـ SoLab أصول رسوم متحركة إطارًا بإطار من dsh-dafeiyu (حركات مثل idle/thinking/success/error/dragging/poke/eat_token، أكثر من 1300 إطار)، تُوزَّع مع الحزمة بموجب رخصة MIT. والشخصية مستوحاة من إبداع ثانوي لـ DeepSeek بعنوان «فتاة الحوت · السمكة السمينة الكبيرة»، أما الأصول الثابتة المبكرة ذات المناظر الثلاثة فمصدرها 1190fasheqi/dafeiyu-pet (لم تعد تُوزَّع مع الحزمة، وتُذكر هنا كملاحظة مصدر فقط).';
+
+  @override
+  String get licenseDafeiyuSummary =>
+      'أصول رسوم متحركة للنافذة العائمة · QCYTSN';
+
+  @override
+  String get licenseDpatchBody =>
+      'تُحمل الحمولة اللازمة لوضع DPatch مع الحزمة كما هي، وذلك لأغراض تدقيق المصدر والتوافق فقط. وقد جاءت هذه المادة من الإنترنت، ولم تقدَّم معها روابط أصلية قابلة لإعادة الإنتاج ولا معلومات عن المؤلف ولا رخصة — وهذا مجرد إعلان عن المصدر، دون ادعاء حقوق النشر ودون الإشارة إلى الحصول على إذن إعادة توزيع. وقبل النشر العلني لأي ملف ثنائي يحتوي هذه الحمولة، يجب الحصول على إذن صاحب الحقوق، أو استبدالها بتنفيذ يحمل رخصة واضحة.';
+
+  @override
+  String get licenseDpatchSummary =>
+      'الحمولة اللازمة لتوافق التوقيع (وضع DPatch)';
+
+  @override
+  String get licenseDpatchTitle =>
+      'حمولة DPatch ‏(pandora_loader.dex / libpandora.so)';
+
+  @override
+  String get licenseFlutterToolBody =>
+      'انطلاقًا من أداة تحليل Flutter الأصلية للهاتف، أعاد SoLab بناء مطابقة الإصدارات وجدولة المُشغِّل المعزول والتخزين المؤقت للنتائج وفهارس مجمّع الكائنات والسلاسل والدوال؛ وعندما يتعذر على Blutter استعادة جسم دالة، يعود تلقائيًا إلى التفكيك الأصلي، وتُدمج عمليات التحديد والتحقق وإعادة كتابة libapp.so في مساحة العمل الموحدة. وكود Blutter الأصلي مرخَّص بـ MIT؛ أما مصادر تطبيق التغليف والمُشغِّل المُجمَّع مسبقًا فما زالت مسجَّلة بشكل منفصل.';
+
+  @override
+  String get licenseFlutterToolSummary =>
+      'تغليف Blutter للهاتف · com.ayue.flutter';
+
+  @override
+  String get licenseFlutterToolTitle => 'أداة تحليل Flutter (تغليف Blutter)';
+
+  @override
+  String get licenseKelivoBody =>
+      'يستند الإطار الأساسي لـ SoLab في محادثات الذكاء الاصطناعي والوصول متعدد النماذج والمساعدين والرسائل إلى Kelivo. ورخصة مستودع Kelivo الحالي هي AGPL-3.0.';
+
+  @override
+  String get licenseKelivoSummary =>
+      'إطار محادثة الذكاء الاصطناعي الأصلي · Chevey339';
+
+  @override
+  String get licenseLinkAgpl30 => 'رخصة AGPL-3.0';
+
+  @override
+  String get licenseLinkGithubAnimationAssets =>
+      'شيفرة GitHub المصدرية (أصول الرسوم المتحركة)';
+
+  @override
+  String get licenseLinkGithubSource => 'شيفرة GitHub المصدرية';
+
+  @override
+  String get licenseLinkMit => 'رخصة MIT';
+
+  @override
+  String get licenseLinkMtForumPost => 'موضوع منتدى MT';
+
+  @override
+  String get licenseLinkMtForumProject => 'موضوع المشروع في منتدى MT';
+
+  @override
+  String get licenseLinkOfficialWebsite => 'الموقع الرسمي';
+
+  @override
+  String get licenseLinkOriginalCharacterProject =>
+      'المشروع الأصلي للشخصية (مصدر المناظر الثلاثة)';
+
+  @override
+  String get licenseLinkUpstreamBlutter => 'المستودع الأصلي (worawit/blutter)';
+
+  @override
+  String get licenseMermaidBody =>
+      'عندما يعرض SoLab مخططات Mermaid، يوزّع مع الحزمة منتج البناء المضغوط الخاص بـ mermaid ‏(assets/mermaid.min.js)، وذلك بموجب رخصة MIT الأصلية.';
+
+  @override
+  String get licenseMermaidSummary =>
+      'عرض المخططات داخل التطبيق (assets/mermaid.min.js) · ‏mermaid-js';
+
+  @override
+  String get licensePpToolBody =>
+      'تستخدم أداة PPTool إزاحات مجمّع الكائنات لتحديد عناوين تحميل كائنات Dart في libapp.so. ويعتمد SoLab عليها كمرجع هندسي لنهج تحديد مراجع مجمّع الكائنات.';
+
+  @override
+  String get licensePpToolSummary => 'تحديد مراجع مجمّع كائنات Dart · ‏Kirlif';
+
+  @override
+  String get licenseSectionComponents => 'المكوّنات المستخدمة فعليًا';
+
+  @override
+  String get licenseSectionHistoryReference => 'المراجع التاريخية والهندسية';
+
+  @override
+  String get licenseSectionProjectUpstream => 'هذا المشروع والمشاريع الأصلية';
+
+  @override
+  String get licenseSolabBody =>
+      'طُوِّر SoLab بواسطة Chooseu من Coolapk (منتدى MT: ‏يونغ شيان جوشي)، استكمالًا لمشروع Kelivo. يُنشر كود المشروع بموجب رخصة GNU Affero العامة الإصدار 3.0، ونص الرخصة الكامل موجود في ملف LICENSE في جذر الشيفرة المصدرية.\n\nتبقى المكوّنات الخارجية خاضعة لرخصها الخاصة؛ والمواد المستخدمة كمرجع تاريخي أو هندسي فقط، أو التي لا تحمل رخصة معلنة، تُشار إليها بشكل منفصل، ولا تحصل تلقائيًا على إذن إعادة التوزيع لمجرد أن SoLab يستخدم AGPL-3.0.';
+
+  @override
+  String get licenseSolabSummary =>
+      'هذا المشروع · ‏Chooseu من Coolapk / ‏يونغ شيان جوشي من منتدى MT';
+
+  @override
+  String get licenseSomcpBody =>
+      'اعتمد SoLab على نهج SOMCP في تجميع بوابة MCP ومحركات الهندسة العكسية. ورخصة المستودع العام الحالي لـ SOMCP هي AGPL-3.0؛ وقد صُحِّحت الملاحظات السابقة التي كانت تصفها بأنها GPL-3.0.';
+
+  @override
+  String get licenseSomcpSummary =>
+      'مرجع تجميع بوابة MCP ومحركات الهندسة العكسية · sjlz';
+
+  @override
+  String get licenseXiaonaipingBody =>
+      'يُعد مشروع «شيونايبينغ» أحد المصادر التاريخية لقدرات SoLab في أدوات APK. ويُذكر الآن موضوع المشروع في منتدى MT كمصدر دقيق، بدلًا من الربط بمستودع GitHub خاطئ.';
+
+  @override
+  String get licenseXiaonaipingSummary =>
+      'مشروع تاريخي لأدوات APK · مصدره منتدى MT';
+
+  @override
+  String get licenseXuanxingBody =>
+      'اعتمد SoLab على تنظيم الأدوات وممارسات بوابة MCP الهندسية الواردة في مواد الشيفرة المحلية «شوانشينغ نيهه». وتُرفق هذه المادة بنص GPL-3.0، لكن ملاحظاتها تصف SOMCP بأنها GPL-3.0؛ بينما المستودع العام الحالي لـ SOMCP هو AGPL-3.0 فعليًا، لذا يُدرجان بشكل منفصل، ولا يُستخدم نص GPL هذا بديلًا عن رخصة SOMCP.';
+
+  @override
+  String get licenseXuanxingSummary =>
+      'مرجع هندسي لتجميع أدوات الهندسة العكسية وبوابة MCP';
+
+  @override
+  String get markdownCodeLabel => 'كود';
+
+  @override
+  String get mcpAddressCopied => 'تم نسخ عنوان الاتصال';
+
+  @override
+  String get mcpAddressLan => 'الشبكة المحلية';
+
+  @override
+  String get mcpAddressLocal => 'هذا الجهاز';
+
+  @override
+  String mcpAgentStopFailed(String error) {
+    return 'تعذّر إيقاف مهام الوكيل: $error';
+  }
+
+  @override
+  String get mcpAllowSubagents => 'السماح بالوكلاء الفرعيين';
+
+  @override
+  String get mcpAuthDisableConfirm =>
+      'بعد الإيقاف، يمكن لأجهزة نفس الشبكة المحلية الوصول إلى واجهة أدوات MCP على هذا الجهاز دون رمز. هل تريد الإيقاف؟';
+
+  @override
+  String get mcpAuthOff => 'حماية الوصول غير مفعّلة';
+
+  @override
+  String get mcpAuthOn => 'حماية الوصول مفعّلة';
+
+  @override
+  String get mcpAuthOpenDetail => 'يمكن لأجهزة الشبكة المحلية الاتصال مباشرة';
+
+  @override
+  String get mcpAuthOpenNote => 'يمكن لعملاء الشبكة المحلية الاتصال مباشرة';
+
+  @override
+  String get mcpAuthRequiredDetail => 'يلزم رمز وصول للاتصال';
+
+  @override
+  String mcpAvailableAddresses(int count) {
+    return '$count من العناوين المتاحة';
+  }
+
+  @override
+  String get mcpBatteryOptimizationWarning =>
+      'لم يتم استثناء تحسين البطارية: قد يجمّد النظام التطبيق في الخلفية، مما يعطّل أدوات MCP';
+
+  @override
+  String mcpClientsAndPort(int sessions, int port) {
+    return '$sessions من العملاء · المنفذ $port';
+  }
+
+  @override
+  String get mcpConnectionGuideTitle => 'دليل الاتصال';
+
+  @override
+  String get mcpConnectionInfo => 'معلومات الاتصال';
+
+  @override
+  String get mcpExitConfirm => 'خروج';
+
+  @override
+  String get mcpExitConfirmBody =>
+      'سيؤدي الخروج إلى إغلاق واجهة الأدوات على الجهاز فورًا وقطع اتصال الذكاء الاصطناعي الخارجي المتصل. هل تريد الخروج؟';
+
+  @override
+  String get mcpExitHint =>
+      'بعد الخروج ستعود إلى استخدام التطبيق، وسيتم قطع اتصال الذكاء الاصطناعي الخارجي';
+
+  @override
+  String get mcpExitMode => 'الخروج من وضع MCP';
+
+  @override
+  String mcpExternalClientsConnected(int sessions) {
+    return 'اتصل $sessions من العملاء الخارجيين · أدوات الوكيل داخل التطبيق متوقفة مؤقتًا';
+  }
+
+  @override
+  String get mcpGuideDesktop => 'الحاسوب';
+
+  @override
+  String get mcpGuideThreeSteps => 'الاتصال في ثلاث خطوات';
+
+  @override
+  String get mcpHostEnableLabel => 'تفعيل خادم أدوات MCP';
+
+  @override
+  String get mcpHostEnabledLabel => 'خادم أدوات MCP مفعّل';
+
+  @override
+  String get mcpHostGuideStep1 =>
+      'صل الحاسوب وهذا الجهاز بالشبكة المحلية نفسها (نقطة اتصال الهاتف تعمل أيضًا)';
+
+  @override
+  String get mcpHostGuideStep2 =>
+      'في عميل مثل Claude Code أو Cursor، أضف خادم MCP واستخدم أي عنوان من معلومات الاتصال أدناه';
+
+  @override
+  String get mcpHostGuideStep3 =>
+      'عند تفعيل حماية الوصول، أدخل أيضًا رمز الوصول من قسم «الأمان»';
+
+  @override
+  String get mcpHostIdleDetail => 'وكيل الجهاز متاح بشكل طبيعي';
+
+  @override
+  String get mcpHostRunning => 'خادم الأدوات يعمل';
+
+  @override
+  String get mcpHostRunningDetail =>
+      'الخدمة تعمل؛ أدوات الوكيل داخل التطبيق متوقفة مؤقتًا';
+
+  @override
+  String get mcpHostSheetDesc =>
+      'عند التفعيل، يفتح التطبيق صفحة MCP بملء الشاشة ويمكن للذكاء الاصطناعي الخارجي استدعاء جميع الأدوات.';
+
+  @override
+  String get mcpHostStopped => 'الخدمة متوقفة';
+
+  @override
+  String get mcpHostStoppedHint => 'اخرج ثم تحقق من المنفذ وأعد تشغيله';
+
+  @override
+  String get mcpJsonConfigTitle => 'إعداد JSON';
+
+  @override
+  String get mcpJsonDiscardBody =>
+      'تعديلاتك الحالية غير محفوظة بعد، وسيؤدي الإغلاق إلى فقدانها.';
+
+  @override
+  String get mcpJsonDiscardButton => 'تجاهل';
+
+  @override
+  String get mcpJsonDiscardTitle => 'تجاهل التغييرات غير المحفوظة؟';
+
+  @override
+  String mcpJsonImportFailed(String error) {
+    return 'فشل الاستيراد: $error';
+  }
+
+  @override
+  String get mcpJsonSaveConfirmBody =>
+      'سيستبدل JSON الحالي إعداد خادم MCP على الجهاز بالكامل.';
+
+  @override
+  String get mcpJsonSaveConfirmTitle => 'حفظ الإعداد بالكامل؟';
+
+  @override
+  String get mcpKeepAliveStartFailed =>
+      'تعذّر بدء الإبقاء على الخلفية، ولم يتم تفعيل وضع MCP';
+
+  @override
+  String mcpNoOnlineClients(String time) {
+    return 'لا يوجد عملاء متصلون (آخر طلب $time) · أدوات الوكيل داخل التطبيق متوقفة مؤقتًا';
+  }
+
+  @override
+  String get mcpOperatorConventions => 'اتفاقيات العمل';
+
+  @override
+  String mcpPortOnly(int port) {
+    return 'المنفذ $port';
+  }
+
+  @override
+  String get mcpPortRangeError =>
+      'يجب أن يكون المنفذ عددًا صحيحًا بين 1024 و65535';
+
+  @override
+  String get mcpQuotaToolsNote =>
+      'عند تفعيل «السماح بالوكلاء الفرعيين»، يمكن لعملاء MCP استدعاء subagent وrun_workflow — وهما يستهلكان حصة النموذج المُعدّة على هذا الجهاز (الرموز المميزة في تطبيقك). وعند تفعيل «اتفاقيات العمل»، تُضاف إلى التعليمات المُرسلة عند الاتصال اتفاقية لمنصة العمل: التنفيذ المباشر ضمن النطاق المصرّح به، وذكر التجاوز مرة واحدة مع تقديم بديل، والتسليم مع مسارات المخرجات وأدلة الإيصال. وإيقافهما يبقيهما كما هما.';
+
+  @override
+  String get mcpSecuritySection => 'الأمان';
+
+  @override
+  String get mcpServiceNotRunning => 'الخدمة غير مشغلة، ولا توجد عناوين متاحة';
+
+  @override
+  String get mcpTokenCopied => 'تم نسخ رمز الوصول';
+
+  @override
+  String get mcpTokenRegenerateHint =>
+      'سيتوقف الرمز القديم عن العمل فورًا، ويجب على العملاء إدخال الرمز الجديد';
+
+  @override
+  String get mcpTokenRegenerateLabel => 'إعادة إنشاء الرمز';
+
+  @override
+  String get mcpTokenRegenerated =>
+      'تم إنشاء رمز وصول جديد، وأصبح الرمز القديم غير صالح';
+
+  @override
+  String get mcpTokenRotateBody =>
+      'سيتوقف الرمز القديم عن العمل فورًا، ويجب على كل عميل متصل أو مُعد إدخال الرمز الجديد.';
+
+  @override
+  String get mcpTokenRotateTitle => 'إعادة إنشاء رمز الوصول؟';
+
+  @override
+  String get mcpToolPermissions => 'أذونات الأدوات';
+
+  @override
+  String get mcpUsageTitle => 'كيفية الاستخدام';
+
+  @override
+  String get mcpWaitingExternalClient =>
+      'بانتظار اتصال عميل ذكاء اصطناعي خارجي · أدوات الوكيل داخل التطبيق متوقفة مؤقتًا';
+
+  @override
+  String memoryApkNotesCount(int count) {
+    return '$count نقاط تعديل';
+  }
+
+  @override
+  String get memoryApkOutcomeUnverified => 'غير موثَّق';
+
+  @override
+  String get memoryApkOutcomeVerifiedFailure => 'فاشل وموثَّق';
+
+  @override
+  String get memoryApkOutcomeVerifiedSuccess => 'ناجح وموثَّق';
+
+  @override
+  String memoryApkPitfall(String pitfall) {
+    return 'فخ: $pitfall';
+  }
+
+  @override
+  String memoryApkTargetsCount(int count) {
+    return '$count نقاط تعديل';
+  }
+
+  @override
+  String get memoryFilterApkGroup => 'ذكريات APK';
+
+  @override
+  String get memoryFilterApkGroupDetail =>
+      'ذكريات APK (خبرة · ملاحظات · إخفاقات)';
+
+  @override
+  String get memoryTypeApkExperience => 'خبرة APK';
+
+  @override
+  String get memoryTypeApkFailure => 'إخفاقات APK';
+
+  @override
+  String get memoryTypeApkNote => 'ملاحظات APK';
+
+  @override
+  String get mobileBackgroundModeAgent => 'وضع الوكيل';
+
+  @override
+  String get mobileBackgroundModeMcp => 'وضع MCP';
+
+  @override
+  String get notificationChannelBackgroundGenerationDescription =>
+      'يُعلمك عندما يُكمل SoLab توليد ردّ المحادثة في الخلفية';
+
+  @override
+  String get notificationChannelBackgroundGenerationName =>
+      'توليد SoLab في الخلفية';
+
+  @override
+  String get providerDetailApiRoute => 'مسار API';
+
+  @override
+  String get providerDetailMaruCodeDescription =>
+      'واجهة API صغيرة يديرها المجتمع وتقدم أحيانًا عروضًا مجانية، بمجموعة حسابات خاصة بها، توفر أساسًا نماذج رائدة مثل Codex وClaude Code وGPT Image. تدعم بروتوكول WebSocket، بأسعار معلنة بوضوح (Codex 0.25x وCC 1.5x) وسعر صرف شفاف (1:1)، ويحصل المستخدمون الجدد على دولارين عند التسجيل.';
+
+  @override
+  String get providerDetailOfficialWebsite => 'الموقع الرسمي: ';
+
+  @override
+  String get providerDetailSiliconFlowFreeModelNote =>
+      'نماذج SiliconFlow المجانية مدمجة بالفعل، ولا حاجة إلى مفتاح API. وللحصول على نماذج أقوى، اطلب مفتاح API الخاص بك وأعدّده هنا.';
+
+  @override
+  String get providerDetailSuixiangDescription =>
+      'خدمة ترحيل API موثوقة وفعالة توفر Claude وCodex وGemini وغيرها. تركز على الخصوصية — بلا بيع للبيانات وبلا تخفيف للنماذج، وشحن الرصيد بنسبة 1:1، والدفع حسب الاستخدام. تكرار متعدد الخطوط، وتعافٍ من الكوارث عبر المناطق، وتبديل تلقائي عند الأعطال، فلا تنقطع تدفقات SSE الطويلة.';
+
+  @override
+  String get providerDetailTensdaqDescription =>
+      'منصة AI MaaS ثورية تعتمد المزايدة، تحدد الأسعار فيها قوى العرض والطلب في السوق، وداعًا للأسعار الثابتة المرتفعة.';
+
+  @override
+  String get providersPageSuixiangName => 'محطة ترحيل Suixiang AI';
+
+  @override
+  String get quickPhraseScopeCurrentAssistant => 'المساعد الحالي';
+
+  @override
+  String get quickPhraseScopeGlobal => 'عام';
+
+  @override
+  String get sessionModeBuildSubtitle => 'تُعتمَد الأدوات وفق إعدادات كل أداة';
+
+  @override
+  String get sessionModeBuildTitle => 'عادي';
+
+  @override
+  String get sessionModeGoalSubtitle =>
+      'تقدّم نحو الهدف باستقلالية (دون الحاجة إلى موافقة)';
+
+  @override
+  String get sessionModeGoalTitle => 'هدف';
+
+  @override
+  String get sessionModePlanSubtitle =>
+      'أعدّ خطة خطوة بخطوة أولًا، ثم نفّذ بعد التأكيد';
+
+  @override
+  String get sessionModePlanTitle => 'خطة';
+
+  @override
+  String sessionModeTokenLabel(String mode) {
+    return 'وضع $mode';
+  }
+
+  @override
+  String get sherpaModelParaformerDescription =>
+      'الصينية أولًا مع دعم الإنجليزية البسيطة، التنزيل ≈ 78 م.ب.';
+
+  @override
+  String get sherpaModelParaformerName => 'نموذج Paraformer الصيني الصغير';
+
+  @override
+  String get sherpaModelSenseVoiceDescription =>
+      'يدعم الصينية والإنجليزية والكانتونية واليابانية والكورية، التنزيل ≈ 166 م.ب.';
+
+  @override
+  String get sherpaModelSenseVoiceName => 'نموذج SenseVoice int8 متعدد اللغات';
+
+  @override
+  String get sherpaModelZipformerDescription =>
+      'تعرّف متدفق ثنائي اللغة صيني–إنجليزي، التنزيل ≈ 347 م.ب.';
+
+  @override
+  String get sherpaModelZipformerName =>
+      'نموذج Zipformer الصيني–الإنجليزي للجوال';
+
+  @override
+  String get slashCommandClearDone =>
+      'تم مسح لقطات الأدوات ورموز المعاينة لهذه الجلسة';
+
+  @override
+  String get slashCommandClearNotSupported => 'هذه الصفحة لا تدعم مسح السياق';
+
+  @override
+  String get slashCommandClearSubtitle =>
+      'امسح لقطات الأدوات ورموز المعاينة لهذه الجلسة، مع الاحتفاظ بسجل المحادثة';
+
+  @override
+  String get slashCommandClearTitle => 'مسح سياق الجلسة';
+
+  @override
+  String get slashCommandDismissNotice => 'أخفِ هذا التنبيه';
+
+  @override
+  String slashCommandFailed(String command, String error) {
+    return 'فشل تنفيذ /$command: $error';
+  }
+
+  @override
+  String slashCommandGoalCleared(String goal) {
+    return 'تم مسح الهدف والخروج من وضع الهدف: $goal';
+  }
+
+  @override
+  String slashCommandGoalEnteredNoSend(String goal) {
+    return 'تم الدخول إلى وضع الهدف (دون موافقة): $goal؛ هذه الصفحة لا ترسل تلقائيًا، والهدف محفوظ';
+  }
+
+  @override
+  String slashCommandGoalEnteredSent(String goal) {
+    return 'تم الدخول إلى وضع الهدف وإرسال الهدف كرسالة: $goal';
+  }
+
+  @override
+  String get slashCommandGoalNeedsText =>
+      'وضع الهدف يحتاج إلى نص هدف: اكتب /goal <الهدف>';
+
+  @override
+  String get slashCommandGoalNoGoalToClear =>
+      'لم يُعيَّن هدف لهذه الجلسة، فلا شيء لمسحه (أرسل /goal <الهدف> للدخول إلى وضع الهدف)';
+
+  @override
+  String slashCommandGoalResumed(String goal) {
+    return 'تم تفعيل وضع الهدف مع الاحتفاظ بالهدف الحالي: $goal (أرسل /goal <هدف جديد> لاستبداله، أو /goal clear لمسحه)';
+  }
+
+  @override
+  String get slashCommandHelpNotice =>
+      'اكتب / لاختيار أمر؛ أوامر الأوضاع تغيّر مجموعة الأدوات في الجولات التالية.';
+
+  @override
+  String get slashCommandHelpSubtitle => 'اعرض جميع أوامر الشرطة المائلة';
+
+  @override
+  String get slashCommandHelpTitle => 'مساعدة';
+
+  @override
+  String get slashCommandListSeparator => '، ';
+
+  @override
+  String get slashCommandMoreIndicator => ' إلخ';
+
+  @override
+  String get slashCommandPlanSwitched =>
+      'تم التبديل إلى وضع الخطة: بحث فقط، وإعداد خطة خطوة بخطوة، دون المساس بالمخرجات';
+
+  @override
+  String get slashCommandReviewStarted => 'تم طلب المراجعة';
+
+  @override
+  String get slashCommandReviewSubtitle =>
+      'راجع دليل العمل الحالي وأحدث المخرجات';
+
+  @override
+  String get slashCommandReviewTitle => 'مراجعة';
+
+  @override
+  String slashCommandRunning(String command) {
+    return 'جارٍ تنفيذ /$command…';
+  }
+
+  @override
+  String get slashCommandSendNotSupported =>
+      'هذه الصفحة لا تدعم إرسال الرسائل مباشرة';
+
+  @override
+  String slashCommandSkillRequested(String name) {
+    return 'تم طلب استخدام المهارة: $name';
+  }
+
+  @override
+  String get slashCommandSkillSubtitle =>
+      '/skill <اسم المهارة> — ليتبع المساعد طريقة تلك المهارة';
+
+  @override
+  String get slashCommandSkillTitle => 'استخدام مهارة';
+
+  @override
+  String get slashCommandSkillUsage =>
+      'الاستخدام: /skill <اسم المهارة> (أو اكتب / واختر من اللوحة)';
+
+  @override
+  String get slashCommandSkillsNotSupported =>
+      'هذه الصفحة لا تدعم فتح لوحة المهارات';
+
+  @override
+  String get slashCommandSkillsOpened => 'تم فتح لوحة المهارات';
+
+  @override
+  String get slashCommandSkillsSubtitle => 'افتح لوحة المهارات';
+
+  @override
+  String get slashCommandSkillsTitle => 'المهارات';
+
+  @override
+  String slashCommandSubagentDone(String agent) {
+    return 'أكمل الوكيل الفرعي \"$agent\"';
+  }
+
+  @override
+  String slashCommandSubagentDoneWithSteps(
+    String agent,
+    int steps,
+    String tools,
+  ) {
+    return 'أكمل الوكيل الفرعي \"$agent\" ($steps خطوات$tools)';
+  }
+
+  @override
+  String slashCommandSubagentFailed(String error) {
+    return 'فشل إرسال الوكيل الفرعي: $error';
+  }
+
+  @override
+  String get slashCommandSubagentFailedGeneric => 'لم يُكمل الوكيل الفرعي عمله';
+
+  @override
+  String slashCommandSubagentIncomplete(String message, String hint) {
+    return 'الوكيل الفرعي لم يُكمل: $message$hint';
+  }
+
+  @override
+  String slashCommandSubagentNoConclusion(String head) {
+    return '$head: لم يقدّم خلاصة';
+  }
+
+  @override
+  String get slashCommandSubagentNotSupported =>
+      'هذه الصفحة لا تدعم إرسال الوكلاء الفرعيين';
+
+  @override
+  String get slashCommandSubagentSubtitle =>
+      '/subagent [agent] <المهمة> — ليقوم نموذج مستقل بالبحث أو المراجعة';
+
+  @override
+  String get slashCommandSubagentTitle => 'إرسال وكيل فرعي';
+
+  @override
+  String slashCommandSubagentToolsUsed(String tools, String more) {
+    return '، مستخدمًا $tools$more';
+  }
+
+  @override
+  String get slashCommandSubagentUnstructured =>
+      'عاد الوكيل الفرعي (نتيجة غير منظمة)';
+
+  @override
+  String get slashCommandSubagentUsage =>
+      'الاستخدام: /subagent [agent] <المهمة> (بدون وكيل يُستخدم general المدمج)';
+
+  @override
+  String slashCommandSubagentWithPreview(String head, String preview) {
+    return '$head: $preview';
+  }
+
+  @override
+  String slashCommandSwitchToModeTitle(String modeTitle) {
+    return 'التبديل إلى وضع $modeTitle';
+  }
+
+  @override
+  String slashCommandSwitchedNoSend(String modeTitle) {
+    return 'تم التبديل إلى وضع $modeTitle؛ هذه الصفحة لا ترسل تلقائيًا، والنص باقٍ في مربع الإدخال';
+  }
+
+  @override
+  String slashCommandSwitchedToMode(String modeTitle, String modeSubtitle) {
+    return 'تم التبديل إلى وضع $modeTitle ($modeSubtitle)';
+  }
+
+  @override
+  String slashCommandSwitchedWithMessage(String modeTitle) {
+    return 'تم التبديل إلى وضع $modeTitle وإرسال النص التالي كرسالة';
+  }
+
+  @override
+  String get slashCommandTeamStarted => 'تم إطلاق فريق الخبراء';
+
+  @override
+  String get slashCommandTeamSubtitle =>
+      '/team <المهمة> — فريق خبراء (تحليل ← تنفيذ ← تحقق) يتعاون لإنجازها';
+
+  @override
+  String get slashCommandTeamTitle => 'فريق الخبراء';
+
+  @override
+  String get slashCommandTeamUsage =>
+      'الاستخدام: /team <المهمة> (يستخدم فريق الخبراء الجاهز: بحث/تحليل ← تنفيذ ← تحقق)';
+
+  @override
+  String get slashCommandTodoRequested => 'تم طلب تحديث قائمة المهام';
+
+  @override
+  String get slashCommandTodoSubtitle =>
+      'اطلب من المساعد صيانة قائمة المهام الحالية بأدوات المهام';
+
+  @override
+  String get slashCommandTodoTitle => 'قائمة المهام';
+
+  @override
+  String get slashPaletteSearchHint =>
+      'اكتب للبحث في الأوامر أو المهارات أو الوكلاء الفرعيين';
+
+  @override
+  String get slashPaletteTitle => 'الأوامر';
+
+  @override
+  String get subagentMemberAnalyze => 'التحليل';
+
+  @override
+  String get subagentMemberImplement => 'التنفيذ';
+
+  @override
+  String get subagentMemberModify => 'التعديل';
+
+  @override
+  String get subagentMemberResearch => 'البحث';
+
+  @override
+  String get subagentMemberReview => 'المراجعة';
+
+  @override
+  String get subagentPresetAnalyze => 'تحليل عكسي';
+
+  @override
+  String get subagentPresetImplement => 'تنفيذ';
+
+  @override
+  String get subagentPresetPatch => 'تصحيح';
+
+  @override
+  String get subagentPresetResearch => 'بحث';
+
+  @override
+  String get subagentPresetReview => 'مراجعة';
+
+  @override
+  String get subagentTeamApkName => 'فريق خبراء الهندسة العكسية';
+
+  @override
+  String get subagentTeamDevName => 'فريق خبراء التطوير';
+
+  @override
+  String subagentTeamWaitsFor(String names) {
+    return '(بانتظار $names)';
+  }
+
+  @override
+  String get subagentsEnabledSkillsHint =>
+      'مثال: so-lab، com.example.pack، مفصولة بفواصل';
+
+  @override
+  String get subagentsEnabledSkillsLabel => 'المهارات المفعّلة (اختياري)';
+
+  @override
+  String get subagentsEnabledSkillsNote =>
+      'إذا حدّدتَ مهارات، تُذكر بالاسم في موجّه هذا الوكيل الفرعي وتُمنح أدوات قراءة المهارات (get_solab_skill / get_installed_skills)؛ واتركه فارغًا لعدم تفعيل أي مهارة. المهارات مجرد اقتراحات لسير العمل، ولا تتجاوز حدود القراءة فقط أو الموافقة.';
+
+  @override
+  String get taskStatusAnalyzed => 'تم التحليل';
+
+  @override
+  String get taskStatusBuilt => 'تمت إعادة البناء';
+
+  @override
+  String get taskStatusCreated => 'تم الإنشاء';
+
+  @override
+  String get taskStatusDelivered => 'تم التسليم';
+
+  @override
+  String get taskStatusDryRunVerified => 'تم التحقق من الخطة';
+
+  @override
+  String get taskStatusFailedRecoverable => 'فشل (قابل للاسترداد)';
+
+  @override
+  String get taskStatusFailedTerminal => 'فشل (غير قابل للاسترداد)';
+
+  @override
+  String get taskStatusLocated => 'تم التحديد';
+
+  @override
+  String get taskStatusModified => 'تم التعديل';
+
+  @override
+  String get taskStatusPaused => 'متوقف مؤقتًا';
+
+  @override
+  String get taskStatusPlanned => 'تم وضع الخطة';
+
+  @override
+  String get taskStatusPrepared => 'جاهز';
+
+  @override
+  String get taskStatusSigned => 'تم التوقيع';
+
+  @override
+  String get taskStatusVerified => 'تم التحقق';
+
+  @override
+  String get taskStatusWaitingConfirmation => 'بانتظار التأكيد';
+
+  @override
+  String get themePaletteBlue => 'أزرق أثيري';
+
+  @override
+  String get themePaletteCustom => 'مخصص';
+
+  @override
+  String get themePaletteDefault => 'افتراضي';
+
+  @override
+  String get themePaletteDocTheme => 'أخضر نعناعي';
+
+  @override
+  String get themePaletteGreen => 'أخضر الخيزران';
+
+  @override
+  String get themePaletteMonochrome => 'رمادي ورقي';
+
+  @override
+  String get themePalettePurple => 'بنفسجي الغسق';
+
+  @override
+  String get themePaletteSmokyRose => 'وردي ضبابي';
+
+  @override
+  String get themePaletteTerracotta => 'أحمر طيني';
+
+  @override
+  String get themePaletteYellow => 'ذهبي كهرماني';
+
+  @override
+  String get workflowAiNodeNeedsModel =>
+      'تحتاج عقد الذكاء الاصطناعي إلى نموذج: لم يتم تعيين نموذج للمساعد الحالي ولا النموذج الافتراضي العام. اختر نموذج محادثة للمساعد أولًا.';
+
+  @override
+  String get workflowCommandNotWired =>
+      'تحتاج عقد الأوامر إلى بيئة عزل (sandbox) غير موصولة بعد (ستتوفر في دفعة لاحقة)';
+
+  @override
+  String workflowConditionJudged(String output) {
+    return 'الحكم $output (تم تمرير نص المصدر كما هو إلى المراحل التالية)';
+  }
+
+  @override
+  String get workflowEditorClosed => 'تم إغلاق المحرر، ولا يمكن متابعة التوليد';
+
+  @override
+  String get workflowEditorNoModel =>
+      'لا يوجد نموذج متاح: لم يتم تعيين نموذج محادثة للمساعد ولا النموذج الافتراضي العام. اختر نموذجًا للمساعد الحالي (أو عيّن نموذجًا افتراضيًا).';
+
+  @override
+  String get workflowEngineRunCancelled => 'تم إلغاء التشغيل';
+
+  @override
+  String workflowGenerateFailed(String error) {
+    return 'فشل التوليد: $error';
+  }
+
+  @override
+  String get workflowGenerateFailedGeneric => 'فشل التوليد';
+
+  @override
+  String get workflowGenerationIncomplete =>
+      'بنية سير العمل غير مكتملة (لا تحتوي على عقد)';
+
+  @override
+  String get workflowGenerationJsonNotObject =>
+      'JSON الخاص بسير العمل ليس كائنًا';
+
+  @override
+  String get workflowGenerationJsonParseFailed =>
+      'تعذّر تحليل JSON الخاص بسير العمل';
+
+  @override
+  String get workflowGenerationNoJson =>
+      'لم يتم العثور على تعريف سير عمل بصيغة JSON في مخرجات النموذج';
+
+  @override
+  String workflowGenerationRetrying(int attempt, int maxRetries) {
+    return 'اضطراب في الشبكة، جارٍ إعادة المحاولة ($attempt/$maxRetries)…';
+  }
+
+  @override
+  String workflowGenerationValidationFailed(String message) {
+    return 'فشل التحقق من سير العمل المُولَّد: $message';
+  }
+
+  @override
+  String workflowHttpInvalidUrl(String url) {
+    return 'رابط HTTP غير صالح: $url';
+  }
+
+  @override
+  String get workflowHttpNoUrl => 'عقدة HTTP لا تحتوي على URL مُعد';
+
+  @override
+  String get workflowNoModelAvailable => 'لا يوجد نموذج محادثة متاح حاليًا';
+
+  @override
+  String workflowStepLimitExceeded(int maxSteps) {
+    return 'تجاوز تنفيذ العقد حد $maxSteps من الخطوات وتم إيقافه (تحقق مما إذا كان المخطط يحتوي على حلقة أو تفرع مفرط)';
+  }
+
+  @override
+  String workflowValidationCommandNotWired(String nodeName) {
+    return '«$nodeName» عقدة أوامر وتحتاج إلى بيئة عزل (sandbox) غير موصولة في البيئة الحالية';
+  }
+
+  @override
+  String workflowValidationConditionNoBranch(String nodeName) {
+    return 'عقدة الشرط «$nodeName» لم يتم توصيل مخرجها true أو false، وسيتوقف التدفق هنا';
+  }
+
+  @override
+  String workflowValidationCycle(String name) {
+    return 'يوجد حلقة في سير العمل: $name تعود إلى نفسها';
+  }
+
+  @override
+  String workflowValidationDuplicateNodeId(String id) {
+    return 'معرّف العقدة مكرر: $id';
+  }
+
+  @override
+  String workflowValidationEdgeUnknownNode(String edgeId, String nodeId) {
+    return 'يربط الخط $edgeId عقدة غير موجودة ($nodeId)';
+  }
+
+  @override
+  String get workflowValidationEmptyGraph => 'لا توجد أي عقد في سير العمل';
+
+  @override
+  String workflowValidationMissingConfig(String nodeName, String configKey) {
+    return '«$nodeName» لم يتم تعبئة «$configKey» فيها بعد';
+  }
+
+  @override
+  String get workflowValidationMissingStart => 'سير العمل يفتقد عقدة «البداية»';
+
+  @override
+  String workflowValidationMultipleStart(int count) {
+    return 'توجد $count من عقد «البداية»، وستشغّل كل منها سلسلتها الخاصة';
+  }
+
+  @override
+  String workflowValidationNoInputPort(String nodeName, String port) {
+    return 'العقدة «$nodeName» لا تملك منفذ إدخال $port';
+  }
+
+  @override
+  String workflowValidationNoOutputPort(String nodeName, String port) {
+    return 'العقدة «$nodeName» لا تملك منفذ إخراج $port';
+  }
+
+  @override
+  String workflowValidationSelfEdge(String edgeId, String nodeName) {
+    return 'يربط الخط $edgeId العقدة «$nodeName» بنفسها';
+  }
+
+  @override
+  String workflowValidationUnreachableNode(String nodeName) {
+    return 'لا يمكن الوصول إلى «$nodeName» من عقدة البداية، ولن تُنفَّذ عند التشغيل';
+  }
+
+  @override
+  String get workspaceEnvDependencyBinutilsTitle => 'تحليل الثنائيات';
+
+  @override
+  String get workspaceEnvDependencyBuildDetail =>
+      '‏GCC · ‏G++ · ‏make (نحو 300MB، للوحدات الأصلية وأدوات C الصغيرة)';
+
+  @override
+  String get workspaceEnvDependencyBuildTitle => 'التجميع المحلي';
+
+  @override
+  String get workspaceEnvDependencyJavaDetail =>
+      '‏java · ‏javac (نحو 200MB، لبناء JVM/Gradle)';
+
+  @override
+  String get workspaceEnvDependencySearchTitle => 'البحث في الكود';
+
+  @override
+  String workspaceEnvRootfsMissing(String path) {
+    return 'دليل rootfs غير موجود:\n$path\nيرجى تثبيت بيئة Linux أو إعادة تثبيتها من «البيئة» أعلاه أولًا.';
+  }
+
+  @override
+  String get workspaceSettingsApkSection => 'إعدادات APK';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSettings => 'إعدادات منصة عمل APK';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSubtitle =>
+      'تجاوز التوقيع الافتراضي · ‏FieldRefs · مكتبة القواعد · تنظيم الذاكرة';
+
+  @override
+  String get workspacesPageAppPrivateDirUnset =>
+      'الدليل الخاص بالتطبيق (غير محدد)';
+
+  @override
+  String get workspacesPageMountLinuxEnv => 'تحميل بيئة Linux (وضع الحماية)';
+
+  @override
+  String get workspacesPageWorkDirLabel => 'دليل العمل';
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -9,6 +10,7 @@ import 'package:solab/features/runtime/models/task.dart';
 import 'package:solab/features/runtime/task_runtime.dart';
 import 'package:solab/features/runtime/task_session.dart';
 import 'package:solab/features/runtime/task_store.dart';
+import 'package:solab/l10n/app_localizations.dart';
 
 /// 运行时界面与任务的可用性回归（2026-09-12 真机反馈）。
 ///
@@ -17,33 +19,26 @@ import 'package:solab/features/runtime/task_store.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('界面名必须是中文', () {
-    test('任务状态用中文显示名，label 仍是英文持久化契约', () {
-      expect(TaskStatus.analyzed.displayName, '已分析');
-      expect(TaskStatus.dryRunVerified.displayName, '方案已验');
-      expect(TaskStatus.delivered.displayName, '已交付');
+  group('界面名本地化', () {
+    test('任务状态用本地化显示名，label 仍是英文持久化契约', () async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('ar'));
+      expect(TaskStatus.analyzed.displayName(l10n), 'تم التحليل');
+      expect(TaskStatus.dryRunVerified.displayName(l10n), 'تم التحقق من الخطة');
+      expect(TaskStatus.delivered.displayName(l10n), 'تم التسليم');
       // label 是落库/日志契约，不能被中文化（否则旧记录读不回来）。
       expect(TaskStatus.analyzed.label, 'Analyzed');
-      // 每个状态都要有中文名，且不含 ASCII 字母（防止又漏出英文）。
+      // 每个状态都要有本地化显示名。
       for (final s in TaskStatus.values) {
-        expect(s.displayName, isNotEmpty, reason: s.label);
-        expect(
-          RegExp(r'[A-Za-z]').hasMatch(s.displayName),
-          isFalse,
-          reason: '${s.label} 的显示名混入了英文：${s.displayName}',
-        );
+        expect(s.displayName(l10n), isNotEmpty, reason: s.label);
       }
     });
 
-    test('证据等级用中文显示名', () {
+    test('证据等级用本地化显示名', () async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('ar'));
       for (final l in EvidenceLevel.values) {
-        expect(
-          RegExp(r'[A-Za-z]').hasMatch(l.displayName),
-          isFalse,
-          reason: '${l.label} 的显示名混入了英文：${l.displayName}',
-        );
+        expect(l.displayName(l10n), isNotEmpty, reason: l.label);
       }
-      expect(EvidenceLevel.observed.displayName, '已观察');
+      expect(EvidenceLevel.observed.displayName(l10n), 'تمت ملاحظته');
       expect(EvidenceLevel.observed.label, 'Observed');
     });
   });

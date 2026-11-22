@@ -739,7 +739,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
               sheetContext,
               message:
                   AndroidBackgroundManager.lastEnableError ??
-                  '后台保活启动失败，未切换到 MCP 模式',
+                  l10n.mcpKeepAliveStartFailed,
               type: NotificationType.error,
             );
           }
@@ -755,7 +755,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
       } catch (error) {
         await sp.setMcpServerEnabled(false);
         if (sheetContext.mounted) {
-          showAppSnackBar(sheetContext, message: 'Agent 任务停止失败: $error', type: NotificationType.error);
+          showAppSnackBar(sheetContext, message: l10n.mcpAgentStopFailed('$error'), type: NotificationType.error);
         }
         return;
       }
@@ -839,7 +839,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
             final granted =
                 await AndroidBackgroundManager.requestIgnoreBatteryOptimizations();
             if (!granted && sheetContext.mounted) {
-              showAppSnackBar(sheetContext, message: '未豁免电池优化：部分系统后台可能冻结应用，导致 MCP 工具失效', type: NotificationType.info);
+              showAppSnackBar(sheetContext, message: l10n.mcpBatteryOptimizationWarning, type: NotificationType.info);
             }
           } else if (await AndroidBackgroundManager.isKeepAliveOverlayEnabled() &&
               !await AndroidBackgroundManager.isOverlayPermissionGranted()) {
@@ -871,7 +871,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
     if (p == null || p < 1024 || p > 65535) {
       showAppSnackBar(
         context,
-        message: '端口需为 1024–65535 之间的整数',
+        message: l10n.mcpPortRangeError,
         type: NotificationType.error,
       );
       return;
@@ -940,7 +940,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '开启后进入 MCP 全屏页，外部 AI 可调用全部工具。',
+                    l10n.mcpHostSheetDesc,
                     style: TextStyle(
                       fontSize: 12.5,
                       height: 1.4,
@@ -953,10 +953,10 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                     children: [
                       _SheetRow(
                         icon: Lucide.Network,
-                        label: running ? 'MCP 工具端已开启' : '启用 MCP 工具端',
+                        label: running ? l10n.mcpHostEnabledLabel : l10n.mcpHostEnableLabel,
                         detail: running
-                            ? '服务正在运行，App 内 Agent 工具已暂停'
-                            : '本机 Agent 正常可用',
+                            ? l10n.mcpHostRunningDetail
+                            : l10n.mcpHostIdleDetail,
                         iconColor: running ? context.appColors.success : null,
                         trailing: IosSwitch(
                           value: running,
@@ -1025,7 +1025,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                       _SheetRow(
                         icon: Lucide.ShieldCheck,
                         label: l10n.mcpServerAuthTitle,
-                        detail: authOn ? '连接时需要访问令牌' : '局域网内可直接连接',
+                        detail: authOn ? l10n.mcpAuthRequiredDetail : l10n.mcpAuthOpenDetail,
                         iconColor: authOn ? context.appColors.success : null,
                         trailing: IosSwitch(
                           value: authOn,
@@ -1035,9 +1035,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                                 context: context,
                                 builder: (dctx) => AlertDialog(
                                   title: Text(l10n.mcpServerAuthTitle),
-                                  content: const Text(
-                                    '关闭后，同一局域网内的设备无需令牌即可访问本机 MCP 工具面。确定关闭？',
-                                  ),
+                                  content: Text(l10n.mcpAuthDisableConfirm),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
@@ -1046,7 +1044,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                                     ),
                                     FilledButton(
                                       onPressed: () => Navigator.of(dctx).pop(true),
-                                      child: const Text('关闭'),
+                                      child: Text(l10n.mcpPageClose),
                                     ),
                                   ],
                                 ),

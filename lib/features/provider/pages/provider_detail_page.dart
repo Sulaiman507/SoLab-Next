@@ -871,13 +871,13 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '革命性竞价 AI MaaS 平台，价格由市场供需决定，告别高成本固定定价。',
+                  l10n.providerDetailTensdaqDescription,
                   style: TextStyle(color: cs.onSurface.withValues(alpha: 0.8)),
                 ),
                 const SizedBox(height: 6),
                 Text.rich(
                   TextSpan(
-                    text: '官网：',
+                    text: l10n.providerDetailOfficialWebsite,
                     style: TextStyle(
                       color: cs.onSurface.withValues(alpha: 0.8),
                     ),
@@ -926,13 +926,13 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '已内置硅基流动的免费模型，无需 API Key。若需更强大的模型，请申请并在此配置你自己的 API Key。',
+                  l10n.providerDetailSiliconFlowFreeModelNote,
                   style: TextStyle(color: cs.onSurface.withValues(alpha: 0.8)),
                 ),
                 const SizedBox(height: 6),
                 Text.rich(
                   TextSpan(
-                    text: '官网：',
+                    text: l10n.providerDetailOfficialWebsite,
                     style: TextStyle(
                       color: cs.onSurface.withValues(alpha: 0.8),
                     ),
@@ -979,13 +979,13 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '可靠高效的 API 中继服务，提供 Claude、Codex、Gemini 等中继服务。注重隐私·无数据倒卖·无模型掺水，充值额度 1:1，按量付费。多线路冗余、跨区域容灾、自动故障切换，长链路 SSE 不中断。',
+                  l10n.providerDetailSuixiangDescription,
                   style: TextStyle(color: cs.onSurface.withValues(alpha: 0.8)),
                 ),
                 const SizedBox(height: 6),
                 Text.rich(
                   TextSpan(
-                    text: '官网：',
+                    text: l10n.providerDetailOfficialWebsite,
                     style: TextStyle(
                       color: cs.onSurface.withValues(alpha: 0.8),
                     ),
@@ -1717,6 +1717,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
   /// OpenCode 请求线路切换：Zen（标准网关）与 Go（订阅专用）双链路。
   /// 紧凑行内选择，选中即写入 baseUrl 输入框并保存。
   Widget _opencodeEndpointSelector(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     const zenUrl = 'https://opencode.ai/zen/v1';
     const goUrl = 'https://opencode.ai/zen/go/v1';
@@ -1733,7 +1734,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
       child: Row(
         children: [
           Text(
-            'API 线路',
+            l10n.providerDetailApiRoute,
             style: TextStyle(
               fontSize: 13,
               color: cs.onSurface.withValues(alpha: 0.8),

@@ -40,7 +40,7 @@ Future<ApkStructuralResult> invokeApkChannel(
     return ApkStructuralResult(
       ok: false,
       error: error.code,
-      message: error.message ?? '调用 $method 失败（${error.code}）',
+      message: error.message ?? 'Failed to call $method (${error.code})',
     );
   } catch (error) {
     return ApkStructuralResult(

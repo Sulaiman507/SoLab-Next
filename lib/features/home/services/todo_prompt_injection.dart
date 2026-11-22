@@ -39,15 +39,15 @@ class TodoPromptInjection {
 
   static String _render(List<TodoItem> todos) {
     if (todos.isEmpty) {
-      return '<task_list>\n（当前会话任务清单为空）\n</task_list>\n'
-          '多步任务先用 todo_write 登记整表再动手；单步问题不用登记。';
+      return '<task_list>\n(The task list for the current session is empty)\n</task_list>\n'
+          'For multi-step tasks, register the full list with todo_write before starting; single-step questions do not need to be registered.';
     }
     final lines = <String>[
       for (final item in todos) '- [${item.status.title}] ${item.text}',
     ];
     return '<task_list>\n${lines.join('\n')}\n</task_list>\n'
-        '这是本会话的任务清单（todo_write 维护，整表替换语义）：'
-        '开工前登记，完成一步立即更新状态，收尾时回读确认。';
+        'This is the task list for this session (maintained by todo_write, whole-list replacement semantics):'
+        'Register it before starting, update the status immediately after each step, and read it back to confirm at the end.';
   }
 
   /// 供测试/调试：直接拿到注入文本。

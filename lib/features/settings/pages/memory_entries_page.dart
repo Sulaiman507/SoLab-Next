@@ -308,7 +308,7 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
           _FilterChip(
             label: switch (_typeKey) {
               null => l10n.memoryFilterTypeAll,
-              _apkTypeGroupKey => 'APK 记忆',
+              _apkTypeGroupKey => l10n.memoryFilterApkGroup,
               final key => memoryTypeLabel(l10n, MemoryEntry.typeFromString(key)),
             },
             onTap: () async {
@@ -328,9 +328,9 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
                     ),
                   // APK 三类合并成一项：生命周期不同但都是「工具管理的结构化
                   // 记忆」，筛选里分开列只会让列表看起来更长。
-                  const MemoryPickerOption(
+                  MemoryPickerOption(
                     value: _apkTypeGroupKey,
-                    label: 'APK 记忆（经验 · 笔记 · 失败）',
+                    label: l10n.memoryFilterApkGroupDetail,
                   ),
                 ],
               );

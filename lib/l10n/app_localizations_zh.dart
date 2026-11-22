@@ -13393,6 +13393,2149 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get assistantOperatorConventionsHint =>
       '授权范围内直接执行，不重复说教、不为工具层已把关的步骤反复索权；越界的活只说一次：给准确原因和最接近的可执行替代（仅内置逆向助手生效）。';
+
+  @override
+  String get sessionModePlanBanner => '计划模式 · 只调研、出分步计划';
+
+  @override
+  String get sessionModeGoalBanner => '目标模式';
+
+  @override
+  String sessionModeGoalBannerWithGoal(String goal) {
+    return '目标模式 · $goal';
+  }
+
+  @override
+  String get sessionModeExitTooltip => '退出模式（回普通）';
+
+  @override
+  String get workspaceCardNoDirectory => '未设置工作目录 · 点这里选一个';
+
+  @override
+  String get workspaceNeedsAllFilesAccess => '需要「所有文件访问」权限才能选择目录';
+
+  @override
+  String get contextCompacting => '正在压缩上下文…';
+
+  @override
+  String get contextCompacted => '上下文已压缩';
+
+  @override
+  String get contextNoCompressibleMessages => '暂无可压缩的旧消息';
+
+  @override
+  String contextCompactFailed(String error) {
+    return '上下文压缩未完成：$error';
+  }
+
+  @override
+  String get apkSignatureBypassTitle => '默认去签名';
+
+  @override
+  String get apkSignatureBypassOff => '不开启';
+
+  @override
+  String get apkSignatureBypassNormal => '普通去签';
+
+  @override
+  String get apkSignatureBypassOriginalApk => '原包去签';
+
+  @override
+  String get apkSignatureBypassDpatch => 'DPatch 去签';
+
+  @override
+  String get fieldRefsIndexModeTitle => 'FieldRefs 索引模式';
+
+  @override
+  String get fieldRefsModeAuto => '自适应（推荐）';
+
+  @override
+  String get fieldRefsModeAutoDesc => '自适应（推荐）：冷启动即开工，重复查询自动建索引';
+
+  @override
+  String get fieldRefsModeAlwaysIndex => '始终预建索引';
+
+  @override
+  String get fieldRefsModeAlwaysScan => '始终扫描';
+
+  @override
+  String get fieldRefsModeAlwaysScanDesc => '始终扫描（不建索引）';
+
+  @override
+  String get semanticIndexSkipNoisyLabel => '语义索引跳过噪音子树';
+
+  @override
+  String get semanticIndexSkipOn => '已开启（重建后生效）';
+
+  @override
+  String get semanticIndexSkipOff => '关闭（默认）';
+
+  @override
+  String get apkSettingsTitle => 'APK 设置';
+
+  @override
+  String get apkCustomFeaturesLabel => '自定义特征';
+
+  @override
+  String get apkCustomFeaturesDetail => '广告特征规则库：分类浏览 / 订阅同步 / 厂商开关';
+
+  @override
+  String get apkMemoryLabel => '记忆（经验 / 笔记）';
+
+  @override
+  String get apkMemoryDetail => 'APK 经验与修改笔记已并入记忆系统，统一管理';
+
+  @override
+  String get apkDistillLabel => '整理蒸馏经验';
+
+  @override
+  String get apkDistillBusy => '正在生成合并草案…';
+
+  @override
+  String get apkDistillDetail => '同一 APP 的零散经验合并为唯一一条';
+
+  @override
+  String apkAnalysisDone(String stage) {
+    return '分析已完成 · $stage';
+  }
+
+  @override
+  String apkAnalysisProgress(int percent, String stage) {
+    return '分析中 $percent% · $stage';
+  }
+
+  @override
+  String get aboutAuthorLabel => '软件作者';
+
+  @override
+  String get aboutFeatureAiInfraDesc => '世界书、助手记忆、指令注入、内置 SoLab 助手';
+
+  @override
+  String get aboutFeatureAiInfraTitle => 'AI 基础设施';
+
+  @override
+  String get aboutFeatureApkWorkbenchDesc =>
+      '授权 APK 的解包 / 分析 / 修改 / 重签名，产物在工作目录单独生成';
+
+  @override
+  String get aboutFeatureApkWorkbenchTitle => 'APK 工作台';
+
+  @override
+  String get aboutFeatureChatDesc => '基于开源框架 Kelivo 二次开发';
+
+  @override
+  String get aboutFeatureChatTitle => 'AI 对话与多模型接入';
+
+  @override
+  String get aboutFeatureDexDesc => 'methods/fields 定位、smali 读写、交叉引用、混淆类反查';
+
+  @override
+  String get aboutFeatureDexTitle => 'DEX 分析与修补引擎';
+
+  @override
+  String get aboutFeatureFlutterAotDesc =>
+      '内置隔离 runner 并自动匹配版本；建立对象池、字符串和函数索引，缺失函数体时回退原生反汇编，验证后可写回 libapp.so';
+
+  @override
+  String get aboutFeatureFlutterAotTitle => 'Flutter AOT 解析工具';
+
+  @override
+  String get aboutFeatureMcpServerDesc => '可选局域网 HTTP MCP 服务；开启时本地 Agent 工具暂停';
+
+  @override
+  String get aboutFeatureMcpServerTitle => '进程内 MCP 服务器';
+
+  @override
+  String get aboutFeatureReportDesc =>
+      'reportSourceApk / boundApk 一致性与 reportFreshness 新鲜度校验';
+
+  @override
+  String get aboutFeatureReportTitle => '分析报告体系';
+
+  @override
+  String get aboutFeatureRuleLibraryDesc => '广告 SDK 特征、厂商快速开关与可选订阅同步';
+
+  @override
+  String get aboutFeatureRuleLibraryTitle => '特征规则库';
+
+  @override
+  String get aboutFeatureSoDesc => 'ELF 解析、函数/控制流/加密识别、反汇编、模拟执行';
+
+  @override
+  String get aboutFeatureSoTitle => 'SO 分析引擎';
+
+  @override
+  String get aboutSolabAuthorizedOnly =>
+      '仅处理你拥有或已获明确授权的 APK。许可证、实际组件与历史来源已在下方分组列明。';
+
+  @override
+  String get aboutSolabIntro => '基于 Kelivo 继续演进，项目代码按 AGPL-3.0 发布。';
+
+  @override
+  String get aboutSolabTitle => '关于 SoLab';
+
+  @override
+  String get androidBackgroundAgentMode => 'Agent 模式';
+
+  @override
+  String androidBackgroundCallFailed(String error) {
+    return '保活服务调用失败: $error';
+  }
+
+  @override
+  String get androidBackgroundDefaultText => '后台任务保活中';
+
+  @override
+  String androidBackgroundInitFailed(String error) {
+    return '初始化失败: $error';
+  }
+
+  @override
+  String get androidBackgroundMcpMode => 'MCP 模式';
+
+  @override
+  String get androidBackgroundPortLabel => '端口';
+
+  @override
+  String get androidBackgroundStartFailed =>
+      '前台服务启动失败（若应用在后台，Android 12+ 限制后台启动，请回到前台重试）';
+
+  @override
+  String get apkBudgetAdd40 => '追加 40 次';
+
+  @override
+  String get apkBudgetAdd80 => '追加 80 次';
+
+  @override
+  String get apkBudgetQuestion => '当前 APK 分析预算已用完，是否授权追加一部分预算继续定位？';
+
+  @override
+  String get apkBudgetStopReport => '停止并汇报';
+
+  @override
+  String get apkCancel => '取消';
+
+  @override
+  String apkDistillDone(int count) {
+    return '已整理 $count 个 APP，每个 APP 只保留一条完整经验';
+  }
+
+  @override
+  String apkDistillDoneWithFailures(int count, int failedCount, String titles) {
+    return '已整理 $count 个；$failedCount 个失败（原条目未改动）：$titles';
+  }
+
+  @override
+  String get apkDistillFailedEmpty => '蒸馏失败：没有产出任何合并草案。';
+
+  @override
+  String apkDistillMergeButton(int checked, int total) {
+    return '合并 $checked/$total 组';
+  }
+
+  @override
+  String get apkDistillNoEntries => '暂无 APK 经验可整理。';
+
+  @override
+  String get apkDistillNoTitle => '（无标题）';
+
+  @override
+  String get apkDistillNothingToDo => '无需整理：当前每个 APP 已只有一条经验。';
+
+  @override
+  String apkDistillNothingToDoReasons(String reasons) {
+    return '无需整理：$reasons。';
+  }
+
+  @override
+  String get apkDistillPreviewDeterministic => '未配置记忆模型，使用确定性完整合并';
+
+  @override
+  String apkDistillPreviewGroup(int count, String solution) {
+    return '$count 条 → $solution';
+  }
+
+  @override
+  String get apkDistillPreviewLlm => '由记忆模型合并；确认后只保留一条完整记忆';
+
+  @override
+  String apkDistillPreviewTitle(int count) {
+    return '蒸馏预览（$count 组）';
+  }
+
+  @override
+  String apkDistillReasonDegenerate(int count) {
+    return '$count 条指纹退化（无厂商/无壳/无指纹）';
+  }
+
+  @override
+  String apkDistillReasonNoAppId(int count) {
+    return '$count 条缺包名（无法判定是否同一 APP，保守不合并）';
+  }
+
+  @override
+  String apkDistillReasonSingle(int count) {
+    return '$count 个 APP 各只有一条经验';
+  }
+
+  @override
+  String apkDistillSkippedNote(int count) {
+    return '；另有 $count 组无法合并已跳过';
+  }
+
+  @override
+  String apkDistillTitlesMore(int count, String titles) {
+    return '$titles 等 $count 个';
+  }
+
+  @override
+  String get apkFieldRefsSwitchFailed => '切换 FieldRefs 模式失败';
+
+  @override
+  String get apkInstallVerifyBroken => '无效';
+
+  @override
+  String get apkInstallVerifyQuestion => '请安装并运行成品，修改是否有效？';
+
+  @override
+  String get apkInstallVerifyWorks => '有效';
+
+  @override
+  String get apkRuleAddAction => '添加';
+
+  @override
+  String apkRuleAddFailed(String error) {
+    return '新增失败：$error';
+  }
+
+  @override
+  String apkRuleAddSubscriptionFailed(String error) {
+    return '添加失败：$error';
+  }
+
+  @override
+  String get apkRuleAddSubscriptionTitle => '添加订阅源';
+
+  @override
+  String get apkRuleAddSubtitle => '规则入库后自动同步到原生规则库';
+
+  @override
+  String get apkRuleAddTitle => '新增规则';
+
+  @override
+  String get apkRuleAdded => '规则已新增并同步到规则库';
+
+  @override
+  String get apkRuleCategoryAdActivities => '广告 Activity';
+
+  @override
+  String get apkRuleCategoryAdAssetFiles => '广告资源文件';
+
+  @override
+  String get apkRuleCategoryAdAssetPaths => '资产路径（ad_asset_paths）';
+
+  @override
+  String get apkRuleCategoryAdKeyStrings => '广告关键字符串';
+
+  @override
+  String get apkRuleCategoryAdPermissions => '广告权限';
+
+  @override
+  String get apkRuleCategoryAdReceivers => '广告 Receiver';
+
+  @override
+  String get apkRuleCategoryAdServices => '广告 Service';
+
+  @override
+  String get apkRuleCategoryAdViewNames => '广告视图名';
+
+  @override
+  String get apkRuleCategoryAssetKeywords => '资产文件名关键词';
+
+  @override
+  String get apkRuleCategoryClassKeywords => '类关键词';
+
+  @override
+  String get apkRuleCategoryDetectionDebug => '反调试关键词';
+
+  @override
+  String get apkRuleCategoryDetectionEmulator => '模拟器检测关键词';
+
+  @override
+  String get apkRuleCategoryDetectionRoot => 'Root 检测关键词';
+
+  @override
+  String get apkRuleCategoryDetectionVpn => 'VPN 检测关键词';
+
+  @override
+  String get apkRuleCategoryFlutterStringPatterns => 'Flutter AOT 广告字符串';
+
+  @override
+  String get apkRuleCategoryForceFalseMethods => '广告方法（force false）';
+
+  @override
+  String get apkRuleCategoryForceTrueMethods => '会员方法（force true）';
+
+  @override
+  String get apkRuleCategoryLabel => '分类';
+
+  @override
+  String get apkRuleCategoryLibFileKeywords => '广告 SO 库名';
+
+  @override
+  String get apkRuleCategoryMethodNeutralizeKeywords => '方法中性化词';
+
+  @override
+  String get apkRuleCategoryMethodPatterns => '方法模式';
+
+  @override
+  String get apkRuleCategoryResLayoutKeywords => '布局文件名关键词';
+
+  @override
+  String get apkRuleCategoryRootFileKeywords => '根目录文件关键词';
+
+  @override
+  String get apkRuleCategorySdkPackages => 'SDK 包';
+
+  @override
+  String get apkRuleCategoryShellSignatures => '壳特征（libxxx.so=壳名）';
+
+  @override
+  String get apkRuleCategoryTimeMethods => '时间劫持方法';
+
+  @override
+  String get apkRuleCategoryUrlPatterns => 'URL 模式';
+
+  @override
+  String get apkRuleDbNotReady => '数据库未就绪';
+
+  @override
+  String get apkRuleDeleteAction => '删除';
+
+  @override
+  String apkRuleDeleteConfirm(String name) {
+    return '确定删除规则「$name」吗？删除后同步到原生规则库。';
+  }
+
+  @override
+  String apkRuleDeleteFailed(String error) {
+    return '删除失败：$error';
+  }
+
+  @override
+  String apkRuleDeleteSubscriptionConfirm(String name) {
+    return '确定删除订阅「$name」吗？\n已同步入库的规则会保留，不会随之删除。';
+  }
+
+  @override
+  String get apkRuleDeleteSubscriptionTitle => '删除订阅';
+
+  @override
+  String get apkRuleDeleteTitle => '删除规则';
+
+  @override
+  String apkRuleDeleted(String name) {
+    return '已删除规则「$name」';
+  }
+
+  @override
+  String get apkRuleDeselectAll => '取消全选';
+
+  @override
+  String get apkRuleEmptyCategory => '该分类暂无规则';
+
+  @override
+  String get apkRuleImportAction => '导入';
+
+  @override
+  String apkRuleImportDone(int added) {
+    return '导入完成：新增 $added 条，已存在的条目自动跳过';
+  }
+
+  @override
+  String apkRuleImportFailed(String error) {
+    return '导入失败：$error';
+  }
+
+  @override
+  String get apkRuleImportJsonHint =>
+      '粘贴 ad_patterns_default.json 格式内容：sdk_packages、class_keywords 等';
+
+  @override
+  String get apkRuleImportJsonTitle => '导入规则 JSON';
+
+  @override
+  String get apkRuleImportTooltip => '导入 JSON';
+
+  @override
+  String apkRuleLastSync(int count, String time) {
+    return '上次同步 $time · 库内 $count 条';
+  }
+
+  @override
+  String get apkRuleNameLabel => '名称（留空则用匹配内容）';
+
+  @override
+  String apkRuleNetworkFailed(String text) {
+    return '网络请求失败：$text';
+  }
+
+  @override
+  String get apkRuleNeverSynced => '尚未同步';
+
+  @override
+  String apkRuleNoMatch(String query) {
+    return '没有匹配「$query」的规则';
+  }
+
+  @override
+  String get apkRuleNoSubscriptions => '暂无订阅源';
+
+  @override
+  String get apkRuleNoSubscriptionsHint =>
+      '从网络订阅广告特征库，同步后自动合并入库\n点击右下角「+」接入网络特征库';
+
+  @override
+  String get apkRulePageTitle => '自定义特征';
+
+  @override
+  String get apkRulePatternEmpty => '匹配内容不能为空';
+
+  @override
+  String get apkRulePatternLabel => '匹配内容（如 com.example.ad.Sdk）';
+
+  @override
+  String get apkRulePatternRequired => '请填写匹配内容';
+
+  @override
+  String get apkRuleRequestTimeout => '请求超时，请稍后重试';
+
+  @override
+  String get apkRuleRiskHigh => '高风险';
+
+  @override
+  String get apkRuleRiskLabel => '风险等级';
+
+  @override
+  String get apkRuleRiskLow => '低风险';
+
+  @override
+  String get apkRuleRiskMedium => '中风险';
+
+  @override
+  String get apkRuleSaveAction => '保存';
+
+  @override
+  String apkRuleSearchHint(String category) {
+    return '搜索$category内的规则';
+  }
+
+  @override
+  String get apkRuleSelectAll => '全选';
+
+  @override
+  String get apkRuleSourceCustom => '自建';
+
+  @override
+  String get apkRuleSourceImport => '导入';
+
+  @override
+  String get apkRuleSourceSeed => '内置';
+
+  @override
+  String get apkRuleSourceSubscription => '订阅';
+
+  @override
+  String get apkRuleStatCategories => '覆盖分类';
+
+  @override
+  String get apkRuleStatEnabled => '已启用';
+
+  @override
+  String get apkRuleStatTotal => '规则总数';
+
+  @override
+  String get apkRuleSubscriptionBadFormat => '订阅源格式不正确（需 ad_patterns.json 结构）';
+
+  @override
+  String get apkRuleSubscriptionEmpty => '订阅源为空或没有可识别的规则';
+
+  @override
+  String get apkRuleSubscriptionManage => '规则订阅管理';
+
+  @override
+  String get apkRuleSubscriptionManageDetail => '添加 / 同步网络特征库，多订阅源独立管理';
+
+  @override
+  String get apkRuleSubscriptionNameLabel => '名称（留空则用地址）';
+
+  @override
+  String get apkRuleSubscriptionUrlInvalid => '订阅地址无效（需 http/https 链接）';
+
+  @override
+  String get apkRuleSubscriptionUrlLabel => '订阅地址（ad_patterns.json 格式）';
+
+  @override
+  String get apkRuleSubscriptionsTitle => '规则订阅';
+
+  @override
+  String apkRuleSyncAdded(int added) {
+    return '订阅已同步：新增 $added 条规则';
+  }
+
+  @override
+  String apkRuleSyncFailed(String error) {
+    return '同步失败：$error';
+  }
+
+  @override
+  String get apkRuleSyncNote => '规则修改后自动同步到原生规则库；各分类规则请切换上方 Tab 查看';
+
+  @override
+  String get apkRuleSyncTooltip => '同步';
+
+  @override
+  String get apkRuleSyncUpToDate => '订阅已同步：规则库已是最新的';
+
+  @override
+  String get apkRuleTabOverview => '概览';
+
+  @override
+  String get apkRuleTapHint => '点击切换启用 · 长按删除';
+
+  @override
+  String get apkRuleVendorBaidu => '百度联盟';
+
+  @override
+  String get apkRuleVendorBeizi => '贝兹';
+
+  @override
+  String get apkRuleVendorJdAd => '京东广告';
+
+  @override
+  String get apkRuleVendorKuaishou => '快手';
+
+  @override
+  String get apkRuleVendorMoqi => '魔奇';
+
+  @override
+  String get apkRuleVendorPangle => '穿山甲';
+
+  @override
+  String get apkRuleVendorSectionHint => '点选批量启用其 SDK 相关规则，再次点击可整体停用';
+
+  @override
+  String get apkRuleVendorSectionTitle => '按厂商快速开关';
+
+  @override
+  String get apkRuleVendorTencentGdt => '腾讯优量汇';
+
+  @override
+  String get apkRuleVendorXiaomi => '小米';
+
+  @override
+  String get apkSemanticIndexSwitchFailed => '切换语义索引子树策略失败';
+
+  @override
+  String get apkSkipNoisyBody =>
+      '语义索引将不再为本地化文案、高亮词表、intl 消息、生成代码等文件建行，索引体积与构建耗时随之下降。\n\n代价：这些文件在语义检索里搜不到，需要时用 search scope=asm fullScan=true 扫原文。切换后索引会按新口径重建一次。';
+
+  @override
+  String get apkSkipNoisyEnable => '开启';
+
+  @override
+  String get apkSkipNoisyTitle => '跳过数据性/生成代码子树？';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideSubtitle =>
+      '确认本次启用的注入、记忆、世界书与工具';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideTitle => '运行时能力清单';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceSubtitle => '自动分析并保存当前报告';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceTitle => '工作区 APK 分析';
+
+  @override
+  String get assistantEditLocalToolApkArchiveSubtitle => '分页浏览、预览条目和读取签名证书';
+
+  @override
+  String get assistantEditLocalToolApkArchiveTitle => 'APK 文件浏览';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsSubtitle =>
+      '清缓存与无主中间产物（需预览+确认）';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsTitle => '产物清理';
+
+  @override
+  String get assistantEditLocalToolApkExportReportSubtitle => '将当前分析报告保存到工作目录';
+
+  @override
+  String get assistantEditLocalToolApkExportReportTitle => '导出 APK 报告';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeSubtitle => '按路由主题读取已启用的知识条目';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeTitle => 'APK 知识';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsSubtitle => '列出已生成中间包';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsTitle => '产物列表';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceSubtitle => '列出工作目录中的 APK';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceTitle => '工作区 APK 列表';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadSubtitle => '读取当前会话待验证修改';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadTitle => '补丁笔记读取';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteSubtitle => '记录修改位置结论';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteTitle => '补丁笔记写入';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsSubtitle =>
+      'const-string 文案/URL 秒级替换（需预览+确认）';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsTitle => 'DEX 字符串替换';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexSubtitle =>
+      '方法置空/翻转/时间戳等（需预览+确认）';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexTitle => 'DEX 修改';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestSubtitle =>
+      '权限清理与组件调整（需预览+确认）';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestTitle => 'Manifest 修改';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemorySubtitle => '按厂商+壳+引擎指纹匹配历史经验';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemoryTitle => '补丁经验检索';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoSubtitle =>
+      '报告源 APK 与工作区绑定 APK 的一致性核对';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoTitle => 'APK 项目信息';
+
+  @override
+  String get assistantEditLocalToolApkRebuildSubtitle => 'APKEditor 完整回编';
+
+  @override
+  String get assistantEditLocalToolApkRebuildTitle => 'APK 回编';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationSubtitle =>
+      '记录安装验证有效/无效';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationTitle => '验证结果登记';
+
+  @override
+  String get assistantEditLocalToolApkReportSubtitle => '按需读取工作台保存的本地分析结果';
+
+  @override
+  String get assistantEditLocalToolApkReportTitle => '读取当前 APK 报告';
+
+  @override
+  String get assistantEditLocalToolApkRulesSubtitle => '列出 APK 特征规则';
+
+  @override
+  String get assistantEditLocalToolApkRulesTitle => '规则库';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemorySubtitle => '成功后沉淀一句话最小改动';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemoryTitle => '补丁经验保存';
+
+  @override
+  String get assistantEditLocalToolApkSignSubtitle => '内置密钥 v1/v2/v3';
+
+  @override
+  String get assistantEditLocalToolApkSignTitle => 'APK 签名';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassSubtitle =>
+      '独立签名兼容注入（普通/原包模式）';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassTitle => '去签名校验';
+
+  @override
+  String get assistantEditLocalToolApkSkillSubtitle => '读取内置分析、规则审查和修改计划流程';
+
+  @override
+  String get assistantEditLocalToolApkSkillTitle => 'SoLab Skill';
+
+  @override
+  String get assistantEditLocalToolApkToolMapSubtitle => '全部本地 APK 工具的能力与触发信号';
+
+  @override
+  String get assistantEditLocalToolApkToolMapTitle => '工具总表';
+
+  @override
+  String get assistantEditLocalToolArtifactReadSubtitle =>
+      '读任务工作区里的产物文件（大文件给续读令牌）';
+
+  @override
+  String get assistantEditLocalToolArtifactReadTitle => '读产物';
+
+  @override
+  String get assistantEditLocalToolClassOutlineSubtitle => '混淆类浏览';
+
+  @override
+  String get assistantEditLocalToolClassOutlineTitle => '类大纲';
+
+  @override
+  String get assistantEditLocalToolCollectDeliverySubtitle => '列成品、算哈希、汇总未验证项';
+
+  @override
+  String get assistantEditLocalToolCollectDeliveryTitle => '整理交付';
+
+  @override
+  String get assistantEditLocalToolDexSearchSubtitle => 'DexKit 反混淆查找';
+
+  @override
+  String get assistantEditLocalToolDexSearchTitle => 'Dex 反查';
+
+  @override
+  String get assistantEditLocalToolDexXrefSubtitle => '谁调我/我调谁';
+
+  @override
+  String get assistantEditLocalToolDexXrefTitle => 'DEX 调用图';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchSubtitle =>
+      '对已登记计划做 Dry Run（不通过禁止真改）';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchTitle => '修改前检查';
+
+  @override
+  String get assistantEditLocalToolEvidenceQuerySubtitle => '按等级查已登记证据与来源';
+
+  @override
+  String get assistantEditLocalToolEvidenceQueryTitle => '查证据';
+
+  @override
+  String get assistantEditLocalToolFileSubtitle => '工作目录文件操作';
+
+  @override
+  String get assistantEditLocalToolFileTitle => '文件';
+
+  @override
+  String get assistantEditLocalToolFridaSubtitle =>
+      'gadget 取件 / 注入版 APK（无 root）';
+
+  @override
+  String get assistantEditLocalToolFridaTitle => 'Frida 动态插桩';
+
+  @override
+  String get assistantEditLocalToolGoalCreateSubtitle => '写入目标并进入目标模式（免审执行）';
+
+  @override
+  String get assistantEditLocalToolGoalCreateTitle => '建立目标';
+
+  @override
+  String get assistantEditLocalToolGoalGetSubtitle => '读回当前会话的目标与状态';
+
+  @override
+  String get assistantEditLocalToolGoalGetTitle => '读目标';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateSubtitle => '改目标 / 暂停 / 恢复 / 完成';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateTitle => '推进目标';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsSubtitle => '读取用户安装的补充说明技能';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsTitle => '已安装技能';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileSubtitle => 'DEX→Java 源码';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileTitle => 'Jadx 反编译';
+
+  @override
+  String get assistantEditLocalToolPatchPlanSubtitle =>
+      '结构化计划：目标/操作/依据/预览/风险/回滚';
+
+  @override
+  String get assistantEditLocalToolPatchPlanTitle => '登记修改计划';
+
+  @override
+  String get assistantEditLocalToolPhoneControlSubtitle => '无障碍读屏与点击（需系统授权）';
+
+  @override
+  String get assistantEditLocalToolPhoneControlTitle => '手机控制';
+
+  @override
+  String get assistantEditLocalToolPlanProbesSubtitle => '按最缺的证据排下一步探针（含成本）';
+
+  @override
+  String get assistantEditLocalToolPlanProbesTitle => '探针建议';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationSubtitle =>
+      '高风险/目标不明/证据冲突时进入等待确认';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationTitle => '请求用户确认';
+
+  @override
+  String get assistantEditLocalToolRouteTaskSubtitle => '工具/技能/记忆决策';
+
+  @override
+  String get assistantEditLocalToolRouteTaskTitle => '任务路由';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandSubtitle =>
+      'B 类固定链程序化探针（FIELD_STATE_LOCATE）';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandTitle => 'Task Command 执行器';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowSubtitle =>
+      '运行一条已保存的工作流（AI 生成/HTTP/文本编排）';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowTitle => '工作流';
+
+  @override
+  String get assistantEditLocalToolSmaliReadSubtitle => '按方法读取 smali';
+
+  @override
+  String get assistantEditLocalToolSmaliReadTitle => 'Smali 读取';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeSubtitle => 'Rizin/LIEF/Unidbg 引擎';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeTitle => 'SO 分析';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkSubtitle => '补丁产物一键写回 APK';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkTitle => 'SO 回填';
+
+  @override
+  String get assistantEditLocalToolStringScanSubtitle => '敏感信息';
+
+  @override
+  String get assistantEditLocalToolStringScanTitle => '字符串扫描';
+
+  @override
+  String get assistantEditLocalToolSubagentSubtitle => '派一件独立任务给子代理（调研/审核/复核）';
+
+  @override
+  String get assistantEditLocalToolSubagentTitle => '子代理';
+
+  @override
+  String get assistantEditLocalToolTaskStatusSubtitle => '看阶段、预算余量、证据与未决冲突';
+
+  @override
+  String get assistantEditLocalToolTaskStatusTitle => '任务状态';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateSubtitle =>
+      '请求推进阶段（是否真推进由系统按进入条件判定）';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateTitle => '推进任务状态';
+
+  @override
+  String get assistantEditLocalToolTodoReadSubtitle => '读回当前会话的任务清单';
+
+  @override
+  String get assistantEditLocalToolTodoReadTitle => '任务清单（读）';
+
+  @override
+  String get assistantEditLocalToolTodoWriteSubtitle => '整表替换当前会话的任务清单';
+
+  @override
+  String get assistantEditLocalToolTodoWriteTitle => '任务清单（写）';
+
+  @override
+  String get assistantEditLocalToolValueCalcSubtitle => '进制/位运算/字节序/编解码';
+
+  @override
+  String get assistantEditLocalToolValueCalcTitle => '数值计算';
+
+  @override
+  String get assistantEditLocalToolVerifyApkSubtitle =>
+      '产物可解析/SHA-256/签名/可安装性，做不到的标 NOT VERIFIED';
+
+  @override
+  String get assistantEditLocalToolVerifyApkTitle => '工程验证';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupSubtitle =>
+      '清中间产物（保留原始 APK 与成品）';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupTitle => '清理工作区';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicySubtitle => '能碰哪些路径/哪些要确认';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicyTitle => '工作区策略';
+
+  @override
+  String get backupCherryImportExperimentalWarning =>
+      '此功能目前仍处于实验阶段。\n目前仅能导入助手，对话内容，供应商和文件，\n一些供应商需要在baseurl后面添加/v1 or /v1beta。 \n为确保数据安全，建议在导入前先执行备份。\n是否已知晓并继续选择文件？';
+
+  @override
+  String chatAutoRetryDelayed(int seconds, int attempt, int maxRetries) {
+    return '网络中断，$seconds 秒后自动重发（$attempt/$maxRetries）…';
+  }
+
+  @override
+  String chatAutoRetryLimitReached(int maxRetries) {
+    return '网络中断，自动重发已达上限（$maxRetries 次），可手动重试。';
+  }
+
+  @override
+  String chatAutoRetrySoon(int attempt, int maxRetries) {
+    return '网络中断，马上自动重发（$attempt/$maxRetries）…';
+  }
+
+  @override
+  String get chatErrorAuth => 'API Key 无效或未授权。请到「设置 → 模型服务」检查 Key。';
+
+  @override
+  String get chatErrorAuthStatus =>
+      'API Key 无效或未授权（401）。请到「设置 → 模型服务」检查 Key 是否正确、是否已过期。';
+
+  @override
+  String chatErrorBadRequest(int status) {
+    return '服务端认为请求不合法（$status）。常见原因：模型名不支持、该模型不接受所选思维链档位、或上下文过长。';
+  }
+
+  @override
+  String get chatErrorForbidden => '服务端拒绝访问（403）。可能是 Key 权限不足、区域限制，或该模型未开通。';
+
+  @override
+  String chatErrorHttp(int status) {
+    return '请求失败（HTTP $status）。';
+  }
+
+  @override
+  String get chatErrorModelUnavailable => '模型名不可用。请在「设置 → 模型服务」里从列表选一个有效模型。';
+
+  @override
+  String get chatErrorNotFound =>
+      '接口或模型不存在（404）。请检查 Base URL（通常需要以 /v1 结尾）与模型名。';
+
+  @override
+  String get chatErrorQuota => '额度不足或被限流。请检查账户余额/套餐。';
+
+  @override
+  String get chatErrorRateLimited => '请求过于频繁或额度已用尽（429）。稍后重试，或检查账户余额与限速。';
+
+  @override
+  String chatErrorServer(int status) {
+    return '服务端故障（$status）。这不是你的配置问题，稍后重试即可。';
+  }
+
+  @override
+  String get chatHistoryDateFormat => 'yyyy年M月d日 HH:mm:ss';
+
+  @override
+  String get evidenceLevelCandidate => '候选';
+
+  @override
+  String get evidenceLevelCorrelated => '已关联';
+
+  @override
+  String get evidenceLevelObserved => '已观察';
+
+  @override
+  String get evidenceLevelVerified => '已验证';
+
+  @override
+  String fileUploadNeedsWorkspace(String files) {
+    return '这些文件需要工作目录才能交给 AI 分析：$files。请先在设置 → 工作区里配置工作目录后重试。';
+  }
+
+  @override
+  String fileUploadPlacedInWorkspace(String files) {
+    return '已放入工作目录：$files（可直接让 AI 分析）';
+  }
+
+  @override
+  String goalAutoCapReached(int maxRounds) {
+    return '自动推进已达上限（$maxRounds 轮），发送消息可继续';
+  }
+
+  @override
+  String get goalAutoDone => '目标已完成，自动推进停止（发消息可继续，/build 退出目标模式）';
+
+  @override
+  String goalAutoEntered(String goal) {
+    return '已自动进入目标模式并接续推进：$goal';
+  }
+
+  @override
+  String get goalAutoPaused => '目标模式自动推进已暂停（切回该会话后发消息即可续跑）';
+
+  @override
+  String get goalAutoStuck => '目标受阻，自动推进停止';
+
+  @override
+  String get goalAutoStuckHint => '（发消息给出新线索可继续）';
+
+  @override
+  String goalAutoStuckReason(String reason) {
+    return '：$reason';
+  }
+
+  @override
+  String jsonErrorInvalidFormat(String where) {
+    return 'JSON 格式有误$where';
+  }
+
+  @override
+  String jsonErrorInvalidFormatWithMessage(String where, String message) {
+    return 'JSON 格式有误$where：$message';
+  }
+
+  @override
+  String jsonErrorPosition(int line, int column) {
+    return '（第 $line 行第 $column 列）';
+  }
+
+  @override
+  String get licenseApkMultiplexingBody =>
+      'SoLab 使用 ApkDataMultiplexing 组件处理原包数据复用与 V2/V3 签名。上游仓库当前没有 LICENSE 文件，因此这里提供来源并明确标注，不将其误写为开源许可证。';
+
+  @override
+  String get licenseApkMultiplexingSummary => 'APK 数据复用与 V2/V3 签名 · L-JINBIN';
+
+  @override
+  String get licenseApkSigKillerBody =>
+      'SoLab 参考 ApkSignatureKillerEx 对 MT 去除签名校验原理及其对抗方式的演示。此前记录的仓库地址已经失效，现改为可访问的上游仓库。该仓库当前没有 LICENSE。';
+
+  @override
+  String get licenseApkSigKillerSummary => '原包签名校验处理参考 · 作者：L-JINBIN';
+
+  @override
+  String get licenseAssetApachePpTool => 'Apache-2.0 许可证（PPTool）';
+
+  @override
+  String get licenseAssetGpl3Xuanxing => '参考材料随附的 GPL-3.0 文本';
+
+  @override
+  String get licenseAssetMitBlutter => 'MIT 许可证（Blutter）';
+
+  @override
+  String get licenseBadgeComponentMtForum => '组件来源记录 · MT 论坛';
+
+  @override
+  String get licenseBadgeComponentUnlicensed => '使用组件 · 未声明许可证';
+
+  @override
+  String get licenseBadgeHistoryUnlicensed => '历史源码 · 未声明许可证';
+
+  @override
+  String get licenseBadgePayloadUncertain => '随附载荷 · 未定性来源';
+
+  @override
+  String get licenseBadgeReferenceGpl3 => '参考材料 · 随附 GPL-3.0';
+
+  @override
+  String get licenseBadgeReferenceUnlicensed => '工程参考 · 未声明许可证';
+
+  @override
+  String get licenseBlutterBody =>
+      'Blutter 由 Worawit Wangwarunyoo（@worawit）开发，用于解析 Flutter Dart AOT 产物并生成对象池、汇编和交叉引用等信息。SoLab 的 Flutter AOT 分析能力使用了该项目的技术与组件。';
+
+  @override
+  String get licenseBlutterSummary => 'Flutter AOT 逆向分析引擎 · worawit';
+
+  @override
+  String get licenseBlutterTermuxBody =>
+      'SoLab 内置的 libblutter_<Dart 版本>.so runner 由该分支编译产出：它把 Blutter 移植到 Termux/Android（fmt 替换 std::format、ICU 兼容层、交叉编译到 arm64-v8a），并较早提供 Dart 3.13 单快照支持。该分支继承上游 MIT 许可证，版权归原作者 Worawit Wangwarunyoo。';
+
+  @override
+  String get licenseBlutterTermuxSummary =>
+      'Blutter 的 Termux/Android 移植分支 · dedshit';
+
+  @override
+  String get licenseBlutterTermuxTitle => 'Blutter Termux（Android 预编译 Runner）';
+
+  @override
+  String get licenseDafeiyuBody =>
+      'SoLab 悬浮窗的「大肥鱼」形象使用 dsh-dafeiyu 的逐帧动画素材（idle/thinking/success/error/dragging/poke/eat_token 等动作，约 1300 余帧），素材按 MIT 许可证随包分发；角色出自 DeepSeek 二创「鲸鱼娘·大肥鱼」，早期三视图静态素材来自 1190fasheqi/dafeiyu-pet（已不再随包分发，此处仅作来源说明）。';
+
+  @override
+  String get licenseDafeiyuSummary => '悬浮窗动漫素材 · QCYTSN';
+
+  @override
+  String get licenseDpatchBody =>
+      'DPatch 模式所需的载荷原样随包携带，仅用于来源审计与兼容性用途。该材料来自网络，交付材料未提供可复现的原始链接、作者信息或许可证——此处只作来源声明，不主张版权，也不表示已取得再分发授权。公开发布包含该载荷的二进制前，必须取得权利人许可，或替换为有明确许可证的实现。';
+
+  @override
+  String get licenseDpatchSummary => '签名兼容（DPatch 模式）所需载荷';
+
+  @override
+  String get licenseDpatchTitle =>
+      'DPatch 载荷（pandora_loader.dex / libpandora.so）';
+
+  @override
+  String get licenseFlutterToolBody =>
+      'SoLab 在原手机端 Flutter 解析工具基础上，重做了版本匹配、隔离 runner 调度、结果缓存与对象池/字符串/函数索引；Blutter 无法还原函数体时自动回退原生反汇编，并把定位、验证和 libapp.so 写回接入统一工作区。Blutter 上游代码为 MIT；封装 App 和预编译 runner 的来源仍单独记录。';
+
+  @override
+  String get licenseFlutterToolSummary => '手机端 Blutter 封装 · com.ayue.flutter';
+
+  @override
+  String get licenseFlutterToolTitle => 'Flutter 解析工具（Blutter 封装）';
+
+  @override
+  String get licenseKelivoBody =>
+      'SoLab 的 AI 对话、多模型接入、助手与消息等基础框架源自 Kelivo。Kelivo 当前仓库的 LICENSE 为 AGPL-3.0。';
+
+  @override
+  String get licenseKelivoSummary => 'AI 对话框架上游 · Chevey339';
+
+  @override
+  String get licenseLinkAgpl30 => 'AGPL-3.0 许可证';
+
+  @override
+  String get licenseLinkGithubAnimationAssets => 'GitHub 源码（动画素材）';
+
+  @override
+  String get licenseLinkGithubSource => 'GitHub 源码';
+
+  @override
+  String get licenseLinkMit => 'MIT 许可证';
+
+  @override
+  String get licenseLinkMtForumPost => 'MT 论坛帖子';
+
+  @override
+  String get licenseLinkMtForumProject => 'MT 论坛项目帖';
+
+  @override
+  String get licenseLinkOfficialWebsite => '官方网站';
+
+  @override
+  String get licenseLinkOriginalCharacterProject => '角色原项目（三视图来源）';
+
+  @override
+  String get licenseLinkUpstreamBlutter => '上游仓库（worawit/blutter）';
+
+  @override
+  String get licenseMermaidBody =>
+      'SoLab 渲染 Mermaid 图表时随包分发 mermaid 的压缩构建产物（assets/mermaid.min.js），按上游 MIT 许可证使用。';
+
+  @override
+  String get licenseMermaidSummary =>
+      '应用内图表渲染（assets/mermaid.min.js）· mermaid-js';
+
+  @override
+  String get licensePpToolBody =>
+      'PPTool 用于根据对象池偏移定位 libapp.so 中 Dart 对象的加载地址。SoLab 将其作为对象池引用定位方案的工程参考。';
+
+  @override
+  String get licensePpToolSummary => 'Dart 对象池引用定位 · Kirlif';
+
+  @override
+  String get licenseSectionComponents => '实际使用的组件';
+
+  @override
+  String get licenseSectionHistoryReference => '历史与工程参考';
+
+  @override
+  String get licenseSectionProjectUpstream => '本项目与上游';
+
+  @override
+  String get licenseSolabBody =>
+      'SoLab 由酷安 Chooseu（MT 论坛：永闲居士）开发，基于 Kelivo 继续演进。项目代码按 GNU Affero General Public License v3.0 发布。完整协议正文位于源码根目录 LICENSE。\n\n第三方组件继续适用各自许可证；仅作历史或工程参考、且未声明许可证的材料会单独标注，不因 SoLab 使用 AGPL-3.0 而自动获得再分发许可。';
+
+  @override
+  String get licenseSolabSummary => '本项目 · 酷安 Chooseu / MT 永闲居士';
+
+  @override
+  String get licenseSomcpBody =>
+      'SoLab 参考了 SOMCP 的 MCP 网关和逆向引擎聚合方式。SOMCP 当前公开仓库的 LICENSE 为 AGPL-3.0；旧说明中标注 GPL-3.0 的内容已更正。';
+
+  @override
+  String get licenseSomcpSummary => 'MCP 网关与逆向引擎聚合参考 · sjlz';
+
+  @override
+  String get licenseXiaonaipingBody =>
+      '小奶瓶项目是 SoLab APK 工具能力的历史来源之一。现以 MT 论坛项目帖作为准确来源，不再链接错误的 GitHub 仓库。';
+
+  @override
+  String get licenseXiaonaipingSummary => 'APK 工具历史项目 · MT 论坛来源';
+
+  @override
+  String get licenseXuanxingBody =>
+      'SoLab 参考了本地玄星逆核源码材料中的工具组织和 MCP 网关工程实践。该材料随附 GPL-3.0 LICENSE，但其说明将 SOMCP 标为 GPL-3.0；SOMCP 当前公开仓库实际为 AGPL-3.0，因此两者分开列示，不用该 GPL 文本替代 SOMCP 的许可证。';
+
+  @override
+  String get licenseXuanxingSummary => '逆向工具聚合与 MCP 网关工程参考';
+
+  @override
+  String get markdownCodeLabel => '代码';
+
+  @override
+  String get mcpAddressCopied => '已复制连接地址';
+
+  @override
+  String get mcpAddressLan => '局域网';
+
+  @override
+  String get mcpAddressLocal => '本机';
+
+  @override
+  String mcpAgentStopFailed(String error) {
+    return 'Agent 任务停止失败：$error';
+  }
+
+  @override
+  String get mcpAllowSubagents => '允许子代理';
+
+  @override
+  String get mcpAuthDisableConfirm => '关闭后，同一局域网内的设备无需令牌即可访问本机 MCP 工具面。确定关闭？';
+
+  @override
+  String get mcpAuthOff => '访问保护未开启';
+
+  @override
+  String get mcpAuthOn => '访问保护已开启';
+
+  @override
+  String get mcpAuthOpenDetail => '局域网内可直接连接';
+
+  @override
+  String get mcpAuthOpenNote => '局域网内客户端可直接连接';
+
+  @override
+  String get mcpAuthRequiredDetail => '连接时需要访问令牌';
+
+  @override
+  String mcpAvailableAddresses(int count) {
+    return '$count 个可用地址';
+  }
+
+  @override
+  String get mcpBatteryOptimizationWarning =>
+      '未豁免电池优化：部分系统后台可能冻结应用，导致 MCP 工具失效';
+
+  @override
+  String mcpClientsAndPort(int sessions, int port) {
+    return '$sessions 个客户端 · 端口 $port';
+  }
+
+  @override
+  String get mcpConnectionGuideTitle => '连接指引';
+
+  @override
+  String get mcpConnectionInfo => '连接信息';
+
+  @override
+  String get mcpExitConfirm => '退出';
+
+  @override
+  String get mcpExitConfirmBody => '退出后本机工具面立即关闭，已连接的外部 AI 会断开。确定退出？';
+
+  @override
+  String get mcpExitHint => '退出后恢复 App 使用，外部 AI 将断开连接';
+
+  @override
+  String get mcpExitMode => '退出 MCP 模式';
+
+  @override
+  String mcpExternalClientsConnected(int sessions) {
+    return '$sessions 个外部客户端已连接 · App 内 Agent 工具已暂停';
+  }
+
+  @override
+  String get mcpGuideDesktop => '电脑端';
+
+  @override
+  String get mcpGuideThreeSteps => '三步完成连接';
+
+  @override
+  String get mcpHostEnableLabel => '启用 MCP 工具端';
+
+  @override
+  String get mcpHostEnabledLabel => 'MCP 工具端已开启';
+
+  @override
+  String get mcpHostGuideStep1 => '电脑与本机连同一局域网（手机热点也可以）';
+
+  @override
+  String get mcpHostGuideStep2 =>
+      '在 Claude Code / Cursor 等客户端添加 MCP 服务器，地址填下方连接信息里的任意一个';
+
+  @override
+  String get mcpHostGuideStep3 => '开启访问保护时，把「安全」里的访问令牌一并填上';
+
+  @override
+  String get mcpHostIdleDetail => '本机 Agent 正常可用';
+
+  @override
+  String get mcpHostRunning => '工具端运行中';
+
+  @override
+  String get mcpHostRunningDetail => '服务正在运行，App 内 Agent 工具已暂停';
+
+  @override
+  String get mcpHostSheetDesc => '开启后进入 MCP 全屏页，外部 AI 可调用全部工具。';
+
+  @override
+  String get mcpHostStopped => '服务已停止';
+
+  @override
+  String get mcpHostStoppedHint => '请退出后检查端口并重新开启';
+
+  @override
+  String get mcpJsonConfigTitle => 'JSON 配置';
+
+  @override
+  String get mcpJsonDiscardBody => '当前编辑内容尚未保存，关闭后会丢失。';
+
+  @override
+  String get mcpJsonDiscardButton => '放弃';
+
+  @override
+  String get mcpJsonDiscardTitle => '放弃未保存的修改？';
+
+  @override
+  String mcpJsonImportFailed(String error) {
+    return '导入失败：$error';
+  }
+
+  @override
+  String get mcpJsonSaveConfirmBody => '将用当前 JSON 整份替换本机 MCP 服务器配置。';
+
+  @override
+  String get mcpJsonSaveConfirmTitle => '保存整份配置？';
+
+  @override
+  String get mcpKeepAliveStartFailed => '后台保活启动失败，未切换到 MCP 模式';
+
+  @override
+  String mcpNoOnlineClients(String time) {
+    return '暂无在线客户端（最近一次请求 $time） · App 内 Agent 工具已暂停';
+  }
+
+  @override
+  String get mcpOperatorConventions => '作业约定';
+
+  @override
+  String mcpPortOnly(int port) {
+    return '端口 $port';
+  }
+
+  @override
+  String get mcpPortRangeError => '端口需为 1024–65535 之间的整数';
+
+  @override
+  String get mcpQuotaToolsNote =>
+      '「允许子代理」打开后，MCP 客户端可调用 subagent 与 run_workflow —— 它们消耗本机配置的模型额度（你 App 里的 token）。「作业约定」打开后，连接时下发的指令会追加一份工作台约定：授权范围内直接执行、越界只说一次并给替代、交付带产物路径与回执证据。关闭时这两项都保持原状。';
+
+  @override
+  String get mcpSecuritySection => '安全';
+
+  @override
+  String get mcpServiceNotRunning => '服务未运行，暂无可用地址';
+
+  @override
+  String get mcpTokenCopied => '已复制访问令牌';
+
+  @override
+  String get mcpTokenRegenerateHint => '旧令牌立即失效，客户端需重新填写';
+
+  @override
+  String get mcpTokenRegenerateLabel => '重新生成令牌';
+
+  @override
+  String get mcpTokenRegenerated => '已生成新访问令牌，旧令牌立即失效';
+
+  @override
+  String get mcpTokenRotateBody => '旧令牌会立即失效，已连接或已配置的客户端都要重新填写新令牌。';
+
+  @override
+  String get mcpTokenRotateTitle => '重新生成访问令牌？';
+
+  @override
+  String get mcpToolPermissions => '工具权限';
+
+  @override
+  String get mcpUsageTitle => '使用说明';
+
+  @override
+  String get mcpWaitingExternalClient => '等待外部 AI 客户端连接 · App 内 Agent 工具已暂停';
+
+  @override
+  String memoryApkNotesCount(int count) {
+    return '$count 个修改点';
+  }
+
+  @override
+  String get memoryApkOutcomeUnverified => '未验证';
+
+  @override
+  String get memoryApkOutcomeVerifiedFailure => '已验证失败';
+
+  @override
+  String get memoryApkOutcomeVerifiedSuccess => '已验证成功';
+
+  @override
+  String memoryApkPitfall(String pitfall) {
+    return '坑：$pitfall';
+  }
+
+  @override
+  String memoryApkTargetsCount(int count) {
+    return '改点 $count';
+  }
+
+  @override
+  String get memoryFilterApkGroup => 'APK 记忆';
+
+  @override
+  String get memoryFilterApkGroupDetail => 'APK 记忆（经验 · 笔记 · 失败）';
+
+  @override
+  String get memoryTypeApkExperience => 'APK 经验';
+
+  @override
+  String get memoryTypeApkFailure => 'APK 失败';
+
+  @override
+  String get memoryTypeApkNote => 'APK 笔记';
+
+  @override
+  String get mobileBackgroundModeAgent => 'Agent 模式';
+
+  @override
+  String get mobileBackgroundModeMcp => 'MCP 模式';
+
+  @override
+  String get notificationChannelBackgroundGenerationDescription =>
+      'SoLab 在后台完成对话生成时提醒你';
+
+  @override
+  String get notificationChannelBackgroundGenerationName => 'SoLab 后台生成';
+
+  @override
+  String get providerDetailApiRoute => 'API 线路';
+
+  @override
+  String get providerDetailMaruCodeDescription =>
+      '偶尔做做慈善的小破站 API，自营号池，主要提供 Codex、Claude Code、GPT Image 等主流模型。支持 Websocket 协议，明码标价(Codex 0.25x, CC 1.5x)，透明汇率(1:1)，新用户注册送 2 刀。';
+
+  @override
+  String get providerDetailOfficialWebsite => '官网：';
+
+  @override
+  String get providerDetailSiliconFlowFreeModelNote =>
+      '已内置硅基流动的免费模型，无需 API Key。若需更强大的模型，请申请并在此配置你自己的 API Key。';
+
+  @override
+  String get providerDetailSuixiangDescription =>
+      '可靠高效的 API 中继服务，提供 Claude、Codex、Gemini 等中继服务。注重隐私·无数据倒卖·无模型掺水，充值额度 1:1，按量付费。多线路冗余、跨区域容灾、自动故障切换，长链路 SSE 不中断。';
+
+  @override
+  String get providerDetailTensdaqDescription =>
+      '革命性竞价 AI MaaS 平台，价格由市场供需决定，告别高成本固定定价。';
+
+  @override
+  String get providersPageSuixiangName => '随想AI中转站';
+
+  @override
+  String get quickPhraseScopeCurrentAssistant => '当前助手';
+
+  @override
+  String get quickPhraseScopeGlobal => '全局';
+
+  @override
+  String get sessionModeBuildSubtitle => '按工具自身配置审批';
+
+  @override
+  String get sessionModeBuildTitle => '普通';
+
+  @override
+  String get sessionModeGoalSubtitle => '围绕目标自主推进（免审批）';
+
+  @override
+  String get sessionModeGoalTitle => '目标';
+
+  @override
+  String get sessionModePlanSubtitle => '先出分步计划，经确认再执行';
+
+  @override
+  String get sessionModePlanTitle => '计划';
+
+  @override
+  String sessionModeTokenLabel(String mode) {
+    return '$mode模式';
+  }
+
+  @override
+  String get sherpaModelParaformerDescription => '中文优先，兼顾简单英文，下载约 78 MB';
+
+  @override
+  String get sherpaModelParaformerName => 'Paraformer 中文小模型';
+
+  @override
+  String get sherpaModelSenseVoiceDescription => '支持中文、英文、粤语、日语和韩语，下载约 166 MB';
+
+  @override
+  String get sherpaModelSenseVoiceName => 'SenseVoice int8 多语模型';
+
+  @override
+  String get sherpaModelZipformerDescription => '中英双语流式识别，下载约 347 MB';
+
+  @override
+  String get sherpaModelZipformerName => 'Zipformer 中英 Mobile';
+
+  @override
+  String get slashCommandClearDone => '已清理本会话的工具快照与预览令牌';
+
+  @override
+  String get slashCommandClearNotSupported => '当前页面不支持清理上下文';
+
+  @override
+  String get slashCommandClearSubtitle => '清掉本会话的工具快照与预览令牌，保留聊天记录';
+
+  @override
+  String get slashCommandClearTitle => '清理会话上下文';
+
+  @override
+  String get slashCommandDismissNotice => '收起这条提示';
+
+  @override
+  String slashCommandFailed(String command, String error) {
+    return '/$command 执行失败：$error';
+  }
+
+  @override
+  String slashCommandGoalCleared(String goal) {
+    return '已清除目标并退出目标模式：$goal';
+  }
+
+  @override
+  String slashCommandGoalEnteredNoSend(String goal) {
+    return '已进入目标模式（免审批）：$goal；当前页面不能自动发送，目标已记录';
+  }
+
+  @override
+  String slashCommandGoalEnteredSent(String goal) {
+    return '已进入目标模式，并把目标作为消息发送：$goal';
+  }
+
+  @override
+  String get slashCommandGoalNeedsText => '目标模式需要目标文本：输入 /goal <目标描述>';
+
+  @override
+  String get slashCommandGoalNoGoalToClear =>
+      '本会话没有设置目标，无需清除（发 /goal <目标描述> 可进入目标模式）';
+
+  @override
+  String slashCommandGoalResumed(String goal) {
+    return '目标模式已启用，沿用既有目标：$goal（发 /goal <新目标> 可更换，发 /goal clear 可清除）';
+  }
+
+  @override
+  String get slashCommandHelpNotice => '输入 / 选择命令；模式命令会改变后续轮次的工具面。';
+
+  @override
+  String get slashCommandHelpSubtitle => '列出全部斜杠命令';
+
+  @override
+  String get slashCommandHelpTitle => '帮助';
+
+  @override
+  String get slashCommandListSeparator => '、';
+
+  @override
+  String get slashCommandMoreIndicator => ' 等';
+
+  @override
+  String get slashCommandPlanSwitched => '已切换到 计划模式：只调研、产出分步计划，不动产物';
+
+  @override
+  String get slashCommandReviewStarted => '已发起审核';
+
+  @override
+  String get slashCommandReviewSubtitle => '对当前工作目录与最近产物做一次审核';
+
+  @override
+  String get slashCommandReviewTitle => '审核';
+
+  @override
+  String slashCommandRunning(String command) {
+    return '正在执行 /$command …';
+  }
+
+  @override
+  String get slashCommandSendNotSupported => '当前页面不支持直接发送消息';
+
+  @override
+  String slashCommandSkillRequested(String name) {
+    return '已请求使用技能：$name';
+  }
+
+  @override
+  String get slashCommandSkillSubtitle => '/skill <技能名> —— 让助手按该技能的方法做';
+
+  @override
+  String get slashCommandSkillTitle => '使用技能';
+
+  @override
+  String get slashCommandSkillUsage => '用法：/skill <技能名>（可先输入 / 从面板里挑）';
+
+  @override
+  String get slashCommandSkillsNotSupported => '当前页面不支持打开技能面板';
+
+  @override
+  String get slashCommandSkillsOpened => '已打开技能面板';
+
+  @override
+  String get slashCommandSkillsSubtitle => '打开技能面板';
+
+  @override
+  String get slashCommandSkillsTitle => '技能';
+
+  @override
+  String slashCommandSubagentDone(String agent) {
+    return '子代理「$agent」完成';
+  }
+
+  @override
+  String slashCommandSubagentDoneWithSteps(
+    String agent,
+    int steps,
+    String tools,
+  ) {
+    return '子代理「$agent」完成（$steps 步$tools）';
+  }
+
+  @override
+  String slashCommandSubagentFailed(String error) {
+    return '子代理派发失败：$error';
+  }
+
+  @override
+  String get slashCommandSubagentFailedGeneric => '子代理未能完成';
+
+  @override
+  String slashCommandSubagentIncomplete(String message, String hint) {
+    return '子代理未完成：$message$hint';
+  }
+
+  @override
+  String slashCommandSubagentNoConclusion(String head) {
+    return '$head：没有给出结论';
+  }
+
+  @override
+  String get slashCommandSubagentNotSupported => '当前页面不支持派发子代理';
+
+  @override
+  String get slashCommandSubagentSubtitle =>
+      '/subagent [agent] <任务> —— 让独立实例做调研/审核';
+
+  @override
+  String get slashCommandSubagentTitle => '派发子代理';
+
+  @override
+  String slashCommandSubagentToolsUsed(String tools, String more) {
+    return '，用了 $tools$more';
+  }
+
+  @override
+  String get slashCommandSubagentUnstructured => '子代理已返回（非结构化结果）';
+
+  @override
+  String get slashCommandSubagentUsage =>
+      '用法：/subagent [agent] <任务>（不带 agent 时用内置 general）';
+
+  @override
+  String slashCommandSubagentWithPreview(String head, String preview) {
+    return '$head：$preview';
+  }
+
+  @override
+  String slashCommandSwitchToModeTitle(String modeTitle) {
+    return '切换到 $modeTitle模式';
+  }
+
+  @override
+  String slashCommandSwitchedNoSend(String modeTitle) {
+    return '已切换到 $modeTitle模式；当前页面不能自动发送，文字已留在输入框';
+  }
+
+  @override
+  String slashCommandSwitchedToMode(String modeTitle, String modeSubtitle) {
+    return '已切换到 $modeTitle模式（$modeSubtitle）';
+  }
+
+  @override
+  String slashCommandSwitchedWithMessage(String modeTitle) {
+    return '已切换到 $modeTitle模式，并把后面的内容作为消息发出';
+  }
+
+  @override
+  String get slashCommandTeamStarted => '已发起专家团';
+
+  @override
+  String get slashCommandTeamSubtitle => '/team <任务> —— 专家团（分析→动手→复核）协作完成';
+
+  @override
+  String get slashCommandTeamTitle => '专家团';
+
+  @override
+  String get slashCommandTeamUsage => '用法：/team <任务>（用预置专家团：调研/分析 → 动手 → 复核）';
+
+  @override
+  String get slashCommandTodoRequested => '已请求更新任务清单';
+
+  @override
+  String get slashCommandTodoSubtitle => '让助手用 todo 工具维护当前任务清单';
+
+  @override
+  String get slashCommandTodoTitle => '任务清单';
+
+  @override
+  String get slashPaletteSearchHint => '输入内容以搜索命令、技能或子智能体';
+
+  @override
+  String get slashPaletteTitle => '命令';
+
+  @override
+  String get subagentMemberAnalyze => '分析';
+
+  @override
+  String get subagentMemberImplement => '实现';
+
+  @override
+  String get subagentMemberModify => '改动';
+
+  @override
+  String get subagentMemberResearch => '调研';
+
+  @override
+  String get subagentMemberReview => '复核';
+
+  @override
+  String get subagentPresetAnalyze => '逆向分析';
+
+  @override
+  String get subagentPresetImplement => '实现';
+
+  @override
+  String get subagentPresetPatch => '补丁';
+
+  @override
+  String get subagentPresetResearch => '调研';
+
+  @override
+  String get subagentPresetReview => '复核';
+
+  @override
+  String get subagentTeamApkName => '逆向专家团';
+
+  @override
+  String get subagentTeamDevName => '开发专家团';
+
+  @override
+  String subagentTeamWaitsFor(String names) {
+    return '（等 $names）';
+  }
+
+  @override
+  String get subagentsEnabledSkillsHint => '例如：so-lab，com.example.pack，用逗号分隔';
+
+  @override
+  String get subagentsEnabledSkillsLabel => '启用的技能（可留空）';
+
+  @override
+  String get subagentsEnabledSkillsNote =>
+      '填了就在这个子代理的提示里点名这些技能，并授予技能读取工具（get_solab_skill / get_installed_skills）；留空表示不启用。技能只是工作流建议，不会绕过只读与审批边界。';
+
+  @override
+  String get taskStatusAnalyzed => '已分析';
+
+  @override
+  String get taskStatusBuilt => '已重打包';
+
+  @override
+  String get taskStatusCreated => '已创建';
+
+  @override
+  String get taskStatusDelivered => '已交付';
+
+  @override
+  String get taskStatusDryRunVerified => '方案已验';
+
+  @override
+  String get taskStatusFailedRecoverable => '失败（可恢复）';
+
+  @override
+  String get taskStatusFailedTerminal => '失败（不可恢复）';
+
+  @override
+  String get taskStatusLocated => '已定位';
+
+  @override
+  String get taskStatusModified => '已修改';
+
+  @override
+  String get taskStatusPaused => '已暂停';
+
+  @override
+  String get taskStatusPlanned => '已定方案';
+
+  @override
+  String get taskStatusPrepared => '已就绪';
+
+  @override
+  String get taskStatusSigned => '已签名';
+
+  @override
+  String get taskStatusVerified => '已验证';
+
+  @override
+  String get taskStatusWaitingConfirmation => '等待确认';
+
+  @override
+  String get themePaletteBlue => '海霄蓝';
+
+  @override
+  String get themePaletteCustom => '自定义';
+
+  @override
+  String get themePaletteDefault => '默认';
+
+  @override
+  String get themePaletteDocTheme => '樱桃绿';
+
+  @override
+  String get themePaletteGreen => '竹影绿';
+
+  @override
+  String get themePaletteMonochrome => '纸墨灰';
+
+  @override
+  String get themePalettePurple => '暮紫韵';
+
+  @override
+  String get themePaletteSmokyRose => '暮霭玫';
+
+  @override
+  String get themePaletteTerracotta => '陶砂红';
+
+  @override
+  String get themePaletteYellow => '琥珀金';
+
+  @override
+  String get workflowAiNodeNeedsModel =>
+      'AI 节点需要模型：当前助手与全局默认模型都没配，请先给助手选一个对话模型';
+
+  @override
+  String get workflowCommandNotWired => '命令节点需要沙盒环境，暂未接线（下一批提供）';
+
+  @override
+  String workflowConditionJudged(String output) {
+    return '判定 $output（上游文本原样透传给下游）';
+  }
+
+  @override
+  String get workflowEditorClosed => '编辑器已关闭，无法继续生成';
+
+  @override
+  String get workflowEditorNoModel =>
+      '当前没有可用模型：助手的对话模型与全局默认模型都未配置。给当前助手选一个模型即可（或配置默认模型）。';
+
+  @override
+  String get workflowEngineRunCancelled => '运行已取消';
+
+  @override
+  String workflowGenerateFailed(String error) {
+    return '生成失败：$error';
+  }
+
+  @override
+  String get workflowGenerateFailedGeneric => '生成失败';
+
+  @override
+  String get workflowGenerationIncomplete => '工作流结构不完整（缺 nodes）';
+
+  @override
+  String get workflowGenerationJsonNotObject => '工作流 JSON 不是对象';
+
+  @override
+  String get workflowGenerationJsonParseFailed => '工作流 JSON 解析失败';
+
+  @override
+  String get workflowGenerationNoJson => '模型输出里没有找到 JSON 工作流定义';
+
+  @override
+  String workflowGenerationRetrying(int attempt, int maxRetries) {
+    return '网络波动，正在重试（$attempt/$maxRetries）…';
+  }
+
+  @override
+  String workflowGenerationValidationFailed(String message) {
+    return '生成的工作流没有通过校验：$message';
+  }
+
+  @override
+  String workflowHttpInvalidUrl(String url) {
+    return 'HTTP URL 无效：$url';
+  }
+
+  @override
+  String get workflowHttpNoUrl => 'HTTP 节点没有配置 URL';
+
+  @override
+  String get workflowNoModelAvailable => '当前没有可用的对话模型';
+
+  @override
+  String workflowStepLimitExceeded(int maxSteps) {
+    return '节点执行超过 $maxSteps 步上限，已中止（检查图是不是写成了环或扇出过大）';
+  }
+
+  @override
+  String workflowValidationCommandNotWired(String nodeName) {
+    return '「$nodeName」是命令节点，需要沙盒环境（当前环境未接线）';
+  }
+
+  @override
+  String workflowValidationConditionNoBranch(String nodeName) {
+    return '条件节点「$nodeName」的 true/false 出口都没接，走到这里就断了';
+  }
+
+  @override
+  String workflowValidationCycle(String name) {
+    return '工作流里存在环：$name 回到了自己';
+  }
+
+  @override
+  String workflowValidationDuplicateNodeId(String id) {
+    return '节点 id 重复：$id';
+  }
+
+  @override
+  String workflowValidationEdgeUnknownNode(String edgeId, String nodeId) {
+    return '连线 $edgeId 指向了不存在的节点（$nodeId）';
+  }
+
+  @override
+  String get workflowValidationEmptyGraph => '工作流里没有任何节点';
+
+  @override
+  String workflowValidationMissingConfig(String nodeName, String configKey) {
+    return '「$nodeName」还没填「$configKey」';
+  }
+
+  @override
+  String get workflowValidationMissingStart => '工作流缺少「开始」节点';
+
+  @override
+  String workflowValidationMultipleStart(int count) {
+    return '有 $count 个「开始」节点，它们会各跑一条链';
+  }
+
+  @override
+  String workflowValidationNoInputPort(String nodeName, String port) {
+    return '「$nodeName」没有输入端口 $port';
+  }
+
+  @override
+  String workflowValidationNoOutputPort(String nodeName, String port) {
+    return '「$nodeName」没有输出端口 $port';
+  }
+
+  @override
+  String workflowValidationSelfEdge(String edgeId, String nodeName) {
+    return '连线 $edgeId 把「$nodeName」连到了自己';
+  }
+
+  @override
+  String workflowValidationUnreachableNode(String nodeName) {
+    return '「$nodeName」从开始节点走不到，运行时不会执行';
+  }
+
+  @override
+  String get workspaceEnvDependencyBinutilsTitle => '二进制分析';
+
+  @override
+  String get workspaceEnvDependencyBuildDetail =>
+      'GCC · G++ · make（约 300MB，原生模块/小型 C 工具）';
+
+  @override
+  String get workspaceEnvDependencyBuildTitle => '本机编译';
+
+  @override
+  String get workspaceEnvDependencyJavaDetail =>
+      'java · javac（约 200MB，JVM/Gradle 构建用）';
+
+  @override
+  String get workspaceEnvDependencySearchTitle => '代码检索';
+
+  @override
+  String workspaceEnvRootfsMissing(String path) {
+    return 'rootfs 目录不存在：\n$path\n请先在上方「环境」里安装/重新安装 Linux 环境。';
+  }
+
+  @override
+  String get workspaceSettingsApkSection => 'APK 设置';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSettings => 'APK 工作台设置';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSubtitle =>
+      '默认去签名 · FieldRefs · 规则库 · 记忆整理';
+
+  @override
+  String get workspacesPageAppPrivateDirUnset => '应用私有目录（未指定）';
+
+  @override
+  String get workspacesPageMountLinuxEnv => '挂载 Linux 环境（沙盒）';
+
+  @override
+  String get workspacesPageWorkDirLabel => '工作目录';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -26710,6 +28853,2149 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get assistantOperatorConventionsHint =>
       '授权范围内直接执行，不重复说教、不为工具层已把关的步骤反复索权；越界的活只说一次：给准确原因和最接近的可执行替代（仅内置逆向助手生效）。';
+
+  @override
+  String get sessionModePlanBanner => '计划模式 · 只调研、出分步计划';
+
+  @override
+  String get sessionModeGoalBanner => '目标模式';
+
+  @override
+  String sessionModeGoalBannerWithGoal(String goal) {
+    return '目标模式 · $goal';
+  }
+
+  @override
+  String get sessionModeExitTooltip => '退出模式（回普通）';
+
+  @override
+  String get workspaceCardNoDirectory => '未设置工作目录 · 点这里选一个';
+
+  @override
+  String get workspaceNeedsAllFilesAccess => '需要「所有文件访问」权限才能选择目录';
+
+  @override
+  String get contextCompacting => '正在压缩上下文…';
+
+  @override
+  String get contextCompacted => '上下文已压缩';
+
+  @override
+  String get contextNoCompressibleMessages => '暂无可压缩的旧消息';
+
+  @override
+  String contextCompactFailed(String error) {
+    return '上下文压缩未完成：$error';
+  }
+
+  @override
+  String get apkSignatureBypassTitle => '默认去签名';
+
+  @override
+  String get apkSignatureBypassOff => '不开启';
+
+  @override
+  String get apkSignatureBypassNormal => '普通去签';
+
+  @override
+  String get apkSignatureBypassOriginalApk => '原包去签';
+
+  @override
+  String get apkSignatureBypassDpatch => 'DPatch 去签';
+
+  @override
+  String get fieldRefsIndexModeTitle => 'FieldRefs 索引模式';
+
+  @override
+  String get fieldRefsModeAuto => '自适应（推荐）';
+
+  @override
+  String get fieldRefsModeAutoDesc => '自适应（推荐）：冷启动即开工，重复查询自动建索引';
+
+  @override
+  String get fieldRefsModeAlwaysIndex => '始终预建索引';
+
+  @override
+  String get fieldRefsModeAlwaysScan => '始终扫描';
+
+  @override
+  String get fieldRefsModeAlwaysScanDesc => '始终扫描（不建索引）';
+
+  @override
+  String get semanticIndexSkipNoisyLabel => '语义索引跳过噪音子树';
+
+  @override
+  String get semanticIndexSkipOn => '已开启（重建后生效）';
+
+  @override
+  String get semanticIndexSkipOff => '关闭（默认）';
+
+  @override
+  String get apkSettingsTitle => 'APK 设置';
+
+  @override
+  String get apkCustomFeaturesLabel => '自定义特征';
+
+  @override
+  String get apkCustomFeaturesDetail => '广告特征规则库：分类浏览 / 订阅同步 / 厂商开关';
+
+  @override
+  String get apkMemoryLabel => '记忆（经验 / 笔记）';
+
+  @override
+  String get apkMemoryDetail => 'APK 经验与修改笔记已并入记忆系统，统一管理';
+
+  @override
+  String get apkDistillLabel => '整理蒸馏经验';
+
+  @override
+  String get apkDistillBusy => '正在生成合并草案…';
+
+  @override
+  String get apkDistillDetail => '同一 APP 的零散经验合并为唯一一条';
+
+  @override
+  String apkAnalysisDone(String stage) {
+    return '分析已完成 · $stage';
+  }
+
+  @override
+  String apkAnalysisProgress(int percent, String stage) {
+    return '分析中 $percent% · $stage';
+  }
+
+  @override
+  String get aboutAuthorLabel => '软件作者';
+
+  @override
+  String get aboutFeatureAiInfraDesc => '世界书、助手记忆、指令注入、内置 SoLab 助手';
+
+  @override
+  String get aboutFeatureAiInfraTitle => 'AI 基础设施';
+
+  @override
+  String get aboutFeatureApkWorkbenchDesc =>
+      '授权 APK 的解包 / 分析 / 修改 / 重签名，产物在工作目录单独生成';
+
+  @override
+  String get aboutFeatureApkWorkbenchTitle => 'APK 工作台';
+
+  @override
+  String get aboutFeatureChatDesc => '基于开源框架 Kelivo 二次开发';
+
+  @override
+  String get aboutFeatureChatTitle => 'AI 对话与多模型接入';
+
+  @override
+  String get aboutFeatureDexDesc => 'methods/fields 定位、smali 读写、交叉引用、混淆类反查';
+
+  @override
+  String get aboutFeatureDexTitle => 'DEX 分析与修补引擎';
+
+  @override
+  String get aboutFeatureFlutterAotDesc =>
+      '内置隔离 runner 并自动匹配版本；建立对象池、字符串和函数索引，缺失函数体时回退原生反汇编，验证后可写回 libapp.so';
+
+  @override
+  String get aboutFeatureFlutterAotTitle => 'Flutter AOT 解析工具';
+
+  @override
+  String get aboutFeatureMcpServerDesc => '可选局域网 HTTP MCP 服务；开启时本地 Agent 工具暂停';
+
+  @override
+  String get aboutFeatureMcpServerTitle => '进程内 MCP 服务器';
+
+  @override
+  String get aboutFeatureReportDesc =>
+      'reportSourceApk / boundApk 一致性与 reportFreshness 新鲜度校验';
+
+  @override
+  String get aboutFeatureReportTitle => '分析报告体系';
+
+  @override
+  String get aboutFeatureRuleLibraryDesc => '广告 SDK 特征、厂商快速开关与可选订阅同步';
+
+  @override
+  String get aboutFeatureRuleLibraryTitle => '特征规则库';
+
+  @override
+  String get aboutFeatureSoDesc => 'ELF 解析、函数/控制流/加密识别、反汇编、模拟执行';
+
+  @override
+  String get aboutFeatureSoTitle => 'SO 分析引擎';
+
+  @override
+  String get aboutSolabAuthorizedOnly =>
+      '仅处理你拥有或已获明确授权的 APK。许可证、实际组件与历史来源已在下方分组列明。';
+
+  @override
+  String get aboutSolabIntro => '基于 Kelivo 继续演进，项目代码按 AGPL-3.0 发布。';
+
+  @override
+  String get aboutSolabTitle => '关于 SoLab';
+
+  @override
+  String get androidBackgroundAgentMode => 'Agent 模式';
+
+  @override
+  String androidBackgroundCallFailed(String error) {
+    return '保活服务调用失败: $error';
+  }
+
+  @override
+  String get androidBackgroundDefaultText => '后台任务保活中';
+
+  @override
+  String androidBackgroundInitFailed(String error) {
+    return '初始化失败: $error';
+  }
+
+  @override
+  String get androidBackgroundMcpMode => 'MCP 模式';
+
+  @override
+  String get androidBackgroundPortLabel => '端口';
+
+  @override
+  String get androidBackgroundStartFailed =>
+      '前台服务启动失败（若应用在后台，Android 12+ 限制后台启动，请回到前台重试）';
+
+  @override
+  String get apkBudgetAdd40 => '追加 40 次';
+
+  @override
+  String get apkBudgetAdd80 => '追加 80 次';
+
+  @override
+  String get apkBudgetQuestion => '当前 APK 分析预算已用完，是否授权追加一部分预算继续定位？';
+
+  @override
+  String get apkBudgetStopReport => '停止并汇报';
+
+  @override
+  String get apkCancel => '取消';
+
+  @override
+  String apkDistillDone(int count) {
+    return '已整理 $count 个 APP，每个 APP 只保留一条完整经验';
+  }
+
+  @override
+  String apkDistillDoneWithFailures(int count, int failedCount, String titles) {
+    return '已整理 $count 个；$failedCount 个失败（原条目未改动）：$titles';
+  }
+
+  @override
+  String get apkDistillFailedEmpty => '蒸馏失败：没有产出任何合并草案。';
+
+  @override
+  String apkDistillMergeButton(int checked, int total) {
+    return '合并 $checked/$total 组';
+  }
+
+  @override
+  String get apkDistillNoEntries => '暂无 APK 经验可整理。';
+
+  @override
+  String get apkDistillNoTitle => '（无标题）';
+
+  @override
+  String get apkDistillNothingToDo => '无需整理：当前每个 APP 已只有一条经验。';
+
+  @override
+  String apkDistillNothingToDoReasons(String reasons) {
+    return '无需整理：$reasons。';
+  }
+
+  @override
+  String get apkDistillPreviewDeterministic => '未配置记忆模型，使用确定性完整合并';
+
+  @override
+  String apkDistillPreviewGroup(int count, String solution) {
+    return '$count 条 → $solution';
+  }
+
+  @override
+  String get apkDistillPreviewLlm => '由记忆模型合并；确认后只保留一条完整记忆';
+
+  @override
+  String apkDistillPreviewTitle(int count) {
+    return '蒸馏预览（$count 组）';
+  }
+
+  @override
+  String apkDistillReasonDegenerate(int count) {
+    return '$count 条指纹退化（无厂商/无壳/无指纹）';
+  }
+
+  @override
+  String apkDistillReasonNoAppId(int count) {
+    return '$count 条缺包名（无法判定是否同一 APP，保守不合并）';
+  }
+
+  @override
+  String apkDistillReasonSingle(int count) {
+    return '$count 个 APP 各只有一条经验';
+  }
+
+  @override
+  String apkDistillSkippedNote(int count) {
+    return '；另有 $count 组无法合并已跳过';
+  }
+
+  @override
+  String apkDistillTitlesMore(int count, String titles) {
+    return '$titles 等 $count 个';
+  }
+
+  @override
+  String get apkFieldRefsSwitchFailed => '切换 FieldRefs 模式失败';
+
+  @override
+  String get apkInstallVerifyBroken => '无效';
+
+  @override
+  String get apkInstallVerifyQuestion => '请安装并运行成品，修改是否有效？';
+
+  @override
+  String get apkInstallVerifyWorks => '有效';
+
+  @override
+  String get apkRuleAddAction => '添加';
+
+  @override
+  String apkRuleAddFailed(String error) {
+    return '新增失败：$error';
+  }
+
+  @override
+  String apkRuleAddSubscriptionFailed(String error) {
+    return '添加失败：$error';
+  }
+
+  @override
+  String get apkRuleAddSubscriptionTitle => '添加订阅源';
+
+  @override
+  String get apkRuleAddSubtitle => '规则入库后自动同步到原生规则库';
+
+  @override
+  String get apkRuleAddTitle => '新增规则';
+
+  @override
+  String get apkRuleAdded => '规则已新增并同步到规则库';
+
+  @override
+  String get apkRuleCategoryAdActivities => '广告 Activity';
+
+  @override
+  String get apkRuleCategoryAdAssetFiles => '广告资源文件';
+
+  @override
+  String get apkRuleCategoryAdAssetPaths => '资产路径（ad_asset_paths）';
+
+  @override
+  String get apkRuleCategoryAdKeyStrings => '广告关键字符串';
+
+  @override
+  String get apkRuleCategoryAdPermissions => '广告权限';
+
+  @override
+  String get apkRuleCategoryAdReceivers => '广告 Receiver';
+
+  @override
+  String get apkRuleCategoryAdServices => '广告 Service';
+
+  @override
+  String get apkRuleCategoryAdViewNames => '广告视图名';
+
+  @override
+  String get apkRuleCategoryAssetKeywords => '资产文件名关键词';
+
+  @override
+  String get apkRuleCategoryClassKeywords => '类关键词';
+
+  @override
+  String get apkRuleCategoryDetectionDebug => '反调试关键词';
+
+  @override
+  String get apkRuleCategoryDetectionEmulator => '模拟器检测关键词';
+
+  @override
+  String get apkRuleCategoryDetectionRoot => 'Root 检测关键词';
+
+  @override
+  String get apkRuleCategoryDetectionVpn => 'VPN 检测关键词';
+
+  @override
+  String get apkRuleCategoryFlutterStringPatterns => 'Flutter AOT 广告字符串';
+
+  @override
+  String get apkRuleCategoryForceFalseMethods => '广告方法（force false）';
+
+  @override
+  String get apkRuleCategoryForceTrueMethods => '会员方法（force true）';
+
+  @override
+  String get apkRuleCategoryLabel => '分类';
+
+  @override
+  String get apkRuleCategoryLibFileKeywords => '广告 SO 库名';
+
+  @override
+  String get apkRuleCategoryMethodNeutralizeKeywords => '方法中性化词';
+
+  @override
+  String get apkRuleCategoryMethodPatterns => '方法模式';
+
+  @override
+  String get apkRuleCategoryResLayoutKeywords => '布局文件名关键词';
+
+  @override
+  String get apkRuleCategoryRootFileKeywords => '根目录文件关键词';
+
+  @override
+  String get apkRuleCategorySdkPackages => 'SDK 包';
+
+  @override
+  String get apkRuleCategoryShellSignatures => '壳特征（libxxx.so=壳名）';
+
+  @override
+  String get apkRuleCategoryTimeMethods => '时间劫持方法';
+
+  @override
+  String get apkRuleCategoryUrlPatterns => 'URL 模式';
+
+  @override
+  String get apkRuleDbNotReady => '数据库未就绪';
+
+  @override
+  String get apkRuleDeleteAction => '删除';
+
+  @override
+  String apkRuleDeleteConfirm(String name) {
+    return '确定删除规则「$name」吗？删除后同步到原生规则库。';
+  }
+
+  @override
+  String apkRuleDeleteFailed(String error) {
+    return '删除失败：$error';
+  }
+
+  @override
+  String apkRuleDeleteSubscriptionConfirm(String name) {
+    return '确定删除订阅「$name」吗？\n已同步入库的规则会保留，不会随之删除。';
+  }
+
+  @override
+  String get apkRuleDeleteSubscriptionTitle => '删除订阅';
+
+  @override
+  String get apkRuleDeleteTitle => '删除规则';
+
+  @override
+  String apkRuleDeleted(String name) {
+    return '已删除规则「$name」';
+  }
+
+  @override
+  String get apkRuleDeselectAll => '取消全选';
+
+  @override
+  String get apkRuleEmptyCategory => '该分类暂无规则';
+
+  @override
+  String get apkRuleImportAction => '导入';
+
+  @override
+  String apkRuleImportDone(int added) {
+    return '导入完成：新增 $added 条，已存在的条目自动跳过';
+  }
+
+  @override
+  String apkRuleImportFailed(String error) {
+    return '导入失败：$error';
+  }
+
+  @override
+  String get apkRuleImportJsonHint =>
+      '粘贴 ad_patterns_default.json 格式内容：sdk_packages、class_keywords 等';
+
+  @override
+  String get apkRuleImportJsonTitle => '导入规则 JSON';
+
+  @override
+  String get apkRuleImportTooltip => '导入 JSON';
+
+  @override
+  String apkRuleLastSync(int count, String time) {
+    return '上次同步 $time · 库内 $count 条';
+  }
+
+  @override
+  String get apkRuleNameLabel => '名称（留空则用匹配内容）';
+
+  @override
+  String apkRuleNetworkFailed(String text) {
+    return '网络请求失败：$text';
+  }
+
+  @override
+  String get apkRuleNeverSynced => '尚未同步';
+
+  @override
+  String apkRuleNoMatch(String query) {
+    return '没有匹配「$query」的规则';
+  }
+
+  @override
+  String get apkRuleNoSubscriptions => '暂无订阅源';
+
+  @override
+  String get apkRuleNoSubscriptionsHint =>
+      '从网络订阅广告特征库，同步后自动合并入库\n点击右下角「+」接入网络特征库';
+
+  @override
+  String get apkRulePageTitle => '自定义特征';
+
+  @override
+  String get apkRulePatternEmpty => '匹配内容不能为空';
+
+  @override
+  String get apkRulePatternLabel => '匹配内容（如 com.example.ad.Sdk）';
+
+  @override
+  String get apkRulePatternRequired => '请填写匹配内容';
+
+  @override
+  String get apkRuleRequestTimeout => '请求超时，请稍后重试';
+
+  @override
+  String get apkRuleRiskHigh => '高风险';
+
+  @override
+  String get apkRuleRiskLabel => '风险等级';
+
+  @override
+  String get apkRuleRiskLow => '低风险';
+
+  @override
+  String get apkRuleRiskMedium => '中风险';
+
+  @override
+  String get apkRuleSaveAction => '保存';
+
+  @override
+  String apkRuleSearchHint(String category) {
+    return '搜索$category内的规则';
+  }
+
+  @override
+  String get apkRuleSelectAll => '全选';
+
+  @override
+  String get apkRuleSourceCustom => '自建';
+
+  @override
+  String get apkRuleSourceImport => '导入';
+
+  @override
+  String get apkRuleSourceSeed => '内置';
+
+  @override
+  String get apkRuleSourceSubscription => '订阅';
+
+  @override
+  String get apkRuleStatCategories => '覆盖分类';
+
+  @override
+  String get apkRuleStatEnabled => '已启用';
+
+  @override
+  String get apkRuleStatTotal => '规则总数';
+
+  @override
+  String get apkRuleSubscriptionBadFormat => '订阅源格式不正确（需 ad_patterns.json 结构）';
+
+  @override
+  String get apkRuleSubscriptionEmpty => '订阅源为空或没有可识别的规则';
+
+  @override
+  String get apkRuleSubscriptionManage => '规则订阅管理';
+
+  @override
+  String get apkRuleSubscriptionManageDetail => '添加 / 同步网络特征库，多订阅源独立管理';
+
+  @override
+  String get apkRuleSubscriptionNameLabel => '名称（留空则用地址）';
+
+  @override
+  String get apkRuleSubscriptionUrlInvalid => '订阅地址无效（需 http/https 链接）';
+
+  @override
+  String get apkRuleSubscriptionUrlLabel => '订阅地址（ad_patterns.json 格式）';
+
+  @override
+  String get apkRuleSubscriptionsTitle => '规则订阅';
+
+  @override
+  String apkRuleSyncAdded(int added) {
+    return '订阅已同步：新增 $added 条规则';
+  }
+
+  @override
+  String apkRuleSyncFailed(String error) {
+    return '同步失败：$error';
+  }
+
+  @override
+  String get apkRuleSyncNote => '规则修改后自动同步到原生规则库；各分类规则请切换上方 Tab 查看';
+
+  @override
+  String get apkRuleSyncTooltip => '同步';
+
+  @override
+  String get apkRuleSyncUpToDate => '订阅已同步：规则库已是最新的';
+
+  @override
+  String get apkRuleTabOverview => '概览';
+
+  @override
+  String get apkRuleTapHint => '点击切换启用 · 长按删除';
+
+  @override
+  String get apkRuleVendorBaidu => '百度联盟';
+
+  @override
+  String get apkRuleVendorBeizi => '贝兹';
+
+  @override
+  String get apkRuleVendorJdAd => '京东广告';
+
+  @override
+  String get apkRuleVendorKuaishou => '快手';
+
+  @override
+  String get apkRuleVendorMoqi => '魔奇';
+
+  @override
+  String get apkRuleVendorPangle => '穿山甲';
+
+  @override
+  String get apkRuleVendorSectionHint => '点选批量启用其 SDK 相关规则，再次点击可整体停用';
+
+  @override
+  String get apkRuleVendorSectionTitle => '按厂商快速开关';
+
+  @override
+  String get apkRuleVendorTencentGdt => '腾讯优量汇';
+
+  @override
+  String get apkRuleVendorXiaomi => '小米';
+
+  @override
+  String get apkSemanticIndexSwitchFailed => '切换语义索引子树策略失败';
+
+  @override
+  String get apkSkipNoisyBody =>
+      '语义索引将不再为本地化文案、高亮词表、intl 消息、生成代码等文件建行，索引体积与构建耗时随之下降。\n\n代价：这些文件在语义检索里搜不到，需要时用 search scope=asm fullScan=true 扫原文。切换后索引会按新口径重建一次。';
+
+  @override
+  String get apkSkipNoisyEnable => '开启';
+
+  @override
+  String get apkSkipNoisyTitle => '跳过数据性/生成代码子树？';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideSubtitle =>
+      '确认本次启用的注入、记忆、世界书与工具';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideTitle => '运行时能力清单';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceSubtitle => '自动分析并保存当前报告';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceTitle => '工作区 APK 分析';
+
+  @override
+  String get assistantEditLocalToolApkArchiveSubtitle => '分页浏览、预览条目和读取签名证书';
+
+  @override
+  String get assistantEditLocalToolApkArchiveTitle => 'APK 文件浏览';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsSubtitle =>
+      '清缓存与无主中间产物（需预览+确认）';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsTitle => '产物清理';
+
+  @override
+  String get assistantEditLocalToolApkExportReportSubtitle => '将当前分析报告保存到工作目录';
+
+  @override
+  String get assistantEditLocalToolApkExportReportTitle => '导出 APK 报告';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeSubtitle => '按路由主题读取已启用的知识条目';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeTitle => 'APK 知识';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsSubtitle => '列出已生成中间包';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsTitle => '产物列表';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceSubtitle => '列出工作目录中的 APK';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceTitle => '工作区 APK 列表';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadSubtitle => '读取当前会话待验证修改';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadTitle => '补丁笔记读取';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteSubtitle => '记录修改位置结论';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteTitle => '补丁笔记写入';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsSubtitle =>
+      'const-string 文案/URL 秒级替换（需预览+确认）';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsTitle => 'DEX 字符串替换';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexSubtitle =>
+      '方法置空/翻转/时间戳等（需预览+确认）';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexTitle => 'DEX 修改';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestSubtitle =>
+      '权限清理与组件调整（需预览+确认）';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestTitle => 'Manifest 修改';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemorySubtitle => '按厂商+壳+引擎指纹匹配历史经验';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemoryTitle => '补丁经验检索';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoSubtitle =>
+      '报告源 APK 与工作区绑定 APK 的一致性核对';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoTitle => 'APK 项目信息';
+
+  @override
+  String get assistantEditLocalToolApkRebuildSubtitle => 'APKEditor 完整回编';
+
+  @override
+  String get assistantEditLocalToolApkRebuildTitle => 'APK 回编';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationSubtitle =>
+      '记录安装验证有效/无效';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationTitle => '验证结果登记';
+
+  @override
+  String get assistantEditLocalToolApkReportSubtitle => '按需读取工作台保存的本地分析结果';
+
+  @override
+  String get assistantEditLocalToolApkReportTitle => '读取当前 APK 报告';
+
+  @override
+  String get assistantEditLocalToolApkRulesSubtitle => '列出 APK 特征规则';
+
+  @override
+  String get assistantEditLocalToolApkRulesTitle => '规则库';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemorySubtitle => '成功后沉淀一句话最小改动';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemoryTitle => '补丁经验保存';
+
+  @override
+  String get assistantEditLocalToolApkSignSubtitle => '内置密钥 v1/v2/v3';
+
+  @override
+  String get assistantEditLocalToolApkSignTitle => 'APK 签名';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassSubtitle =>
+      '独立签名兼容注入（普通/原包模式）';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassTitle => '去签名校验';
+
+  @override
+  String get assistantEditLocalToolApkSkillSubtitle => '读取内置分析、规则审查和修改计划流程';
+
+  @override
+  String get assistantEditLocalToolApkSkillTitle => 'SoLab Skill';
+
+  @override
+  String get assistantEditLocalToolApkToolMapSubtitle => '全部本地 APK 工具的能力与触发信号';
+
+  @override
+  String get assistantEditLocalToolApkToolMapTitle => '工具总表';
+
+  @override
+  String get assistantEditLocalToolArtifactReadSubtitle =>
+      '读任务工作区里的产物文件（大文件给续读令牌）';
+
+  @override
+  String get assistantEditLocalToolArtifactReadTitle => '读产物';
+
+  @override
+  String get assistantEditLocalToolClassOutlineSubtitle => '混淆类浏览';
+
+  @override
+  String get assistantEditLocalToolClassOutlineTitle => '类大纲';
+
+  @override
+  String get assistantEditLocalToolCollectDeliverySubtitle => '列成品、算哈希、汇总未验证项';
+
+  @override
+  String get assistantEditLocalToolCollectDeliveryTitle => '整理交付';
+
+  @override
+  String get assistantEditLocalToolDexSearchSubtitle => 'DexKit 反混淆查找';
+
+  @override
+  String get assistantEditLocalToolDexSearchTitle => 'Dex 反查';
+
+  @override
+  String get assistantEditLocalToolDexXrefSubtitle => '谁调我/我调谁';
+
+  @override
+  String get assistantEditLocalToolDexXrefTitle => 'DEX 调用图';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchSubtitle =>
+      '对已登记计划做 Dry Run（不通过禁止真改）';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchTitle => '修改前检查';
+
+  @override
+  String get assistantEditLocalToolEvidenceQuerySubtitle => '按等级查已登记证据与来源';
+
+  @override
+  String get assistantEditLocalToolEvidenceQueryTitle => '查证据';
+
+  @override
+  String get assistantEditLocalToolFileSubtitle => '工作目录文件操作';
+
+  @override
+  String get assistantEditLocalToolFileTitle => '文件';
+
+  @override
+  String get assistantEditLocalToolFridaSubtitle =>
+      'gadget 取件 / 注入版 APK（无 root）';
+
+  @override
+  String get assistantEditLocalToolFridaTitle => 'Frida 动态插桩';
+
+  @override
+  String get assistantEditLocalToolGoalCreateSubtitle => '写入目标并进入目标模式（免审执行）';
+
+  @override
+  String get assistantEditLocalToolGoalCreateTitle => '建立目标';
+
+  @override
+  String get assistantEditLocalToolGoalGetSubtitle => '读回当前会话的目标与状态';
+
+  @override
+  String get assistantEditLocalToolGoalGetTitle => '读目标';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateSubtitle => '改目标 / 暂停 / 恢复 / 完成';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateTitle => '推进目标';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsSubtitle => '读取用户安装的补充说明技能';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsTitle => '已安装技能';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileSubtitle => 'DEX→Java 源码';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileTitle => 'Jadx 反编译';
+
+  @override
+  String get assistantEditLocalToolPatchPlanSubtitle =>
+      '结构化计划：目标/操作/依据/预览/风险/回滚';
+
+  @override
+  String get assistantEditLocalToolPatchPlanTitle => '登记修改计划';
+
+  @override
+  String get assistantEditLocalToolPhoneControlSubtitle => '无障碍读屏与点击（需系统授权）';
+
+  @override
+  String get assistantEditLocalToolPhoneControlTitle => '手机控制';
+
+  @override
+  String get assistantEditLocalToolPlanProbesSubtitle => '按最缺的证据排下一步探针（含成本）';
+
+  @override
+  String get assistantEditLocalToolPlanProbesTitle => '探针建议';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationSubtitle =>
+      '高风险/目标不明/证据冲突时进入等待确认';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationTitle => '请求用户确认';
+
+  @override
+  String get assistantEditLocalToolRouteTaskSubtitle => '工具/技能/记忆决策';
+
+  @override
+  String get assistantEditLocalToolRouteTaskTitle => '任务路由';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandSubtitle =>
+      'B 类固定链程序化探针（FIELD_STATE_LOCATE）';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandTitle => 'Task Command 执行器';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowSubtitle =>
+      '运行一条已保存的工作流（AI 生成/HTTP/文本编排）';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowTitle => '工作流';
+
+  @override
+  String get assistantEditLocalToolSmaliReadSubtitle => '按方法读取 smali';
+
+  @override
+  String get assistantEditLocalToolSmaliReadTitle => 'Smali 读取';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeSubtitle => 'Rizin/LIEF/Unidbg 引擎';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeTitle => 'SO 分析';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkSubtitle => '补丁产物一键写回 APK';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkTitle => 'SO 回填';
+
+  @override
+  String get assistantEditLocalToolStringScanSubtitle => '敏感信息';
+
+  @override
+  String get assistantEditLocalToolStringScanTitle => '字符串扫描';
+
+  @override
+  String get assistantEditLocalToolSubagentSubtitle => '派一件独立任务给子代理（调研/审核/复核）';
+
+  @override
+  String get assistantEditLocalToolSubagentTitle => '子代理';
+
+  @override
+  String get assistantEditLocalToolTaskStatusSubtitle => '看阶段、预算余量、证据与未决冲突';
+
+  @override
+  String get assistantEditLocalToolTaskStatusTitle => '任务状态';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateSubtitle =>
+      '请求推进阶段（是否真推进由系统按进入条件判定）';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateTitle => '推进任务状态';
+
+  @override
+  String get assistantEditLocalToolTodoReadSubtitle => '读回当前会话的任务清单';
+
+  @override
+  String get assistantEditLocalToolTodoReadTitle => '任务清单（读）';
+
+  @override
+  String get assistantEditLocalToolTodoWriteSubtitle => '整表替换当前会话的任务清单';
+
+  @override
+  String get assistantEditLocalToolTodoWriteTitle => '任务清单（写）';
+
+  @override
+  String get assistantEditLocalToolValueCalcSubtitle => '进制/位运算/字节序/编解码';
+
+  @override
+  String get assistantEditLocalToolValueCalcTitle => '数值计算';
+
+  @override
+  String get assistantEditLocalToolVerifyApkSubtitle =>
+      '产物可解析/SHA-256/签名/可安装性，做不到的标 NOT VERIFIED';
+
+  @override
+  String get assistantEditLocalToolVerifyApkTitle => '工程验证';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupSubtitle =>
+      '清中间产物（保留原始 APK 与成品）';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupTitle => '清理工作区';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicySubtitle => '能碰哪些路径/哪些要确认';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicyTitle => '工作区策略';
+
+  @override
+  String get backupCherryImportExperimentalWarning =>
+      '此功能目前仍处于实验阶段。\n目前仅能导入助手，对话内容，供应商和文件，\n一些供应商需要在baseurl后面添加/v1 or /v1beta。 \n为确保数据安全，建议在导入前先执行备份。\n是否已知晓并继续选择文件？';
+
+  @override
+  String chatAutoRetryDelayed(int seconds, int attempt, int maxRetries) {
+    return '网络中断，$seconds 秒后自动重发（$attempt/$maxRetries）…';
+  }
+
+  @override
+  String chatAutoRetryLimitReached(int maxRetries) {
+    return '网络中断，自动重发已达上限（$maxRetries 次），可手动重试。';
+  }
+
+  @override
+  String chatAutoRetrySoon(int attempt, int maxRetries) {
+    return '网络中断，马上自动重发（$attempt/$maxRetries）…';
+  }
+
+  @override
+  String get chatErrorAuth => 'API Key 无效或未授权。请到「设置 → 模型服务」检查 Key。';
+
+  @override
+  String get chatErrorAuthStatus =>
+      'API Key 无效或未授权（401）。请到「设置 → 模型服务」检查 Key 是否正确、是否已过期。';
+
+  @override
+  String chatErrorBadRequest(int status) {
+    return '服务端认为请求不合法（$status）。常见原因：模型名不支持、该模型不接受所选思维链档位、或上下文过长。';
+  }
+
+  @override
+  String get chatErrorForbidden => '服务端拒绝访问（403）。可能是 Key 权限不足、区域限制，或该模型未开通。';
+
+  @override
+  String chatErrorHttp(int status) {
+    return '请求失败（HTTP $status）。';
+  }
+
+  @override
+  String get chatErrorModelUnavailable => '模型名不可用。请在「设置 → 模型服务」里从列表选一个有效模型。';
+
+  @override
+  String get chatErrorNotFound =>
+      '接口或模型不存在（404）。请检查 Base URL（通常需要以 /v1 结尾）与模型名。';
+
+  @override
+  String get chatErrorQuota => '额度不足或被限流。请检查账户余额/套餐。';
+
+  @override
+  String get chatErrorRateLimited => '请求过于频繁或额度已用尽（429）。稍后重试，或检查账户余额与限速。';
+
+  @override
+  String chatErrorServer(int status) {
+    return '服务端故障（$status）。这不是你的配置问题，稍后重试即可。';
+  }
+
+  @override
+  String get chatHistoryDateFormat => 'yyyy年M月d日 HH:mm:ss';
+
+  @override
+  String get evidenceLevelCandidate => '候选';
+
+  @override
+  String get evidenceLevelCorrelated => '已关联';
+
+  @override
+  String get evidenceLevelObserved => '已观察';
+
+  @override
+  String get evidenceLevelVerified => '已验证';
+
+  @override
+  String fileUploadNeedsWorkspace(String files) {
+    return '这些文件需要工作目录才能交给 AI 分析：$files。请先在设置 → 工作区里配置工作目录后重试。';
+  }
+
+  @override
+  String fileUploadPlacedInWorkspace(String files) {
+    return '已放入工作目录：$files（可直接让 AI 分析）';
+  }
+
+  @override
+  String goalAutoCapReached(int maxRounds) {
+    return '自动推进已达上限（$maxRounds 轮），发送消息可继续';
+  }
+
+  @override
+  String get goalAutoDone => '目标已完成，自动推进停止（发消息可继续，/build 退出目标模式）';
+
+  @override
+  String goalAutoEntered(String goal) {
+    return '已自动进入目标模式并接续推进：$goal';
+  }
+
+  @override
+  String get goalAutoPaused => '目标模式自动推进已暂停（切回该会话后发消息即可续跑）';
+
+  @override
+  String get goalAutoStuck => '目标受阻，自动推进停止';
+
+  @override
+  String get goalAutoStuckHint => '（发消息给出新线索可继续）';
+
+  @override
+  String goalAutoStuckReason(String reason) {
+    return '：$reason';
+  }
+
+  @override
+  String jsonErrorInvalidFormat(String where) {
+    return 'JSON 格式有误$where';
+  }
+
+  @override
+  String jsonErrorInvalidFormatWithMessage(String where, String message) {
+    return 'JSON 格式有误$where：$message';
+  }
+
+  @override
+  String jsonErrorPosition(int line, int column) {
+    return '（第 $line 行第 $column 列）';
+  }
+
+  @override
+  String get licenseApkMultiplexingBody =>
+      'SoLab 使用 ApkDataMultiplexing 组件处理原包数据复用与 V2/V3 签名。上游仓库当前没有 LICENSE 文件，因此这里提供来源并明确标注，不将其误写为开源许可证。';
+
+  @override
+  String get licenseApkMultiplexingSummary => 'APK 数据复用与 V2/V3 签名 · L-JINBIN';
+
+  @override
+  String get licenseApkSigKillerBody =>
+      'SoLab 参考 ApkSignatureKillerEx 对 MT 去除签名校验原理及其对抗方式的演示。此前记录的仓库地址已经失效，现改为可访问的上游仓库。该仓库当前没有 LICENSE。';
+
+  @override
+  String get licenseApkSigKillerSummary => '原包签名校验处理参考 · 作者：L-JINBIN';
+
+  @override
+  String get licenseAssetApachePpTool => 'Apache-2.0 许可证（PPTool）';
+
+  @override
+  String get licenseAssetGpl3Xuanxing => '参考材料随附的 GPL-3.0 文本';
+
+  @override
+  String get licenseAssetMitBlutter => 'MIT 许可证（Blutter）';
+
+  @override
+  String get licenseBadgeComponentMtForum => '组件来源记录 · MT 论坛';
+
+  @override
+  String get licenseBadgeComponentUnlicensed => '使用组件 · 未声明许可证';
+
+  @override
+  String get licenseBadgeHistoryUnlicensed => '历史源码 · 未声明许可证';
+
+  @override
+  String get licenseBadgePayloadUncertain => '随附载荷 · 未定性来源';
+
+  @override
+  String get licenseBadgeReferenceGpl3 => '参考材料 · 随附 GPL-3.0';
+
+  @override
+  String get licenseBadgeReferenceUnlicensed => '工程参考 · 未声明许可证';
+
+  @override
+  String get licenseBlutterBody =>
+      'Blutter 由 Worawit Wangwarunyoo（@worawit）开发，用于解析 Flutter Dart AOT 产物并生成对象池、汇编和交叉引用等信息。SoLab 的 Flutter AOT 分析能力使用了该项目的技术与组件。';
+
+  @override
+  String get licenseBlutterSummary => 'Flutter AOT 逆向分析引擎 · worawit';
+
+  @override
+  String get licenseBlutterTermuxBody =>
+      'SoLab 内置的 libblutter_<Dart 版本>.so runner 由该分支编译产出：它把 Blutter 移植到 Termux/Android（fmt 替换 std::format、ICU 兼容层、交叉编译到 arm64-v8a），并较早提供 Dart 3.13 单快照支持。该分支继承上游 MIT 许可证，版权归原作者 Worawit Wangwarunyoo。';
+
+  @override
+  String get licenseBlutterTermuxSummary =>
+      'Blutter 的 Termux/Android 移植分支 · dedshit';
+
+  @override
+  String get licenseBlutterTermuxTitle => 'Blutter Termux（Android 预编译 Runner）';
+
+  @override
+  String get licenseDafeiyuBody =>
+      'SoLab 悬浮窗的「大肥鱼」形象使用 dsh-dafeiyu 的逐帧动画素材（idle/thinking/success/error/dragging/poke/eat_token 等动作，约 1300 余帧），素材按 MIT 许可证随包分发；角色出自 DeepSeek 二创「鲸鱼娘·大肥鱼」，早期三视图静态素材来自 1190fasheqi/dafeiyu-pet（已不再随包分发，此处仅作来源说明）。';
+
+  @override
+  String get licenseDafeiyuSummary => '悬浮窗动漫素材 · QCYTSN';
+
+  @override
+  String get licenseDpatchBody =>
+      'DPatch 模式所需的载荷原样随包携带，仅用于来源审计与兼容性用途。该材料来自网络，交付材料未提供可复现的原始链接、作者信息或许可证——此处只作来源声明，不主张版权，也不表示已取得再分发授权。公开发布包含该载荷的二进制前，必须取得权利人许可，或替换为有明确许可证的实现。';
+
+  @override
+  String get licenseDpatchSummary => '签名兼容（DPatch 模式）所需载荷';
+
+  @override
+  String get licenseDpatchTitle =>
+      'DPatch 载荷（pandora_loader.dex / libpandora.so）';
+
+  @override
+  String get licenseFlutterToolBody =>
+      'SoLab 在原手机端 Flutter 解析工具基础上，重做了版本匹配、隔离 runner 调度、结果缓存与对象池/字符串/函数索引；Blutter 无法还原函数体时自动回退原生反汇编，并把定位、验证和 libapp.so 写回接入统一工作区。Blutter 上游代码为 MIT；封装 App 和预编译 runner 的来源仍单独记录。';
+
+  @override
+  String get licenseFlutterToolSummary => '手机端 Blutter 封装 · com.ayue.flutter';
+
+  @override
+  String get licenseFlutterToolTitle => 'Flutter 解析工具（Blutter 封装）';
+
+  @override
+  String get licenseKelivoBody =>
+      'SoLab 的 AI 对话、多模型接入、助手与消息等基础框架源自 Kelivo。Kelivo 当前仓库的 LICENSE 为 AGPL-3.0。';
+
+  @override
+  String get licenseKelivoSummary => 'AI 对话框架上游 · Chevey339';
+
+  @override
+  String get licenseLinkAgpl30 => 'AGPL-3.0 许可证';
+
+  @override
+  String get licenseLinkGithubAnimationAssets => 'GitHub 源码（动画素材）';
+
+  @override
+  String get licenseLinkGithubSource => 'GitHub 源码';
+
+  @override
+  String get licenseLinkMit => 'MIT 许可证';
+
+  @override
+  String get licenseLinkMtForumPost => 'MT 论坛帖子';
+
+  @override
+  String get licenseLinkMtForumProject => 'MT 论坛项目帖';
+
+  @override
+  String get licenseLinkOfficialWebsite => '官方网站';
+
+  @override
+  String get licenseLinkOriginalCharacterProject => '角色原项目（三视图来源）';
+
+  @override
+  String get licenseLinkUpstreamBlutter => '上游仓库（worawit/blutter）';
+
+  @override
+  String get licenseMermaidBody =>
+      'SoLab 渲染 Mermaid 图表时随包分发 mermaid 的压缩构建产物（assets/mermaid.min.js），按上游 MIT 许可证使用。';
+
+  @override
+  String get licenseMermaidSummary =>
+      '应用内图表渲染（assets/mermaid.min.js）· mermaid-js';
+
+  @override
+  String get licensePpToolBody =>
+      'PPTool 用于根据对象池偏移定位 libapp.so 中 Dart 对象的加载地址。SoLab 将其作为对象池引用定位方案的工程参考。';
+
+  @override
+  String get licensePpToolSummary => 'Dart 对象池引用定位 · Kirlif';
+
+  @override
+  String get licenseSectionComponents => '实际使用的组件';
+
+  @override
+  String get licenseSectionHistoryReference => '历史与工程参考';
+
+  @override
+  String get licenseSectionProjectUpstream => '本项目与上游';
+
+  @override
+  String get licenseSolabBody =>
+      'SoLab 由酷安 Chooseu（MT 论坛：永闲居士）开发，基于 Kelivo 继续演进。项目代码按 GNU Affero General Public License v3.0 发布。完整协议正文位于源码根目录 LICENSE。\n\n第三方组件继续适用各自许可证；仅作历史或工程参考、且未声明许可证的材料会单独标注，不因 SoLab 使用 AGPL-3.0 而自动获得再分发许可。';
+
+  @override
+  String get licenseSolabSummary => '本项目 · 酷安 Chooseu / MT 永闲居士';
+
+  @override
+  String get licenseSomcpBody =>
+      'SoLab 参考了 SOMCP 的 MCP 网关和逆向引擎聚合方式。SOMCP 当前公开仓库的 LICENSE 为 AGPL-3.0；旧说明中标注 GPL-3.0 的内容已更正。';
+
+  @override
+  String get licenseSomcpSummary => 'MCP 网关与逆向引擎聚合参考 · sjlz';
+
+  @override
+  String get licenseXiaonaipingBody =>
+      '小奶瓶项目是 SoLab APK 工具能力的历史来源之一。现以 MT 论坛项目帖作为准确来源，不再链接错误的 GitHub 仓库。';
+
+  @override
+  String get licenseXiaonaipingSummary => 'APK 工具历史项目 · MT 论坛来源';
+
+  @override
+  String get licenseXuanxingBody =>
+      'SoLab 参考了本地玄星逆核源码材料中的工具组织和 MCP 网关工程实践。该材料随附 GPL-3.0 LICENSE，但其说明将 SOMCP 标为 GPL-3.0；SOMCP 当前公开仓库实际为 AGPL-3.0，因此两者分开列示，不用该 GPL 文本替代 SOMCP 的许可证。';
+
+  @override
+  String get licenseXuanxingSummary => '逆向工具聚合与 MCP 网关工程参考';
+
+  @override
+  String get markdownCodeLabel => '代码';
+
+  @override
+  String get mcpAddressCopied => '已复制连接地址';
+
+  @override
+  String get mcpAddressLan => '局域网';
+
+  @override
+  String get mcpAddressLocal => '本机';
+
+  @override
+  String mcpAgentStopFailed(String error) {
+    return 'Agent 任务停止失败：$error';
+  }
+
+  @override
+  String get mcpAllowSubagents => '允许子代理';
+
+  @override
+  String get mcpAuthDisableConfirm => '关闭后，同一局域网内的设备无需令牌即可访问本机 MCP 工具面。确定关闭？';
+
+  @override
+  String get mcpAuthOff => '访问保护未开启';
+
+  @override
+  String get mcpAuthOn => '访问保护已开启';
+
+  @override
+  String get mcpAuthOpenDetail => '局域网内可直接连接';
+
+  @override
+  String get mcpAuthOpenNote => '局域网内客户端可直接连接';
+
+  @override
+  String get mcpAuthRequiredDetail => '连接时需要访问令牌';
+
+  @override
+  String mcpAvailableAddresses(int count) {
+    return '$count 个可用地址';
+  }
+
+  @override
+  String get mcpBatteryOptimizationWarning =>
+      '未豁免电池优化：部分系统后台可能冻结应用，导致 MCP 工具失效';
+
+  @override
+  String mcpClientsAndPort(int sessions, int port) {
+    return '$sessions 个客户端 · 端口 $port';
+  }
+
+  @override
+  String get mcpConnectionGuideTitle => '连接指引';
+
+  @override
+  String get mcpConnectionInfo => '连接信息';
+
+  @override
+  String get mcpExitConfirm => '退出';
+
+  @override
+  String get mcpExitConfirmBody => '退出后本机工具面立即关闭，已连接的外部 AI 会断开。确定退出？';
+
+  @override
+  String get mcpExitHint => '退出后恢复 App 使用，外部 AI 将断开连接';
+
+  @override
+  String get mcpExitMode => '退出 MCP 模式';
+
+  @override
+  String mcpExternalClientsConnected(int sessions) {
+    return '$sessions 个外部客户端已连接 · App 内 Agent 工具已暂停';
+  }
+
+  @override
+  String get mcpGuideDesktop => '电脑端';
+
+  @override
+  String get mcpGuideThreeSteps => '三步完成连接';
+
+  @override
+  String get mcpHostEnableLabel => '启用 MCP 工具端';
+
+  @override
+  String get mcpHostEnabledLabel => 'MCP 工具端已开启';
+
+  @override
+  String get mcpHostGuideStep1 => '电脑与本机连同一局域网（手机热点也可以）';
+
+  @override
+  String get mcpHostGuideStep2 =>
+      '在 Claude Code / Cursor 等客户端添加 MCP 服务器，地址填下方连接信息里的任意一个';
+
+  @override
+  String get mcpHostGuideStep3 => '开启访问保护时，把「安全」里的访问令牌一并填上';
+
+  @override
+  String get mcpHostIdleDetail => '本机 Agent 正常可用';
+
+  @override
+  String get mcpHostRunning => '工具端运行中';
+
+  @override
+  String get mcpHostRunningDetail => '服务正在运行，App 内 Agent 工具已暂停';
+
+  @override
+  String get mcpHostSheetDesc => '开启后进入 MCP 全屏页，外部 AI 可调用全部工具。';
+
+  @override
+  String get mcpHostStopped => '服务已停止';
+
+  @override
+  String get mcpHostStoppedHint => '请退出后检查端口并重新开启';
+
+  @override
+  String get mcpJsonConfigTitle => 'JSON 配置';
+
+  @override
+  String get mcpJsonDiscardBody => '当前编辑内容尚未保存，关闭后会丢失。';
+
+  @override
+  String get mcpJsonDiscardButton => '放弃';
+
+  @override
+  String get mcpJsonDiscardTitle => '放弃未保存的修改？';
+
+  @override
+  String mcpJsonImportFailed(String error) {
+    return '导入失败：$error';
+  }
+
+  @override
+  String get mcpJsonSaveConfirmBody => '将用当前 JSON 整份替换本机 MCP 服务器配置。';
+
+  @override
+  String get mcpJsonSaveConfirmTitle => '保存整份配置？';
+
+  @override
+  String get mcpKeepAliveStartFailed => '后台保活启动失败，未切换到 MCP 模式';
+
+  @override
+  String mcpNoOnlineClients(String time) {
+    return '暂无在线客户端（最近一次请求 $time） · App 内 Agent 工具已暂停';
+  }
+
+  @override
+  String get mcpOperatorConventions => '作业约定';
+
+  @override
+  String mcpPortOnly(int port) {
+    return '端口 $port';
+  }
+
+  @override
+  String get mcpPortRangeError => '端口需为 1024–65535 之间的整数';
+
+  @override
+  String get mcpQuotaToolsNote =>
+      '「允许子代理」打开后，MCP 客户端可调用 subagent 与 run_workflow —— 它们消耗本机配置的模型额度（你 App 里的 token）。「作业约定」打开后，连接时下发的指令会追加一份工作台约定：授权范围内直接执行、越界只说一次并给替代、交付带产物路径与回执证据。关闭时这两项都保持原状。';
+
+  @override
+  String get mcpSecuritySection => '安全';
+
+  @override
+  String get mcpServiceNotRunning => '服务未运行，暂无可用地址';
+
+  @override
+  String get mcpTokenCopied => '已复制访问令牌';
+
+  @override
+  String get mcpTokenRegenerateHint => '旧令牌立即失效，客户端需重新填写';
+
+  @override
+  String get mcpTokenRegenerateLabel => '重新生成令牌';
+
+  @override
+  String get mcpTokenRegenerated => '已生成新访问令牌，旧令牌立即失效';
+
+  @override
+  String get mcpTokenRotateBody => '旧令牌会立即失效，已连接或已配置的客户端都要重新填写新令牌。';
+
+  @override
+  String get mcpTokenRotateTitle => '重新生成访问令牌？';
+
+  @override
+  String get mcpToolPermissions => '工具权限';
+
+  @override
+  String get mcpUsageTitle => '使用说明';
+
+  @override
+  String get mcpWaitingExternalClient => '等待外部 AI 客户端连接 · App 内 Agent 工具已暂停';
+
+  @override
+  String memoryApkNotesCount(int count) {
+    return '$count 个修改点';
+  }
+
+  @override
+  String get memoryApkOutcomeUnverified => '未验证';
+
+  @override
+  String get memoryApkOutcomeVerifiedFailure => '已验证失败';
+
+  @override
+  String get memoryApkOutcomeVerifiedSuccess => '已验证成功';
+
+  @override
+  String memoryApkPitfall(String pitfall) {
+    return '坑：$pitfall';
+  }
+
+  @override
+  String memoryApkTargetsCount(int count) {
+    return '改点 $count';
+  }
+
+  @override
+  String get memoryFilterApkGroup => 'APK 记忆';
+
+  @override
+  String get memoryFilterApkGroupDetail => 'APK 记忆（经验 · 笔记 · 失败）';
+
+  @override
+  String get memoryTypeApkExperience => 'APK 经验';
+
+  @override
+  String get memoryTypeApkFailure => 'APK 失败';
+
+  @override
+  String get memoryTypeApkNote => 'APK 笔记';
+
+  @override
+  String get mobileBackgroundModeAgent => 'Agent 模式';
+
+  @override
+  String get mobileBackgroundModeMcp => 'MCP 模式';
+
+  @override
+  String get notificationChannelBackgroundGenerationDescription =>
+      'SoLab 在后台完成对话生成时提醒你';
+
+  @override
+  String get notificationChannelBackgroundGenerationName => 'SoLab 后台生成';
+
+  @override
+  String get providerDetailApiRoute => 'API 线路';
+
+  @override
+  String get providerDetailMaruCodeDescription =>
+      '偶尔做做慈善的小破站 API，自营号池，主要提供 Codex、Claude Code、GPT Image 等主流模型。支持 Websocket 协议，明码标价(Codex 0.25x, CC 1.5x)，透明汇率(1:1)，新用户注册送 2 刀。';
+
+  @override
+  String get providerDetailOfficialWebsite => '官网：';
+
+  @override
+  String get providerDetailSiliconFlowFreeModelNote =>
+      '已内置硅基流动的免费模型，无需 API Key。若需更强大的模型，请申请并在此配置你自己的 API Key。';
+
+  @override
+  String get providerDetailSuixiangDescription =>
+      '可靠高效的 API 中继服务，提供 Claude、Codex、Gemini 等中继服务。注重隐私·无数据倒卖·无模型掺水，充值额度 1:1，按量付费。多线路冗余、跨区域容灾、自动故障切换，长链路 SSE 不中断。';
+
+  @override
+  String get providerDetailTensdaqDescription =>
+      '革命性竞价 AI MaaS 平台，价格由市场供需决定，告别高成本固定定价。';
+
+  @override
+  String get providersPageSuixiangName => '随想AI中转站';
+
+  @override
+  String get quickPhraseScopeCurrentAssistant => '当前助手';
+
+  @override
+  String get quickPhraseScopeGlobal => '全局';
+
+  @override
+  String get sessionModeBuildSubtitle => '按工具自身配置审批';
+
+  @override
+  String get sessionModeBuildTitle => '普通';
+
+  @override
+  String get sessionModeGoalSubtitle => '围绕目标自主推进（免审批）';
+
+  @override
+  String get sessionModeGoalTitle => '目标';
+
+  @override
+  String get sessionModePlanSubtitle => '先出分步计划，经确认再执行';
+
+  @override
+  String get sessionModePlanTitle => '计划';
+
+  @override
+  String sessionModeTokenLabel(String mode) {
+    return '$mode模式';
+  }
+
+  @override
+  String get sherpaModelParaformerDescription => '中文优先，兼顾简单英文，下载约 78 MB';
+
+  @override
+  String get sherpaModelParaformerName => 'Paraformer 中文小模型';
+
+  @override
+  String get sherpaModelSenseVoiceDescription => '支持中文、英文、粤语、日语和韩语，下载约 166 MB';
+
+  @override
+  String get sherpaModelSenseVoiceName => 'SenseVoice int8 多语模型';
+
+  @override
+  String get sherpaModelZipformerDescription => '中英双语流式识别，下载约 347 MB';
+
+  @override
+  String get sherpaModelZipformerName => 'Zipformer 中英 Mobile';
+
+  @override
+  String get slashCommandClearDone => '已清理本会话的工具快照与预览令牌';
+
+  @override
+  String get slashCommandClearNotSupported => '当前页面不支持清理上下文';
+
+  @override
+  String get slashCommandClearSubtitle => '清掉本会话的工具快照与预览令牌，保留聊天记录';
+
+  @override
+  String get slashCommandClearTitle => '清理会话上下文';
+
+  @override
+  String get slashCommandDismissNotice => '收起这条提示';
+
+  @override
+  String slashCommandFailed(String command, String error) {
+    return '/$command 执行失败：$error';
+  }
+
+  @override
+  String slashCommandGoalCleared(String goal) {
+    return '已清除目标并退出目标模式：$goal';
+  }
+
+  @override
+  String slashCommandGoalEnteredNoSend(String goal) {
+    return '已进入目标模式（免审批）：$goal；当前页面不能自动发送，目标已记录';
+  }
+
+  @override
+  String slashCommandGoalEnteredSent(String goal) {
+    return '已进入目标模式，并把目标作为消息发送：$goal';
+  }
+
+  @override
+  String get slashCommandGoalNeedsText => '目标模式需要目标文本：输入 /goal <目标描述>';
+
+  @override
+  String get slashCommandGoalNoGoalToClear =>
+      '本会话没有设置目标，无需清除（发 /goal <目标描述> 可进入目标模式）';
+
+  @override
+  String slashCommandGoalResumed(String goal) {
+    return '目标模式已启用，沿用既有目标：$goal（发 /goal <新目标> 可更换，发 /goal clear 可清除）';
+  }
+
+  @override
+  String get slashCommandHelpNotice => '输入 / 选择命令；模式命令会改变后续轮次的工具面。';
+
+  @override
+  String get slashCommandHelpSubtitle => '列出全部斜杠命令';
+
+  @override
+  String get slashCommandHelpTitle => '帮助';
+
+  @override
+  String get slashCommandListSeparator => '、';
+
+  @override
+  String get slashCommandMoreIndicator => ' 等';
+
+  @override
+  String get slashCommandPlanSwitched => '已切换到 计划模式：只调研、产出分步计划，不动产物';
+
+  @override
+  String get slashCommandReviewStarted => '已发起审核';
+
+  @override
+  String get slashCommandReviewSubtitle => '对当前工作目录与最近产物做一次审核';
+
+  @override
+  String get slashCommandReviewTitle => '审核';
+
+  @override
+  String slashCommandRunning(String command) {
+    return '正在执行 /$command …';
+  }
+
+  @override
+  String get slashCommandSendNotSupported => '当前页面不支持直接发送消息';
+
+  @override
+  String slashCommandSkillRequested(String name) {
+    return '已请求使用技能：$name';
+  }
+
+  @override
+  String get slashCommandSkillSubtitle => '/skill <技能名> —— 让助手按该技能的方法做';
+
+  @override
+  String get slashCommandSkillTitle => '使用技能';
+
+  @override
+  String get slashCommandSkillUsage => '用法：/skill <技能名>（可先输入 / 从面板里挑）';
+
+  @override
+  String get slashCommandSkillsNotSupported => '当前页面不支持打开技能面板';
+
+  @override
+  String get slashCommandSkillsOpened => '已打开技能面板';
+
+  @override
+  String get slashCommandSkillsSubtitle => '打开技能面板';
+
+  @override
+  String get slashCommandSkillsTitle => '技能';
+
+  @override
+  String slashCommandSubagentDone(String agent) {
+    return '子代理「$agent」完成';
+  }
+
+  @override
+  String slashCommandSubagentDoneWithSteps(
+    String agent,
+    int steps,
+    String tools,
+  ) {
+    return '子代理「$agent」完成（$steps 步$tools）';
+  }
+
+  @override
+  String slashCommandSubagentFailed(String error) {
+    return '子代理派发失败：$error';
+  }
+
+  @override
+  String get slashCommandSubagentFailedGeneric => '子代理未能完成';
+
+  @override
+  String slashCommandSubagentIncomplete(String message, String hint) {
+    return '子代理未完成：$message$hint';
+  }
+
+  @override
+  String slashCommandSubagentNoConclusion(String head) {
+    return '$head：没有给出结论';
+  }
+
+  @override
+  String get slashCommandSubagentNotSupported => '当前页面不支持派发子代理';
+
+  @override
+  String get slashCommandSubagentSubtitle =>
+      '/subagent [agent] <任务> —— 让独立实例做调研/审核';
+
+  @override
+  String get slashCommandSubagentTitle => '派发子代理';
+
+  @override
+  String slashCommandSubagentToolsUsed(String tools, String more) {
+    return '，用了 $tools$more';
+  }
+
+  @override
+  String get slashCommandSubagentUnstructured => '子代理已返回（非结构化结果）';
+
+  @override
+  String get slashCommandSubagentUsage =>
+      '用法：/subagent [agent] <任务>（不带 agent 时用内置 general）';
+
+  @override
+  String slashCommandSubagentWithPreview(String head, String preview) {
+    return '$head：$preview';
+  }
+
+  @override
+  String slashCommandSwitchToModeTitle(String modeTitle) {
+    return '切换到 $modeTitle模式';
+  }
+
+  @override
+  String slashCommandSwitchedNoSend(String modeTitle) {
+    return '已切换到 $modeTitle模式；当前页面不能自动发送，文字已留在输入框';
+  }
+
+  @override
+  String slashCommandSwitchedToMode(String modeTitle, String modeSubtitle) {
+    return '已切换到 $modeTitle模式（$modeSubtitle）';
+  }
+
+  @override
+  String slashCommandSwitchedWithMessage(String modeTitle) {
+    return '已切换到 $modeTitle模式，并把后面的内容作为消息发出';
+  }
+
+  @override
+  String get slashCommandTeamStarted => '已发起专家团';
+
+  @override
+  String get slashCommandTeamSubtitle => '/team <任务> —— 专家团（分析→动手→复核）协作完成';
+
+  @override
+  String get slashCommandTeamTitle => '专家团';
+
+  @override
+  String get slashCommandTeamUsage => '用法：/team <任务>（用预置专家团：调研/分析 → 动手 → 复核）';
+
+  @override
+  String get slashCommandTodoRequested => '已请求更新任务清单';
+
+  @override
+  String get slashCommandTodoSubtitle => '让助手用 todo 工具维护当前任务清单';
+
+  @override
+  String get slashCommandTodoTitle => '任务清单';
+
+  @override
+  String get slashPaletteSearchHint => '输入内容以搜索命令、技能或子智能体';
+
+  @override
+  String get slashPaletteTitle => '命令';
+
+  @override
+  String get subagentMemberAnalyze => '分析';
+
+  @override
+  String get subagentMemberImplement => '实现';
+
+  @override
+  String get subagentMemberModify => '改动';
+
+  @override
+  String get subagentMemberResearch => '调研';
+
+  @override
+  String get subagentMemberReview => '复核';
+
+  @override
+  String get subagentPresetAnalyze => '逆向分析';
+
+  @override
+  String get subagentPresetImplement => '实现';
+
+  @override
+  String get subagentPresetPatch => '补丁';
+
+  @override
+  String get subagentPresetResearch => '调研';
+
+  @override
+  String get subagentPresetReview => '复核';
+
+  @override
+  String get subagentTeamApkName => '逆向专家团';
+
+  @override
+  String get subagentTeamDevName => '开发专家团';
+
+  @override
+  String subagentTeamWaitsFor(String names) {
+    return '（等 $names）';
+  }
+
+  @override
+  String get subagentsEnabledSkillsHint => '例如：so-lab，com.example.pack，用逗号分隔';
+
+  @override
+  String get subagentsEnabledSkillsLabel => '启用的技能（可留空）';
+
+  @override
+  String get subagentsEnabledSkillsNote =>
+      '填了就在这个子代理的提示里点名这些技能，并授予技能读取工具（get_solab_skill / get_installed_skills）；留空表示不启用。技能只是工作流建议，不会绕过只读与审批边界。';
+
+  @override
+  String get taskStatusAnalyzed => '已分析';
+
+  @override
+  String get taskStatusBuilt => '已重打包';
+
+  @override
+  String get taskStatusCreated => '已创建';
+
+  @override
+  String get taskStatusDelivered => '已交付';
+
+  @override
+  String get taskStatusDryRunVerified => '方案已验';
+
+  @override
+  String get taskStatusFailedRecoverable => '失败（可恢复）';
+
+  @override
+  String get taskStatusFailedTerminal => '失败（不可恢复）';
+
+  @override
+  String get taskStatusLocated => '已定位';
+
+  @override
+  String get taskStatusModified => '已修改';
+
+  @override
+  String get taskStatusPaused => '已暂停';
+
+  @override
+  String get taskStatusPlanned => '已定方案';
+
+  @override
+  String get taskStatusPrepared => '已就绪';
+
+  @override
+  String get taskStatusSigned => '已签名';
+
+  @override
+  String get taskStatusVerified => '已验证';
+
+  @override
+  String get taskStatusWaitingConfirmation => '等待确认';
+
+  @override
+  String get themePaletteBlue => '海霄蓝';
+
+  @override
+  String get themePaletteCustom => '自定义';
+
+  @override
+  String get themePaletteDefault => '默认';
+
+  @override
+  String get themePaletteDocTheme => '樱桃绿';
+
+  @override
+  String get themePaletteGreen => '竹影绿';
+
+  @override
+  String get themePaletteMonochrome => '纸墨灰';
+
+  @override
+  String get themePalettePurple => '暮紫韵';
+
+  @override
+  String get themePaletteSmokyRose => '暮霭玫';
+
+  @override
+  String get themePaletteTerracotta => '陶砂红';
+
+  @override
+  String get themePaletteYellow => '琥珀金';
+
+  @override
+  String get workflowAiNodeNeedsModel =>
+      'AI 节点需要模型：当前助手与全局默认模型都没配，请先给助手选一个对话模型';
+
+  @override
+  String get workflowCommandNotWired => '命令节点需要沙盒环境，暂未接线（下一批提供）';
+
+  @override
+  String workflowConditionJudged(String output) {
+    return '判定 $output（上游文本原样透传给下游）';
+  }
+
+  @override
+  String get workflowEditorClosed => '编辑器已关闭，无法继续生成';
+
+  @override
+  String get workflowEditorNoModel =>
+      '当前没有可用模型：助手的对话模型与全局默认模型都未配置。给当前助手选一个模型即可（或配置默认模型）。';
+
+  @override
+  String get workflowEngineRunCancelled => '运行已取消';
+
+  @override
+  String workflowGenerateFailed(String error) {
+    return '生成失败：$error';
+  }
+
+  @override
+  String get workflowGenerateFailedGeneric => '生成失败';
+
+  @override
+  String get workflowGenerationIncomplete => '工作流结构不完整（缺 nodes）';
+
+  @override
+  String get workflowGenerationJsonNotObject => '工作流 JSON 不是对象';
+
+  @override
+  String get workflowGenerationJsonParseFailed => '工作流 JSON 解析失败';
+
+  @override
+  String get workflowGenerationNoJson => '模型输出里没有找到 JSON 工作流定义';
+
+  @override
+  String workflowGenerationRetrying(int attempt, int maxRetries) {
+    return '网络波动，正在重试（$attempt/$maxRetries）…';
+  }
+
+  @override
+  String workflowGenerationValidationFailed(String message) {
+    return '生成的工作流没有通过校验：$message';
+  }
+
+  @override
+  String workflowHttpInvalidUrl(String url) {
+    return 'HTTP URL 无效：$url';
+  }
+
+  @override
+  String get workflowHttpNoUrl => 'HTTP 节点没有配置 URL';
+
+  @override
+  String get workflowNoModelAvailable => '当前没有可用的对话模型';
+
+  @override
+  String workflowStepLimitExceeded(int maxSteps) {
+    return '节点执行超过 $maxSteps 步上限，已中止（检查图是不是写成了环或扇出过大）';
+  }
+
+  @override
+  String workflowValidationCommandNotWired(String nodeName) {
+    return '「$nodeName」是命令节点，需要沙盒环境（当前环境未接线）';
+  }
+
+  @override
+  String workflowValidationConditionNoBranch(String nodeName) {
+    return '条件节点「$nodeName」的 true/false 出口都没接，走到这里就断了';
+  }
+
+  @override
+  String workflowValidationCycle(String name) {
+    return '工作流里存在环：$name 回到了自己';
+  }
+
+  @override
+  String workflowValidationDuplicateNodeId(String id) {
+    return '节点 id 重复：$id';
+  }
+
+  @override
+  String workflowValidationEdgeUnknownNode(String edgeId, String nodeId) {
+    return '连线 $edgeId 指向了不存在的节点（$nodeId）';
+  }
+
+  @override
+  String get workflowValidationEmptyGraph => '工作流里没有任何节点';
+
+  @override
+  String workflowValidationMissingConfig(String nodeName, String configKey) {
+    return '「$nodeName」还没填「$configKey」';
+  }
+
+  @override
+  String get workflowValidationMissingStart => '工作流缺少「开始」节点';
+
+  @override
+  String workflowValidationMultipleStart(int count) {
+    return '有 $count 个「开始」节点，它们会各跑一条链';
+  }
+
+  @override
+  String workflowValidationNoInputPort(String nodeName, String port) {
+    return '「$nodeName」没有输入端口 $port';
+  }
+
+  @override
+  String workflowValidationNoOutputPort(String nodeName, String port) {
+    return '「$nodeName」没有输出端口 $port';
+  }
+
+  @override
+  String workflowValidationSelfEdge(String edgeId, String nodeName) {
+    return '连线 $edgeId 把「$nodeName」连到了自己';
+  }
+
+  @override
+  String workflowValidationUnreachableNode(String nodeName) {
+    return '「$nodeName」从开始节点走不到，运行时不会执行';
+  }
+
+  @override
+  String get workspaceEnvDependencyBinutilsTitle => '二进制分析';
+
+  @override
+  String get workspaceEnvDependencyBuildDetail =>
+      'GCC · G++ · make（约 300MB，原生模块/小型 C 工具）';
+
+  @override
+  String get workspaceEnvDependencyBuildTitle => '本机编译';
+
+  @override
+  String get workspaceEnvDependencyJavaDetail =>
+      'java · javac（约 200MB，JVM/Gradle 构建用）';
+
+  @override
+  String get workspaceEnvDependencySearchTitle => '代码检索';
+
+  @override
+  String workspaceEnvRootfsMissing(String path) {
+    return 'rootfs 目录不存在：\n$path\n请先在上方「环境」里安装/重新安装 Linux 环境。';
+  }
+
+  @override
+  String get workspaceSettingsApkSection => 'APK 设置';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSettings => 'APK 工作台设置';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSubtitle =>
+      '默认去签名 · FieldRefs · 规则库 · 记忆整理';
+
+  @override
+  String get workspacesPageAppPrivateDirUnset => '应用私有目录（未指定）';
+
+  @override
+  String get workspacesPageMountLinuxEnv => '挂载 Linux 环境（沙盒）';
+
+  @override
+  String get workspacesPageWorkDirLabel => '工作目录';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -40106,4 +44392,2147 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get assistantOperatorConventionsHint =>
       '授權範圍內直接執行，不重複說教、不為工具層已把關的步驟反覆索權；越界的活只說一次：給準確原因與最接近的可執行替代（僅內建逆向助手生效）。';
+
+  @override
+  String get sessionModePlanBanner => '計劃模式 · 只調研、出分步計劃';
+
+  @override
+  String get sessionModeGoalBanner => '目標模式';
+
+  @override
+  String sessionModeGoalBannerWithGoal(String goal) {
+    return '目標模式 · $goal';
+  }
+
+  @override
+  String get sessionModeExitTooltip => '退出模式（回普通）';
+
+  @override
+  String get workspaceCardNoDirectory => '未設定工作目錄 · 點這裡選一個';
+
+  @override
+  String get workspaceNeedsAllFilesAccess => '需要「所有檔案存取」權限才能選擇目錄';
+
+  @override
+  String get contextCompacting => '正在壓縮上下文…';
+
+  @override
+  String get contextCompacted => '上下文已壓縮';
+
+  @override
+  String get contextNoCompressibleMessages => '暫無可壓縮的舊訊息';
+
+  @override
+  String contextCompactFailed(String error) {
+    return '上下文壓縮未完成：$error';
+  }
+
+  @override
+  String get apkSignatureBypassTitle => '預設去簽名';
+
+  @override
+  String get apkSignatureBypassOff => '不開啟';
+
+  @override
+  String get apkSignatureBypassNormal => '普通去簽';
+
+  @override
+  String get apkSignatureBypassOriginalApk => '原包去簽';
+
+  @override
+  String get apkSignatureBypassDpatch => 'DPatch 去簽';
+
+  @override
+  String get fieldRefsIndexModeTitle => 'FieldRefs 索引模式';
+
+  @override
+  String get fieldRefsModeAuto => '自適應（推薦）';
+
+  @override
+  String get fieldRefsModeAutoDesc => '自適應（推薦）：冷啟動即開工，重複查詢自動建索引';
+
+  @override
+  String get fieldRefsModeAlwaysIndex => '始終預建索引';
+
+  @override
+  String get fieldRefsModeAlwaysScan => '始終掃描';
+
+  @override
+  String get fieldRefsModeAlwaysScanDesc => '始終掃描（不建索引）';
+
+  @override
+  String get semanticIndexSkipNoisyLabel => '語義索引跳過噪音子樹';
+
+  @override
+  String get semanticIndexSkipOn => '已開啟（重建後生效）';
+
+  @override
+  String get semanticIndexSkipOff => '關閉（預設）';
+
+  @override
+  String get apkSettingsTitle => 'APK 設定';
+
+  @override
+  String get apkCustomFeaturesLabel => '自訂特徵';
+
+  @override
+  String get apkCustomFeaturesDetail => '廣告特徵規則庫：分類瀏覽 / 訂閱同步 / 廠商開關';
+
+  @override
+  String get apkMemoryLabel => '記憶（經驗 / 筆記）';
+
+  @override
+  String get apkMemoryDetail => 'APK 經驗與修改筆記已併入記憶系統，統一管理';
+
+  @override
+  String get apkDistillLabel => '整理蒸餾經驗';
+
+  @override
+  String get apkDistillBusy => '正在生成合併草案…';
+
+  @override
+  String get apkDistillDetail => '同一 APP 的零散經驗合併為唯一一條';
+
+  @override
+  String apkAnalysisDone(String stage) {
+    return '分析已完成 · $stage';
+  }
+
+  @override
+  String apkAnalysisProgress(int percent, String stage) {
+    return '分析中 $percent% · $stage';
+  }
+
+  @override
+  String get aboutAuthorLabel => '軟件作者';
+
+  @override
+  String get aboutFeatureAiInfraDesc => '世界書、助手記憶、指令注入、內置 SoLab 助手';
+
+  @override
+  String get aboutFeatureAiInfraTitle => 'AI 基礎設施';
+
+  @override
+  String get aboutFeatureApkWorkbenchDesc =>
+      '授權 APK 的解包 / 分析 / 修改 / 重簽名，產物在工作目錄單獨生成';
+
+  @override
+  String get aboutFeatureApkWorkbenchTitle => 'APK 工作台';
+
+  @override
+  String get aboutFeatureChatDesc => '基於開源框架 Kelivo 二次開發';
+
+  @override
+  String get aboutFeatureChatTitle => 'AI 對話與多模型接入';
+
+  @override
+  String get aboutFeatureDexDesc => 'methods/fields 定位、smali 讀寫、交叉引用、混淆類反查';
+
+  @override
+  String get aboutFeatureDexTitle => 'DEX 分析與修補引擎';
+
+  @override
+  String get aboutFeatureFlutterAotDesc =>
+      '內置隔離 runner 並自動匹配版本；建立對象池、字符串和函數索引，缺失函數體時回退原生反匯編，驗證後可寫回 libapp.so';
+
+  @override
+  String get aboutFeatureFlutterAotTitle => 'Flutter AOT 解析工具';
+
+  @override
+  String get aboutFeatureMcpServerDesc => '可選局域網 HTTP MCP 服務；開啟時本地 Agent 工具暫停';
+
+  @override
+  String get aboutFeatureMcpServerTitle => '進程內 MCP 服務器';
+
+  @override
+  String get aboutFeatureReportDesc =>
+      'reportSourceApk / boundApk 一致性與 reportFreshness 新鮮度校驗';
+
+  @override
+  String get aboutFeatureReportTitle => '分析報告體系';
+
+  @override
+  String get aboutFeatureRuleLibraryDesc => '廣告 SDK 特徵、廠商快速開關與可選訂閱同步';
+
+  @override
+  String get aboutFeatureRuleLibraryTitle => '特徵規則庫';
+
+  @override
+  String get aboutFeatureSoDesc => 'ELF 解析、函數/控制流/加密識別、反匯編、模擬執行';
+
+  @override
+  String get aboutFeatureSoTitle => 'SO 分析引擎';
+
+  @override
+  String get aboutSolabAuthorizedOnly =>
+      '僅處理你擁有或已獲明確授權的 APK。許可證、實際組件與歷史來源已在下方分組列明。';
+
+  @override
+  String get aboutSolabIntro => '基於 Kelivo 繼續演進，項目代碼按 AGPL-3.0 發佈。';
+
+  @override
+  String get aboutSolabTitle => '關於 SoLab';
+
+  @override
+  String get androidBackgroundAgentMode => 'Agent 模式';
+
+  @override
+  String androidBackgroundCallFailed(String error) {
+    return '保活服務調用失敗: $error';
+  }
+
+  @override
+  String get androidBackgroundDefaultText => '後台任務保活中';
+
+  @override
+  String androidBackgroundInitFailed(String error) {
+    return '初始化失敗: $error';
+  }
+
+  @override
+  String get androidBackgroundMcpMode => 'MCP 模式';
+
+  @override
+  String get androidBackgroundPortLabel => '端口';
+
+  @override
+  String get androidBackgroundStartFailed =>
+      '前台服務啟動失敗（若應用在後台，Android 12+ 限制後台啟動，請回到前台重試）';
+
+  @override
+  String get apkBudgetAdd40 => '追加 40 次';
+
+  @override
+  String get apkBudgetAdd80 => '追加 80 次';
+
+  @override
+  String get apkBudgetQuestion => '當前 APK 分析預算已用完，是否授權追加一部分預算繼續定位？';
+
+  @override
+  String get apkBudgetStopReport => '停止並彙報';
+
+  @override
+  String get apkCancel => '取消';
+
+  @override
+  String apkDistillDone(int count) {
+    return '已整理 $count 個 APP，每個 APP 只保留一條完整經驗';
+  }
+
+  @override
+  String apkDistillDoneWithFailures(int count, int failedCount, String titles) {
+    return '已整理 $count 個；$failedCount 個失敗（原條目未改動）：$titles';
+  }
+
+  @override
+  String get apkDistillFailedEmpty => '蒸餾失敗：沒有產出任何合併草案。';
+
+  @override
+  String apkDistillMergeButton(int checked, int total) {
+    return '合併 $checked/$total 組';
+  }
+
+  @override
+  String get apkDistillNoEntries => '暫無 APK 經驗可整理。';
+
+  @override
+  String get apkDistillNoTitle => '（無標題）';
+
+  @override
+  String get apkDistillNothingToDo => '無需整理：當前每個 APP 已只有一條經驗。';
+
+  @override
+  String apkDistillNothingToDoReasons(String reasons) {
+    return '無需整理：$reasons。';
+  }
+
+  @override
+  String get apkDistillPreviewDeterministic => '未配置記憶模型，使用確定性完整合併';
+
+  @override
+  String apkDistillPreviewGroup(int count, String solution) {
+    return '$count 條 → $solution';
+  }
+
+  @override
+  String get apkDistillPreviewLlm => '由記憶模型合併；確認後只保留一條完整記憶';
+
+  @override
+  String apkDistillPreviewTitle(int count) {
+    return '蒸餾預覽（$count 組）';
+  }
+
+  @override
+  String apkDistillReasonDegenerate(int count) {
+    return '$count 條指紋退化（無廠商/無殼/無指紋）';
+  }
+
+  @override
+  String apkDistillReasonNoAppId(int count) {
+    return '$count 條缺包名（無法判定是否同一 APP，保守不合併）';
+  }
+
+  @override
+  String apkDistillReasonSingle(int count) {
+    return '$count 個 APP 各只有一條經驗';
+  }
+
+  @override
+  String apkDistillSkippedNote(int count) {
+    return '；另有 $count 組無法合併已跳過';
+  }
+
+  @override
+  String apkDistillTitlesMore(int count, String titles) {
+    return '$titles 等 $count 個';
+  }
+
+  @override
+  String get apkFieldRefsSwitchFailed => '切換 FieldRefs 模式失敗';
+
+  @override
+  String get apkInstallVerifyBroken => '無效';
+
+  @override
+  String get apkInstallVerifyQuestion => '請安裝並運行成品，修改是否有效？';
+
+  @override
+  String get apkInstallVerifyWorks => '有效';
+
+  @override
+  String get apkRuleAddAction => '添加';
+
+  @override
+  String apkRuleAddFailed(String error) {
+    return '新增失敗：$error';
+  }
+
+  @override
+  String apkRuleAddSubscriptionFailed(String error) {
+    return '添加失敗：$error';
+  }
+
+  @override
+  String get apkRuleAddSubscriptionTitle => '添加訂閱源';
+
+  @override
+  String get apkRuleAddSubtitle => '規則入庫後自動同步到原生規則庫';
+
+  @override
+  String get apkRuleAddTitle => '新增規則';
+
+  @override
+  String get apkRuleAdded => '規則已新增並同步到規則庫';
+
+  @override
+  String get apkRuleCategoryAdActivities => '廣告 Activity';
+
+  @override
+  String get apkRuleCategoryAdAssetFiles => '廣告資源檔案';
+
+  @override
+  String get apkRuleCategoryAdAssetPaths => '資產路徑（ad_asset_paths）';
+
+  @override
+  String get apkRuleCategoryAdKeyStrings => '廣告關鍵字串';
+
+  @override
+  String get apkRuleCategoryAdPermissions => '廣告權限';
+
+  @override
+  String get apkRuleCategoryAdReceivers => '廣告 Receiver';
+
+  @override
+  String get apkRuleCategoryAdServices => '廣告 Service';
+
+  @override
+  String get apkRuleCategoryAdViewNames => '廣告視圖名';
+
+  @override
+  String get apkRuleCategoryAssetKeywords => '資產檔案名關鍵詞';
+
+  @override
+  String get apkRuleCategoryClassKeywords => '類關鍵詞';
+
+  @override
+  String get apkRuleCategoryDetectionDebug => '反調試關鍵詞';
+
+  @override
+  String get apkRuleCategoryDetectionEmulator => '模擬器檢測關鍵詞';
+
+  @override
+  String get apkRuleCategoryDetectionRoot => 'Root 檢測關鍵詞';
+
+  @override
+  String get apkRuleCategoryDetectionVpn => 'VPN 檢測關鍵詞';
+
+  @override
+  String get apkRuleCategoryFlutterStringPatterns => 'Flutter AOT 廣告字串';
+
+  @override
+  String get apkRuleCategoryForceFalseMethods => '廣告方法（force false）';
+
+  @override
+  String get apkRuleCategoryForceTrueMethods => '會員方法（force true）';
+
+  @override
+  String get apkRuleCategoryLabel => '分類';
+
+  @override
+  String get apkRuleCategoryLibFileKeywords => '廣告 SO 庫名';
+
+  @override
+  String get apkRuleCategoryMethodNeutralizeKeywords => '方法中性化詞';
+
+  @override
+  String get apkRuleCategoryMethodPatterns => '方法模式';
+
+  @override
+  String get apkRuleCategoryResLayoutKeywords => '佈局檔案名關鍵詞';
+
+  @override
+  String get apkRuleCategoryRootFileKeywords => '根目錄檔案關鍵詞';
+
+  @override
+  String get apkRuleCategorySdkPackages => 'SDK 包';
+
+  @override
+  String get apkRuleCategoryShellSignatures => '殼特徵（libxxx.so=殼名）';
+
+  @override
+  String get apkRuleCategoryTimeMethods => '時間劫持方法';
+
+  @override
+  String get apkRuleCategoryUrlPatterns => 'URL 模式';
+
+  @override
+  String get apkRuleDbNotReady => '資料庫未就緒';
+
+  @override
+  String get apkRuleDeleteAction => '刪除';
+
+  @override
+  String apkRuleDeleteConfirm(String name) {
+    return '確定刪除規則「$name」嗎？刪除後同步到原生規則庫。';
+  }
+
+  @override
+  String apkRuleDeleteFailed(String error) {
+    return '刪除失敗：$error';
+  }
+
+  @override
+  String apkRuleDeleteSubscriptionConfirm(String name) {
+    return '確定刪除訂閱「$name」嗎？\n已同步入庫的規則會保留，不會隨之刪除。';
+  }
+
+  @override
+  String get apkRuleDeleteSubscriptionTitle => '刪除訂閱';
+
+  @override
+  String get apkRuleDeleteTitle => '刪除規則';
+
+  @override
+  String apkRuleDeleted(String name) {
+    return '已刪除規則「$name」';
+  }
+
+  @override
+  String get apkRuleDeselectAll => '取消全選';
+
+  @override
+  String get apkRuleEmptyCategory => '該分類暫無規則';
+
+  @override
+  String get apkRuleImportAction => '導入';
+
+  @override
+  String apkRuleImportDone(int added) {
+    return '導入完成：新增 $added 條，已存在的條目自動跳過';
+  }
+
+  @override
+  String apkRuleImportFailed(String error) {
+    return '導入失敗：$error';
+  }
+
+  @override
+  String get apkRuleImportJsonHint =>
+      '貼上 ad_patterns_default.json 格式內容：sdk_packages、class_keywords 等';
+
+  @override
+  String get apkRuleImportJsonTitle => '導入規則 JSON';
+
+  @override
+  String get apkRuleImportTooltip => '導入 JSON';
+
+  @override
+  String apkRuleLastSync(int count, String time) {
+    return '上次同步 $time · 庫內 $count 條';
+  }
+
+  @override
+  String get apkRuleNameLabel => '名稱（留空則用匹配內容）';
+
+  @override
+  String apkRuleNetworkFailed(String text) {
+    return '網路請求失敗：$text';
+  }
+
+  @override
+  String get apkRuleNeverSynced => '尚未同步';
+
+  @override
+  String apkRuleNoMatch(String query) {
+    return '沒有匹配「$query」的規則';
+  }
+
+  @override
+  String get apkRuleNoSubscriptions => '暫無訂閱源';
+
+  @override
+  String get apkRuleNoSubscriptionsHint =>
+      '從網路訂閱廣告特徵庫，同步後自動合併入庫\n點擊右下角「+」接入網路特徵庫';
+
+  @override
+  String get apkRulePageTitle => '自訂義特徵';
+
+  @override
+  String get apkRulePatternEmpty => '匹配內容不能為空';
+
+  @override
+  String get apkRulePatternLabel => '匹配內容（如 com.example.ad.Sdk）';
+
+  @override
+  String get apkRulePatternRequired => '請填寫匹配內容';
+
+  @override
+  String get apkRuleRequestTimeout => '請求超時，請稍後重試';
+
+  @override
+  String get apkRuleRiskHigh => '高風險';
+
+  @override
+  String get apkRuleRiskLabel => '風險等級';
+
+  @override
+  String get apkRuleRiskLow => '低風險';
+
+  @override
+  String get apkRuleRiskMedium => '中風險';
+
+  @override
+  String get apkRuleSaveAction => '保存';
+
+  @override
+  String apkRuleSearchHint(String category) {
+    return '搜尋$category內的規則';
+  }
+
+  @override
+  String get apkRuleSelectAll => '全選';
+
+  @override
+  String get apkRuleSourceCustom => '自建';
+
+  @override
+  String get apkRuleSourceImport => '導入';
+
+  @override
+  String get apkRuleSourceSeed => '內置';
+
+  @override
+  String get apkRuleSourceSubscription => '訂閱';
+
+  @override
+  String get apkRuleStatCategories => '覆蓋分類';
+
+  @override
+  String get apkRuleStatEnabled => '已啟用';
+
+  @override
+  String get apkRuleStatTotal => '規則總數';
+
+  @override
+  String get apkRuleSubscriptionBadFormat => '訂閱源格式不正確（需 ad_patterns.json 結構）';
+
+  @override
+  String get apkRuleSubscriptionEmpty => '訂閱源為空或沒有可識別的規則';
+
+  @override
+  String get apkRuleSubscriptionManage => '規則訂閱管理';
+
+  @override
+  String get apkRuleSubscriptionManageDetail => '添加 / 同步網路特徵庫，多訂閱源獨立管理';
+
+  @override
+  String get apkRuleSubscriptionNameLabel => '名稱（留空則用地址）';
+
+  @override
+  String get apkRuleSubscriptionUrlInvalid => '訂閱地址無效（需 http/https 連結）';
+
+  @override
+  String get apkRuleSubscriptionUrlLabel => '訂閱地址（ad_patterns.json 格式）';
+
+  @override
+  String get apkRuleSubscriptionsTitle => '規則訂閱';
+
+  @override
+  String apkRuleSyncAdded(int added) {
+    return '訂閱已同步：新增 $added 條規則';
+  }
+
+  @override
+  String apkRuleSyncFailed(String error) {
+    return '同步失敗：$error';
+  }
+
+  @override
+  String get apkRuleSyncNote => '規則修改後自動同步到原生規則庫；各分類規則請切換上方 Tab 查看';
+
+  @override
+  String get apkRuleSyncTooltip => '同步';
+
+  @override
+  String get apkRuleSyncUpToDate => '訂閱已同步：規則庫已是最新的';
+
+  @override
+  String get apkRuleTabOverview => '概覽';
+
+  @override
+  String get apkRuleTapHint => '點擊切換啟用 · 長按刪除';
+
+  @override
+  String get apkRuleVendorBaidu => '百度聯盟';
+
+  @override
+  String get apkRuleVendorBeizi => '貝茲';
+
+  @override
+  String get apkRuleVendorJdAd => '京東廣告';
+
+  @override
+  String get apkRuleVendorKuaishou => '快手';
+
+  @override
+  String get apkRuleVendorMoqi => '魔奇';
+
+  @override
+  String get apkRuleVendorPangle => '穿山甲';
+
+  @override
+  String get apkRuleVendorSectionHint => '點選批量啟用其 SDK 相關規則，再次點擊可整體停用';
+
+  @override
+  String get apkRuleVendorSectionTitle => '按廠商快速開關';
+
+  @override
+  String get apkRuleVendorTencentGdt => '騰訊優量匯';
+
+  @override
+  String get apkRuleVendorXiaomi => '小米';
+
+  @override
+  String get apkSemanticIndexSwitchFailed => '切換語義索引子樹策略失敗';
+
+  @override
+  String get apkSkipNoisyBody =>
+      '語義索引將不再為本地化文案、高亮詞表、intl 訊息、生成程式碼等檔案建行，索引體積與構建耗時隨之下降。\n\n代價：這些檔案在語義檢索裡搜不到，需要時用 search scope=asm fullScan=true 掃原文。切換後索引會按新口徑重建一次。';
+
+  @override
+  String get apkSkipNoisyEnable => '開啟';
+
+  @override
+  String get apkSkipNoisyTitle => '跳過數據性/生成程式碼子樹？';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideSubtitle =>
+      '確認本次啓用的注入、記憶、世界書與工具';
+
+  @override
+  String get assistantEditLocalToolAgentRuntimeGuideTitle => '運行時能力清單';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceSubtitle => '自動分析並保存當前報告';
+
+  @override
+  String get assistantEditLocalToolApkAnalyzeWorkspaceTitle => '工作區 APK 分析';
+
+  @override
+  String get assistantEditLocalToolApkArchiveSubtitle => '分頁瀏覽、預覽條目和讀取簽名證書';
+
+  @override
+  String get assistantEditLocalToolApkArchiveTitle => 'APK 文件瀏覽';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsSubtitle =>
+      '清緩存與無主中間產物（需預覽+確認）';
+
+  @override
+  String get assistantEditLocalToolApkCleanupBuildsTitle => '產物清理';
+
+  @override
+  String get assistantEditLocalToolApkExportReportSubtitle => '將當前分析報告保存到工作目錄';
+
+  @override
+  String get assistantEditLocalToolApkExportReportTitle => '導出 APK 報告';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeSubtitle => '按路由主題讀取已啓用的知識條目';
+
+  @override
+  String get assistantEditLocalToolApkKnowledgeTitle => 'APK 知識';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsSubtitle => '列出已生成中間包';
+
+  @override
+  String get assistantEditLocalToolApkListBuildsTitle => '產物列表';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceSubtitle => '列出工作目錄中的 APK';
+
+  @override
+  String get assistantEditLocalToolApkListWorkspaceTitle => '工作區 APK 列表';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadSubtitle => '讀取當前會話待驗證修改';
+
+  @override
+  String get assistantEditLocalToolApkNoteReadTitle => '補丁筆記讀取';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteSubtitle => '記錄修改位置結論';
+
+  @override
+  String get assistantEditLocalToolApkNoteWriteTitle => '補丁筆記寫入';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsSubtitle =>
+      'const-string 文案/URL 秒級替換（需預覽+確認）';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexStringsTitle => 'DEX 字符串替換';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexSubtitle =>
+      '方法置空/翻轉/時間戳等（需預覽+確認）';
+
+  @override
+  String get assistantEditLocalToolApkPatchDexTitle => 'DEX 修改';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestSubtitle =>
+      '權限清理與組件調整（需預覽+確認）';
+
+  @override
+  String get assistantEditLocalToolApkPatchManifestTitle => 'Manifest 修改';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemorySubtitle => '按廠商+殼+引擎指紋匹配歷史經驗';
+
+  @override
+  String get assistantEditLocalToolApkPatchMemoryTitle => '補丁經驗檢索';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoSubtitle =>
+      '報告源 APK 與工作區綁定 APK 的一致性覈對';
+
+  @override
+  String get assistantEditLocalToolApkProjectInfoTitle => 'APK 項目信息';
+
+  @override
+  String get assistantEditLocalToolApkRebuildSubtitle => 'APKEditor 完整回編';
+
+  @override
+  String get assistantEditLocalToolApkRebuildTitle => 'APK 回編';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationSubtitle =>
+      '記錄安裝驗證有效/無效';
+
+  @override
+  String get assistantEditLocalToolApkRecordPatchVerificationTitle => '驗證結果登記';
+
+  @override
+  String get assistantEditLocalToolApkReportSubtitle => '按需讀取工作臺保存的本地分析結果';
+
+  @override
+  String get assistantEditLocalToolApkReportTitle => '讀取當前 APK 報告';
+
+  @override
+  String get assistantEditLocalToolApkRulesSubtitle => '列出 APK 特徵規則';
+
+  @override
+  String get assistantEditLocalToolApkRulesTitle => '規則庫';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemorySubtitle => '成功後沉澱一句話最小改動';
+
+  @override
+  String get assistantEditLocalToolApkSavePatchMemoryTitle => '補丁經驗保存';
+
+  @override
+  String get assistantEditLocalToolApkSignSubtitle => '內置密鑰 v1/v2/v3';
+
+  @override
+  String get assistantEditLocalToolApkSignTitle => 'APK 簽名';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassSubtitle =>
+      '獨立簽名兼容注入（普通/原包模式）';
+
+  @override
+  String get assistantEditLocalToolApkSignatureBypassTitle => '去簽名校驗';
+
+  @override
+  String get assistantEditLocalToolApkSkillSubtitle => '讀取內置分析、規則審查和修改計劃流程';
+
+  @override
+  String get assistantEditLocalToolApkSkillTitle => 'SoLab Skill';
+
+  @override
+  String get assistantEditLocalToolApkToolMapSubtitle => '全部本地 APK 工具的能力與觸發信號';
+
+  @override
+  String get assistantEditLocalToolApkToolMapTitle => '工具總表';
+
+  @override
+  String get assistantEditLocalToolArtifactReadSubtitle =>
+      '讀任務工作區裏的產物文件（大文件給續讀令牌）';
+
+  @override
+  String get assistantEditLocalToolArtifactReadTitle => '讀產物';
+
+  @override
+  String get assistantEditLocalToolClassOutlineSubtitle => '混淆類瀏覽';
+
+  @override
+  String get assistantEditLocalToolClassOutlineTitle => '類大綱';
+
+  @override
+  String get assistantEditLocalToolCollectDeliverySubtitle => '列成品、算哈希、彙總未驗證項';
+
+  @override
+  String get assistantEditLocalToolCollectDeliveryTitle => '整理交付';
+
+  @override
+  String get assistantEditLocalToolDexSearchSubtitle => 'DexKit 反混淆查找';
+
+  @override
+  String get assistantEditLocalToolDexSearchTitle => 'Dex 反查';
+
+  @override
+  String get assistantEditLocalToolDexXrefSubtitle => '誰調我/我調誰';
+
+  @override
+  String get assistantEditLocalToolDexXrefTitle => 'DEX 調用圖';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchSubtitle =>
+      '對已登記計劃做 Dry Run（不通過禁止真改）';
+
+  @override
+  String get assistantEditLocalToolDryRunPatchTitle => '修改前檢查';
+
+  @override
+  String get assistantEditLocalToolEvidenceQuerySubtitle => '按等級查已登記證據與來源';
+
+  @override
+  String get assistantEditLocalToolEvidenceQueryTitle => '查證據';
+
+  @override
+  String get assistantEditLocalToolFileSubtitle => '工作目錄文件操作';
+
+  @override
+  String get assistantEditLocalToolFileTitle => '文件';
+
+  @override
+  String get assistantEditLocalToolFridaSubtitle =>
+      'gadget 取件 / 注入版 APK（無 root）';
+
+  @override
+  String get assistantEditLocalToolFridaTitle => 'Frida 動態插樁';
+
+  @override
+  String get assistantEditLocalToolGoalCreateSubtitle => '寫入目標並進入目標模式（免審執行）';
+
+  @override
+  String get assistantEditLocalToolGoalCreateTitle => '建立目標';
+
+  @override
+  String get assistantEditLocalToolGoalGetSubtitle => '讀回當前會話的目標與狀態';
+
+  @override
+  String get assistantEditLocalToolGoalGetTitle => '讀目標';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateSubtitle => '改目標 / 暫停 / 恢復 / 完成';
+
+  @override
+  String get assistantEditLocalToolGoalUpdateTitle => '推進目標';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsSubtitle => '讀取用戶安裝的補充說明技能';
+
+  @override
+  String get assistantEditLocalToolInstalledSkillsTitle => '已安裝技能';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileSubtitle => 'DEX→Java 源碼';
+
+  @override
+  String get assistantEditLocalToolJadxDecompileTitle => 'Jadx 反編譯';
+
+  @override
+  String get assistantEditLocalToolPatchPlanSubtitle =>
+      '結構化計劃：目標/操作/依據/預覽/風險/回滾';
+
+  @override
+  String get assistantEditLocalToolPatchPlanTitle => '登記修改計劃';
+
+  @override
+  String get assistantEditLocalToolPhoneControlSubtitle => '無障礙讀屏與點擊（需系統授權）';
+
+  @override
+  String get assistantEditLocalToolPhoneControlTitle => '手機控制';
+
+  @override
+  String get assistantEditLocalToolPlanProbesSubtitle => '按最缺的證據排下一步探針（含成本）';
+
+  @override
+  String get assistantEditLocalToolPlanProbesTitle => '探針建議';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationSubtitle =>
+      '高風險/目標不明/證據衝突時進入等待確認';
+
+  @override
+  String get assistantEditLocalToolRequestConfirmationTitle => '請求用戶確認';
+
+  @override
+  String get assistantEditLocalToolRouteTaskSubtitle => '工具/技能/記憶決策';
+
+  @override
+  String get assistantEditLocalToolRouteTaskTitle => '任務路由';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandSubtitle =>
+      'B 類固定鏈程序化探針（FIELD_STATE_LOCATE）';
+
+  @override
+  String get assistantEditLocalToolRunTaskCommandTitle => 'Task Command 執行器';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowSubtitle =>
+      '運行一條已保存的工作流（AI 生成/HTTP/文本編排）';
+
+  @override
+  String get assistantEditLocalToolRunWorkflowTitle => '工作流';
+
+  @override
+  String get assistantEditLocalToolSmaliReadSubtitle => '按方法讀取 smali';
+
+  @override
+  String get assistantEditLocalToolSmaliReadTitle => 'Smali 讀取';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeSubtitle => 'Rizin/LIEF/Unidbg 引擎';
+
+  @override
+  String get assistantEditLocalToolSoAnalyzeTitle => 'SO 分析';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkSubtitle => '補丁產物一鍵寫回 APK';
+
+  @override
+  String get assistantEditLocalToolSoPatchIntoApkTitle => 'SO 回填';
+
+  @override
+  String get assistantEditLocalToolStringScanSubtitle => '敏感信息';
+
+  @override
+  String get assistantEditLocalToolStringScanTitle => '字符串掃描';
+
+  @override
+  String get assistantEditLocalToolSubagentSubtitle => '派一件獨立任務給子代理（調研/審覈/複覈）';
+
+  @override
+  String get assistantEditLocalToolSubagentTitle => '子代理';
+
+  @override
+  String get assistantEditLocalToolTaskStatusSubtitle => '看階段、預算餘量、證據與未決衝突';
+
+  @override
+  String get assistantEditLocalToolTaskStatusTitle => '任務狀態';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateSubtitle =>
+      '請求推進階段（是否真推進由系統按進入條件判定）';
+
+  @override
+  String get assistantEditLocalToolTaskUpdateTitle => '推進任務狀態';
+
+  @override
+  String get assistantEditLocalToolTodoReadSubtitle => '讀回當前會話的任務清單';
+
+  @override
+  String get assistantEditLocalToolTodoReadTitle => '任務清單（讀）';
+
+  @override
+  String get assistantEditLocalToolTodoWriteSubtitle => '整表替換當前會話的任務清單';
+
+  @override
+  String get assistantEditLocalToolTodoWriteTitle => '任務清單（寫）';
+
+  @override
+  String get assistantEditLocalToolValueCalcSubtitle => '進制/位運算/字節序/編解碼';
+
+  @override
+  String get assistantEditLocalToolValueCalcTitle => '數值計算';
+
+  @override
+  String get assistantEditLocalToolVerifyApkSubtitle =>
+      '產物可解析/SHA-256/簽名/可安裝性，做不到的標 NOT VERIFIED';
+
+  @override
+  String get assistantEditLocalToolVerifyApkTitle => '工程驗證';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupSubtitle =>
+      '清中間產物（保留原始 APK 與成品）';
+
+  @override
+  String get assistantEditLocalToolWorkspaceCleanupTitle => '清理工作區';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicySubtitle => '能碰哪些路徑/哪些要確認';
+
+  @override
+  String get assistantEditLocalToolWorkspacePolicyTitle => '工作區策略';
+
+  @override
+  String get backupCherryImportExperimentalWarning =>
+      '此功能目前仍處於實驗階段。\n目前僅能導入助手，對話內容，供應商和文件，\n一些供應商需要在baseurl後面添加/v1 or /v1beta。 \n為確保數據安全，建議在導入前先執行備份。\n是否已知曉並繼續選擇文件？';
+
+  @override
+  String chatAutoRetryDelayed(int seconds, int attempt, int maxRetries) {
+    return '網路中斷，$seconds 秒後自動重發（$attempt/$maxRetries）…';
+  }
+
+  @override
+  String chatAutoRetryLimitReached(int maxRetries) {
+    return '網路中斷，自動重發已達上限（$maxRetries 次），可手動重試。';
+  }
+
+  @override
+  String chatAutoRetrySoon(int attempt, int maxRetries) {
+    return '網路中斷，馬上自動重發（$attempt/$maxRetries）…';
+  }
+
+  @override
+  String get chatErrorAuth => 'API Key 無效或未授權。請到「設置 → 模型服務」檢查 Key。';
+
+  @override
+  String get chatErrorAuthStatus =>
+      'API Key 無效或未授權（401）。請到「設置 → 模型服務」檢查 Key 是否正確、是否已過期。';
+
+  @override
+  String chatErrorBadRequest(int status) {
+    return '服務端認為請求不合法（$status）。常見原因：模型名不支援、該模型不接受所選思維鏈檔位、或上下文過長。';
+  }
+
+  @override
+  String get chatErrorForbidden => '服務端拒絕訪問（403）。可能是 Key 權限不足、區域限制，或該模型未開通。';
+
+  @override
+  String chatErrorHttp(int status) {
+    return '請求失敗（HTTP $status）。';
+  }
+
+  @override
+  String get chatErrorModelUnavailable => '模型名不可用。請在「設置 → 模型服務」裡從列表選一個有效模型。';
+
+  @override
+  String get chatErrorNotFound =>
+      '接口或模型不存在（404）。請檢查 Base URL（通常需要以 /v1 結尾）與模型名。';
+
+  @override
+  String get chatErrorQuota => '額度不足或被限流。請檢查賬戶餘額/套餐。';
+
+  @override
+  String get chatErrorRateLimited => '請求過於頻繁或額度已用盡（429）。稍後重試，或檢查賬戶餘額與限速。';
+
+  @override
+  String chatErrorServer(int status) {
+    return '服務端故障（$status）。這不是你的配置問題，稍後重試即可。';
+  }
+
+  @override
+  String get chatHistoryDateFormat => 'yyyy年M月d日 HH:mm:ss';
+
+  @override
+  String get evidenceLevelCandidate => '候選';
+
+  @override
+  String get evidenceLevelCorrelated => '已關聯';
+
+  @override
+  String get evidenceLevelObserved => '已觀察';
+
+  @override
+  String get evidenceLevelVerified => '已驗證';
+
+  @override
+  String fileUploadNeedsWorkspace(String files) {
+    return '這些文件需要工作目錄才能交給 AI 分析：$files。請先在設置 → 工作區裡配置工作目錄後重試。';
+  }
+
+  @override
+  String fileUploadPlacedInWorkspace(String files) {
+    return '已放入工作目錄：$files（可直接讓 AI 分析）';
+  }
+
+  @override
+  String goalAutoCapReached(int maxRounds) {
+    return '自動推進已達上限（$maxRounds 輪），發送消息可繼續';
+  }
+
+  @override
+  String get goalAutoDone => '目標已完成，自動推進停止（發消息可繼續，/build 退出目標模式）';
+
+  @override
+  String goalAutoEntered(String goal) {
+    return '已自動進入目標模式並接續推進：$goal';
+  }
+
+  @override
+  String get goalAutoPaused => '目標模式自動推進已暫停（切回該會話後發消息即可續跑）';
+
+  @override
+  String get goalAutoStuck => '目標受阻，自動推進停止';
+
+  @override
+  String get goalAutoStuckHint => '（發消息給出新線索可繼續）';
+
+  @override
+  String goalAutoStuckReason(String reason) {
+    return '：$reason';
+  }
+
+  @override
+  String jsonErrorInvalidFormat(String where) {
+    return 'JSON 格式有誤$where';
+  }
+
+  @override
+  String jsonErrorInvalidFormatWithMessage(String where, String message) {
+    return 'JSON 格式有誤$where：$message';
+  }
+
+  @override
+  String jsonErrorPosition(int line, int column) {
+    return '（第 $line 行第 $column 列）';
+  }
+
+  @override
+  String get licenseApkMultiplexingBody =>
+      'SoLab 使用 ApkDataMultiplexing 組件處理原包數據複用與 V2/V3 簽名。上游倉庫當前沒有 LICENSE 文件，因此這裡提供來源並明確標註，不將其誤寫為開源許可證。';
+
+  @override
+  String get licenseApkMultiplexingSummary => 'APK 數據複用與 V2/V3 簽名 · L-JINBIN';
+
+  @override
+  String get licenseApkSigKillerBody =>
+      'SoLab 參考 ApkSignatureKillerEx 對 MT 去除簽名校驗原理及其對抗方式的演示。此前記錄的倉庫地址已經失效，現改為可訪問的上游倉庫。該倉庫當前沒有 LICENSE。';
+
+  @override
+  String get licenseApkSigKillerSummary => '原包簽名校驗處理參考 · 作者：L-JINBIN';
+
+  @override
+  String get licenseAssetApachePpTool => 'Apache-2.0 許可證（PPTool）';
+
+  @override
+  String get licenseAssetGpl3Xuanxing => '參考材料隨附的 GPL-3.0 文本';
+
+  @override
+  String get licenseAssetMitBlutter => 'MIT 許可證（Blutter）';
+
+  @override
+  String get licenseBadgeComponentMtForum => '組件來源記錄 · MT 論壇';
+
+  @override
+  String get licenseBadgeComponentUnlicensed => '使用組件 · 未聲明許可證';
+
+  @override
+  String get licenseBadgeHistoryUnlicensed => '歷史源碼 · 未聲明許可證';
+
+  @override
+  String get licenseBadgePayloadUncertain => '隨附載荷 · 未定性來源';
+
+  @override
+  String get licenseBadgeReferenceGpl3 => '參考材料 · 隨附 GPL-3.0';
+
+  @override
+  String get licenseBadgeReferenceUnlicensed => '工程參考 · 未聲明許可證';
+
+  @override
+  String get licenseBlutterBody =>
+      'Blutter 由 Worawit Wangwarunyoo（@worawit）開發，用於解析 Flutter Dart AOT 產物並生成對象池、匯編和交叉引用等信息。SoLab 的 Flutter AOT 分析能力使用了該項目的技術與組件。';
+
+  @override
+  String get licenseBlutterSummary => 'Flutter AOT 逆向分析引擎 · worawit';
+
+  @override
+  String get licenseBlutterTermuxBody =>
+      'SoLab 內置的 libblutter_<Dart 版本>.so runner 由該分支編譯產出：它把 Blutter 移植到 Termux/Android（fmt 替換 std::format、ICU 兼容層、交叉編譯到 arm64-v8a），並較早提供 Dart 3.13 單快照支持。該分支繼承上游 MIT 許可證，版權歸原作者 Worawit Wangwarunyoo。';
+
+  @override
+  String get licenseBlutterTermuxSummary =>
+      'Blutter 的 Termux/Android 移植分支 · dedshit';
+
+  @override
+  String get licenseBlutterTermuxTitle => 'Blutter Termux（Android 預編譯 Runner）';
+
+  @override
+  String get licenseDafeiyuBody =>
+      'SoLab 懸浮窗的「大肥魚」形象使用 dsh-dafeiyu 的逐幀動畫素材（idle/thinking/success/error/dragging/poke/eat_token 等動作，約 1300 餘幀），素材按 MIT 許可證隨包分發；角色出自 DeepSeek 二創「鯨魚娘·大肥魚」，早期三視圖靜態素材來自 1190fasheqi/dafeiyu-pet（已不再隨包分發，此處僅作來源說明）。';
+
+  @override
+  String get licenseDafeiyuSummary => '懸浮窗動漫素材 · QCYTSN';
+
+  @override
+  String get licenseDpatchBody =>
+      'DPatch 模式所需的載荷原樣隨包攜帶，僅用於來源審計與兼容性用途。該材料來自網絡，交付材料未提供可復現的原始鏈接、作者信息或許可證——此處只作來源聲明，不主張版權，也不表示已取得再分發授權。公開發布包含該載荷的二進制前，必須取得權利人許可，或替換為有明確許可證的實現。';
+
+  @override
+  String get licenseDpatchSummary => '簽名兼容（DPatch 模式）所需載荷';
+
+  @override
+  String get licenseDpatchTitle =>
+      'DPatch 載荷（pandora_loader.dex / libpandora.so）';
+
+  @override
+  String get licenseFlutterToolBody =>
+      'SoLab 在原手機端 Flutter 解析工具基礎上，重做了版本匹配、隔離 runner 調度、結果緩存與對象池/字符串/函數索引；Blutter 無法還原函數體時自動回退原生反匯編，並把定位、驗證和 libapp.so 寫回接入統一工作區。Blutter 上游代碼為 MIT；封裝 App 和預編譯 runner 的來源仍單獨記錄。';
+
+  @override
+  String get licenseFlutterToolSummary => '手機端 Blutter 封裝 · com.ayue.flutter';
+
+  @override
+  String get licenseFlutterToolTitle => 'Flutter 解析工具（Blutter 封裝）';
+
+  @override
+  String get licenseKelivoBody =>
+      'SoLab 的 AI 對話、多模型接入、助手與消息等基礎框架源自 Kelivo。Kelivo 當前倉庫的 LICENSE 為 AGPL-3.0。';
+
+  @override
+  String get licenseKelivoSummary => 'AI 對話框架上游 · Chevey339';
+
+  @override
+  String get licenseLinkAgpl30 => 'AGPL-3.0 許可證';
+
+  @override
+  String get licenseLinkGithubAnimationAssets => 'GitHub 源碼（動畫素材）';
+
+  @override
+  String get licenseLinkGithubSource => 'GitHub 源碼';
+
+  @override
+  String get licenseLinkMit => 'MIT 許可證';
+
+  @override
+  String get licenseLinkMtForumPost => 'MT 論壇帖子';
+
+  @override
+  String get licenseLinkMtForumProject => 'MT 論壇項目帖';
+
+  @override
+  String get licenseLinkOfficialWebsite => '官方網站';
+
+  @override
+  String get licenseLinkOriginalCharacterProject => '角色原項目（三視圖來源）';
+
+  @override
+  String get licenseLinkUpstreamBlutter => '上游倉庫（worawit/blutter）';
+
+  @override
+  String get licenseMermaidBody =>
+      'SoLab 渲染 Mermaid 圖表時隨包分發 mermaid 的壓縮構建產物（assets/mermaid.min.js），按上游 MIT 許可證使用。';
+
+  @override
+  String get licenseMermaidSummary =>
+      '應用內圖表渲染（assets/mermaid.min.js）· mermaid-js';
+
+  @override
+  String get licensePpToolBody =>
+      'PPTool 用於根據對象池偏移定位 libapp.so 中 Dart 對象的加載地址。SoLab 將其作為對象池引用定位方案的工程參考。';
+
+  @override
+  String get licensePpToolSummary => 'Dart 對象池引用定位 · Kirlif';
+
+  @override
+  String get licenseSectionComponents => '實際使用的組件';
+
+  @override
+  String get licenseSectionHistoryReference => '歷史與工程參考';
+
+  @override
+  String get licenseSectionProjectUpstream => '本項目與上游';
+
+  @override
+  String get licenseSolabBody =>
+      'SoLab 由酷安 Chooseu（MT 論壇：永閒居士）開發，基於 Kelivo 繼續演進。項目代碼按 GNU Affero General Public License v3.0 發佈。完整協議正文位於源碼根目錄 LICENSE。\n\n第三方組件繼續適用各自許可證；僅作歷史或工程參考、且未聲明許可證的材料會單獨標註，不因 SoLab 使用 AGPL-3.0 而自動獲得再分發許可。';
+
+  @override
+  String get licenseSolabSummary => '本項目 · 酷安 Chooseu / MT 永閒居士';
+
+  @override
+  String get licenseSomcpBody =>
+      'SoLab 參考了 SOMCP 的 MCP 網關和逆向引擎聚合方式。SOMCP 當前公開倉庫的 LICENSE 為 AGPL-3.0；舊說明中標註 GPL-3.0 的內容已更正。';
+
+  @override
+  String get licenseSomcpSummary => 'MCP 網關與逆向引擎聚合參考 · sjlz';
+
+  @override
+  String get licenseXiaonaipingBody =>
+      '小奶瓶項目是 SoLab APK 工具能力的歷史來源之一。現以 MT 論壇項目帖作為準確來源，不再鏈接錯誤的 GitHub 倉庫。';
+
+  @override
+  String get licenseXiaonaipingSummary => 'APK 工具歷史項目 · MT 論壇來源';
+
+  @override
+  String get licenseXuanxingBody =>
+      'SoLab 參考了本地玄星逆核源碼材料中的工具組織和 MCP 網關工程實踐。該材料隨附 GPL-3.0 LICENSE，但其說明將 SOMCP 標為 GPL-3.0；SOMCP 當前公開倉庫實際為 AGPL-3.0，因此兩者分開列示，不用該 GPL 文本替代 SOMCP 的許可證。';
+
+  @override
+  String get licenseXuanxingSummary => '逆向工具聚合與 MCP 網關工程參考';
+
+  @override
+  String get markdownCodeLabel => '程式碼';
+
+  @override
+  String get mcpAddressCopied => '已復制連接地址';
+
+  @override
+  String get mcpAddressLan => '局域網';
+
+  @override
+  String get mcpAddressLocal => '本機';
+
+  @override
+  String mcpAgentStopFailed(String error) {
+    return 'Agent 任務停止失敗：$error';
+  }
+
+  @override
+  String get mcpAllowSubagents => '允許子代理';
+
+  @override
+  String get mcpAuthDisableConfirm => '關閉後，同一局域網內的設備無需令牌即可訪問本機 MCP 工具面。確定關閉？';
+
+  @override
+  String get mcpAuthOff => '訪問保護未開啟';
+
+  @override
+  String get mcpAuthOn => '訪問保護已開啟';
+
+  @override
+  String get mcpAuthOpenDetail => '局域網內可直接連接';
+
+  @override
+  String get mcpAuthOpenNote => '局域網內客戶端可直接連接';
+
+  @override
+  String get mcpAuthRequiredDetail => '連接時需要訪問令牌';
+
+  @override
+  String mcpAvailableAddresses(int count) {
+    return '$count 個可用地址';
+  }
+
+  @override
+  String get mcpBatteryOptimizationWarning =>
+      '未豁免電池優化：部分系統後台可能凍結應用，導致 MCP 工具失效';
+
+  @override
+  String mcpClientsAndPort(int sessions, int port) {
+    return '$sessions 個客戶端 · 端口 $port';
+  }
+
+  @override
+  String get mcpConnectionGuideTitle => '連接指引';
+
+  @override
+  String get mcpConnectionInfo => '連接信息';
+
+  @override
+  String get mcpExitConfirm => '退出';
+
+  @override
+  String get mcpExitConfirmBody => '退出後本機工具面立即關閉，已連接的外部 AI 會斷開。確定退出？';
+
+  @override
+  String get mcpExitHint => '退出後恢復 App 使用，外部 AI 將斷開連接';
+
+  @override
+  String get mcpExitMode => '退出 MCP 模式';
+
+  @override
+  String mcpExternalClientsConnected(int sessions) {
+    return '$sessions 個外部客戶端已連接 · App 內 Agent 工具已暫停';
+  }
+
+  @override
+  String get mcpGuideDesktop => '電腦端';
+
+  @override
+  String get mcpGuideThreeSteps => '三步完成連接';
+
+  @override
+  String get mcpHostEnableLabel => '啟用 MCP 工具端';
+
+  @override
+  String get mcpHostEnabledLabel => 'MCP 工具端已開啟';
+
+  @override
+  String get mcpHostGuideStep1 => '電腦與本機連同一局域網（手機熱點也可以）';
+
+  @override
+  String get mcpHostGuideStep2 =>
+      '在 Claude Code / Cursor 等客戶端添加 MCP 服務器，地址填下方連接信息裏的任意一個';
+
+  @override
+  String get mcpHostGuideStep3 => '開啟訪問保護時，把「安全」裏的訪問令牌一併填上';
+
+  @override
+  String get mcpHostIdleDetail => '本機 Agent 正常可用';
+
+  @override
+  String get mcpHostRunning => '工具端運行中';
+
+  @override
+  String get mcpHostRunningDetail => '服務正在運行，App 內 Agent 工具已暫停';
+
+  @override
+  String get mcpHostSheetDesc => '開啟後進入 MCP 全屏頁，外部 AI 可調用全部工具。';
+
+  @override
+  String get mcpHostStopped => '服務已停止';
+
+  @override
+  String get mcpHostStoppedHint => '請退出後檢查端口並重新開啟';
+
+  @override
+  String get mcpJsonConfigTitle => 'JSON 配置';
+
+  @override
+  String get mcpJsonDiscardBody => '當前編輯內容尚未保存，關閉後會丟失。';
+
+  @override
+  String get mcpJsonDiscardButton => '放棄';
+
+  @override
+  String get mcpJsonDiscardTitle => '放棄未保存的修改？';
+
+  @override
+  String mcpJsonImportFailed(String error) {
+    return '導入失敗：$error';
+  }
+
+  @override
+  String get mcpJsonSaveConfirmBody => '將用當前 JSON 整份替換本機 MCP 服務器配置。';
+
+  @override
+  String get mcpJsonSaveConfirmTitle => '保存整份配置？';
+
+  @override
+  String get mcpKeepAliveStartFailed => '後台保活啟動失敗，未切換到 MCP 模式';
+
+  @override
+  String mcpNoOnlineClients(String time) {
+    return '暫無在線客戶端（最近一次請求 $time） · App 內 Agent 工具已暫停';
+  }
+
+  @override
+  String get mcpOperatorConventions => '作業約定';
+
+  @override
+  String mcpPortOnly(int port) {
+    return '端口 $port';
+  }
+
+  @override
+  String get mcpPortRangeError => '端口需為 1024–65535 之間的整數';
+
+  @override
+  String get mcpQuotaToolsNote =>
+      '「允許子代理」打開後，MCP 客戶端可調用 subagent 與 run_workflow —— 它們消耗本機配置的模型額度（你 App 裏的 token）。「作業約定」打開後，連接時下發的指令會追加一份工作台約定：授權範圍內直接執行、越界只說一次並給替代、交付帶產物路徑與回執證據。關閉時這兩項都保持原狀。';
+
+  @override
+  String get mcpSecuritySection => '安全';
+
+  @override
+  String get mcpServiceNotRunning => '服務未運行，暫無可用地址';
+
+  @override
+  String get mcpTokenCopied => '已復制訪問令牌';
+
+  @override
+  String get mcpTokenRegenerateHint => '舊令牌立即失效，客戶端需重新填寫';
+
+  @override
+  String get mcpTokenRegenerateLabel => '重新生成令牌';
+
+  @override
+  String get mcpTokenRegenerated => '已生成新訪問令牌，舊令牌立即失效';
+
+  @override
+  String get mcpTokenRotateBody => '舊令牌會立即失效，已連接或已配置的客戶端都要重新填寫新令牌。';
+
+  @override
+  String get mcpTokenRotateTitle => '重新生成訪問令牌？';
+
+  @override
+  String get mcpToolPermissions => '工具權限';
+
+  @override
+  String get mcpUsageTitle => '使用説明';
+
+  @override
+  String get mcpWaitingExternalClient => '等待外部 AI 客戶端連接 · App 內 Agent 工具已暫停';
+
+  @override
+  String memoryApkNotesCount(int count) {
+    return '$count 個修改點';
+  }
+
+  @override
+  String get memoryApkOutcomeUnverified => '未驗證';
+
+  @override
+  String get memoryApkOutcomeVerifiedFailure => '已驗證失敗';
+
+  @override
+  String get memoryApkOutcomeVerifiedSuccess => '已驗證成功';
+
+  @override
+  String memoryApkPitfall(String pitfall) {
+    return '坑：$pitfall';
+  }
+
+  @override
+  String memoryApkTargetsCount(int count) {
+    return '改點 $count';
+  }
+
+  @override
+  String get memoryFilterApkGroup => 'APK 記憶';
+
+  @override
+  String get memoryFilterApkGroupDetail => 'APK 記憶（經驗 · 筆記 · 失敗）';
+
+  @override
+  String get memoryTypeApkExperience => 'APK 經驗';
+
+  @override
+  String get memoryTypeApkFailure => 'APK 失敗';
+
+  @override
+  String get memoryTypeApkNote => 'APK 筆記';
+
+  @override
+  String get mobileBackgroundModeAgent => 'Agent 模式';
+
+  @override
+  String get mobileBackgroundModeMcp => 'MCP 模式';
+
+  @override
+  String get notificationChannelBackgroundGenerationDescription =>
+      'SoLab 在後台完成對話生成時提醒你';
+
+  @override
+  String get notificationChannelBackgroundGenerationName => 'SoLab 後台生成';
+
+  @override
+  String get providerDetailApiRoute => 'API 線路';
+
+  @override
+  String get providerDetailMaruCodeDescription =>
+      '偶爾做做慈善的小破站 API，自營號池，主要提供 Codex、Claude Code、GPT Image 等主流模型。支持 Websocket 協議，明碼標價(Codex 0.25x, CC 1.5x)，透明匯率(1:1)，新用戶註冊送 2 刀。';
+
+  @override
+  String get providerDetailOfficialWebsite => '官網：';
+
+  @override
+  String get providerDetailSiliconFlowFreeModelNote =>
+      '已內置硅基流動的免費模型，無需 API Key。若需更強大的模型，請申請並在此配置你自己的 API Key。';
+
+  @override
+  String get providerDetailSuixiangDescription =>
+      '可靠高效的 API 中繼服務，提供 Claude、Codex、Gemini 等中繼服務。注重隱私·無數據倒賣·無模型摻水，充值額度 1:1，按量付費。多線路冗餘、跨區域容災、自動故障切換，長鏈路 SSE 不中斷。';
+
+  @override
+  String get providerDetailTensdaqDescription =>
+      '革命性競價 AI MaaS 平台，價格由市場供需決定，告別高成本固定定價。';
+
+  @override
+  String get providersPageSuixiangName => '隨想AI中轉站';
+
+  @override
+  String get quickPhraseScopeCurrentAssistant => '當前助手';
+
+  @override
+  String get quickPhraseScopeGlobal => '全局';
+
+  @override
+  String get sessionModeBuildSubtitle => '按工具自身配置審批';
+
+  @override
+  String get sessionModeBuildTitle => '普通';
+
+  @override
+  String get sessionModeGoalSubtitle => '圍繞目標自主推進（免審批）';
+
+  @override
+  String get sessionModeGoalTitle => '目標';
+
+  @override
+  String get sessionModePlanSubtitle => '先出分步計劃，經確認再執行';
+
+  @override
+  String get sessionModePlanTitle => '計劃';
+
+  @override
+  String sessionModeTokenLabel(String mode) {
+    return '$mode模式';
+  }
+
+  @override
+  String get sherpaModelParaformerDescription => '中文優先，兼顧簡單英文，下載約 78 MB';
+
+  @override
+  String get sherpaModelParaformerName => 'Paraformer 中文小模型';
+
+  @override
+  String get sherpaModelSenseVoiceDescription => '支持中文、英文、粵語、日語和韓語，下載約 166 MB';
+
+  @override
+  String get sherpaModelSenseVoiceName => 'SenseVoice int8 多語模型';
+
+  @override
+  String get sherpaModelZipformerDescription => '中英雙語流式識別，下載約 347 MB';
+
+  @override
+  String get sherpaModelZipformerName => 'Zipformer 中英 Mobile';
+
+  @override
+  String get slashCommandClearDone => '已清理本會話的工具快照與預覽令牌';
+
+  @override
+  String get slashCommandClearNotSupported => '當前頁面不支援清理上下文';
+
+  @override
+  String get slashCommandClearSubtitle => '清掉本會話的工具快照與預覽令牌，保留聊天記錄';
+
+  @override
+  String get slashCommandClearTitle => '清理會話上下文';
+
+  @override
+  String get slashCommandDismissNotice => '收起這條提示';
+
+  @override
+  String slashCommandFailed(String command, String error) {
+    return '/$command 執行失敗：$error';
+  }
+
+  @override
+  String slashCommandGoalCleared(String goal) {
+    return '已清除目標並退出目標模式：$goal';
+  }
+
+  @override
+  String slashCommandGoalEnteredNoSend(String goal) {
+    return '已進入目標模式（免審批）：$goal；當前頁面不能自動發送，目標已記錄';
+  }
+
+  @override
+  String slashCommandGoalEnteredSent(String goal) {
+    return '已進入目標模式，並把目標作為消息發送：$goal';
+  }
+
+  @override
+  String get slashCommandGoalNeedsText => '目標模式需要目標文本：輸入 /goal <目標描述>';
+
+  @override
+  String get slashCommandGoalNoGoalToClear =>
+      '本會話沒有設置目標，無需清除（發 /goal <目標描述> 可進入目標模式）';
+
+  @override
+  String slashCommandGoalResumed(String goal) {
+    return '目標模式已啟用，沿用既有目標：$goal（發 /goal <新目標> 可更換，發 /goal clear 可清除）';
+  }
+
+  @override
+  String get slashCommandHelpNotice => '輸入 / 選擇命令；模式命令會改變後續輪次的工具面。';
+
+  @override
+  String get slashCommandHelpSubtitle => '列出全部斜槓命令';
+
+  @override
+  String get slashCommandHelpTitle => '幫助';
+
+  @override
+  String get slashCommandListSeparator => '、';
+
+  @override
+  String get slashCommandMoreIndicator => ' 等';
+
+  @override
+  String get slashCommandPlanSwitched => '已切換到 計劃模式：只調研、產出分步計劃，不動產物';
+
+  @override
+  String get slashCommandReviewStarted => '已發起審核';
+
+  @override
+  String get slashCommandReviewSubtitle => '對當前工作目錄與最近產物做一次審核';
+
+  @override
+  String get slashCommandReviewTitle => '審核';
+
+  @override
+  String slashCommandRunning(String command) {
+    return '正在執行 /$command …';
+  }
+
+  @override
+  String get slashCommandSendNotSupported => '當前頁面不支援直接發送消息';
+
+  @override
+  String slashCommandSkillRequested(String name) {
+    return '已請求使用技能：$name';
+  }
+
+  @override
+  String get slashCommandSkillSubtitle => '/skill <技能名> —— 讓助手按該技能的方法做';
+
+  @override
+  String get slashCommandSkillTitle => '使用技能';
+
+  @override
+  String get slashCommandSkillUsage => '用法：/skill <技能名>（可先輸入 / 從面板裡挑）';
+
+  @override
+  String get slashCommandSkillsNotSupported => '當前頁面不支援打開技能面板';
+
+  @override
+  String get slashCommandSkillsOpened => '已打開技能面板';
+
+  @override
+  String get slashCommandSkillsSubtitle => '打開技能面板';
+
+  @override
+  String get slashCommandSkillsTitle => '技能';
+
+  @override
+  String slashCommandSubagentDone(String agent) {
+    return '子代理「$agent」完成';
+  }
+
+  @override
+  String slashCommandSubagentDoneWithSteps(
+    String agent,
+    int steps,
+    String tools,
+  ) {
+    return '子代理「$agent」完成（$steps 步$tools）';
+  }
+
+  @override
+  String slashCommandSubagentFailed(String error) {
+    return '子代理派發失敗：$error';
+  }
+
+  @override
+  String get slashCommandSubagentFailedGeneric => '子代理未能完成';
+
+  @override
+  String slashCommandSubagentIncomplete(String message, String hint) {
+    return '子代理未完成：$message$hint';
+  }
+
+  @override
+  String slashCommandSubagentNoConclusion(String head) {
+    return '$head：沒有給出結論';
+  }
+
+  @override
+  String get slashCommandSubagentNotSupported => '當前頁面不支援派發子代理';
+
+  @override
+  String get slashCommandSubagentSubtitle =>
+      '/subagent [agent] <任務> —— 讓獨立實例做調研/審核';
+
+  @override
+  String get slashCommandSubagentTitle => '派發子代理';
+
+  @override
+  String slashCommandSubagentToolsUsed(String tools, String more) {
+    return '，用了 $tools$more';
+  }
+
+  @override
+  String get slashCommandSubagentUnstructured => '子代理已返回（非結構化結果）';
+
+  @override
+  String get slashCommandSubagentUsage =>
+      '用法：/subagent [agent] <任務>（不帶 agent 時用內置 general）';
+
+  @override
+  String slashCommandSubagentWithPreview(String head, String preview) {
+    return '$head：$preview';
+  }
+
+  @override
+  String slashCommandSwitchToModeTitle(String modeTitle) {
+    return '切換到 $modeTitle模式';
+  }
+
+  @override
+  String slashCommandSwitchedNoSend(String modeTitle) {
+    return '已切換到 $modeTitle模式；當前頁面不能自動發送，文字已留在輸入框';
+  }
+
+  @override
+  String slashCommandSwitchedToMode(String modeTitle, String modeSubtitle) {
+    return '已切換到 $modeTitle模式（$modeSubtitle）';
+  }
+
+  @override
+  String slashCommandSwitchedWithMessage(String modeTitle) {
+    return '已切換到 $modeTitle模式，並把後面的內容作為消息發出';
+  }
+
+  @override
+  String get slashCommandTeamStarted => '已發起專家團';
+
+  @override
+  String get slashCommandTeamSubtitle => '/team <任務> —— 專家團（分析→動手→複核）協作完成';
+
+  @override
+  String get slashCommandTeamTitle => '專家團';
+
+  @override
+  String get slashCommandTeamUsage => '用法：/team <任務>（用預置專家團：調研/分析 → 動手 → 複核）';
+
+  @override
+  String get slashCommandTodoRequested => '已請求更新任務清單';
+
+  @override
+  String get slashCommandTodoSubtitle => '讓助手用 todo 工具維護當前任務清單';
+
+  @override
+  String get slashCommandTodoTitle => '任務清單';
+
+  @override
+  String get slashPaletteSearchHint => '輸入內容以搜索命令、技能或子智能體';
+
+  @override
+  String get slashPaletteTitle => '命令';
+
+  @override
+  String get subagentMemberAnalyze => '分析';
+
+  @override
+  String get subagentMemberImplement => '實現';
+
+  @override
+  String get subagentMemberModify => '改動';
+
+  @override
+  String get subagentMemberResearch => '調研';
+
+  @override
+  String get subagentMemberReview => '複核';
+
+  @override
+  String get subagentPresetAnalyze => '逆向分析';
+
+  @override
+  String get subagentPresetImplement => '實現';
+
+  @override
+  String get subagentPresetPatch => '補丁';
+
+  @override
+  String get subagentPresetResearch => '調研';
+
+  @override
+  String get subagentPresetReview => '複核';
+
+  @override
+  String get subagentTeamApkName => '逆向專家團';
+
+  @override
+  String get subagentTeamDevName => '開發專家團';
+
+  @override
+  String subagentTeamWaitsFor(String names) {
+    return '（等 $names）';
+  }
+
+  @override
+  String get subagentsEnabledSkillsHint => '例如：so-lab，com.example.pack，用逗號分隔';
+
+  @override
+  String get subagentsEnabledSkillsLabel => '啟用的技能（可留空）';
+
+  @override
+  String get subagentsEnabledSkillsNote =>
+      '填了就在這個子代理的提示裡點名這些技能，並授予技能讀取工具（get_solab_skill / get_installed_skills）；留空表示不啟用。技能只是工作流建議，不會繞過只讀與審批邊界。';
+
+  @override
+  String get taskStatusAnalyzed => '已分析';
+
+  @override
+  String get taskStatusBuilt => '已重打包';
+
+  @override
+  String get taskStatusCreated => '已創建';
+
+  @override
+  String get taskStatusDelivered => '已交付';
+
+  @override
+  String get taskStatusDryRunVerified => '方案已驗';
+
+  @override
+  String get taskStatusFailedRecoverable => '失敗（可恢復）';
+
+  @override
+  String get taskStatusFailedTerminal => '失敗（不可恢復）';
+
+  @override
+  String get taskStatusLocated => '已定位';
+
+  @override
+  String get taskStatusModified => '已修改';
+
+  @override
+  String get taskStatusPaused => '已暫停';
+
+  @override
+  String get taskStatusPlanned => '已定方案';
+
+  @override
+  String get taskStatusPrepared => '已就緒';
+
+  @override
+  String get taskStatusSigned => '已簽名';
+
+  @override
+  String get taskStatusVerified => '已驗證';
+
+  @override
+  String get taskStatusWaitingConfirmation => '等待確認';
+
+  @override
+  String get themePaletteBlue => '海霄藍';
+
+  @override
+  String get themePaletteCustom => '自訂';
+
+  @override
+  String get themePaletteDefault => '預設';
+
+  @override
+  String get themePaletteDocTheme => '櫻桃綠';
+
+  @override
+  String get themePaletteGreen => '竹影綠';
+
+  @override
+  String get themePaletteMonochrome => '紙墨灰';
+
+  @override
+  String get themePalettePurple => '暮紫韻';
+
+  @override
+  String get themePaletteSmokyRose => '暮靄玫';
+
+  @override
+  String get themePaletteTerracotta => '陶砂紅';
+
+  @override
+  String get themePaletteYellow => '琥珀金';
+
+  @override
+  String get workflowAiNodeNeedsModel =>
+      'AI 節點需要模型：當前助手與全局默認模型都沒配，請先給助手選一個對話模型';
+
+  @override
+  String get workflowCommandNotWired => '命令節點需要沙盒環境，暫未接線（下一批提供）';
+
+  @override
+  String workflowConditionJudged(String output) {
+    return '判定 $output（上游文本原樣透傳給下游）';
+  }
+
+  @override
+  String get workflowEditorClosed => '編輯器已關閉，無法繼續生成';
+
+  @override
+  String get workflowEditorNoModel =>
+      '當前沒有可用模型：助手的對話模型與全局默認模型都未配置。給當前助手選一個模型即可（或配置默認模型）。';
+
+  @override
+  String get workflowEngineRunCancelled => '運行已取消';
+
+  @override
+  String workflowGenerateFailed(String error) {
+    return '生成失敗：$error';
+  }
+
+  @override
+  String get workflowGenerateFailedGeneric => '生成失敗';
+
+  @override
+  String get workflowGenerationIncomplete => '工作流結構不完整（缺 nodes）';
+
+  @override
+  String get workflowGenerationJsonNotObject => '工作流 JSON 不是對象';
+
+  @override
+  String get workflowGenerationJsonParseFailed => '工作流 JSON 解析失敗';
+
+  @override
+  String get workflowGenerationNoJson => '模型輸出裏沒有找到 JSON 工作流定義';
+
+  @override
+  String workflowGenerationRetrying(int attempt, int maxRetries) {
+    return '網絡波動，正在重試（$attempt/$maxRetries）…';
+  }
+
+  @override
+  String workflowGenerationValidationFailed(String message) {
+    return '生成的工作流沒有通過校驗：$message';
+  }
+
+  @override
+  String workflowHttpInvalidUrl(String url) {
+    return 'HTTP URL 無效：$url';
+  }
+
+  @override
+  String get workflowHttpNoUrl => 'HTTP 節點沒有配置 URL';
+
+  @override
+  String get workflowNoModelAvailable => '當前沒有可用的對話模型';
+
+  @override
+  String workflowStepLimitExceeded(int maxSteps) {
+    return '節點執行超過 $maxSteps 步上限，已中止（檢查圖是不是寫成了環或扇出過大）';
+  }
+
+  @override
+  String workflowValidationCommandNotWired(String nodeName) {
+    return '「$nodeName」是命令節點，需要沙盒環境（當前環境未接線）';
+  }
+
+  @override
+  String workflowValidationConditionNoBranch(String nodeName) {
+    return '條件節點「$nodeName」的 true/false 出口都沒接，走到這裏就斷了';
+  }
+
+  @override
+  String workflowValidationCycle(String name) {
+    return '工作流裏存在環：$name 回到了自己';
+  }
+
+  @override
+  String workflowValidationDuplicateNodeId(String id) {
+    return '節點 id 重複：$id';
+  }
+
+  @override
+  String workflowValidationEdgeUnknownNode(String edgeId, String nodeId) {
+    return '連線 $edgeId 指向了不存在的節點（$nodeId）';
+  }
+
+  @override
+  String get workflowValidationEmptyGraph => '工作流裏沒有任何節點';
+
+  @override
+  String workflowValidationMissingConfig(String nodeName, String configKey) {
+    return '「$nodeName」還沒填「$configKey」';
+  }
+
+  @override
+  String get workflowValidationMissingStart => '工作流缺少「開始」節點';
+
+  @override
+  String workflowValidationMultipleStart(int count) {
+    return '有 $count 個「開始」節點，它們會各跑一條鏈';
+  }
+
+  @override
+  String workflowValidationNoInputPort(String nodeName, String port) {
+    return '「$nodeName」沒有輸入端口 $port';
+  }
+
+  @override
+  String workflowValidationNoOutputPort(String nodeName, String port) {
+    return '「$nodeName」沒有輸出端口 $port';
+  }
+
+  @override
+  String workflowValidationSelfEdge(String edgeId, String nodeName) {
+    return '連線 $edgeId 把「$nodeName」連到了自己';
+  }
+
+  @override
+  String workflowValidationUnreachableNode(String nodeName) {
+    return '「$nodeName」從開始節點走不到，運行時不會執行';
+  }
+
+  @override
+  String get workspaceEnvDependencyBinutilsTitle => '二進制分析';
+
+  @override
+  String get workspaceEnvDependencyBuildDetail =>
+      'GCC · G++ · make（約 300MB，原生模塊/小型 C 工具）';
+
+  @override
+  String get workspaceEnvDependencyBuildTitle => '本機編譯';
+
+  @override
+  String get workspaceEnvDependencyJavaDetail =>
+      'java · javac（約 200MB，JVM/Gradle 構建用）';
+
+  @override
+  String get workspaceEnvDependencySearchTitle => '代碼檢索';
+
+  @override
+  String workspaceEnvRootfsMissing(String path) {
+    return 'rootfs 目錄不存在：\n$path\n請先在上方「環境」裡安裝/重新安裝 Linux 環境。';
+  }
+
+  @override
+  String get workspaceSettingsApkSection => 'APK 設置';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSettings => 'APK 工作台設置';
+
+  @override
+  String get workspaceSettingsApkWorkbenchSubtitle =>
+      '默認去簽名 · FieldRefs · 規則庫 · 記憶整理';
+
+  @override
+  String get workspacesPageAppPrivateDirUnset => '應用私有目錄（未指定）';
+
+  @override
+  String get workspacesPageMountLinuxEnv => '掛載 Linux 環境（沙盒）';
+
+  @override
+  String get workspacesPageWorkDirLabel => '工作目錄';
 }

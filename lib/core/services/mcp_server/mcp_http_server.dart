@@ -1095,12 +1095,12 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   /// 故下面统一走 [_titleOf]，两种形态各查一次。
   static final Map<String, String> _toolTitles = <String, String>{
     for (final spec in LocalToolRegistry.specs) spec.name: spec.title,
-    AnalyzerToolNames.open: '分析器 · 打开会话',
-    AnalyzerToolNames.globalSearch: '分析器 · 全局检索',
-    AnalyzerToolNames.fieldUsage: '分析器 · 字段引用',
-    AnalyzerToolNames.businessState: '分析器 · 业务状态',
-    LocalToolNames.toolBatch: '批量工具调用',
-    taskStatusTool: '任务状态',
+    AnalyzerToolNames.open: 'Analyzer · Open session',
+    AnalyzerToolNames.globalSearch: 'Analyzer · Global search',
+    AnalyzerToolNames.fieldUsage: 'Analyzer · Field references',
+    AnalyzerToolNames.businessState: 'Analyzer · Business state',
+    LocalToolNames.toolBatch: 'Batch tool calls',
+    taskStatusTool: 'Task status',
   };
 
   /// 按内部名或发布名取标题（见 [_toolTitles] 的说明）。
@@ -1408,7 +1408,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         'blockedByLoopGuard': blockedByLoopGuard,
         'elapsedMs': DateTime.now().difference(startedAt).inMilliseconds,
         'results': results,
-        if (rawCalls.length > 8) 'note': '超出上限 8 的调用已截断，请分批重试其余调用',
+        if (rawCalls.length > 8) 'note': 'Calls over the limit of 8 were truncated; retry the remaining calls in batches',
       }),
       isError: succeeded == 0,
     );
@@ -1472,8 +1472,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         return _toolTextResult(
           _toolErrorOutput(
             'mcp_quota_tools_disabled',
-            'MCP 面当前不允许使用 $requestedName：它用的是本机 App 里配置的模型'
-                '额度。要允许请到 设置 → MCP 服务器 → 「允许子代理」打开后重试。',
+            'MCP does not allow $requestedName here: it uses the model configured in this app. '
+                'To allow it, go to Settings → MCP Server → turn on "Allow subagents" and retry.',
             tool: name,
           ),
           isError: true,
@@ -1521,7 +1521,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
             _toolErrorOutput(
               'tool_lane_blocked',
               'MCP_TOOL_LANE_BLOCKED: $blockedTool is still running after its '
-                  'timeout${isReadOnly ? '，本调用是重内存工具' : ''}. '
+                  'timeout${isReadOnly ? ', and this call is a heavy-memory tool' : ''}. '
                   'The lane auto-recovers in ~$waitSeconds s; wait, '
                   'poll mcp_task_status, or restart MCP mode to recover now. '
                   'Do not repeat the same call after recovery — narrow it first.',
@@ -1536,8 +1536,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
                     : 'all write-lane tools',
                 if (isReadOnly)
                   'laneBlockedNote': heavyTool
-                      ? '本次被隔离是因为它本身也是重内存工具；轻量读工具走其它读 gate，不受影响。'
-                      : '本 gate 已隔离，重试本调用会被拒；冷却期满自动恢复。',
+                      ? 'It was isolated because it is itself a heavy-memory tool; lightweight read tools use other read gates and are unaffected.'
+                      : 'This gate is isolated; retrying this call will be rejected. It recovers automatically when the cooldown ends.',
               },
             ),
             isError: true,
@@ -1753,8 +1753,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       if (workspaceCtx == null || workspaceTools == null) {
         return _toolErrorOutput(
           'workspace_not_bound',
-          'MCP 面没有可用的工作区：先在设置 → 工作区里配置默认工作目录'
-              '（工作区家族依赖它解析沙盒挂载与路径）。',
+          'MCP has no usable workspace: first set a default working directory in Settings → Workspace '
+              '(the workspace family needs it to resolve sandbox mounts and paths).',
           tool: name,
         );
       }
@@ -1770,7 +1770,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       } catch (e) {
         return _toolErrorOutput(
           'workspace_tool_failed',
-          '工作区工具执行失败：$e',
+          'Workspace tool failed: $e',
           tool: name,
         );
       }
@@ -1891,7 +1891,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       final note = <String, dynamic>{
         'waitDetached': true,
         'message':
-            'MCP 已将长 Blutter 分析转为后台任务。使用返回的 jobId 调 blutterAction=status 查询真实阶段。',
+            'MCP has moved the long Blutter analysis to a background task. Use the returned jobId with blutterAction=status to check the real stage.',
       };
       final data = raw['data'];
       if (data is Map) {
@@ -1936,8 +1936,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
               'stillRunning': !done,
               'pollTool': taskStatusTool,
               'message': done
-                  ? '任务已结束（命中去重，未重新执行），用 mcp_task_status(taskId) 读取完整结果；需要强制重跑请改变参数。'
-                  : '任务仍在执行：重试同一 async 调用或用 mcp_task_status 查状态。',
+                  ? 'Task finished (deduplicated, not re-executed); read the full result with mcp_task_status(taskId). To force a rerun, change the parameters.'
+                  : 'Task still running: retry the same async call or check status with mcp_task_status.',
             }),
           ).$1,
           isError: false,
@@ -2095,7 +2095,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         jsonEncode(<String, dynamic>{
           ...task.toJson(),
           'pollTool': taskStatusTool,
-          'message': '任务已排队。请用 mcp_task_status 轮询 taskId，完成后读取 result。',
+          'message': 'Task queued. Poll taskId with mcp_task_status and read result when done.',
         }),
       ).$1,
       isError: false,
@@ -2365,12 +2365,12 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           ...map,
           'replayedFromCache': true,
           'replayNote':
-              '同参在同一会话的最近窗口里已执行过：本次直接复用上次结果，未重复执行。'
-              '需要最新数据就改一个参数（分页游标/范围/timeout）再发，或等窗口滑过。',
+              'Same parameters already ran in this session’s recent window: the previous result was reused directly, without re-executing. '
+              'For the latest data, change a parameter (page cursor / range / timeout) and resend, or wait for the window to slide past.',
         });
       }
     } catch (_) {}
-    return '$text\n\n[replayedFromCache: 同参已执行过，本条为复用结果，未重复执行]';
+    return '$text\n\n[replayedFromCache: same parameters already ran; this is a reused result, not a re-execution]';
   }
 
   /// 释放重内存互斥。幂等：任务结束与冷却兜底定时器会先后到达，先到者生效。
@@ -2523,7 +2523,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
                   'code': errorCode,
                   'message': rawError is Map
                       ? (rawError['message'] ?? rawError).toString()
-                      : (raw['message'] ?? rawError ?? '工具执行失败').toString(),
+                      : (raw['message'] ?? rawError ?? 'Tool execution failed').toString(),
                   'recoverable': errorRecoverable,
                   'retrySameArguments': false,
                 }
@@ -2648,13 +2648,13 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         return <String, dynamic>{
           'action': 'change_evidence',
           if (tool != null) 'tool': tool,
-          'reason': '同参在滑窗内已执行过：换参数/地址/分页游标/分析路径，或直接使用已有结果；不要原样重发。',
+          'reason': 'Same parameters already ran inside the sliding window: change parameters / address / page cursor / analysis path, or use the existing result; do not resend as-is.',
         };
       case 'tool_not_found':
         return <String, dynamic>{
           'action': 'list_tools',
           'tool': LocalToolNames.apkToolMap,
-          'reason': '先取可用工具名单与全参（tools/list 只给压缩 schema）。',
+          'reason': 'Fetch the available tool list with full parameters first (tools/list only gives a compacted schema).',
         };
       case 'tool_busy_timeout':
         return <String, dynamic>{
@@ -2663,8 +2663,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
             'arguments': <String, dynamic>{'taskId': details!['taskId']},
           'tool': taskStatusTool,
           'reason':
-              '任务仍在后台执行（超时只结束等待，不结束任务）：有 taskId 用 mcp_task_status 轮询；'
-              '没有 taskId 说明是同步调用，等一会再发同一调用（该调用已从环路滑窗移除，允许重发）。',
+              'Task still running in the background (a timeout only ends the wait, not the task): if you have a taskId, poll with mcp_task_status; '
+              'without a taskId this is a sync call — wait a moment and resend the same call (it was removed from the loop window, so resending is allowed).',
         };
       case 'tool_lane_blocked':
         return <String, dynamic>{
@@ -2674,14 +2674,14 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           if (details?['blockedTool'] != null)
             'blockedTool': details!['blockedTool'],
           'reason':
-              '同通道的前一个重型任务超时后仍在跑，重内存工具暂缓（轻量读工具不受影响）。'
-              '按 retryAfterSeconds 等待后重发，并把上次的调用收窄（更小范围/分页）再试。',
+              'The previous heavy task on this channel timed out but is still running; heavy-memory tools are paused (lightweight read tools are unaffected). '
+              'Wait retryAfterSeconds, then resend narrowed (smaller range / page).',
         };
       case 'task_not_found':
         return <String, dynamic>{
           'action': 'restart',
           if (tool != null) 'tool': tool,
-          'reason': '任务已完成并被回收（或 taskId 写错）：确认后重新发起原调用。',
+          'reason': 'Task finished and was reclaimed (or the taskId is wrong): confirm, then restart the original call.',
         };
       case 'missing_argument':
       case 'invalid_argument_type':
@@ -2690,7 +2690,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         return <String, dynamic>{
           'action': 'fix_argument',
           if (tool != null) 'tool': tool,
-          'reason': '按 parameter/expected/allowedValues 修正参数后重试同工具。',
+          'reason': 'Fix the parameters using parameter/expected/allowedValues, then retry the same tool.',
         };
       case 'confirmation_required':
       case 'preview_required':
@@ -2699,9 +2699,9 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           'action': 'preview_then_apply',
           if (tool != null) 'tool': tool,
           'reason':
-              '写工具要先预览再落地：dryRun=true 拿到预览与 previewToken（用户已明确授权本次精确修改时，'
-              '可在 dryRun=true 的同一次调用里加 applyAfterPreview=true 一次完成），'
-              '然后以预览回执里的 nextInputPath 继续，不要对旧包重发。',
+              'Write tools need a preview before landing: use dryRun=true to get a preview and previewToken (when the user has explicitly authorized this exact change, '
+              'you may add applyAfterPreview=true in the same dryRun=true call to finish in one step), '
+              'then continue with nextInputPath from the preview receipt — do not resend against the old package.',
         };
       case 'apk_not_found':
       case 'invalid_apk_path':
@@ -2714,8 +2714,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           'tool': LocalToolNames.file,
           'arguments': <String, dynamic>{'action': 'inventory'},
           'reason':
-              '路径不存在或不在工作目录内：先用 file(action=inventory) 取工作目录里的实际文件名，'
-              '再传绝对路径重发（相对名会按工作目录解析）。',
+              'Path does not exist or is outside the working directory: first use file(action=inventory) to get the actual filenames in the working directory, '
+              'then resend with an absolute path (a relative name is resolved against the working directory).',
         };
       case 'stale_report':
       case 'report_not_ready':
@@ -2726,7 +2726,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           'action': 'refresh_report',
           'tool': LocalToolNames.apkAnalyzeWorkspace,
           'reason':
-              '当前 APK 报告过期或缺失：先重跑 analyze_apk_workspace（或在工作台重新选择 APK）再调用本工具。',
+              'The current APK report is stale or missing: rerun analyze_apk_workspace (or reselect the APK on the workbench) before calling this tool.',
         };
       case 'work_dir_required':
       case 'work_dir_not_set':
@@ -2736,21 +2736,21 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         return <String, dynamic>{
           'action': 'configure_workspace',
           'tool': LocalToolNames.workspacePolicy,
-          'reason': '工作目录/工作区未设置：先用 get_workspace_policy 看当前要求与设置入口，再重发本调用。',
+          'reason': 'Working directory / workspace is not set: check the current requirements and settings entry with get_workspace_policy, then resend this call.',
         };
       case 'tool_exception':
       case 'tool_failed':
         return <String, dynamic>{
           'action': 'retry_or_report',
           if (tool != null) 'tool': tool,
-          'reason': '工具内部异常（非参数问题）：修正输入后重试一次；连续两次失败换实现路径并报缺陷。',
+          'reason': 'Internal tool error (not a parameter problem): fix the input and retry once; after two consecutive failures, switch implementation path and report a defect.',
         };
       case 'no_match':
         return <String, dynamic>{
           'action': 'change_evidence',
           if (tool != null) 'tool': tool,
           'reason':
-              '0 命中：换关键词、把 matchType 从 Equals 放宽到 Contains、或换证据维度，不要原样重发。',
+              '0 hits: change keywords, relax matchType from Equals to Contains, or switch evidence dimension; do not resend as-is.',
         };
       default:
         return null;
@@ -2783,10 +2783,10 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
             <String, dynamic>{
               'action': 'narrow_scope',
               'reason':
-                  '结果超过 ${limit ~/ 1024}KB 上限已被截断（原始 ${text.length} 字符，'
-                  '下方 preview 只是前半截）：对该调用补 limit/offset/分页游标/'
-                  '关键词过滤后重发同一工具，或改用 tool_batch 分批；'
-                  '不要把这份结果当完整结果使用。',
+                  'Result exceeded the ${limit ~/ 1024}KB limit and was truncated (original ${text.length} characters; '
+                  'the preview below is only the first half): add limit/offset/page cursor/'
+                  'keyword filtering to the same call and resend, or use tool_batch in batches; '
+                  'do not treat this result as complete.',
             },
           ],
         };

@@ -5,7 +5,7 @@ Future<String> _handleApkProjectInfo(ToolContext context) async {
   if (repository == null) {
     return jsonEncode({
       'error': 'chat_service_unavailable',
-      'message': '聊天服务尚未就绪，请稍后再试。',
+      'message': 'Chat service is not ready yet; please try again later.',
     });
   }
   final service = ApkProjectService(repository);
@@ -20,13 +20,13 @@ Future<String> _handleApkProjectInfo(ToolContext context) async {
         'report': null,
         'workflow': _projectWorkflowState(null, resumeState),
         'message':
-            '工作台暂无本地分析报告，但存在最近修改的目标（见 boundApk）。可先 analyze_apk_workspace 重建报告，或用 dex_search / dex_xref 获取细节。',
+            'No local analysis report on the workbench, but there is a recently modified target (see boundApk). Rebuild the report with analyze_apk_workspace first, or get details with dex_search / dex_xref.',
       });
     }
     return jsonEncode({
       'error': 'no_apk_selected',
       'workflow': _projectWorkflowState(null, resumeState),
-      'message': '当前没有 APK 项目，请先在 APK 工作台选择 APK 并完成分析。',
+      'message': 'No APK project right now; pick an APK on the APK workbench and finish analyzing it first.',
     });
   }
   final project = await service.findBySha256(
@@ -35,7 +35,7 @@ Future<String> _handleApkProjectInfo(ToolContext context) async {
   if (project == null) {
     return jsonEncode({
       'error': 'project_not_found',
-      'message': '当前报告没有对应的项目记录，请重新在 APK 工作台分析。',
+      'message': 'The current report has no matching project record; please analyze it again on the APK workbench.',
       'sha256': report['sha256'],
     });
   }
@@ -67,11 +67,11 @@ Future<String> _handleApkProjectInfo(ToolContext context) async {
     ...(await _incrementalBuildContext(activeTarget, sourceApk)),
     'source': 'explicit',
     'consistencyHint':
-        '对比 reportSourceApk（报告对应 APK）与 boundApk（当前连续修改目标）：'
-        '文件名不一致或报告 sourceApk 缺失时，报告可能对应旧 APK 或当前目标是'
-        '另一个 APK，必须先用 analyze_apk_workspace 重新分析当前目标再执行修改。'
-        'artifactIdentity.isProcessedArtifact=true 时当前目标是本工具链成品，'
-        '只能叠加修改，禁止当原包重做。',
+        'Comparing reportSourceApk (the APK the report belongs to) with boundApk (the current continuous-modification target):'
+        'When the file names differ or the report sourceApk is missing, the report may belong to an older APK, or the current target is'
+        'a different APK; re-analyze the current target with analyze_apk_workspace before modifying.'
+        'When artifactIdentity.isProcessedArtifact=true, the current target is an artifact of this toolchain;'
+        'only stack further modifications on it — never redo it as if it were the original package.',
   });
 }
 
@@ -163,15 +163,15 @@ Future<String> _handleRouteTask(
   if (_routeHasNoTools(route)) {
     final activeApk = await _routeActiveApkPath();
     if (activeApk.isNotEmpty) {
-      final contextual = TaskRouter.route('$goal · 已选 APK：$activeApk');
+      final contextual = TaskRouter.route('$goal · Selected APK: $activeApk');
       if (!_routeHasNoTools(contextual)) {
         route = contextual;
         route['contextBias'] = 'workspace_apk_present';
         route['contextNote'] =
-            'goal 未含 APK 关键词，但工作区已有在分析的 APK（$activeApk），已按 APK 任务路由。';
+            'goal has no APK keywords, but the workspace already has an APK under analysis ($activeApk); routed as an APK task.';
       } else {
         route['contextNote'] =
-            '工作区已有 APK（$activeApk），但目标没指向 APK 任务；要处理它请在 goal 里写明动作。';
+            'The workspace has an APK ($activeApk), but the goal does not point at an APK task; to work on it, state the action in the goal.';
       }
     }
   }
@@ -234,7 +234,7 @@ Future<String> _handleRouteTask(
       for (final entry in agentContextTools.entries)
         if (!entry.value) entry.key,
     ],
-    'note': '只推荐当前模式真实可调用的工具；MCP 可复用共同分析核心，Agent 额外拥有按需知识、Skill、记忆和交互能力。',
+    'note': 'Only recommend tools that are truly callable in the current mode; MCP reuses the shared analysis core, while the Agent additionally has on-demand knowledge, Skills, memory, and interaction.',
   };
   final membershipTask = RegExp(
     r'会员|权益|vip|svip|premium|member|membership|pro|订阅|subscription|到期|过期|expiry|lifetime',
@@ -255,8 +255,8 @@ Future<String> _handleRouteTask(
           'availableLayers': detected
               ? ['dart', 'native_dex', 'native_so', 'resources']
               : ['native_dex', 'native_so', 'resources'],
-          'evidence': ['report.flutterApp.detected=$detected（当前工作台 APK 实证）'],
-          'note': 'primaryLayer 只是优先假设,不排除其他层；可按现有 locator 自由切换或组合。',
+          'evidence': ['report.flutterApp.detected=$detected (evidence from the current workbench APK)'],
+          'note': 'primaryLayer is only a preferred hypothesis and does not rule out other layers; switch or combine freely using the existing locators.',
         };
         if (detected && agentContextTools[LocalToolNames.apkSkill] == true) {
           final skills = <String>{
@@ -281,7 +281,7 @@ Future<String> _handleRouteTask(
     if (activations.isNotEmpty) {
       route['activeBuiltInSkills'] = activations;
       route['skillInstruction'] =
-          'activeBuiltInSkills 已在本轮生效，直接遵守 rules；只有完整技能正文会改变下一步时才调用 fullSkillTool，禁止重复读取。';
+          'activeBuiltInSkills are already in effect this round; follow their rules directly. Only call fullSkillTool when the full skill text would change the next step; do not re-read.';
     }
   }
   final topics = (route['knowledgeTopics'] as List? ?? const <dynamic>[])
@@ -309,7 +309,7 @@ Future<String> _handleRouteTask(
             },
         ];
         route['installedSkillInstruction'] =
-            '这些启用且相关的用户 Skill 已在本轮生效；只执行适用部分，事实与权限边界仍以当前工具结果为准。';
+            'These enabled, relevant user Skills are already in effect this round; only execute the applicable parts. Facts and permission boundaries still follow the current tool results.';
       }
     } catch (_) {}
   }
@@ -335,7 +335,7 @@ Future<String> _handleRouteTask(
               for (final entry in entries.skip(1)) entry['entryName'],
             ],
             'note':
-                '最高分条目已直接附上；moreEntries 里的条目按需用 get_apk_knowledge(topics) 读取。',
+                'The highest-scoring entries are attached directly; read entries in moreEntries on demand with get_apk_knowledge(topics).',
           };
           ToolSessionState.recordPrefetchedKnowledge(
             _toolSessionKey(context.assistant, context.conversationId),
@@ -362,16 +362,16 @@ Future<String> _handleRouteTask(
     route['recommendationEmptyReason'] = <String, dynamic>{
       'reason': 'no_recommendation_callable_in_this_face',
       'message':
-          '这条轨道需要的工具在当前助手工具面里不可调用，所以 recommendedTools 为空——'
-          '不是「没有路线」，而是「路线在你这边调不动」。',
+          'The tools this track needs are not callable in the current assistant tool surface, so recommendedTools is empty —'
+          'this is not "no route", it is "the route cannot be driven from your side".',
       'availableToolCount': availableTools.length,
       'nextActions': <String>[
-        '要 APK 逆向能力：切到「逆向助手」（工具面含 apk_reverse 域）再调 route_task',
-        '只用现有工具推进：file 采集证据 / shell 跑命令 / get_workspace_policy 看边界，再复核结论',
+        'For APK reverse-engineering ability: switch to the "Reverse Assistant" (its tool surface includes the apk_reverse domain), then call route_task',
+        'Proceed with the tools you have: file to collect evidence / shell to run commands / get_workspace_policy to see the boundaries, then re-check the conclusion',
         if (hasReverseFace)
-          '当前面已含逆向域：把 goal 写成具体动作（如「定位会员校验并给出 patch 方案」）'
+          'The current surface already includes the reverse domain: write the goal as a concrete action (e.g. "locate the membership check and give a patch plan")'
         else
-          '把 goal 写成具体动作（定位/验证/产出），路由才会命中该面可执行的轨道',
+          'Write the goal as a concrete action (locate / verify / produce); only then will routing hit a track this surface can execute',
       ],
     };
   }
@@ -442,7 +442,7 @@ Future<String> _handleAgentRuntimeGuide(
       'automatic': {
         'instructionInjections': {
           'active': injections,
-          'when': '应用在每次请求的 system 提示末尾自动追加；不要再次索取完整文本。',
+          'when': 'The app appends this automatically at the end of the system prompt of every request; do not ask for the full text again.',
         },
         'memory': {
           'enabled': assistant.enableMemory,
@@ -458,30 +458,30 @@ Future<String> _handleAgentRuntimeGuide(
             'memory_delete',
             'update_user_profile',
           ],
-          'when': '按任务相关性读取；只保存用户确认的稳定偏好和工作流。',
+          'when': 'Read by task relevance; only save stable preferences and workflows the user confirmed.',
         },
         'pastConversationRecall': {
           'enabled': assistant.allowPastConversationRecall,
           'tool': 'chat_search',
-          'when': '需要历史对话证据时按需检索，不把历史摘要当成当前 APK 事实。',
+          'when': 'When historical conversation evidence is needed, retrieve it on demand; do not treat the history summary as facts about the current APK.',
         },
-        'customFeatures': {'when': '规则仅在当前报告出现对应命中、或下一步确实依赖规则时读取；不要为每个任务重复读取。'},
+        'customFeatures': {'when': 'Read the rules only when the current report has a matching hit, or the next step really depends on them; do not re-read them for every task.'},
         'patchNotes': {
-          'when': '写操作成功后自动记录当前 APK 的修改笔记；任务开始时用 apk_note_read 防止重复修改。',
+          'when': 'After a write succeeds, automatically record a modification note for the current APK; at task start, use apk_note_read to avoid duplicate modifications.',
         },
       },
       'onDemand': {
         'worldBooks': {
           'active': activeBooks,
-          'tool': '仅在知识书会改变下一步时，按 route 的 topics 读取少量条目。',
+          'tool': 'Only read a few entries via the route topics when the knowledge book would change the next step.',
         },
         'installedSkills': {
           'enabledCount': installedSkillCount,
-          'tool': '仅在启用的用户 Skill 与当前任务相关时读取。',
+          'tool': 'Only read it when an enabled user Skill is relevant to the current task.',
         },
-        'builtInSkills': {'仅在当前任务需要额外操作步骤时读取指定 Skill。'},
-        'patchExperience': {'同类补丁已有验证经验时才读取；安装验证后再记录结果。'},
-        'toolSelection': {'tool': '不确定下一步时才重新读取 route_task。'},
+        'builtInSkills': {'Only read the specified Skill when the current task needs extra steps.'},
+        'patchExperience': {'Only read it when verified experience with a similar patch exists; record the result after install verification.'},
+        'toolSelection': {'tool': 'Only re-read route_task when unsure about the next step.'},
       },
       'contextReadiness': {
         'worldBooks': {
@@ -507,10 +507,10 @@ Future<String> _handleAgentRuntimeGuide(
         },
       },
       'requiredOrder': [
-        '先读取当前报告；缺失、过期或显式切换 APK 时才分析。',
-        '只调用能直接减少当前不确定性的定位工具；相同参数失败后不重试。',
-        '优先续接当前会话快照；精确目标已授权时用 dryRun=true+applyAfterPreview=true 一次完成，纯预览则原样调用 applyArguments。',
-        '直接 DEX 补丁完成后用 apk_sign；只有已编辑解码目录时用 apk_rebuild。',
+        'Read the current report first; only analyze when it is missing, stale, or the APK was explicitly switched.',
+        'Only call locating tools that directly reduce the current uncertainty; do not retry after a failure with the same arguments.',
+        'Prefer resuming the current session snapshot; when the exact target is authorized, finish in one go with dryRun=true+applyAfterPreview=true; for a pure preview, call applyArguments as-is.',
+        'After a direct DEX patch, use apk_sign; only use apk_rebuild when a decoded directory was edited.',
       ],
       // 工具清单不在运行时指南里重复罗列：本轮 tools/list 已声明全部
       // 工具，再回传 localToolIds 纯属冗余（此前 31 个 id 白占上下文）。
@@ -518,7 +518,7 @@ Future<String> _handleAgentRuntimeGuide(
       'availableLocalTools': runtimeToolNames.toList()..sort(),
       'externalMcpTools': {
         'naming': 'mcp__<server>__<tool>',
-        'note': '用户外接的 MCP 工具（如 MT）已按此命名合并进本轮工具列表，每轮动态刷新；直接按名称调用即可，无需询问工具是否存在。',
+        'note': 'The user\'s external MCP tools (e.g. MT) have been merged into this round\'s tool list under these names, refreshed every round; call them directly by name without asking whether they exist.',
       },
     },
     toEncodable: (value) =>
@@ -535,14 +535,14 @@ Future<String> _handleApkKnowledge(
   if (worldBookProvider == null) {
     return jsonEncode({
       'error': 'world_book_unavailable',
-      'message': '知识书尚未就绪，请稍后重试。',
+      'message': 'The knowledge book is not ready yet; please try again later.',
     });
   }
   final rawTopics = args['topics'];
   if (rawTopics is! List) {
     return jsonEncode({
       'error': 'invalid_topics',
-      'message': 'topics 必须是 route_task 返回的 knowledgeTopics 数组。',
+      'message': 'topics must be the knowledgeTopics array returned by route_task.',
     });
   }
   final topics = rawTopics
@@ -550,7 +550,7 @@ Future<String> _handleApkKnowledge(
       .where((topic) => topic.isNotEmpty)
       .toList(growable: false);
   if (topics.isEmpty) {
-    return jsonEncode({'error': 'invalid_topics', 'message': 'topics 不能为空。'});
+    return jsonEncode({'error': 'invalid_topics', 'message': 'topics must not be empty.'});
   }
   final rawLimit = args['maxEntries'];
   final parsedLimit = rawLimit is num
@@ -587,15 +587,15 @@ Future<String> _handleApkKnowledge(
   }
   if (entries.isEmpty) {
     emptyInstruction = activeEntryCount == 0
-        ? '该助手没有启用任何知识条目（世界书未配置或条目全部停用，属配置状态非故障）。'
-              '如需方法论知识，引导用户在 设置→世界书 启用对应条目；本次基于报告与工具链流程继续。'
-        : '知识库有 $activeEntryCount 条启用条目，但本次 topics 没有命中'
-              '（匹配按条目名/关键词/正文的子串打分，不接受近义词）。'
-              '已知主题样本：${knownTopicSample.take(12).join('、')}。'
-              '换用这些词重查，或基于报告与工具链流程继续。';
+        ? 'This assistant has no knowledge entries enabled (the world book is not configured, or all entries are disabled — a configuration state, not a fault).'
+              'If methodology knowledge is needed, guide the user to enable the relevant entries in Settings → World Book; continue this time based on the report and the toolchain flow.'
+        : 'The knowledge base has $activeEntryCount enabled entries, but none matched these topics'
+              '(matching scores substrings of entry names / keywords / body text; synonyms are not accepted).'
+              'Known topic samples: ${knownTopicSample.take(12).join(', ')}.'
+              'Retry with these words, or continue based on the report and the toolchain flow.';
   } else {
     emptyInstruction =
-        '这些条目是当前任务的说明书。把每条内容转成检查项并在报告或工具结果中验证；不要假定未返回的条目已生效。';
+        'These entries are the instruction manual for the current task. Turn each item into a checklist and verify it against the report or tool results; do not assume an entry that was not returned is in effect.';
   }
   return jsonEncode({
     'topics': topics,
@@ -651,11 +651,11 @@ Future<String> _handleInstalledSkills(
           },
         )
         .toList(growable: false),
-    'instruction': 'Skill 是当前任务的补充步骤。逐条执行适用部分，并以报告、工具结果、预览和用户确认作为最终边界。',
+    'instruction': 'The Skill adds supplementary steps for the current task. Execute the applicable parts one by one, with the report, tool results, previews, and user confirmation as the final boundaries.',
     if (skills.isEmpty)
       'emptyHint':
-          '技能库当前没有匹配条目（用户未安装技能或主题不匹配）。这不是工具故障：'
-          '改用 get_apk_knowledge 的世界知识、route_task 的轨道知识或直接按工具链流程推进即可。',
+          'The skill library has no matching entry right now (the user installed no skills, or the topic does not match). This is not a tool failure:'
+          'Use the world knowledge from get_apk_knowledge, the track knowledge from route_task, or just proceed with the toolchain flow.',
   });
 }
 
@@ -694,9 +694,9 @@ Future<Map<String, dynamic>> _incrementalBuildContext(
       return {
         'boundApkUnresolved': true,
         'incrementalHint':
-            '当前没有连续修改目标（boundApk 缺失），一致性无法按路径核对：'
-            '请用 analyze_apk_workspace 重新分析目标 APK 后再执行修改；'
-            'build 索引中也无匹配的签名包记录。',
+            'There is no continuous modification target right now (boundApk is missing), so consistency cannot be checked by path:'
+            'Re-analyze the target APK with analyze_apk_workspace before modifying;'
+            'the build index has no matching signed-package record either.',
       };
     }
     return const {};
@@ -713,9 +713,9 @@ Future<Map<String, dynamic>> _incrementalBuildContext(
     'incrementalFromSource': true,
     if (noTarget) 'boundApkUnresolved': true,
     'incrementalHint':
-        '当前目标（$targetOutput）是签名包产物（源自报告源 APK $reportFile 的构建链），SHA 与报告不同属正常。'
-        'DEX/方法/字段定位（dex_search、class_outline、dex_xref）直接基于当前包执行；'
-        '报告决策证据（规则命中/组件）仍基于源 APK，修改结果以安装验证为准。',
+        'The current target ($targetOutput) is a signed-package artifact (from the build chain of the report source APK $reportFile); a different SHA from the report is normal.'
+        'DEX / method / field locating (dex_search, class_outline, dex_xref) runs directly against the current package;'
+        'report decision evidence (rule hits / components) is still based on the source APK; modification results are judged by install verification.',
   };
 }
 
@@ -736,7 +736,7 @@ Future<Map<String, dynamic>> _freshnessWithBoundApk(
       ...base,
       if (base['status'] == 'fresh') 'status': 'unknown',
       'boundApkCheck':
-          '当前没有连续修改目标（boundApk 缺失），文件指纹无法核对（P3 盲区）；请用 analyze_apk_workspace 重新分析目标 APK 后重查',
+          'There is no continuous modification target right now (boundApk is missing), so the file fingerprint cannot be checked (P3 blind spot); re-analyze the target APK with analyze_apk_workspace and check again',
     };
   }
   if (reportFile.isEmpty) return base;
@@ -746,9 +746,9 @@ Future<Map<String, dynamic>> _freshnessWithBoundApk(
       ...base,
       'status': 'stale',
       'action':
-          '当前目标是 $boundName，报告对应 $reportFile（源 APK）——两者不一致：'
-          '报告决策证据基于源 APK，当前目标是签名包或其他包，必须先 analyze_apk_workspace '
-          '重新分析当前实际目标后再执行任何修改。',
+          'The current target is $boundName, but the report belongs to $reportFile (the source APK) — they do not match:'
+          'Report decision evidence is based on the source APK, and the current target is a signed package or another package; first re-analyze with analyze_apk_workspace '
+          'the actual current target before making any modification.',
     };
   }
   return base;
@@ -860,7 +860,7 @@ String _handleApkToolMap(Assistant assistant, Map<String, dynamic> args) {
     return jsonEncode({
       'error': 'tool_not_available',
       'message':
-          '工具 ${requestedRaw ?? requestedTool} 未在当前助手启用（可用名单见 callableToolNames）。',
+          'Tool ${requestedRaw ?? requestedTool} is not enabled for the current assistant (see callableToolNames for the available list).',
       if (related.isNotEmpty) 'similarNames': related,
     });
   }
@@ -929,13 +929,13 @@ String _handleApkToolMap(Assistant assistant, Map<String, dynamic> args) {
     if (supportsFilter && filter != null && filter.isNotEmpty) 'filter': filter,
     'contract': requestedEnabled
         ? (declaredThisTurn.contains(requestedTool)
-              ? '仅可按 parameters 调用该工具。'
-              : '该工具已启用：直接调用即可（执行层已启用即放行）；'
-                    '未出现在本轮函数列表只影响声明成本，不影响执行。不要因此判定能力缺失。')
-        : '这是能力总表（assistant 启用的全部工具，description 只给一句话摘要）。'
-              'filter=write 只看写操作工具；declaredNow/missing 按本轮声明过滤。'
-              '需要完整描述与参数时用 get_solab_tool_map(tool=<name>) 单读该工具（不受结果截断影响）。'
-              '目录里没有的工具才是真的没启用；不要用本轮 declaredThisTurn 判断能力存缺。',
+              ? 'This tool may only be called with parameters.'
+              : 'This tool is enabled: call it directly (the execution layer allows it once enabled);'
+                    'Not appearing in this round\'s function list only affects declaration cost, not execution. Do not conclude the capability is missing because of that.')
+        : 'This is the full capability table (all tools the assistant has enabled; description gives only a one-sentence summary).'
+              'filter=write shows only write-operation tools; declaredNow/missing filter by this round\'s declarations.'
+              'For the full description and parameters, read the tool alone with get_solab_tool_map(tool=<name>) (unaffected by result truncation).'
+              'Only a tool missing from the catalog is truly not enabled; do not judge capability by this round\'s declaredThisTurn.',
   });
   if (_apkToolMapCache.length >= 16) {
     _apkToolMapCache.remove(_apkToolMapCache.keys.first);
@@ -965,12 +965,12 @@ Map<String, dynamic> workspaceCapabilitySection() {
     'tools': tools,
     'prefer': <String, String>{
       'modifyExistingFile':
-          'edit_file（精确替换：只改要改的那几行；不要用 write_file 整篇重写，既费 token 又容易覆盖别人/自己的改动）',
+          'edit_file (precise replacement: change only the lines that need changing; do not rewrite the whole file with write_file — it wastes tokens and easily overwrites others\' or your own changes)',
       'createOrRewriteFile': 'write_file',
       'findByContent': 'grep',
       'findByPath': 'glob',
-      'runCommand': 'shell（在 Linux 沙盒里执行命令；沙盒未就绪会回 environment_not_ready）',
-      'readLargeFile': 'read_file + offset/limit 分段读，别一次整篇读进来',
+      'runCommand': 'shell (runs commands in the Linux sandbox; returns environment_not_ready when the sandbox is not ready)',
+      'readLargeFile': 'read_file + offset/limit to read in sections; do not read the whole file at once',
       'lookAtImage': 'view_image',
     },
     'presets': <Map<String, String>>[
@@ -982,10 +982,10 @@ Map<String, dynamic> workspaceCapabilitySection() {
     ],
     'checkInstalled': 'command -v rg jq gcc g++ make java javac readelf objdump',
     'installHint':
-        '沙盒里缺依赖时不要绕路、也不要假装有：告诉用户在「设置 → 工作区 → 环境预设」点安装'
-        '（按组安装，装完对所有工作区生效）。',
+        'When the sandbox lacks a dependency, do not work around it or pretend it exists: tell the user to install it in "Settings → Workspace → Environment presets"'
+        '(install by group; once installed it applies to all workspaces).',
     'note':
-        '沙盒未就绪时 shell 返回 environment_not_ready；请用户先在设置里启用工作区环境。',
+        'When the sandbox is not ready, shell returns environment_not_ready; ask the user to enable the workspace environment in Settings first.',
   };
 }
 
@@ -1015,14 +1015,14 @@ Future<String> _handleApkRecordPatchVerification(
   if (memoryRepository == null) {
     return _apkMemoryToolError(
       'memory_store_unavailable',
-      '补丁记忆库在当前工具面不可用：进程级注入缺失（正常装机不会出现），重启 App 可恢复。',
+      'The patch memory store is unavailable in the current tool surface: process-level injection is missing (this does not happen on a normal install); restart the app to recover.',
       recoverable: true,
     );
   }
   if (repository == null) {
     return _apkMemoryToolError(
       'chat_service_unavailable',
-      '聊天服务尚未就绪，请稍后再试。',
+      'Chat service is not ready yet; please try again later.',
       recoverable: false,
     );
   }
@@ -1031,7 +1031,7 @@ Future<String> _handleApkRecordPatchVerification(
   if ((outcome != 'success' && outcome != 'failure') || summary.isEmpty) {
     return jsonEncode({
       'error': 'invalid_args',
-      'message': 'outcome 只能是 success 或 failure，summary 必填。',
+      'message': 'outcome must be success or failure, and summary is required.',
     });
   }
   final report = await _readPatchMemoryReport();
@@ -1078,7 +1078,7 @@ Future<String> _handleApkRecordPatchVerification(
   if (explicitArtifact.isNotEmpty && !File(explicitArtifact).existsSync()) {
     return jsonEncode({
       'error': 'artifact_not_found',
-      'message': 'artifactPath 指向的文件不存在: $explicitArtifact',
+      'message': 'The file artifactPath points to does not exist: $explicitArtifact',
     });
   }
   final artifactOutput = (artifact?['output'] ?? '').toString().trim();
@@ -1137,17 +1137,17 @@ Future<String> _handleApkRecordPatchVerification(
       ? draftTitle
       : targets.isEmpty
       ? (outcome == 'success'
-            ? '已验证有效: $effectiveOperation'
-            : '已验证无效: $effectiveOperation')
+            ? 'Verified working: $effectiveOperation'
+            : 'Verified not working: $effectiveOperation')
       : (outcome == 'success'
-            ? '已验证有效·${targets.length}处: ${targets.take(3).map(shortLocator).join('; ')}'
-            : '已验证无效·${targets.length}处: ${targets.take(3).map(shortLocator).join('; ')}');
+            ? 'Verified working at ${targets.length} places: ${targets.take(3).map(shortLocator).join('; ')}'
+            : 'Verified not working at ${targets.length} places: ${targets.take(3).map(shortLocator).join('; ')}');
   // 收敛写入：同指纹收敛为同一条（方案/易错点/改点合并且保留）。
   // pitfall 可选：本次验证发现/规避的易错点，随经验一起沉淀。
   final draftSolution = (pendingDraft['solution'] ?? '').toString().trim();
   final verifiedSolution = draftSolution.isEmpty
       ? summary
-      : '$draftSolution\n安装验证: $summary';
+      : '$draftSolution\nInstall verification: $summary';
   // 退化指纹不写长期记忆（2026-09-15 审核修复）：报告缺失（直改直签、没有
   // 分析）时指纹只剩 engine=native，isDegenerateFingerprint 为 true——这种
   // 指纹的 key 是常量 '||native|'，写入会与别的 App 的同类写入并进同一条
@@ -1228,19 +1228,19 @@ Future<String> _handleApkRecordPatchVerification(
   // 长期记忆、但没有产物指纹」，而代码实际可能写了指纹、也可能因指纹退化
   // 根本没写记忆——正文与行为矛盾。现在按实际发生的组合逐项说明。
   final degradedNotes = <String>[
-    if (!artifactReady) '本次修改未走台账流程（缺少 build 记录或预存草稿）',
+    if (!artifactReady) 'This modification did not go through the ledger flow (missing build record or pre-saved draft)',
     if (!anchorTrusted && outputPath.isNotEmpty)
-      '产物指纹锚点不可信（未传 artifactPath，回退到最近碰过的 APK），未登记产物档案',
-    if (fingerprintDegenerate) '缺少分析报告导致 App 指纹退化，本次未写长期记忆',
+      'The artifact fingerprint anchor is unreliable (no artifactPath was passed; fell back to the most recently touched APK); no artifact record was registered',
+    if (fingerprintDegenerate) 'The missing analysis report degraded the app fingerprint; no long-term memory was written this time',
     if (outputPath.isEmpty || !File(outputPath).existsSync())
-      '没有可登记的成品文件（artifactPath 未传且无台账产物），未登记实机验证',
-    if (!artifactReady) '下次改包建议走 apk_sign + 预存草稿的完整链路以获得合并与自动清理',
+      'No finished artifact file to register (artifactPath was not passed and there is no ledger artifact); no on-device verification was recorded',
+    if (!artifactReady) 'Next time, use the full apk_sign + pre-saved draft chain to get merging and automatic cleanup',
   ];
   final memoryNote = fingerprintDegenerate
-      ? '指纹退化，未写长期记忆'
+      ? 'Fingerprint degraded; no long-term memory written'
       : anchorTrusted
-      ? '验证结论已写入长期记忆'
-      : '验证结论已写入长期记忆（无产物指纹）';
+      ? 'Verification conclusion written to long-term memory'
+      : 'Verification conclusion written to long-term memory (no artifact fingerprint)';
   return jsonEncode({
     'ok': true,
     'outcome': outcome,
@@ -1255,12 +1255,12 @@ Future<String> _handleApkRecordPatchVerification(
     // 消息与 cleanup 结果一致：清理失败就不说“已自动清理”（Agent 曾因
     // 正文与字段矛盾多花一轮手动删除）。
     'message': !artifactReady
-        ? '用户安装验证结论已记录（降级：未走台账流程，无台账回填与自动清理；$memoryNote）。'
+        ? 'The user\'s install-verification conclusion has been recorded (degraded: no ledger flow, so no ledger backfill or automatic cleanup; $memoryNote).'
         : outcome == 'success'
         ? (cleanup == null || cleanup['ok'] == true
-              ? '用户安装验证结论已写入长期记忆；工作目录已自动清理，仅保留原包和最终成品。'
-              : '用户安装验证结论已写入长期记忆；工作目录清理未完成（见 cleanup 字段），请检查遗留中间产物。')
-        : '用户安装验证结论已写入长期记忆；未清理工作目录，保留现场继续修复。',
+              ? 'The user\'s install-verification conclusion has been written to long-term memory; the work directory was cleaned automatically, keeping only the original package and the final artifact.'
+              : 'The user\'s install-verification conclusion has been written to long-term memory; work-directory cleanup did not finish (see the cleanup field) — please check the leftover intermediate artifacts.')
+        : 'The user\'s install-verification conclusion has been written to long-term memory; the work directory was not cleaned, keeping the scene for further fixes.',
     if (cleanup != null) 'cleanup': cleanup,
   });
 }
@@ -1278,9 +1278,9 @@ Future<String> _handleAnalyzerTool(
   final gate = await _dartAotNotApplicable(
     capability: name,
     instead:
-        'Dart 层路径：so_analyze(action=blutter, blutterAction=search, scope=pp, query=<业务词>) '
-        '找对象池偏移 → blutterAction=pool 读对象原文与引用 VA → '
-        'so_analyze(action=disasm, addr=<引用VA>) 读原始反汇编判读写方向。',
+        'Dart-layer path: so_analyze(action=blutter, blutterAction=search, scope=pp, query=<business term>) '
+        'Find the object-pool offset → blutterAction=pool to read the object text and referencing VAs → '
+        'so_analyze(action=disasm, addr=<referencing VA>) to read the raw disassembly and judge the read/write direction.',
   );
   if (gate != null) return jsonEncode(gate);
   return AnalyzerGatewayTools(contextKey: contextKey).handle(name, args);
@@ -1322,16 +1322,16 @@ Future<Map<String, dynamic>?> _dartAotNotApplicable({
     'targetLayer': 'dart_aot',
     'failureMemoryRecorded': false,
     'message':
-        '$capability 是 DEX 层词表/字段名匹配能力，对本包（flutterApp.detected=true'
-        '${mode.isEmpty ? '' : ', mode=$mode'}）结构性不适用：业务逻辑与字段都在 Dart AOT 里，'
-        'DEX 层看不到目标。本次未执行探测、未写失败记忆。',
+        '$capability is a DEX-layer vocabulary / field-name matching capability, which does not structurally apply to this package (flutterApp.detected=true'
+        '${mode.isEmpty ? '' : ', mode=$mode'}): the business logic and fields all live in Dart AOT,'
+        'so the DEX layer cannot see the target. No probe was run this time, and no failure memory was written.',
     'instead': instead,
     'nextActions': <Map<String, dynamic>>[
       {
         'action': 'switch_layer',
         'tool': LocalToolNames.soAnalyze,
         'to': 'blutter pool + raw disasm',
-        'reason': 'Dart AOT 的真实定位路径；不依赖 DEX 词表匹配。',
+        'reason': 'The real locating path for Dart AOT; it does not rely on DEX vocabulary matching.',
       },
     ],
   };
@@ -1372,8 +1372,8 @@ Future<(String?, String?)> _resolveLocalApkPath(
       if (roots.isEmpty) {
         return (
           null,
-          '工作目录未设置：请先在 APK 工作台设置统一工作目录（所有工具读写'
-              '限制在工作目录内），或直接传工作目录内路径。',
+          'Workdir is not set: please set the unified workdir on the APK workbench first (all tool reads/writes'
+              'are restricted to the workdir), or pass a path inside the workdir directly.',
         );
       }
       String? guarded;
@@ -1384,9 +1384,9 @@ Future<(String?, String?)> _resolveLocalApkPath(
       if (guarded == null) {
         return (
           null,
-          '路径越界（$explicit）：所有工具读写必须限制在已声明的工作目录内'
-              '（${roots.join(' 或 ')}）。外部 APK 请先用 file(action=copy) '
-              '复制进工作目录，再使用工作目录内路径。',
+          'Path out of bounds ($explicit): all tool reads/writes must stay inside the declared workdir'
+              '(${roots.join(' or ')}). For an external APK, first copy it with file(action=copy) '
+              'into the workdir, then use the path inside the workdir.',
         );
       }
       if (!await File(guarded).exists()) {
@@ -1406,17 +1406,17 @@ Future<(String?, String?)> _resolveLocalApkPath(
     if (dir == null || dir.isEmpty) {
       return (
         null,
-        'apkPath 是相对路径/文件名「$explicit」，需要先在 APK 工作台设置「工作目录」'
-            '（统一工作目录：APK/SO/文件工具共用），才能解析为绝对路径。请先在工作台选择工作'
-            '目录，或直接传绝对路径。',
+        'apkPath is a relative path / file name "$explicit"; the "Workdir" must be set on the APK workbench first'
+            '(unified workdir: shared by APK / SO / file tools) before it can be resolved to an absolute path. Please pick the workdir on the workbench first,'
+            'or pass an absolute path directly.',
       );
     }
     final direct = _joinInsideWorkDir(dir, explicit);
     if (direct == null) {
       return (
         null,
-        '路径越界（$explicit）：所有工具读写必须限制在统一工作目录内（$dir）。'
-            '外部 APK 请先用 file(action=copy) 复制进工作目录，再使用工作目录内路径。',
+        'Path out of bounds ($explicit): all tool reads/writes must stay inside the unified workdir ($dir).'
+            'For an external APK, first copy it into the workdir with file(action=copy), then use the path inside the workdir.',
       );
     }
     if (await File(direct).exists()) {
@@ -1446,7 +1446,7 @@ Future<(String?, String?)> _resolveLocalApkPath(
     }
     return (
       null,
-      '「$explicit」匹配多个 APK：$candidates。先调用 list_workspace_apks 后选择准确文件名。',
+      '"$explicit" matches multiple APKs: $candidates. Call list_workspace_apks first, then pick the exact file name.',
     );
   }
   final active = await ApkWorkspaceBindingService.activeApkPath();
@@ -1513,7 +1513,7 @@ Future<(String?, String?)> _resolveLocalApkPath(
         .join('、');
     return (
       null,
-      '当前没有可用 APK 路径。工作目录有多个 APK：$candidates。先调用 list_workspace_apks，再选择 fileName 或 apkPath。',
+      'No usable APK path right now. The workdir has multiple APKs: $candidates. Call list_workspace_apks first, then pick a fileName or apkPath.',
     );
   }
   return (null, null);
@@ -1554,10 +1554,10 @@ Future<String> _missingLocalApkMessage(String missingPath) async {
         'signature_compatibility_',
       );
   final recovery = signatureChainBroken
-      ? '该文件属于签名兼容修改链且已丢失。下一次需要它时会从原始 APK 自动补生，不重做分析报告。'
-      : '请从现存 APK 中明确选择 apkPath；若缺失的是签名兼容产物，先调用 analyze_apk_workspace 重新生成。';
-  return 'APK 目标不存在: $missingPath。工作目录: ${dir ?? '未设置'}。'
-      '现存 APK: ${available.isEmpty ? '无' : available.join('、')}。$recovery';
+      ? 'This file belonged to a signature-compatible modification chain and is lost. Next time it is needed it will be regenerated automatically from the original APK; the analysis report is not redone.'
+      : 'Please pick apkPath explicitly from the APKs that exist; if the missing one is a signature-compatible artifact, regenerate it with analyze_apk_workspace first.';
+  return 'APK target does not exist: $missingPath. Workdir: ${dir ?? 'not set'}.'
+      'Existing APKs: ${available.isEmpty ? 'none' : available.join(', ')}. $recovery';
 }
 
 Future<String?> _tryRegenerateSignatureArtifact(String missingPath) async {
@@ -1614,7 +1614,7 @@ Future<String?> _validateMutationPreview(
 }) async {
   final token = (args['previewToken'] ?? '').toString();
   if (token.isEmpty) {
-    return '缺少预览凭证。请先用 dryRun=true 预览当前修改，再带 previewToken 执行。';
+    return 'Missing preview token. Preview the current modification with dryRun=true first, then execute with previewToken.';
   }
   final result = await ApkMutationPreviewService.validateResult(
     token: token,
@@ -1626,10 +1626,10 @@ Future<String?> _validateMutationPreview(
   if (result['reason'] == 'mismatch') {
     return '${result['message']} expectedPath=${result['expectedPath']}; '
         'expectedArguments=${jsonEncode(result['expectedArguments'])}。'
-        '使用原 token 和上述参数直接重试，不要重新 dryRun。';
+        'Retry directly with the original token and the same arguments; do not dryRun again.';
   }
   // P1-4：附过期时间与重取方式，让失败原因可执行
-  return '${result['message']}请重新 dryRun=true 预览获取新 previewToken 后执行。';
+  return '${result['message']}Preview again with dryRun=true to get a new previewToken, then execute.';
 }
 
 Map<String, dynamic> _previewApplyArguments(
@@ -1681,8 +1681,8 @@ Future<String> _handleApkPatchDex(
     return jsonEncode({
       'error': 'project_not_ready',
       'message':
-          '需要本地 APK 路径才能修改。请先在工作台选择并分析 APK，'
-          '或传入 apkPath 参数指定本地 APK 绝对路径。',
+          'A local APK path is needed to modify. Pick and analyze an APK on the workbench first,'
+          'or pass the apkPath argument with the local APK\'s absolute path.',
     });
   }
   final dryRun = args['dryRun'] == true;
@@ -1691,14 +1691,14 @@ Future<String> _handleApkPatchDex(
       'error': 'confirmation_required',
       ..._gateEcho(args),
       'message':
-          '契约：先用 dryRun=true 预览，再以相同参数 + applyAfterPreview=true（或 confirm=true）执行。',
+          'Contract: preview with dryRun=true first, then execute with the same arguments + applyAfterPreview=true (or confirm=true).',
     });
   }
   final outputDir = await ApkWorkspaceBindingService.managedOutputDir();
   if (outputDir == null || outputDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': '请先在 APK 工作台设置「工作目录」（统一工作目录：APK/SO/文件工具共用），产物才能落外部可访问位置。',
+      'message': 'Please set the "Workdir" on the APK workbench first (unified workdir: shared by APK / SO / file tools), so artifacts land in an externally accessible location.',
     });
   }
   final previewArgs = <String, dynamic>{...args, 'outputDir': outputDir};
@@ -1728,9 +1728,9 @@ Future<String> _handleApkPatchDex(
     return jsonEncode({
       'error': 'signature_bypass_disabled',
       'message':
-          '工作台「默认去签名」未开启（当前为不开启），本次调用要求 signatureBypass=true '
-          '但未指定 signatureBypassMode。请显式传 normal / original_apk / dpatch，'
-          '或先在 APK 工作台选择默认去签方案。',
+          'The workbench "default signature bypass" is off (currently disabled), but this call requires signatureBypass=true '
+          'and no signatureBypassMode was given. Pass normal / original_apk / dpatch explicitly,'
+          'or pick a default bypass plan on the APK workbench first.',
       'recoverable': true,
       'retrySameArguments': false,
       'nextActions': [
@@ -1739,7 +1739,7 @@ Future<String> _handleApkPatchDex(
           'tool': 'patch_apk_dex_methods',
           'param': 'signatureBypassMode',
           'values': ['normal', 'original_apk', 'dpatch'],
-          'reason': '显式点名去签方案即可本次执行，不必修改工作台设置。',
+          'reason': 'Naming the bypass plan explicitly is enough for this call; no need to change the workbench setting.',
         },
       ],
     });
@@ -1859,10 +1859,10 @@ Future<String> _handleApkPatchDex(
             targetPath: path,
           );
           map['alreadyPatchedHint'] = map['alreadyPatchedBaseline'] == 'same'
-              ? '以上 locator 已在当前对话的修改链中登记，且本次目标与登记基线是同一文件（同包重补）。'
-                    '若是有意重做可继续 confirm；否则移除重叠项，避免对同一方法重复补丁。'
-              : '以上 locator 已在历史修改链中登记，但本次目标与登记基线不是同一文件（换基线/在旧成品上叠加重做）。'
-                    '属预期场景时确认即可；确认前核对 apkPath 确实是用户指定的目标。';
+              ? 'The locators above are already registered in this conversation\'s modification chain, and this target is the same file as the registered baseline (re-patching the same package).'
+                    'If the redo is intentional, continue with confirm; otherwise remove the overlapping items to avoid patching the same method twice.'
+              : 'The locators above are registered in a past modification chain, but this target is not the same file as the registered baseline (changed baseline / stacking a redo on an old artifact).'
+                    'If this is the expected scenario, just confirm; before confirming, check that apkPath is really the target the user specified.';
           encoded = jsonEncode(map);
         }
       }
@@ -1895,7 +1895,7 @@ Future<String> _handleApkPatchDexStrings(
   if (path == null || path.isEmpty) {
     return jsonEncode({
       'error': 'project_not_ready',
-      'message': '需要本地 APK 路径。请先在工作台选择并分析 APK，或传 apkPath 绝对路径。',
+      'message': 'A local APK path is needed. Pick and analyze an APK on the workbench first, or pass an apkPath absolute path.',
     });
   }
   final replacements = _stringReplacements(args['replacements']);
@@ -1909,22 +1909,22 @@ Future<String> _handleApkPatchDexStrings(
       'error': {
         'code': 'invalid_arguments',
         'message':
-            'replacements 必填：{旧串: 新串} 对象或 [{"from":..., "to":...}] 列表，'
-            '且 from 与 to 不能相同、from 不能为空。'
+            'replacements is required: a {old string: new string} object or a [{"from":..., "to":...}] list,'
+            'and from must differ from to, and from must not be empty.'
             '${samePairs.isEmpty ? '' : '其中 from==to 的条目（${samePairs.take(3).join('、')}'
-                '${samePairs.length > 3 ? ' 等' : ''}）是空操作，已被忽略。'}',
+                '${samePairs.length > 3 ? ' 等' : ''}) is a no-op and was ignored.'}',
         'severity': 'error',
         'recoverable': true,
         'retrySameArguments': false,
         'argument': 'replacements',
       },
       'message':
-          'replacements 必填：{旧串: 新串} 对象或 [{"from":..., "to":...}] 列表，'
-          '且 from 与 to 不能相同、from 不能为空。',
+          'replacements is required: a {old string: new string} object or a [{"from":..., "to":...}] list,'
+          'and from must differ from to, and from must not be empty.',
       if (samePairs.isNotEmpty) 'ignoredSamePairs': samePairs,
       'recoverable': true,
       'nextActions': <String>[
-        '按 message 修正 replacements（对象或列表两形态均可）后重试',
+        'Fix replacements as described in message (object or list form both work) and retry',
       ],
     });
   }
@@ -1934,14 +1934,14 @@ Future<String> _handleApkPatchDexStrings(
       'error': 'confirmation_required',
       ..._gateEcho(args),
       'message':
-          '契约：先用 dryRun=true 预览命中，再以相同参数 + applyAfterPreview=true（或 confirm=true）执行。',
+          'Contract: preview the hits with dryRun=true first, then execute with the same arguments + applyAfterPreview=true (or confirm=true).',
     });
   }
   final outputDir = await ApkWorkspaceBindingService.managedOutputDir();
   if (outputDir == null || outputDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': '请先在 APK 工作台设置「工作目录」，产物才能落外部可访问位置。',
+      'message': 'Please set the "Workdir" on the APK workbench first, so artifacts land in an externally accessible location.',
     });
   }
   if (!dryRun) {
@@ -2026,9 +2026,9 @@ Future<String> _handleApkPatchDexStrings(
       if (!previewUsable) 'previewUsable': false,
       if (!previewUsable)
         'previewBlockReason':
-            '本次预览 0 命中（逐 key 计数见 matchedStrings，归因见 diagnostics），'
-            '未签发 previewToken、未生成 applyArguments —— 目标失配，'
-            '按 diagnostics 修正 replacements 后重新 dryRun。',
+            'This preview had 0 hits (per-key counts in matchedStrings, attribution in diagnostics);'
+            'no previewToken was issued and no applyArguments were generated — the target does not match;'
+            'fix replacements per diagnostics and dryRun again.',
     },
     if (applied) ...{
       'preview': false,
@@ -2184,7 +2184,7 @@ Future<String> _handleApkSignatureBypass(
     return jsonEncode({
       'error': 'apk_path_required',
       'message':
-          '去签必须显式传 apkPath（未改原包）。请先用 list_workspace_apks 或 file(action=list) 确认原包路径，再传 apkPath 调用本工具；不要省略。',
+          'Signature bypass requires an explicit apkPath (the unmodified original package). Confirm the original package path with list_workspace_apks or file(action=list) first, then pass apkPath to this tool; do not omit it.',
     });
   }
   final (path, pathError) = await _resolveLocalApkPath(args, chatService);
@@ -2194,7 +2194,7 @@ Future<String> _handleApkSignatureBypass(
   if (path == null || path.isEmpty) {
     return jsonEncode({
       'error': 'apk_not_found',
-      'message': 'apkPath 无法解析到本地 APK。',
+      'message': 'apkPath cannot be resolved to a local APK.',
     });
   }
   final requestedMode = args['mode']?.toString().trim() ?? '';
@@ -2204,7 +2204,7 @@ Future<String> _handleApkSignatureBypass(
   if (mode == 'off') {
     return jsonEncode({
       'error': 'signature_bypass_disabled',
-      'message': 'APK 工作台当前未开启去签。请在工作台选择普通、原包或 DPatch，或本次调用显式传 mode。',
+      'message': 'The APK workbench has signature bypass off right now. Pick normal, original-package, or DPatch on the workbench, or pass mode explicitly in this call.',
       // 原因明确时直接给出解法（2026-09-15 真机 P1：通用错误包装曾给
       // task_status/evidence_query 的「原因不明」探查建议，白白多花一轮
       // 调用 + 一次用户确认）。
@@ -2214,11 +2214,11 @@ Future<String> _handleApkSignatureBypass(
           'tool': 'signature_bypass',
           'param': 'mode',
           'values': ['normal', 'original_apk', 'dpatch'],
-          'reason': '工作台默认 mode=off；显式传 mode 即可本次执行，无需改工作台设置。',
+          'reason': 'The workbench default mode is off; passing mode explicitly is enough for this call — no need to change the workbench setting.',
         },
         {
           'action': 'ask_user_input_v0',
-          'reason': '若不确定用哪种去签方案（普通/原包/DPatch），先问用户。',
+          'reason': 'If unsure which bypass plan to use (normal / original-package / DPatch), ask the user first.',
         },
       ],
     });
@@ -2226,14 +2226,14 @@ Future<String> _handleApkSignatureBypass(
   if (mode != 'normal' && mode != 'original_apk' && mode != 'dpatch') {
     return jsonEncode({
       'error': 'invalid_mode',
-      'message': 'mode 仅支持 normal、original_apk 或 dpatch。',
+      'message': 'mode only supports normal, original_apk, or dpatch.',
     });
   }
   final outputDir = await ApkWorkspaceBindingService.managedOutputDir();
   if (outputDir == null || outputDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': '请先在 APK 工作台设置工作目录。',
+      'message': 'Please set the workdir on the APK workbench first.',
     });
   }
   // 越权面收敛：同 patch_apk_dex_methods，originalApkPath 必须留在工作目录内。
@@ -2276,12 +2276,12 @@ Future<String> _handleApkSignatureBypass(
           ? 'signature_bypass_processed_artifact'
           : rawError,
       'message': identity.isProcessedArtifact
-          ? '去签失败（${r.displayMessage}），且身份检测确认该文件是本工具链'
-                '处理过的产物。恢复路径：① 已注入签名兼容的包不需要再去签'
-                '（normal 模式重复注入才会报 old signature entries remain）——'
-                '直接在其上叠改；② 确需全新去签，请换回真正的原始包；③ 或改走 '
-                'dpatch 模式（原包直补签名）。'
-          : '去签失败：${r.displayMessage}',
+          ? 'Signature bypass failed (${r.displayMessage}), and identity detection confirms this file is a product of this toolchain'
+                'Recovery paths: (1) a package that already has signature compatibility injected does not need bypassing again'
+                '(only a repeated normal-mode injection reports old signature entries remain) —'
+                'just stack modifications on it; (2) if a fresh bypass is truly needed, go back to the genuine original package; (3) or switch to '
+                'dpatch mode (patch the signature straight into the original package).'
+          : 'Signature bypass failed: ${r.displayMessage}',
       'artifactIdentity': identity.toJson(),
       'identityGuidance': identity.guidance,
       if (identity.sha256 != null)
@@ -2297,7 +2297,7 @@ Future<String> _handleApkSignatureBypass(
       p.normalize(p.absolute(output)) == p.normalize(p.absolute(path))) {
     return jsonEncode({
       'error': 'signature_bypass_output_missing',
-      'message': '去签没有生成独立产物，已阻止继续修改原包。请重新执行 signature_bypass。',
+      'message': 'Bypass produced no standalone artifact; further modification of the original package was blocked. Please run signature_bypass again.',
     });
   }
   if (output.isNotEmpty) {
@@ -2341,16 +2341,16 @@ Future<String> _handleApkSignatureBypass(
     if (reusableHistory.isNotEmpty) 'outputNameReusedFromHistory': true,
     if (reusableHistory.isNotEmpty)
       'outputNameReuseNote':
-          '输出路径 $output 与 ${reusableHistory.length} 条历史记录重名（这些历史条目指向的内容已被自动清理/替换）。'
-          '按文件名识别产物在重名后必然歧义：请以 outputPath 的 sha256 为准，必要时先改名再继续。',
+          'Output path $output collides with ${reusableHistory.length} history records (the content those history entries point to has been auto-cleaned / replaced).'
+          'Identifying artifacts by file name is inevitably ambiguous after a name collision: use the outputPath sha256 as the authority, and rename first if needed.',
     'activeArtifactAfter': driftedActive,
     if (activeRestored) 'activeArtifactRestored': true,
     if (activeRestored)
       'activeArtifactNote':
-          '去签产物已生成，但**活动产物指针已还原**（去签只产生中转包，不改变当前修改目标）。'
-          '确实要把它设为后续修改目标时，显式重发本调用并传 makeActive=true。',
+          'The bypass artifact was generated, but the **active artifact pointer has been restored** (bypass only produces a transit package; it does not change the current modification target).'
+          'To really make it the target of later modifications, re-issue this call explicitly with makeActive=true.',
     'next':
-        '后续所有修改都传这个 outputPath 作为 apkPath，并显式 signatureBypass=false；最终对输出调用 apk_sign 签名。不要在原包或已修改包上重复去签。',
+        'Pass this outputPath as apkPath for all later modifications, with an explicit signatureBypass=false; finally sign the output with apk_sign. Do not run bypass again on the original or an already-modified package.',
   });
 }
 
@@ -2367,7 +2367,7 @@ Future<String> _handleApkPatchManifest(
   if (path == null || path.isEmpty) {
     return jsonEncode({
       'error': 'project_not_ready',
-      'message': '请先在 APK 工作台完成分析，或传入 apkPath 绝对路径。',
+      'message': 'Please finish the analysis on the APK workbench first, or pass an apkPath absolute path.',
     });
   }
   final dryRun = args['dryRun'] == true;
@@ -2376,7 +2376,7 @@ Future<String> _handleApkPatchManifest(
       'error': 'confirmation_required',
       ..._gateEcho(args),
       'message':
-          '契约：先用 dryRun=true 预览命中清单，再以相同参数 + applyAfterPreview=true（或 confirm=true）执行。',
+          'Contract: preview the hit list with dryRun=true first, then execute with the same arguments + applyAfterPreview=true (or confirm=true).',
     });
   }
   if (!dryRun) {
@@ -2393,7 +2393,7 @@ Future<String> _handleApkPatchManifest(
   if (outputDir == null || outputDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': '还没设置工作目录：去「设置 → 工作台 → 工作区」点「默认工作区」，给它选一个可见目录（APK/SO/文件工具共用同一个根）。',
+      'message': 'No workdir set yet: go to "Settings → Workbench → Workspace", tap "Default workspace", and pick a visible directory for it (APK / SO / file tools share the same root).',
     });
   }
   Future<ApkStructuralResult> runPatch(bool preview) =>
@@ -2474,14 +2474,14 @@ Future<String> _handleApkPatchMemory(
   if (memoryRepository == null) {
     return _apkMemoryToolError(
       'memory_store_unavailable',
-      '补丁记忆库在当前工具面不可用：进程级注入缺失（正常装机不会出现），重启 App 可恢复。',
+      'The patch memory store is unavailable in the current tool surface: process-level injection is missing (this does not happen on a normal install); restart the app to recover.',
       recoverable: true,
     );
   }
   if (repository == null) {
     return _apkMemoryToolError(
       'chat_service_unavailable',
-      '聊天服务尚未就绪，请稍后再试。',
+      'Chat service is not ready yet; please try again later.',
       recoverable: false,
     );
   }
@@ -2504,7 +2504,7 @@ Future<String> _handleApkPatchMemory(
       return jsonEncode({
         'ok': false,
         'error': 'file_not_found',
-        'message': '文件不存在: $lookupPath',
+        'message': 'File does not exist: $lookupPath',
       });
     }
     final sha = await _sha256OfFile(guardedLookup);
@@ -2567,16 +2567,16 @@ Future<String> _handleApkPatchMemory(
         ],
       'lineageTracked': lineageEntries.isNotEmpty,
       'hint': matches.isNotEmpty
-          ? '该文件是已验证补丁记录的产物（成品或基线）：直接在其上继续叠加修改即可，'
-                '不要从原始包重做；沿用记录中的方案（solution）与改点（targets）。'
-                '路径可能已移动，以指纹为准。'
+          ? 'This file is the artifact of a verified patch record (finished artifact or baseline): just keep stacking modifications on it;'
+                'do not redo it from the original package; reuse the plan (solution) and change points (targets) from the record.'
+                'The path may have moved; the fingerprint is authoritative.'
           : lineageEntries.isNotEmpty
-          ? '该文件是**本工具链产出的中间/成品**（台账有记录，lineageTracked=true），'
-                '但尚未经过安装验证，所以没有已验证经验可复用。可继续在其上叠加修改；'
-                '若这是最终成品，请在用户确认可安装后走 record_apk_patch_verification 落经验。'
+          ? 'This file is an **intermediate / finished artifact produced by this toolchain** (recorded in the ledger, lineageTracked=true),'
+                'but it has not passed install verification yet, so there is no verified experience to reuse. You may keep stacking modifications on it;'
+                'if this is the final artifact, record the experience with record_apk_patch_verification after the user confirms it installs.'
           : project != null
-          ? '该文件是已分析项目的源包，可直接继续分析或修改。'
-          : '无任何匹配记录：这是未经本助手处理的包（原始包或外部产物），按新任务流程处理。',
+          ? 'This file is the source package of an analyzed project; continue analyzing or modifying it directly.'
+          : 'No matching record at all: this is a package this assistant has never handled (an original package or an external artifact); follow the new-task flow.',
     });
   }
   final report = await _readPatchMemoryReport();
@@ -2584,8 +2584,8 @@ Future<String> _handleApkPatchMemory(
     return jsonEncode({
       'error': 'no_apk_selected',
       'message':
-          '当前没有 APK 报告，请先在工作台选择并分析；'
-          '识别来历不明的包可用 lookupArtifactPath 按文件指纹反查。',
+          'There is no APK report right now; pick and analyze one on the workbench first;'
+          'to identify a package of unknown origin, use lookupArtifactPath to look it up by file fingerprint.',
     });
   }
   final vendors = await ApkRuleService(repository).vendorsForReport(report);
@@ -2642,7 +2642,7 @@ Future<String> _handleApkSavePatchMemory(
   if (title.isEmpty || solution.isEmpty) {
     return jsonEncode({
       'error': 'invalid_args',
-      'message': 'title 和 solution 都必填。',
+      'message': 'title and solution are both required.',
     });
   }
   final titleIssue = MemoryQuality.validate(title);
@@ -2689,7 +2689,7 @@ Future<String> _handleApkSavePatchMemory(
   if (staged == null) {
     return jsonEncode({
       'error': 'signed_artifact_required',
-      'message': '请先生成签名成品，再预存待验证修改记录。',
+      'message': 'Generate the signed finished artifact first, then pre-save the modification record awaiting verification.',
     });
   }
   if (staged['inherited'] == true) {
@@ -2701,8 +2701,8 @@ Future<String> _handleApkSavePatchMemory(
       'inheritedFrom': staged['inheritedFrom'],
       'persistedToLongTermMemory': true,
       'message':
-          '同一方案此前已通过用户验证，本次仅重新签名/打包，记忆状态按单向迁移保持已提交'
-          '（不回退为待验证），无需再次向用户复验同一方案。',
+          'The same plan already passed user verification before; this time it was only re-signed / repackaged, so the memory state stays submitted under one-way migration'
+          '(it does not fall back to awaiting verification); there is no need to re-verify the same plan with the user.',
     });
   }
   return jsonEncode({
@@ -2710,9 +2710,9 @@ Future<String> _handleApkSavePatchMemory(
     'staged': true,
     'memoryStatus': staged['status'],
     'persistedToLongTermMemory': false,
-    'message': '修改记录已预存，尚未写入长期记忆。',
+    'message': 'The modification record has been pre-saved and is not yet in long-term memory.',
     'nextRequiredTool': LocalToolNames.askUser,
-    'mcpFallback': 'MCP 调用方没有提问工具时，可以用文字询问并等待用户明确回复。',
+    'mcpFallback': 'When the MCP caller has no question tool, ask in text and wait for the user\'s explicit reply.',
     'questionArguments': _apkVerificationQuestionArguments,
   });
 }
@@ -2721,9 +2721,9 @@ const _apkVerificationQuestionArguments = <String, dynamic>{
   'questions': [
     {
       'id': 'apk_install_result',
-      'question': '请安装并运行成品，修改是否有效？',
+      'question': 'Install and run the finished build — did the modification work?',
       'type': 'single',
-      'options': ['有效', '无效'],
+      'options': ['Works', 'Doesn\'t work'],
     },
   ],
 };
@@ -2735,7 +2735,7 @@ void _markApkAwaitingVerification(Map<String, dynamic> data) {
   data['completionBlockedUntilUserAnswer'] = true;
   data['nextRequiredTool'] = LocalToolNames.askUser;
   data['questionArguments'] = _apkVerificationQuestionArguments;
-  data['mcpFallback'] = 'MCP 调用方没有提问工具时，用文字询问并等待用户明确回复。';
+  data['mcpFallback'] = 'When the MCP caller has no question tool, ask in text and wait for the user\'s explicit reply.';
 }
 
 Future<Map<String, dynamic>?> _readPatchMemoryReport() async {
@@ -2819,13 +2819,13 @@ Future<String> _handleApkListBuilds() async {
     if (newestSignedOutputInPlace.isNotEmpty)
       'newestSignedOutputInPlace': newestSignedOutputInPlace,
     'fieldSemantics':
-        '条目里的 exists/state 指该条目 output 文件是否还在磁盘上（产物在场）；'
-        'outputPresent 同义显式化，sourcePresent 指它的输入包是否在场；'
-        '顶层 presentOutputs/missingOutputs/signedOutputsInPlace 是全量汇总，'
-        '不需要再调 list_workspace_apks 判断成品在不在场；'
-        'sizeBytes 为该产物磁盘体积，packageName/versionName/minSdk 来自'
-        '「与产物路径匹配且新鲜」的缓存报告（未分析过的产物只有体积与 sha256Short，'
-        '需要包信息时先 analyze_apk_workspace）。',
+        'An entry\'s exists/state means whether that entry\'s output file is still on disk (artifact present);'
+        'outputPresent makes the same meaning explicit, and sourcePresent means whether its input package is present;'
+        'The top-level presentOutputs / missingOutputs / signedOutputsInPlace are full summaries;'
+        'there is no need to call list_workspace_apks again to judge whether artifacts are present;'
+        'sizeBytes is the artifact\'s disk size; packageName / versionName / minSdk come from'
+        'the cached report that matches the artifact path and is fresh (an unanalyzed artifact has only size and sha256Short;'
+        'for package info, run analyze_apk_workspace first).',
   });
 }
 
@@ -2911,14 +2911,14 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
       'error': 'confirmation_required',
       ..._gateEcho(args),
       'message':
-          '这是删除操作。契约：先 dryRun=true 预览路径与体积，再以相同参数 + applyAfterPreview=true（或 confirm=true）执行。',
+          'This is a delete operation. Contract: preview the paths and sizes with dryRun=true first, then execute with the same arguments + applyAfterPreview=true (or confirm=true).',
     });
   }
   final workDir = await ApkWorkspaceBindingService.workDir();
   if (workDir == null || workDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': '请先在 APK 工作台设置「工作目录」再清理。',
+      'message': 'Please set the "Workdir" on the APK workbench first, then clean up.',
     });
   }
   final previewArgs = <String, dynamic>{...args, 'apkPath': workDir};
@@ -2927,7 +2927,7 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
     if (token.isEmpty) {
       return jsonEncode({
         'error': 'preview_token_required',
-        'message': '缺少 previewToken：先 dryRun=true 获取预览凭证。',
+        'message': 'Missing previewToken: get a preview token with dryRun=true first.',
       });
     }
     final check = await ApkMutationPreviewService.validateResult(
@@ -3125,7 +3125,7 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
           continue;
         }
         if (indexed.contains(entry.path)) continue;
-        await addCandidate(entry, '未索引中间包');
+        await addCandidate(entry, 'Unindexed intermediate package');
       }
     }
   }
@@ -3135,14 +3135,14 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
     // 均可再生）。顶层只清已识别的中间包后缀——用户放置的原始 APK 和
     // 其他文件即使不在索引里也不动（索引截断可能丢失源 APK 记录）。
     if (await soLab.exists()) {
-      await addCandidate(soLab, 'aggressive: SoLab 全部产物（按需重建）');
+      await addCandidate(soLab, 'aggressive: all SoLab artifacts (rebuildable on demand)');
     }
     await collectIntermediateApks();
   } else {
     // 1) 可再生缓存目录。
     for (final rel in const ['cache/dexio', 'cache/jadx', 'cache/locator']) {
       final dir = Directory(p.join(soLab.path, rel));
-      if (await dir.exists()) await addCandidate(dir, 'SoLab 缓存（可再生）');
+      if (await dir.exists()) await addCandidate(dir, 'SoLab cache (regenerable)');
     }
     // 2) so 构建产物目录：patched*.so 与补丁报告；当前 build 产物保留。
     final soOut = Directory(p.join(soLab.path, 'output/so'));
@@ -3155,7 +3155,7 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
             name.endsWith('.patch-report.json');
         if (isSoBuild) {
           if (hasPendingDraft) continue; // 守卫：pending 草稿指纹来源
-          await addCandidate(entry, '过期 SO 构建产物');
+          await addCandidate(entry, 'Expired SO build artifacts');
         }
       }
     }
@@ -3229,25 +3229,25 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
       if (keepUnindexed.isNotEmpty) 'keepUnindexed': keepUnindexed,
       if (releaseUnmatched.isNotEmpty) 'releaseUnmatched': releaseUnmatched,
       if (keepArgs.isNotEmpty || releaseArgs.isNotEmpty)
-        'keepNote': 'keep 命中的产物不会出现在候选里；dryRun 不改台账，'
-            'dryRun=false + confirm=true 执行时才会写入 keep 标记，'
-            '之后所有回收与剪枝都会跳过它们。'
-            'keepUnindexed 里的名字磁盘上有文件但台账没记录，'
-            '本次受保护、无法写成持久标记，建议用 list_apk_builds 的 output 路径重试。',
+        'keepNote': 'Artifacts hit by keep never appear in the candidates; dryRun does not change the ledger,'
+            'a keep marker is only written when executing with dryRun=false + confirm=true,'
+            'and all later reclaims and prunes will skip them.'
+            'Names in keepUnindexed have a file on disk but no ledger record,'
+            'so they are protected this time but cannot be written as a durable marker; retry with the output path from list_apk_builds.',
       'keptPaths': kept.toList(growable: false),
       if (hasPendingDraft && !aggressive) 'pendingDraftGuard': true,
       'note': aggressive
-          ? '⚠️ aggressive 将同时删除 $signedArtifactsAtRisk 个已签名成品。'
-                '确认无误后传 previewToken + confirm=true + dryRun=false 执行'
-                '（dryRun 保持 true 只会再出一份预览，不会落刀）。'
-                '源 APK、当前修改目标不清理。'
+          ? '⚠️ aggressive will also delete $signedArtifactsAtRisk signed finished artifacts.'
+                'Once confirmed, execute with previewToken + confirm=true + dryRun=false'
+                '(keeping dryRun true only produces another preview; nothing is deleted).'
+                'The source APK and the current modification target are not cleaned.'
           : hasPendingDraft
-          ? '确认无误后传 previewToken + confirm=true + dryRun=false 执行。签名成品、源 APK、当前修改目标不清理。'
+          ? 'Once confirmed, execute with previewToken + confirm=true + dryRun=false. Signed finished artifacts, the source APK, and the current modification target are not cleaned.'
                 // v9-N4：草稿说明按实际操作类型生成（过去硬编码"SO 补丁报告与
                 // patched SO"，本链路是 manifest 草稿时文不对题）。
-                '存在待验证记忆草稿（${draftOperations.isEmpty ? '未分类' : draftOperations.take(3).join('、')}），'
-                '相关产物已保留（pendingDraftGuard），等 record_apk_patch_verification 提交后自动解除。'
-          : '确认无误后传 previewToken + confirm=true + dryRun=false 执行。签名成品、源 APK、当前修改目标不清理。',
+                'There are memory drafts awaiting verification (${draftOperations.isEmpty ? 'uncategorized' : draftOperations.take(3).join(', ')}),'
+                'The related artifacts are kept (pendingDraftGuard) until record_apk_patch_verification is submitted, then it lifts automatically.'
+          : 'Once confirmed, execute with previewToken + confirm=true + dryRun=false. Signed finished artifacts, the source APK, and the current modification target are not cleaned.',
     });
   }
 
@@ -3318,15 +3318,15 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
         if (keepUnmatched.isNotEmpty) 'keep': keepUnmatched,
         if (releaseUnmatched.isNotEmpty) 'release': releaseUnmatched,
         'note':
-            '这些名字在台账里没有对应产物记录：本次仍按 kept 集合保护，但无法被长期记住'
-            '（下次清理不再自动保留）。请改用 list_apk_builds 给出的 output 路径重试。',
+            'These names have no matching artifact record in the ledger: they are still protected this time as part of the kept set, but cannot be remembered long-term'
+            '(the next cleanup will not keep them automatically). Retry with the output path given by list_apk_builds.',
       },
     if (missingKept.isNotEmpty) 'keptPathsMissing': missingKept,
     'keptPathsRechecked': true,
     if (missingKept.isNotEmpty)
       'keptPathsMissingNote':
-          '这些路径在台账里被标记为保留，但清理结束时磁盘上不存在'
-          '（文件被移动/删除，或登记的就是计划路径）——不是本次清理误删。',
+          'These paths are marked as kept in the ledger, but they do not exist on disk when cleanup finished'
+          '(the files were moved / deleted, or what was registered was a planned path) — they were not deleted by this cleanup by mistake.',
   });
 }
 
@@ -3411,8 +3411,8 @@ Future<String> _handleApkNoteRead() async {
           'artifactPresent': artifactPresent,
           if (!artifactPresent)
             'artifactMissingNote':
-                '该条目的产物文件已不在盘上（属其他会话或已被清理）：'
-                    '本条是历史记录，不是当前包上待验证的改动。',
+                'This entry\'s artifact file is no longer on disk (it belongs to another session or was already cleaned):'
+                    'This entry is a history record, not a change awaiting verification on the current package.',
           if (committed) 'verification': build['verification'],
         };
         // 同一 locator 出现在多个产物上：保留时间较新的那条，并记录它被
@@ -3447,17 +3447,17 @@ Future<String> _handleApkNoteRead() async {
         ? 'package_identity'
         : 'path_only',
     if (!pathBasedLineage)
-      'lineageScopeNote': '当前血缘只有包身份（无路径条目）：本会话尚未绑定产物链，'
-          'modified 仅含全局台账记录。',
+      'lineageScopeNote': 'The current lineage has only the package identity (no path entries): this session has not bound an artifact chain yet,'
+          'modified contains only global ledger records.',
     'modified': notes,
     'buildsScanned': scannedBuilds,
     'hint': notes.isEmpty
         ? (builds.isEmpty
-              ? '当前对话暂无已修改标记，台账里也没有产物记录：先完成一次分析/修改。'
-              : '当前对话与血缘内暂无已修改标记（已扫 $scannedBuilds 条台账）。')
-        : '含当前血缘（同一 App 的产物链）内的全部已修改标记，每条带 artifact 与 '
-              'seenOnArtifacts（重复打点次数）；据此可避免对同一 locator 重复打补丁。'
-              '安装验证后才合并到该 APP 的单条长期记忆。',
+              ? 'This conversation has no modified markers yet, and the ledger has no artifact records either: finish one analysis / modification first.'
+              : 'Neither this conversation nor the lineage has any modified markers yet ($scannedBuilds ledger entries scanned).')
+        : 'Contains all modified markers inside the current lineage (the same app\'s artifact chain), each with its artifact and '
+              'seenOnArtifacts (how many times it was marked); use this to avoid patching the same locator twice.'
+              'They are only merged into the app\'s single long-term memory after install verification.',
   });
 }
 
@@ -3465,7 +3465,7 @@ Future<String> _handleApkNoteRead() async {
 Future<String> _handleApkNoteWrite(Map<String, dynamic> args) async {
   final locator = (args['locator'] ?? '').toString().trim();
   if (locator.isEmpty) {
-    return jsonEncode({'error': 'invalid_args', 'message': 'locator 必填。'});
+    return jsonEncode({'error': 'invalid_args', 'message': 'locator is required.'});
   }
   final status = (args['status'] ?? 'patched').toString();
   final summary = (args['summary'] ?? '').toString();
@@ -3486,9 +3486,9 @@ Future<String> _handleApkNoteWrite(Map<String, dynamic> args) async {
     return jsonEncode({
       'error': 'patch_artifact_not_found',
       'message': targetApkPath.isEmpty
-          ? '当前没有可暂存修改记录的产物。'
-          : 'apkPath=$targetApkPath 不是本工作目录里的产物（构建台账里没有这条输出）：'
-                '打点必须落在已登记产物上。传工作目录内的成品路径，或省略 apkPath 沿用当前活动产物。',
+          ? 'There is no artifact on which a modification record can be staged right now.'
+          : 'apkPath=$targetApkPath is not an artifact inside this workdir (the build ledger has no such output):'
+                'Markers must land on a registered artifact. Pass the finished-artifact path inside the workdir, or omit apkPath to keep using the current active artifact.',
     });
   }
   return jsonEncode({
@@ -3596,8 +3596,8 @@ Future<String> _handleWorkspacePolicy([
         // 对话的历史——不标注会被新会话误认领（甚至拿别的 App 的失败原文当自己
         // 的教训）。scope 字段把口径钉死。
         'scope': 'process_aggregate',
-        'scopeNote': '统计为进程级聚合（跨会话）；它不代表本次对话的历史，'
-            '也不要把它当成本会话的失败证据。',
+        'scopeNote': 'The statistics are a process-level aggregation (across sessions); they do not represent this conversation\'s history,'
+            'and do not treat them as failure evidence for this session.',
         ...await ApkToolchainService.toolStats(),
         'dart': DartToolStats.snapshot(),
       }),
@@ -3631,7 +3631,7 @@ Map<String, Object?> _filterToolStatsPayload(
     if (filter == 'none') {
       return <String, Object?>{
         'filter': 'none',
-        'note': 'toolStatsFilter=none：本次不带统计明细；去掉该参数可取全量。',
+        'note': 'toolStatsFilter=none: no statistics detail this time; drop the parameter to get the full set.',
       };
     }
     final rows = <Map<String, dynamic>>[
@@ -3678,14 +3678,14 @@ Future<String> _handleApkListWorkspace() async {
   if (dir == null || dir.isEmpty) {
     return jsonEncode({
       'error': 'work_dir_not_set',
-      'message': '还没设置工作目录：去「设置 → 工作台 → 工作区」点「默认工作区」，给它选一个可见目录（APK/SO/文件工具共用同一个根）。',
+      'message': 'No workdir set yet: go to "Settings → Workbench → Workspace", tap "Default workspace", and pick a visible directory for it (APK / SO / file tools share the same root).',
     });
   }
   final dirFile = Directory(dir);
   if (!await dirFile.exists()) {
     return jsonEncode({
       'error': 'work_dir_not_found',
-      'message': '工作目录不存在: $dir',
+      'message': 'Workdir does not exist: $dir',
     });
   }
   final apks = await ApkWorkspaceBindingService.listApks();
@@ -3713,8 +3713,8 @@ Future<String> _handleApkListWorkspace() async {
         'count': 0,
         'permissionRequested': requested,
         'hint': requested
-            ? '目录无法读取，已在手机上拉起「所有文件访问」授权页：请用户完成授权后重试本工具。'
-            : '目录无法读取（$dir）：请授予「所有文件访问」权限（系统设置 → 应用 → SoLab）。',
+            ? 'The directory cannot be read; the "All files access" permission page has been opened on the phone: ask the user to finish granting it, then retry this tool.'
+            : 'The directory cannot be read ($dir): please grant "All files access" permission (System settings → Apps → SoLab).',
       });
     }
     return jsonEncode({
@@ -3758,7 +3758,7 @@ Future<String> _handleApkAnalyzeWorkspace(
   if (dir == null || dir.isEmpty) {
     return jsonEncode({
       'error': 'work_dir_not_set',
-      'message': '请先在 APK 工作台设置「工作目录」。',
+      'message': 'Please set the "Workdir" on the APK workbench first.',
     });
   }
   final apks = await ApkWorkspaceBindingService.listApks();
@@ -3776,14 +3776,14 @@ Future<String> _handleApkAnalyzeWorkspace(
           'workDir': dir,
           'permissionRequested': requested,
           'message': requested
-              ? '工作目录无法读取，已在手机上拉起「所有文件访问」授权页：请用户完成授权后重试。'
-              : '工作目录无法读取（$dir）：请授予「所有文件访问」权限。',
+              ? 'The workdir cannot be read; the "All files access" permission page has been opened on the phone: ask the user to finish granting it, then retry.'
+              : 'The workdir cannot be read ($dir): please grant "All files access" permission.',
         });
       }
       return jsonEncode({
         'error': 'apk_not_found',
         'workDir': dir,
-        'message': '工作目录中没有 APK 文件。',
+        'message': 'There are no APK files in the workdir.',
       });
     }
     if (apks.length > 1) {
@@ -3807,7 +3807,7 @@ Future<String> _handleApkAnalyzeWorkspace(
           'error': 'apk_selection_required',
           'workDir': dir,
           'apks': apks,
-          'message': '目录中有多个 APK，当前对话没有可续接产物，请让用户选择其中一个 fileName。',
+          'message': 'The directory has multiple APKs and this conversation has no resumable artifact; ask the user to pick one fileName.',
         });
       }
       fileName = p.basename(resumable);
@@ -3822,7 +3822,7 @@ Future<String> _handleApkAnalyzeWorkspace(
   if (!await file.exists()) {
     return jsonEncode({
       'error': 'apk_not_found',
-      'message': '工作目录里没有找到 $safeName，可用 file(action=list) 查看实际文件名。',
+      'message': '$safeName was not found in the workdir; use file(action=list) to see the actual file names.',
     });
   }
   final requestedSignatureMode = args['signatureMode']?.toString().trim() ?? '';
@@ -3840,7 +3840,7 @@ Future<String> _handleApkAnalyzeWorkspace(
       effectiveSignatureMode != 'skip') {
     return jsonEncode({
       'error': 'invalid_signature_mode',
-      'message': 'signatureMode 支持 normal、original_apk、skip 或 dpatch。',
+      'message': 'signatureMode supports normal, original_apk, skip, or dpatch.',
     });
   }
   final builds = await ApkWorkspaceBindingService.readBuilds();
@@ -3909,7 +3909,7 @@ Future<String> _handleApkAnalyzeWorkspace(
   );
   currentReport ??= await ApkAnalysisService.analyzeFull(reportPath);
   if (currentReport == null) {
-    return jsonEncode({'error': 'analyze_failed', 'message': '分析失败'});
+    return jsonEncode({'error': 'analyze_failed', 'message': 'Analysis failed'});
   }
   if (currentReport.containsKey('error')) {
     return jsonEncode(currentReport);
@@ -3979,8 +3979,8 @@ Future<String> _handleApkAnalyzeWorkspace(
       'canPatchManifest': true,
       'canReadNative': _capabilityFromReport(currentReport, 'nativeLibraries'),
       'capabilitiesNote':
-          'canSearchDexNames/canPatchDex/canReadNative 由报告列出的文件推导：null 表示'
-          '「本报告未提供该维度」，不是「没有」——直接调 dex_search / so_analyze 等工具即可验证。',
+          'canSearchDexNames / canPatchDex / canReadNative are inferred from the files the report lists: null means'
+          '"this report does not provide this dimension", not "it does not exist" — verify directly with dex_search / so_analyze and similar tools.',
       'canBlutter':
           currentReport['flutterApp'] is Map &&
           (currentReport['flutterApp'] as Map)['detected'] == true,
@@ -3989,9 +3989,9 @@ Future<String> _handleApkAnalyzeWorkspace(
       // canReadResourceXref 单独声明，避免调用方把两者混为一谈。
       'canReadResourceTable': true,
       'canReadResourceXref': false,
-      'resourceLimits': '默认每资源给首个配置值；按 query 精读时同一 id 可能返回'
-          '**多条**（不同语言/密度配置都会列出，如 app_name 同时有中文与英文值）；'
-          '复杂值只报类型不展开。',
+      'resourceLimits': 'By default each resource gets its first configuration value; when reading closely by query, the same id may return'
+          '**multiple entries** (different language / density configurations are all listed, e.g. app_name has both Chinese and English values);'
+          'complex values report only their type, without expanding.',
       'shellPacking':
           currentReport['shellPacking'] is Map &&
           (currentReport['shellPacking'] as Map)['detected'] == true,
@@ -4013,7 +4013,7 @@ Future<String> _handleApkAnalyzeWorkspace(
         : null,
     if (reusePreparedArtifact) 'reusedPreparedArtifact': true,
     'message':
-        '分析完成，报告已保存为当前项目，可直接用 get_current_apk_report 读取（命中明细按 section=ads/decision 读取）。',
+        'Analysis complete; the report has been saved as the current project and can be read directly with get_current_apk_report (hit details by section=ads/decision).',
   });
 }
 
@@ -4026,7 +4026,7 @@ Future<String> _handleListApkRules(
   if (repository == null) {
     return jsonEncode({
       'error': 'chat_service_unavailable',
-      'message': '聊天服务尚未就绪，请稍后再试。',
+      'message': 'Chat service is not ready yet; please try again later.',
     });
   }
   final service = ApkRuleService(repository);
@@ -4068,7 +4068,7 @@ Future<String> _handleListApkRules(
       ],
       if (hasMore)
         'pagingHint':
-            '共 ${rules.length} 条，仅返回 $offset-${offset + window.length}；传 offset=${offset + window.length} 继续读取。',
+            '${rules.length} in total, returning only $offset-${offset + window.length}; pass offset=${offset + window.length} to keep reading.',
     });
   }
   final counts = await service.countsByCategory();
@@ -4093,9 +4093,9 @@ Future<String> _handleListApkRules(
     // 新增规则（detection_*/time_methods/shell 首次触发）会做出差值——
     // 两个数各说各的时刻，不是数据损坏；要对比请以重跑 analyze 后的报告为准。
     'countsBasis':
-        '规则库当前行数（含未启用）；报告 ruleStats.sdkPackages 是**分析时刻**快照。'
-            '分析后新增 seed 规则会产生 ±N 差值，属时序差而非不一致。'
-            '需要一致时重跑 analyze_apk_workspace 刷新报告快照。',
+        'Current rule-library row count (including disabled ones); the report\'s ruleStats.sdkPackages is a snapshot from **analysis time**.'
+            'Seed rules added after analysis produce a ±N difference; that is a timing difference, not an inconsistency.'
+            'To make them agree, re-run analyze_apk_workspace to refresh the report snapshot.',
     'reportPresent': report != null,
     'matchedVendors': [
       for (final id in matchedVendors)
@@ -4104,21 +4104,21 @@ Future<String> _handleListApkRules(
     'vendorSignals': vendorSignals,
     'fieldSemantics': {
       'matchedVendors':
-          '确认口径：报告 adSdkMatches 与厂商 sdk 包前缀精确匹配，据此预勾选厂商规则。',
+          'Confirmed reading: the report\'s adSdkMatches exactly match vendor SDK package prefixes, and vendor rules are pre-checked from that.',
       'vendorSignals':
-          '信号口径：DEX 前缀/Manifest 组件/assets 文件名的子串信号（证据词已按特异性收敛），'
-              '只用于定位线索，不构成「存在广告 SDK」的证据。',
+          'Signal reading: substring signals from DEX prefixes / Manifest components / assets file names (evidence words have been narrowed by specificity);'
+              'they are only locating clues, not evidence that an ad SDK exists.',
     },
     if (report == null)
       'reportScopeNote':
-          '当前会话作用域没有已保存的分析报告：matchedVendors/vendorSignals 都基于报告计算，'
-              '本次为空不是「没有广告 SDK」的结论。先 analyze_apk_workspace 生成当前作用域报告再查。',
+          'The current session scope has no saved analysis report: matchedVendors / vendorSignals are both computed from the report,'
+              'so an empty result this time is not a conclusion that there is no ad SDK. Generate the current-scope report with analyze_apk_workspace first, then check.',
     if (matchedVendors.isEmpty && vendorSignals.isNotEmpty)
       'signalOnlyNote':
-          'vendorSignals 全部为子串信号、adSdkMatches 精确匹配为空：两字段口径不同（见 fieldSemantics），'
-              '不要据此断定有广告 SDK；逐条取证确认后再动手。',
+          'vendorSignals are all substring signals while adSdkMatches exact matches are empty: the two fields measure different things (see fieldSemantics);'
+              'do not conclude from this that an ad SDK exists; verify each item with evidence before acting.',
     'hint':
-        "matchedVendors=确认命中（可当依据）；vendorSignals=仅定位信号（按证据数降序，不可当证据）。"
+        "matchedVendors = confirmed hits (usable as a basis); vendorSignals = locating signals only (sorted by evidence count descending, not usable as evidence)."
         "Use vendor=<id> to list a vendor's rules.",
   });
 }
@@ -4151,8 +4151,8 @@ Future<String> _handleSoPatchIntoApk(
       'error': 'confirmation_required',
       ..._gateEcho(args),
       'message':
-          '这是写操作。先用 dryRun=true 预览，再原样发送返回的 applyArguments；用户已授权精确写回时可直接 dryRun=true + applyAfterPreview=true。可传 sign=true 一步出签名包。本响应附 receivedArguments，可用于核对参数是否送达。',
-      'nextAction': '若 receivedArguments 为空或不完整，说明调用层丢参，请整段重发工具调用。',
+          'This is a write operation. Preview with dryRun=true first, then send back the returned applyArguments as-is; when the user has authorized the exact write-back, use dryRun=true + applyAfterPreview=true directly. You may pass sign=true to produce a signed package in one step. This response includes receivedArguments, which can be used to check whether the arguments arrived.',
+      'nextAction': 'If receivedArguments is empty or incomplete, the call layer dropped arguments; re-send the whole tool call.',
     });
   }
 
@@ -4171,7 +4171,7 @@ Future<String> _handleSoPatchIntoApk(
       return jsonEncode({
         'error': 'so_path_not_found',
         'message':
-            'SO 补丁文件不存在: $soPath。请重新 so_analyze(action=build)，或传入 list_sources/list_builds 返回的现存路径。',
+            'The SO patch file does not exist: $soPath. Run so_analyze(action=build) again, or pass an existing path returned by list_sources / list_builds.',
       });
     }
   } else {
@@ -4200,7 +4200,7 @@ Future<String> _handleSoPatchIntoApk(
       return jsonEncode({
         'error': 'so_path_required',
         'message':
-            '缺少 SO 补丁产物：传 soPath，或先 so_analyze(action=build) 构建（成功后自动记忆，之后可缺省）。',
+            'Missing SO patch artifact: pass soPath, or build first with so_analyze(action=build) (it is remembered automatically on success, and can be omitted afterwards).',
       });
     }
     // 归属校验：记忆产物属于构建时的连续修改目标；切换 APK 后禁止
@@ -4214,15 +4214,15 @@ Future<String> _handleSoPatchIntoApk(
       return jsonEncode({
         'error': 'so_path_mismatch',
         'message':
-            '记忆中的 SO 产物属于 $rememberedApk，与当前连续修改目标 $activeTarget 不一致。'
-            '切换 APK 后不能缺省复用：请显式传 soPath（确认归属），或对新 APK 重新 so_analyze(action=build)。',
+            'The remembered SO artifact belongs to $rememberedApk, which does not match the current continuous modification target $activeTarget.'
+            'After switching APKs it cannot be reused by default: pass soPath explicitly (confirming ownership), or run so_analyze(action=build) again for the new APK.',
       });
     }
     if (!await File(soPath).exists()) {
       return jsonEncode({
         'error': 'so_path_required',
         'message':
-            '上次 so_analyze(build) 的产物已不存在（可能被签名收口自动清理）：请传 soPath，或重新 build。',
+            'The artifact from the last so_analyze(build) no longer exists (it may have been auto-cleaned when signing closed up): pass soPath, or build again.',
       });
     }
   }
@@ -4235,7 +4235,7 @@ Future<String> _handleSoPatchIntoApk(
   if (path == null || path.isEmpty) {
     return jsonEncode({
       'error': 'project_not_ready',
-      'message': '需要本地 APK 路径。请先分析 APK，或传入 apkPath 指定当前待修改 APK。',
+      'message': 'A local APK path is needed. Analyze an APK first, or pass apkPath to specify the APK to modify right now.',
     });
   }
   // 目标条目：entryName 显式 > 按 so 名自动推断。
@@ -4251,7 +4251,7 @@ Future<String> _handleSoPatchIntoApk(
     if (!libResult.ok) {
       return jsonEncode({
         'error': libResult.error ?? 'list_libs_failed',
-        'message': libResult.message ?? '读取 APK lib 条目失败',
+        'message': libResult.message ?? 'Failed to read the APK lib entries',
       });
     }
     final libEntries = (libResult.data?['entries'] as List? ?? const [])
@@ -4342,12 +4342,12 @@ Future<String> _handleSoPatchIntoApk(
           return (x.length - y.length);
         });
       final suggestion = near.take(3).isNotEmpty
-          ? '最接近的条目: ${near.take(3).map((n) => n).join(', ')}。'
+          ? 'Closest entries: ${near.take(3).map((n) => n).join(', ')}.'
           : '';
       return jsonEncode({
         'error': 'entry_not_found',
         'message':
-            'APK 的 lib/ 下没有 ${soStems.first}.so（已尝试剥离补丁后缀: ${soStems.take(2).join(' → ')}）。$suggestion 全部条目: ${libEntries.map((e) => e['name']).take(20).join(', ')}${libEntries.length > 20 ? ' …' : ''}。目标名不同请传 entryName（如 lib/arm64-v8a/xxx.so）。',
+            'There is no ${soStems.first}.so under the APK\'s lib/ (tried stripping the patch suffix: ${soStems.take(2).join(' → ')}). $suggestion All entries: ${libEntries.map((e) => e['name']).take(20).join(', ')}${libEntries.length > 20 ? ' …' : ''}. If the target name differs, pass entryName (e.g. lib/arm64-v8a/xxx.so).',
       });
     }
     if (abi.isNotEmpty) {
@@ -4356,7 +4356,7 @@ Future<String> _handleSoPatchIntoApk(
         return jsonEncode({
           'error': 'abi_not_found',
           'message':
-              'APK 无 $abi 的 ${soStems.first}.so。候选: ${candidates.join(', ')}。',
+              'The APK has no ${soStems.first}.so for $abi. Candidates: ${candidates.join(', ')}.',
         });
       }
       entryName = hit.first;
@@ -4366,7 +4366,7 @@ Future<String> _handleSoPatchIntoApk(
       return jsonEncode({
         'error': 'ambiguous_abi',
         'message':
-            '${soStems.first}.so 命中多个 ABI: ${candidates.join(', ')}。请传 abi 或 entryName 指定目标。',
+            '${soStems.first}.so matched multiple ABIs: ${candidates.join(', ')}. Pass abi or entryName to specify the target.',
       });
     }
     autoResolved = true;
@@ -4379,10 +4379,10 @@ Future<String> _handleSoPatchIntoApk(
     return jsonEncode({
       'error': 'entry_not_patchable',
       'message':
-          'so_patch_into_apk 只能回填 lib/<abi>/*.so 条目，收到: $entryName。'
-          '其他条目没有通用的流式写入工具（apk_archive 是只读的）：'
-          'dex 用 patch_apk_dex_methods / patch_apk_dex_strings，'
-          'Manifest 用 patch_apk_manifest，资源/其它条目目前没有入口。',
+          'so_patch_into_apk can only write back lib/<abi>/*.so entries; got: $entryName.'
+          'Other entries have no general streaming write tool (apk_archive is read-only):'
+          'for dex use patch_apk_dex_methods / patch_apk_dex_strings,'
+          'for the Manifest use patch_apk_manifest; resources / other entries have no entry point right now.',
     });
   }
 
@@ -4407,7 +4407,7 @@ Future<String> _handleSoPatchIntoApk(
   if (outputDir == null || outputDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': '请先在 APK 工作台设置「工作目录」（统一工作目录：APK/SO/文件工具共用），产物才能落外部可访问位置。',
+      'message': 'Please set the "Workdir" on the APK workbench first (unified workdir: shared by APK / SO / file tools), so artifacts land in an externally accessible location.',
     });
   }
   Future<ApkStructuralResult> runPatch(bool preview) =>
@@ -4431,7 +4431,7 @@ Future<String> _handleSoPatchIntoApk(
   if (!result.ok && dryRun) {
     return jsonEncode({
       'error': result.error ?? 'patch_failed',
-      'message': result.message ?? 'SO 回填失败',
+      'message': result.message ?? 'SO write-back failed',
     });
   }
   var effectiveDryRun = dryRun;
@@ -4463,7 +4463,7 @@ Future<String> _handleSoPatchIntoApk(
     operation: LocalToolNames.soPatchIntoApk,
     dryRun: effectiveDryRun,
     nextStep: effectiveDryRun
-        ? '以上为预览。确认后以 confirm=true 执行（可传 sign=true 一步出签名包）。'
+        ? 'The above is a preview. Once confirmed, execute with confirm=true (you may pass sign=true to produce a signed package in one step).'
         : null,
     previewToken: previewToken,
   );
@@ -4557,15 +4557,15 @@ String _withPreviewFlow(
     payload.remove('autoApplyBlocked');
     payload['nextStep'] = switch (errorCode) {
       'INPUT_TOO_LARGE' =>
-        '输入体积超过执行预算（见 message），任务未执行。稍候重试'
-            '（等待其他任务释放内存后预算自动放宽），或改用更小的动作粒度'
-            '（如 jadx 指定 dexName 逐 dex、dex_search 替代整包扫描）。',
+        'Input size exceeded the execution budget (see message); the task was not run. Retry later'
+            '(the budget relaxes automatically once other tasks free memory), or use a smaller action granularity'
+            '(e.g. jadx with dexName per dex, or dex_search instead of a whole-package scan).',
       'MEM_PRESSURED' || 'NATIVE_PRESSURED' || 'JVM_OOM' =>
-        '服务进程内存压力（$errorCode，见 message），任务未执行。稍候重试'
-            '（等待其他任务释放内存），或重启 App 清空堆后再试。',
+        'Service process memory pressure ($errorCode, see message); the task was not run. Retry later'
+            '(wait for other tasks to free memory), or restart the app to clear the heap and retry.',
       _ =>
-        '工具执行失败（$errorCode，见 message），未进入预览/写入流程。'
-            '按错误信息归因处理后重试。',
+        'Tool execution failed ($errorCode, see message); it never entered the preview / write flow.'
+            'Attribute the cause from the error message, then retry.',
     };
     // 单发契约（dryRun+applyAfterPreview）的执行层失败仍要附 applyArguments：
     // 瞬态失败（temporary_write_failure 等）靠它原样重试，预览令牌可复用
@@ -4592,7 +4592,7 @@ String _withPreviewFlow(
     payload['error'] = <String, dynamic>{
       'code': 'no_match',
       'message':
-          (payload['previewBlockReason'] ?? payload['message'] ?? '预览 0 命中')
+          (payload['previewBlockReason'] ?? payload['message'] ?? 'Preview: 0 hits')
               .toString(),
       // 换参数重试有意义（同参数必然再次 0 命中），故 recoverable=true 而
       // retrySameArguments=false —— 与 ToolErrorPolicy 对 no_match 的判定一致。
@@ -4625,7 +4625,7 @@ String _withPreviewFlow(
     if (warningText.isNotEmpty) {
       payload['warningSummary'] = warningText;
       payload['nextStep'] =
-          '预览包含 warning（$warningText），未自动写入。针对 warning 修正目标后重试，不要重复相同 dryRun。';
+          'The preview contains a warning ($warningText) and was not written automatically. Fix the target for the warning and retry; do not repeat the same dryRun.';
     } else {
       // 失配路径（totalMatched=0，无 warning）：Kotlin 侧已给出 diagnostics
       // 三态归因，摘进 nextStep——必须能区分"串不存在"和"存在但无 const 引用"。
@@ -4643,14 +4643,14 @@ String _withPreviewFlow(
           }
         });
         final parts = <String>[
-          if (absent > 0) '$absent 个目标串在所有 DEX 中不存在（多为长文案的子串，精确匹配需完整字面量）',
-          if (noRef > 0) '$noRef 个目标串存在但无 const-string 指令引用',
+          if (absent > 0) '$absent target strings do not exist in any DEX (mostly substrings of long copy; exact matching needs the full literal)',
+          if (noRef > 0) '$noRef target strings exist but have no const-string instruction referencing them',
         ];
         diagnosticHint = parts.join('；');
       }
       payload['nextStep'] = diagnosticHint.isEmpty
-          ? '预览无变更或含无正文 warning，未自动写入。核对预览数据后修正目标，不要重复相同 dryRun。'
-          : '预览 0 命中：$diagnosticHint。按归因修正目标后重试，不要重复相同 dryRun。';
+          ? 'The preview has no changes or contains a warning without body text, so it was not written automatically. Check the preview data, fix the target, and do not repeat the same dryRun.'
+          : 'Preview: 0 hits: $diagnosticHint. Fix the target per the attribution and retry; do not repeat the same dryRun.';
     }
   }
   return jsonEncode(payload);
@@ -4711,8 +4711,8 @@ Future<String> _encodeApkMutationResult(
       'outputSha256': outputSha,
       'outputSha256Short': outputSha.substring(0, 12),
       'identityNote':
-          '产物内容指纹。后续对产物验身份（是否本工具链产物）用它，'
-          '不要只看路径/文件名。',
+          'Artifact content fingerprint. Use it later to verify an artifact\'s identity (whether it is this toolchain\'s product);'
+          'do not rely only on the path / file name.',
     },
     if (autoCleaned.isNotEmpty) 'autoCleanedPaths': autoCleaned,
     if (!dryRun && result.ok) 'memoryState': 'staged_until_user_verification',
@@ -4723,8 +4723,8 @@ Future<String> _encodeApkMutationResult(
     if (invalidatedTokens.isNotEmpty) ...{
       'invalidatedTokens': invalidatedTokens,
       'invalidatedTokenNote':
-          '本次写操作已执行，上述未消费的 previewToken 全部失效，'
-          '继续修改必须以 nextInputPath 为输入，不得回到旧 APK 或复用旧 token',
+          'This write operation has executed; all unconsumed previewTokens above are now invalid,'
+          'further modifications must use nextInputPath as the input; do not go back to the old APK or reuse an old token',
     },
     if (nextStep != null) 'nextStep': nextStep,
   });
@@ -5026,7 +5026,7 @@ String _handleCalculateTool(Map<String, dynamic> args) {
     return jsonEncode({
       'error': 'unsupported_operator',
       'message':
-          'calculate 只算数学表达式，不支持位运算「$bitwise」。位掩码/移位/异或/取反请用 '
+          'calculate only evaluates math expressions; it does not support bitwise operations "$bitwise". For bit masks / shifts / xor / not, use '
           'value_calc(action=bitwise, op=and|xor|or|shl|shr|not, a=…, b=…, bitWidth=32, from=hex)。',
       'operator': bitwise,
       'suggestedTool': 'value_calc',
@@ -5087,14 +5087,14 @@ String _handleCalculateTool(Map<String, dynamic> args) {
 /// `Invalid argument: "foo"`，缺参/多参都没说清。覆盖仓里会用到的函数。
 String? _calculateArityHint(String expression) {
   const arity = <String, String>{
-    'log': 'log 需要两个参数：log(base, value)（如 log(2, 8) = 3）；自然对数用 ln(x)。',
-    'ln': 'ln 需要一个参数：ln(x)。',
-    'sqrt': 'sqrt 需要一个参数：sqrt(x)。',
-    'root': 'root 需要两个参数：root(degree, x)。',
-    'pow': 'pow 需要两个参数：pow(base, exponent)。',
-    'min': 'min 需要至少两个参数：min(a, b, …)。',
-    'max': 'max 需要至少两个参数：max(a, b, …)。',
-    'abs': 'abs 需要一个参数：abs(x)。',
+    'log': 'log needs two arguments: log(base, value) (e.g. log(2, 8) = 3); use ln(x) for the natural logarithm.',
+    'ln': 'ln needs one argument: ln(x).',
+    'sqrt': 'sqrt needs one argument: sqrt(x).',
+    'root': 'root needs two arguments: root(degree, x).',
+    'pow': 'pow needs two arguments: pow(base, exponent).',
+    'min': 'min needs at least two arguments: min(a, b, …).',
+    'max': 'max needs at least two arguments: max(a, b, …).',
+    'abs': 'abs needs one argument: abs(x).',
   };
   for (final entry in arity.entries) {
     // 非裸字符串里 `\s` 会被 Dart 吃成字面 s（上一轮评审 P2）：函数名与
@@ -5133,7 +5133,7 @@ String _encodeToolResult(ApkStructuralResult r) => jsonEncode(
       {
         'ok': r.ok,
         if (r.error != null) 'error': r.error,
-        'message': r.message ?? (r.ok ? 'ok' : '调用失败'),
+        'message': r.message ?? (r.ok ? 'ok' : 'Call failed'),
       },
 );
 
@@ -5145,7 +5145,7 @@ Map<dynamic, dynamic> _toolResultMap(ApkStructuralResult r) =>
     <String, dynamic>{
       'ok': r.ok,
       if (r.error != null) 'error': r.error,
-      'message': r.message ?? (r.ok ? 'ok' : '调用失败'),
+      'message': r.message ?? (r.ok ? 'ok' : 'Call failed'),
     };
 
 Future<String> _handleJadxDecompile(Map<String, dynamic> args) async {
@@ -5158,7 +5158,7 @@ Future<String> _handleJadxDecompile(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'work_dir_required',
-      'message': '请先设置工作目录，反编译产物只会写入工作目录。',
+      'message': 'Please set the workdir first; decompiled artifacts are only written to the workdir.',
     });
   }
   final r = await ApkToolchainService.jadxDecompile(
@@ -5204,8 +5204,8 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
         'ok': false,
         'error': 'already_signed_confirm_required',
         'message':
-            '未传 apkPath 时解析到的目标已是签名成品：$probed。重复签名只会产生冗余产物。'
-            '如确需重签：显式传 apkPath；或对本目标传 confirm=true。',
+            'With no apkPath passed, the resolved target is already a signed finished artifact: $probed. Signing again would only produce a redundant artifact.'
+            'If you really need to re-sign: pass apkPath explicitly, or pass confirm=true for this target.',
         'recoverable': true,
         'resolvedTarget': probed,
       });
@@ -5220,7 +5220,7 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'work_dir_required',
-      'message': '请先设置工作目录，签名产物只会写入工作目录。',
+      'message': 'Please set the workdir first; signed artifacts are only written to the workdir.',
     });
   }
   final requestedOutput = (args['outputApk'] ?? '').toString().trim();
@@ -5243,8 +5243,8 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
           'ok': false,
           'error': 'output_path_out_of_scope',
           'message':
-              '输出路径越界（$requestedOutput）：签名产物必须写入统一工作目录内（$workDir）。'
-              '请改用工作目录内路径或文件名。',
+              'Output path out of bounds ($requestedOutput): signed artifacts must be written inside the unified workdir ($workDir).'
+              'Please use a path or file name inside the workdir instead.',
           'recoverable': true,
         });
       }
@@ -5256,8 +5256,8 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
           'ok': false,
           'error': 'output_path_out_of_scope',
           'message':
-              '输出路径越界（$requestedOutput）：签名产物必须写入统一工作目录内（$workDir）。'
-              '请改用工作目录内路径或文件名。',
+              'Output path out of bounds ($requestedOutput): signed artifacts must be written inside the unified workdir ($workDir).'
+              'Please use a path or file name inside the workdir instead.',
           'recoverable': true,
         });
       }
@@ -5295,9 +5295,9 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
       overwriteNote['overwroteExistingOutput'] = true;
       overwriteNote['overwrittenSha256'] = existingShaBeforeWrite;
       overwriteNote['overwriteHint'] =
-          '同名产物已被本次签名覆盖（旧内容 sha256 见 overwrittenSha256，'
-          '其修改打点已合并进本产物的 pendingChanges）。需要同时保留多版成品时，'
-          '签名前把上一版改名或换 outputApk 路径——按文件名识别产物在覆盖后必然歧义。';
+          'The same-named artifact was overwritten by this signing (the old content sha256 is in overwrittenSha256;'
+          'its modification markers have been merged into this artifact\'s pendingChanges). To keep multiple finished versions at once,'
+          'rename the previous version or change the outputApk path before signing — identifying artifacts by file name is inevitably ambiguous after an overwrite.';
     }
     final cleaned = await ApkWorkspaceBindingService.recordSignedBuild(
       source: path,
@@ -5319,7 +5319,7 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
     // 发生却不上报，调用方以为产物还在（复测中因此两次回读踩空）。
     if (allCleaned.isNotEmpty) {
       data['autoCleanedPaths'] = allCleaned;
-      data['autoCleanNote'] = '中间包与同源未签名产物已自动清理（成品即净）';
+      data['autoCleanNote'] = 'Intermediate packages and same-source unsigned artifacts were cleaned automatically (the finished artifact is clean)';
       data['autoCleanCount'] = allCleaned.length;
     }
     data.addAll(overwriteNote);
@@ -5330,11 +5330,11 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
     final multiplexed = data['dataMultiplexing'] == true;
     data['signingSchemes'] = <String>['v1', 'v2', 'v3'];
     data['signingSchemeNote'] = multiplexed
-        ? '数据复用包：v1 签名后由 V2V3SchemeSigner 补齐 v2/v3（实现路径与普通包不同，'
-            '最终产物均含 v1+v2+v3）；重新分析时 signingScheme 在本地不可靠时会标 unknown，'
-            '以 MT 等第三方验签为准。'
-        : '产物为 v1+v2+v3 全开签名；重新分析时 v2/v3 由 APK Signing Block 解析、'
-            'v1 由 META-INF 枚举，两边描述维度不同不等于不一致。';
+        ? 'Data-reuse package: after the v1 signature, V2V3SchemeSigner adds v2/v3 (its implementation path differs from a normal package;'
+            'the final artifact contains v1+v2+v3); when re-analyzing, signingScheme is marked unknown when it is locally unreliable,'
+            'use a third-party check such as MT as the authority.'
+        : 'The artifact has full v1+v2+v3 signing; when re-analyzing, v2/v3 are parsed from the APK Signing Block,'
+            'and v1 is enumerated from META-INF — the two sides describe different dimensions, which is not an inconsistency.';
     // 签名与安装验证解耦：默认 apk_sign 只回纯签名语义（产物+签名状态），
     // 不再默认携带 ask_user 安装等待点字段（completionBlockedUntilUserAnswer 等）。
     // 仅当调用方显式传安装验证相关参数（install / requestInstallVerification /
@@ -5356,7 +5356,7 @@ Future<String> _handleApkRebuild(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'work_dir_required',
-      'message': '请先设置工作目录，重建产物只会写入工作目录。',
+      'message': 'Please set the workdir first; rebuilt artifacts are only written to the workdir.',
     });
   }
   final action = (args['action'] ?? 'decode').toString();
@@ -5389,16 +5389,16 @@ Future<(String?, String?)> _resolveDecodedApkDirectory(
   // zone 别名归一（F-33）：/workspace、/chat、/tmp 与沙盒工具族同一套词表。
   raw = ApkWorkspaceBindingService.resolveZoneAlias(raw) ?? raw;
   if (raw.isEmpty) {
-    return (null, 'build 的 path 必须是工作目录内的解码目录。');
+    return (null, 'The build path must be a decoded directory inside the workdir.');
   }
   final candidate = raw.startsWith('/') || raw.contains(':')
       ? _guardInsideWorkDir(workDir, raw)
       : _guardInsideWorkDir(workDir, p.join(workDir, raw));
   if (candidate == null) {
-    return (null, '路径越界：build 的解码目录必须位于工作目录内。');
+    return (null, 'Path out of bounds: the build decoded directory must be inside the workdir.');
   }
   if (!await Directory(candidate).exists()) {
-    return (null, '解码目录不存在: $candidate。先调用 apk_rebuild(action=decode)。');
+    return (null, 'Decoded directory does not exist: $candidate. Call apk_rebuild(action=decode) first.');
   }
   return (candidate, null);
 }
@@ -5453,7 +5453,7 @@ Future<String> _handleDexSearch(Map<String, dynamic> args) async {
       'executed': selected.length,
       'succeeded': succeeded,
       'results': results,
-      if (rawKeywords.length > 8) 'note': '超出上限 8 的词已截断，请分批重试其余词',
+      if (rawKeywords.length > 8) 'note': 'Words beyond the limit of 8 were truncated; retry the rest in batches',
     });
   }
   final numbers = (args['numbers'] as List?)?.whereType<num>().toList(
@@ -5474,7 +5474,7 @@ Future<String> _handleDexSearch(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'invalid_args',
-      'message': '至少提供一种类、方法、字段、字符串、数字或指令线索',
+      'message': 'Provide at least one class, method, field, string, number, or instruction clue',
     });
   }
   final r = await ApkToolchainService.dexSearch(
@@ -5562,7 +5562,7 @@ void _rankStringScanRisk(Map<Object?, Object?> data) {
     'highByCategory': highByCategory,
     'words': _stringScanHighSignalWords,
     'note':
-        'risk=high 表示命中值含高信号词（大小写不敏感子串）；各 category 与 locations 已把 high 条目排前，条目总数与截断不变',
+        'risk=high means the hit value contains a high-signal word (case-insensitive substring); each category and locations list already puts high entries first, with total counts and truncation unchanged',
   };
 }
 
@@ -5612,8 +5612,8 @@ Future<String> _handleApkArchive(
         'ok': false,
         'error': 'conflicting_action',
         'message':
-            'reads 是批量读（等价于 action=read 的多次合并），与 action=$actionArg 冲突。'
-            '二选一：要么去掉 action 只传 reads，要么去掉 reads 用 action=$actionArg。',
+            'reads is a batch read (equivalent to several merged action=read calls) and conflicts with action=$actionArg.'
+            'Pick one: either drop action and pass only reads, or drop reads and use action=$actionArg.',
         'action': actionArg,
         'reads': readsArg.length,
       });
@@ -5636,8 +5636,8 @@ Future<String> _handleApkArchive(
         'ok': false,
         'error': 'VA_NOT_MAPPED',
         'message':
-            'va=0x${va.toRadixString(16)} 未落在 entry 的任何 PT_LOAD 段内'
-            '（或 entry 不是 ELF64）。确认 VA 与 entry 对应同一个 SO。',
+            'va=0x${va.toRadixString(16)} does not fall inside any PT_LOAD segment of the entry'
+            '(or the entry is not ELF64). Confirm the VA and the entry belong to the same SO.',
         'entry': entry,
       });
     }
@@ -5688,17 +5688,17 @@ Future<String> _handleApkArchive(
         };
         if (nativeVerdict != identity.isProcessedArtifact) {
           payload['processedArtifactNote'] =
-              '原生证书扫描与产物身份判定不一致（native=$nativeVerdict，'
-              'identity=${identity.isProcessedArtifact}）：产物台账（sha256 命中的已验证记录）'
-              '是第三类证据，已以身份判定为准。';
+              'The native certificate scan disagrees with the artifact identity verdict (native=$nativeVerdict,'
+              'identity=${identity.isProcessedArtifact}): the artifact ledger (a verified record hit by sha256)'
+              'is a third kind of evidence, and the identity verdict was used as the authority.';
         }
       } else {
         // 身份检测跑完但自身失败（如 APK 不可读）：不改判定，但**必须标来源**——
         // 否则调用方分不清这个 false 是"判定为原包"还是"没检测成"。
         payload['processedArtifactSource'] = 'native_certificate_scan';
         payload['processedArtifactNote'] =
-            '产物身份检测未完成（${identity.checkFailed}），本次结论来自原生证书扫描，'
-            '只覆盖"内置签名 / 签名代理"两类证据，可能漏判（例如用户自有密钥重签的成品）。';
+            'Artifact identity detection did not finish (${identity.checkFailed}); this conclusion comes from the native certificate scan,'
+            'which only covers the two evidence kinds "built-in signature / signature proxy" and may miss cases (e.g. a finished artifact re-signed with the user\'s own key).';
       }
     } catch (_) {
       // 身份检测不可用时不改判定，保持原生结论（并如实标注来源）。
@@ -5788,7 +5788,7 @@ Future<String> _handleApkArchiveReads(String path, List readsArg) async {
     return jsonEncode({
       'ok': false,
       'error': 'invalid_args',
-      'message': 'reads 批量上限 8 条。',
+      'message': 'Batch reads are limited to 8 items.',
     });
   }
   final results = <Map<String, dynamic>>[];
@@ -5800,7 +5800,7 @@ Future<String> _handleApkArchiveReads(String path, List readsArg) async {
         'index': i,
         'ok': false,
         'error': 'invalid_args',
-        'message': 'reads[$i] 必须是 {entry, va|offset, limit} 对象。',
+        'message': 'reads[$i] must be an {entry, va|offset, limit} object.',
       });
       failed++;
       continue;
@@ -5821,7 +5821,7 @@ Future<String> _handleApkArchiveReads(String path, List readsArg) async {
           'error': 'VA_NOT_MAPPED',
           'entry': entry,
           'va': '0x${va.toRadixString(16)}',
-          'message': 'va 未落在 entry 的任何 PT_LOAD 段内（或非 ELF64）。',
+          'message': 'va does not fall inside any PT_LOAD segment of the entry (or it is not ELF64).',
         });
         failed++;
         continue;
@@ -5864,7 +5864,7 @@ Future<String> _handleApkExportReport(
     return jsonEncode({
       'ok': false,
       'error': 'report_not_ready',
-      'message': '当前没有可导出的 APK 分析报告，请先完成分析。',
+      'message': 'There is no APK analysis report to export right now; finish an analysis first.',
     });
   }
   final freshness = await ApkWorkspaceService.reportFreshnessOf(report);
@@ -5872,7 +5872,7 @@ Future<String> _handleApkExportReport(
     return jsonEncode({
       'ok': false,
       'error': 'stale_report',
-      'message': '当前报告已失效，请重新分析后再导出。',
+      'message': 'The current report is stale; re-analyze before exporting.',
     });
   }
   final workDir = await ApkWorkspaceBindingService.workDir();
@@ -5880,7 +5880,7 @@ Future<String> _handleApkExportReport(
     return jsonEncode({
       'ok': false,
       'error': 'work_dir_required',
-      'message': '请先设置工作目录，报告会保存到该目录。',
+      'message': 'Please set the workdir first; the report will be saved there.',
     });
   }
   final requested = (args['fileName'] ?? '').toString().trim();
@@ -5889,7 +5889,7 @@ Future<String> _handleApkExportReport(
     return jsonEncode({
       'ok': false,
       'error': 'invalid_file_name',
-      'message': 'fileName 只能是工作目录中的 .json 文件名。',
+      'message': 'fileName must be a .json file name inside the workdir.',
     });
   }
   final stem = p.basenameWithoutExtension(
@@ -5910,10 +5910,10 @@ Future<String> _handleApkExportReport(
     'ok': true,
     'outputPath': output.path,
     'bytes': await output.length(),
-    'message': '当前 APK 分析报告已导出（自动命名 {APK名}_analysis_{时间戳}，无需手工管理）。',
+    'message': 'The current APK analysis report has been exported (auto-named {APK name}_analysis_{timestamp}; no manual management needed).',
     'cleanupHint':
-        '导出物是临时交付物：已登记为 file 产物（apk_report_export），'
-        '确认使用完毕后可用 file(action=delete) 清理，避免测试 JSON 堆积工作目录。',
+        'The export is a temporary deliverable: it has been registered as a file artifact (apk_report_export);'
+        'once you are done with it, clean it up with file(action=delete) so test JSON files do not pile up in the workdir.',
   });
 }
 
@@ -5934,7 +5934,7 @@ Future<String> _handleDexXref(
       'ok': false,
       'error': 'invalid_args',
       'message':
-          '需要本地 APK 才能查调用图。请先 analyze_apk_workspace 分析目标，或传 path 指定 APK。',
+          'A local APK is needed to query the call graph. Analyze the target with analyze_apk_workspace first, or pass path to specify an APK.',
     });
   }
   var target = (args['target'] ?? args['locator'] ?? '').toString().trim();
@@ -5947,7 +5947,7 @@ Future<String> _handleDexXref(
     return jsonEncode({
       'ok': false,
       'error': 'invalid_args',
-      'message': '缺少 target(qualifiedId)',
+      'message': 'Missing target(qualifiedId)',
     });
   }
   if (target.startsWith('dex_field:')) {
@@ -5962,7 +5962,7 @@ Future<String> _handleDexXref(
       return jsonEncode({
         'ok': false,
         'error': fieldResult.error ?? 'field_xref_failed',
-        'message': fieldResult.message ?? '字段引用查询失败',
+        'message': fieldResult.message ?? 'Field-reference query failed',
         'recoverable': true,
       });
     }
@@ -5971,7 +5971,7 @@ Future<String> _handleDexXref(
           in (fieldResult.data ?? const <Object?, Object?>{}).entries)
         entry.key.toString(): entry.value,
       'sourceApk': path,
-      'note': '字段引用覆盖 iget/iput/sget/sput；每项 method 可直接传给 smali_read。',
+      'note': 'Field references cover iget / iput / sget / sput; each method can be passed directly to smali_read.',
     };
     return jsonEncode(data);
   }
@@ -5992,7 +5992,7 @@ Future<String> _handleDexXref(
     return jsonEncode({
       'ok': false,
       'error': r.error ?? 'xref_failed',
-      'message': r.message ?? '调用图查询失败',
+      'message': r.message ?? 'Call-graph query failed',
       'recoverable': true,
     });
   }
@@ -6002,9 +6002,9 @@ Future<String> _handleDexXref(
   };
   data['sourceApk'] = path;
   data['note'] =
-      '跨全部 dex 聚合；每项 qualifiedId 可直接传给 smali_read。'
-      'directCallers=精确调用点；dispatchCandidates=invoke-virtual 分派候选'
-      '（实际执行可能经子类分派，需 class_outline 确认）';
+      'Aggregated across all dex files; each qualifiedId can be passed directly to smali_read.'
+      'directCallers = exact call sites; dispatchCandidates = invoke-virtual dispatch candidates'
+      '(actual execution may dispatch through a subclass; confirm with class_outline)';
   return jsonEncode(data);
 }
 
@@ -6015,7 +6015,7 @@ Future<String> _handleClassOutline(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'invalid_args',
-      'message': '缺少 className',
+      'message': 'Missing className',
     });
   }
   if (runtime == 'dart') {
@@ -6024,7 +6024,7 @@ Future<String> _handleClassOutline(Map<String, dynamic> args) async {
       return jsonEncode({
         'ok': false,
         'error': 'blutter_job_required',
-        'message': 'Dart 类查询需要当前 APK 的 Blutter jobId。先 analyze，再传其 jobId。',
+        'message': 'A Dart class query needs the current APK\'s Blutter jobId. Analyze first, then pass its jobId.',
       });
     }
     final r = await ApkToolchainService.soAnalyze({
@@ -6042,7 +6042,7 @@ Future<String> _handleClassOutline(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'invalid_runtime',
-      'message': 'runtime 只支持 dex 或 dart。',
+      'message': 'runtime only supports dex or dart.',
     });
   }
   if (!className.contains(RegExp(r'[./;$]')) && className.length <= 2) {
@@ -6050,7 +6050,7 @@ Future<String> _handleClassOutline(Map<String, dynamic> args) async {
       'ok': false,
       'error': 'ambiguous_short_class',
       'message':
-          '两字符短类名无法区分 DEX 混淆类与 Dart 类，拒绝全 DEX 扫描以避免返回系统类噪音。Dart 请传 runtime:"dart" 和当前 Blutter jobId；DEX 请传完整类名。',
+          'A two-character short class name cannot tell DEX obfuscated classes from Dart classes, so a full DEX scan is refused to avoid returning system-class noise. For Dart, pass runtime:"dart" and the current Blutter jobId; for DEX, pass the full class name.',
     });
   }
   final (path, err) = await _resolveToolchainPath(args, bindActive: false);
@@ -6109,11 +6109,11 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       'action': action,
       'status': 'retired',
       'message':
-          'so_analyze action=$action 已知不可用，且不会因为重试而变好：${retired['reason']}',
+          'so_analyze action=$action is known to be unavailable, and retrying will not make it better: ${retired['reason']}',
       'instead': retired['instead'],
       'suggestion':
-          '直接改用 instead 里的动作，不要原样重发、不要换参数重试。'
-          '退役动作已在接受面移除（Dart 与原生分发层双层拒绝），没有放行开关。',
+          'Use the action in instead directly; do not resend as-is and do not retry with different arguments.'
+          'The retired action has been removed from the accepted surface (rejected by both the Dart and native dispatch layers); there is no allow switch.',
     });
   }
   final domain = kSoAnalyzeDomains[action];
@@ -6127,9 +6127,9 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       'action': action,
       'status': 'domain',
       'message':
-          'so_analyze action=$action 是"域"（一组子动作的命名空间），不是可直接调用的动作：${domain['note'] ?? '请从 subActions 里选一个具体动作。'}',
+          'so_analyze action=$action is a "domain" (a namespace for a group of sub-actions), not a directly callable action: ${domain['note'] ?? 'Pick one concrete action from subActions.'}',
       'subActions': domain['subActions'],
-      'suggestion': '从 subActions 选一个具体动作后重发，不要原样重发。',
+      'suggestion': 'Pick one concrete action from subActions and resend; do not resend as-is.',
     });
   }
   final renamed = kSoAnalyzeActionRenames[action];
@@ -6142,9 +6142,9 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       'retrySameArguments': false,
       'action': action,
       'status': 'renamed',
-      'message': 'so_analyze action=$action 是历史别名，当前等价写法是：$renamed',
+      'message': 'so_analyze action=$action is a legacy alias; the current equivalent spelling is: $renamed',
       'instead': renamed,
-      'suggestion': '改用 instead 的写法后重发。',
+      'suggestion': 'Resend using the instead spelling.',
     });
   }
   final detachedBlutterAnalyzeWait =
@@ -6189,7 +6189,7 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
         return jsonEncode(const {
           'ok': false,
           'error': 'workspace_not_set',
-          'message': '工作目录未设置：请先在 APK 工作台设置统一工作目录',
+          'message': 'Workdir is not set: please set the unified workdir on the APK workbench first',
         });
       }
       if (raw.startsWith('/') || raw.contains(':')) {
@@ -6215,7 +6215,7 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       return jsonEncode(const {
         'ok': false,
         'error': 'workspace_not_set',
-        'message': '工作目录未设置：请先在 APK 工作台设置统一工作目录',
+        'message': 'Workdir is not set: please set the unified workdir on the APK workbench first',
       });
     }
     args['path'] = bound;
@@ -6255,7 +6255,7 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
         ...data,
         'ok': false,
         'error': data['error'] ?? 'workspace_open_failed',
-        'message': data['message'] ?? '无法从 path 打开分析工作区',
+        'message': data['message'] ?? 'Cannot open the analysis workspace from path',
       });
     }
     args['workspaceId'] = workspaceId;
@@ -6272,7 +6272,7 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       'ok': false,
       'error': 'UNSAFE_DART_AOT_RAW_CONSTANT',
       'message':
-          '检测到 Flutter/Dart AOT 中手写 MOV 立即数。对象字段不能按普通整数直接写入；请改用 force_return_constant、已证明方向的分支修改，或先补齐真实字段读取与对象编码证据。',
+          'Detected a hand-written MOV immediate in Flutter / Dart AOT. Object fields cannot be written as plain integers; use force_return_constant, a branch modification with a proven direction, or first complete the real field-read and object-encoding evidence.',
     });
   }
   var r = await ApkToolchainService.soAnalyze(Map<String, Object?>.from(args));
@@ -6309,15 +6309,15 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
     if (aotRawConstantRisk) {
       preview['warning'] = {
         'type': 'unsafe_dart_aot_raw_constant',
-        'message': '该预览把 Dart AOT 对象字段当原生立即数写入，可能导致登录或对象读取崩溃。',
+        'message': 'This preview writes a Dart AOT object field as a native immediate, which may crash login or object reads.',
       };
       preview['autoApplyBlocked'] = true;
       preview['nextStep'] =
-          '回到字段读取者或业务条件分支验证。常量返回使用 force_return_constant；对象构造/JSON 解析函数只作字段来源证据，不作补丁目标。';
+          'Go back to the field reader or the business-condition branch to verify. Use force_return_constant for constant returns; object-construction / JSON-parsing functions are only field-source evidence, not patch targets.';
     } else if (applyAfterPreview) {
       preview['autoApplyBlocked'] = true;
       preview['nextStep'] =
-          '预览没有可写入字节或缺少 targetVersion，未执行。修正定位或编辑参数，不要重复同一 dryRun。';
+          'The preview has no writable bytes or is missing targetVersion, so nothing ran. Fix the locating or edit arguments; do not repeat the same dryRun.';
     }
     r = ApkStructuralResult(ok: r.ok, data: preview);
   }
@@ -6332,8 +6332,8 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       data['status']?.toString() == 'running') {
     data['waitDetached'] = true;
     data['hint'] =
-        '分析已在后台运行。立即向用户报告 jobId 和当前阶段,\n'
-        '然后用同一 jobId 调用 status(wait=true),不要在单次 analyze 里静默等待。';
+        'Analysis is already running in the background. Report the jobId and current stage to the user right away,\n'
+        'then call status(wait=true) with the same jobId; do not wait silently inside a single analyze call.';
   }
   // T1: 记录最近一次 build 成功产物路径，so_patch_into_apk 缺省自动感知。
   if (data['ok'] == true) {
@@ -6495,9 +6495,9 @@ Future<ApkStructuralResult> _waitBlutterJob(
         nextFingerprint != fingerprint) {
       data['inProgress'] = true;
       data['hint'] =
-          'Blutter 正在运行: ${data['stageLabel'] ?? data['stage']}, '
-          '已耗时 ${data['elapsedMillis'] ?? 0}ms, '
-          '已产生 ${data['outputFiles'] ?? 0} 个文件。可向用户报告后用同一 jobId 续等。';
+          'Blutter is running: ${data['stageLabel'] ?? data['stage']}, '
+          'elapsed ${data['elapsedMillis'] ?? 0}ms, '
+          'produced ${data['outputFiles'] ?? 0} files. You may report this to the user and keep waiting with the same jobId.';
       return ApkStructuralResult(ok: current.ok, data: data);
     }
     fingerprint = nextFingerprint;
@@ -6509,8 +6509,8 @@ Future<ApkStructuralResult> _waitBlutterJob(
     // 报告 2-23 同族：等待上限被钳过就如实说。
     data.addAll(timeoutEcho);
     data['hint'] =
-        'Blutter 仍在运行（stage=$stage），再次调用 so_analyze(action=blutter, '
-        'blutterAction=status, jobId=$jobId, wait=true) 续等'
+        'Blutter is still running (stage=$stage); call so_analyze(action=blutter, '
+        'blutterAction=status, jobId=$jobId, wait=true) again to keep waiting'
         '${data['timeoutMsClamped'] == true ? '（本次等待上限已被钳到 ${data['timeoutMs']}ms）' : ''}';
     current = ApkStructuralResult(ok: current.ok, data: data);
   }
@@ -6542,8 +6542,8 @@ Map<String, dynamic> _pathOutsideWorkspace(String path, String workDir) => {
   'ok': false,
   'error': 'PATH_OUTSIDE_WORKSPACE',
   'message':
-      '路径越界（$path）：所有读写必须限制在统一工作目录内（$workDir）。'
-      '外部文件请先用 file(action=copy) 复制进工作目录，再使用工作目录内路径。',
+      'Path out of bounds ($path): all reads/writes must stay inside the unified workdir ($workDir).'
+      'For an external file, first copy it into the workdir with file(action=copy), then use the path inside the workdir.',
 };
 
 /// 统一路径：相对路径/文件名 join 工作目录；绝对路径仅允许工作目录内
@@ -6627,11 +6627,11 @@ Map<String, dynamic> _originalApkReadOnlyEnvelope(
   'path': path,
   'boundApk': identity,
   'message':
-      '拒绝改写原始 APK（$path）：它是本次分析的**源**，改掉就再也回不到基线。'
-      '需要在它基础上改的话，先 copy 一份到工作目录另起一个产物，再对副本操作。',
+      'Refusing to overwrite the original APK ($path): it is the **source** of this analysis; changing it means the baseline can never be restored.'
+      'To modify based on it, first copy it into the workdir as a separate artifact, then operate on the copy.',
   'nextActions': <String>[
-    '先 file copy 到工作目录内的新路径（例如 <app>-patched.apk），再对副本 write/replace',
-    '要产出可安装包请走 patch_apk_* / buildApk / apk_sign 这条带校验链的通道',
+    'First file copy it to a new path inside the workdir (e.g. <app>-patched.apk), then write/replace the copy',
+    'To produce an installable package, use the patch_apk_* / buildApk / apk_sign channel with its verification chain',
   ],
 };
 
@@ -6649,13 +6649,13 @@ Future<(String?, Map<String, dynamic>?)> _resolveFileOpsPath(
         'ok': false,
         'error': 'missing_argument',
         'parameter': 'path',
-        'expected': '工作目录内的绝对路径或相对路径（非空字符串）',
+        'expected': 'An absolute or relative path inside the workdir (a non-empty string)',
         'actual': '',
-        'message': 'path 缺失或为空。若刚发起写操作（write/build 等），其产物路径尚未返回，'
-            '请等该操作完成拿到 outputPath 后再复制/重命名。',
+        'message': 'path is missing or empty. If a write operation (write / build, etc.) was just started, its artifact path has not been returned yet;'
+            'wait for that operation to finish and return its outputPath before copying / renaming.',
         'nextActions': <String>[
-          '补上 path 后重试',
-          '不确定路径时先用 action=list 看清工作目录内容',
+          'Add path and retry',
+          'When unsure of the path, use action=list first to see the workdir contents',
         ],
       },
     );
@@ -6667,7 +6667,7 @@ Future<(String?, Map<String, dynamic>?)> _resolveFileOpsPath(
       const {
         'ok': false,
         'error': 'workspace_not_set',
-        'message': '工作目录未设置：请先在 APK 工作台设置统一工作目录',
+        'message': 'Workdir is not set: please set the unified workdir on the APK workbench first',
       },
     );
   }
@@ -6692,13 +6692,13 @@ Future<(String?, Map<String, dynamic>?)> _resolveFileOpsPath(
           'ok': false,
           'error': 'zone_not_resolvable_here',
           'path': raw,
-          'message': '$raw 属于沙盒的 /chat、/tmp zone，file 工具没有它们的宿主映射'
-              '（静默改写到工作目录会读写到错误文件）。请改用 workspace 工具'
-              '（read_file / list_dir / write_file / shell），它们对这两个 zone 有真实映射。',
+          'message': '$raw belongs to the sandbox /chat or /tmp zone; the file tool has no host mapping for them'
+              '(silently rewriting into the workdir would read/write the wrong file). Use the workspace tools instead'
+              '(read_file / list_dir / write_file / shell), which have real mappings for both zones.',
           'recoverable': true,
           'nextActions': <String>[
-            '改用 read_file/list_dir/write_file（对 /chat、/tmp 有真实映射）',
-            '若目标是工作目录内的文件，直接用设备绝对路径或工作目录相对路径',
+            'Use read_file / list_dir / write_file instead (they have real mappings for /chat and /tmp)',
+            'If the target is a file inside the workdir, use the device absolute path or a workdir-relative path directly',
           ],
         },
       );
@@ -6708,7 +6708,7 @@ Future<(String?, Map<String, dynamic>?)> _resolveFileOpsPath(
   if (aliased.split('/').contains('..') || aliased.split(r'\').contains('..')) {
     return (
       null,
-      const {'ok': false, 'error': 'invalid_path', 'message': 'path 含 .. 已拒绝'},
+      const {'ok': false, 'error': 'invalid_path', 'message': 'path containing .. was rejected'},
     );
   }
   // 归一化（2026-10-03 报告 F-13：`path="."` 曾回带 `…/files/./x` 的路径）。
@@ -6790,7 +6790,7 @@ Future<String> _handleFileUnified(Map<String, dynamic> args) async {
         'ok': false,
         'error': 'invalid_action',
         'message':
-            'file action 非法：$action。支持 inventory/read/write/list/info/delete/copy/diff/mkdir/rename/zip/unzip/grep/replace/strings',
+            'Illegal file action: $action. Supported: inventory/read/write/list/info/delete/copy/diff/mkdir/rename/zip/unzip/grep/replace/strings',
       });
   }
 }
@@ -6869,9 +6869,9 @@ Future<Map<String, dynamic>> _workspaceInventory() async {
     'fileArtifacts': await ApkWorkspaceBindingService.readFileArtifacts(),
     // 2026-10-03 报告 F-12：工作区跨会话共享（互斥双模设计），新会话读到
     // 上一轮的产物/草稿时必须知道它们不属于本次对话。
-    'ownershipNote': '工作区（含产物台账/文件产物/待验证草稿）**跨会话共享**：'
-        '以上条目可能来自其它对话，不代表属于本次会话；'
-        '确认草稿（awaiting_user_verification）前先与用户核对是不是他刚改的。',
+    'ownershipNote': 'The workspace (including the artifact ledger / file artifacts / drafts awaiting verification) is **shared across sessions**:'
+        'The entries above may come from other conversations and do not necessarily belong to this session;'
+        'Before confirming a draft (awaiting_user_verification), check with the user that it is what they just changed.',
   };
 }
 
@@ -6936,7 +6936,7 @@ Future<Map<String, dynamic>> _lightWorkspaceSummary() async {
     'buildCount': builds.length,
     'fileArtifactCount': fileArtifacts.length,
     'lastBuiltSo': ToolSessionState.lastBuiltSoPath,
-    'hint': '完整清单请调用 action=inventory。',
+    'hint': 'For the full list, call action=inventory.',
   };
 }
 
@@ -6965,7 +6965,7 @@ Future<String> _handleFileRead(Map<String, dynamic> args) async {
       'executed': selected.length,
       'succeeded': succeeded,
       'results': results,
-      if (rawPaths.length > 8) 'note': '超出上限 8 的路径已截断，请分批重试其余路径',
+      if (rawPaths.length > 8) 'note': 'Paths beyond the limit of 8 were truncated; retry the rest in batches',
     });
   }
   final (path, pathErr) = await _resolveFileOpsPath(args);
@@ -6986,7 +6986,7 @@ Future<String> _handleFileRead(Map<String, dynamic> args) async {
       'error': 'reference_paging_blocked',
       'referenceOnly': true,
       'message':
-          '这是 Blutter 参考产物，禁止按 offset 连续翻页。请用 grep 精确匹配，或用 so_analyze 的 locate/search/xref/disasm 按证据读取。当前页没有帮助就停止。',
+          'This is a Blutter reference artifact; do not page through it by offset. Use grep for exact matches, or read by evidence with so_analyze locate / search / xref / disasm. Stop if the current page does not help.',
     });
   }
   final req = <String, Object?>{'action': 'read', 'path': path};
@@ -7008,7 +7008,7 @@ Future<String> _handleFileRead(Map<String, dynamic> args) async {
     decoded['referenceOnly'] = true;
     decoded['pagingBlocked'] = true;
     decoded['nextStep'] =
-        '不要继续 read 下一页；改用 grep 或 so_analyze locate/search/xref/disasm。';
+        'Do not keep reading the next page; use grep or so_analyze locate / search / xref / disasm instead.';
     return jsonEncode(decoded);
   }
   return encoded;
@@ -7056,7 +7056,7 @@ Future<String> _handleFileList(Map<String, dynamic> args) async {
       return jsonEncode(const {
         'ok': false,
         'error': 'workspace_not_set',
-        'message': '工作目录未设置：请先在 APK 工作台设置统一工作目录，或显式传 path',
+        'message': 'Workdir is not set: please set the unified workdir on the APK workbench first, or pass path explicitly',
       });
     }
   } else {
@@ -7267,8 +7267,8 @@ Future<String> _handleFileRename(
   payload['action'] = requestedAction;
   payload['normalizedTo'] = 'rename';
   payload['normalizationNote'] =
-      'move 与 rename 是同一实现（跨目录重定位由底层文件重命名完成），'
-      '本次按 rename 执行；返回体保留你写的 action=move 以便对账。';
+      'move and rename are the same implementation (cross-directory relocation is done by the underlying file rename);'
+      'this time it ran as rename; the response keeps the action=move you wrote, for reconciliation.';
   return jsonEncode(payload);
 }
 
@@ -7357,14 +7357,14 @@ Future<String> _handleSmaliRead(Map<String, dynamic> args) async {
       'executed': selected.length,
       'succeeded': succeeded,
       'results': results,
-      if (rawQids.length > 8) 'note': '超出上限 8 的项已截断，请分批重试其余项',
+      if (rawQids.length > 8) 'note': 'Items beyond the limit of 8 were truncated; retry the rest in batches',
     });
   }
   if (qid.isEmpty) {
     return jsonEncode({
       'ok': false,
       'error': 'invalid_args',
-      'message': '缺少 qualifiedId（或传 qualifiedIds 数组批量读取）',
+      'message': 'Missing qualifiedId (or pass a qualifiedIds array to read in batch)',
     });
   }
   final r = await ApkToolchainService.smaliRead(path: path, qualifiedId: qid);
@@ -7392,7 +7392,7 @@ Future<String> _handleRunTaskCommand(
       return jsonEncode({
         'ok': false,
         'error': 'PATH_OUTSIDE_WORKSPACE',
-        'message': resolveError ?? 'apkPath 无法解析到工作目录内',
+        'message': resolveError ?? 'apkPath cannot be resolved inside the workdir',
       });
     }
     args['apkPath'] = resolvedApkPath;
@@ -7405,10 +7405,10 @@ Future<String> _handleRunTaskCommand(
     final gate = await _dartAotNotApplicable(
       capability: 'run_task_command($command)',
       instead:
-          '改用 FIELD_STATE_LOCATE 之外的两条路：① Dart 层定位 —— '
-          'so_analyze(action=blutter, blutterAction=search, scope=pp, query=<业务词>) → '
-          'blutterAction=pool → so_analyze(action=disasm) 判读写方向；'
-          '② 需要 DEX 层结构时先确认目标确实在 DEX（非 Flutter 业务）。',
+          'Use the two routes other than FIELD_STATE_LOCATE: (1) Dart-layer locating — '
+          'so_analyze(action=blutter, blutterAction=search, scope=pp, query=<business term>) → '
+          'blutterAction=pool → so_analyze(action=disasm) to judge the read/write direction;'
+          '(2) when DEX-layer structure is needed, first confirm the target is really in DEX (not Flutter business code).',
     );
     if (gate != null) return jsonEncode(gate);
   }
@@ -7451,8 +7451,8 @@ Future<String> _handleRunTaskCommand(
       if (recent.isNotEmpty) {
         result['recentFailures'] = recent;
         result['recentFailuresNote'] =
-            '最近 ${recent.length} 条同包失败记忆（machine-readable）：'
-            '相同 failureReason+目标不要用同样方式重试。';
+            'The most recent ${recent.length} same-package failure memories (machine-readable):'
+            'Do not retry the same failureReason + target the same way.';
       }
     } catch (_) {
       // 失败记忆是增强面：任何异常不阻断链结果本身。

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../../core/models/assistant.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/models/conversation.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/settings_provider.dart';
@@ -24,60 +25,64 @@ abstract final class WorkflowGeneration {
       for (final type in WorkflowNodeType.values)
         if (type != WorkflowNodeType.start && type != WorkflowNodeType.end)
           '- ${type.wireName}(${type.defaultName})'
-              ' 配置键: ${type.configKeys.isEmpty ? '无' : type.configKeys.join(', ')}'
-              ' 输出端口: ${type.outputPorts.join('/')}'
-              ' 输入端口: ${type.inputPorts.join('/')}'
-              '${type == WorkflowNodeType.condition ? '（true/false 两条出口都要接，或只接需要的并明确省略另一条）' : ''}',
+              ' config keys: ${type.configKeys.isEmpty ? 'none' : type.configKeys.join(', ')}'
+              ' output ports: ${type.outputPorts.join('/')}'
+              ' input ports: ${type.inputPorts.join('/')}'
+              '${type == WorkflowNodeType.condition ? ' (connect both true/false exits, or only the one needed and explicitly omit the other)' : ''}',
     ].join('\n');
     return '''
-节点类型（type 用 wireName）：
+Node types (use wireName for type):
 $types
 
-配置约定：
-- text.text / output.template：正文支持 {{start}} 与 {{节点id}} 占位（引用上游输出）。
-- ai_generate.prompt：该步骤的指令；可引用 {{start}} / {{节点id}}。system 可选。
-- http_request：url 必填，method 默认 GET，body 仅 POST/PUT。
-- condition.expression：对上游文本的判定表达式，按 true/false 选择出口分支；
-  上游文本会原样传给下游（判定结果只记在运行日志），条件可以串在主链里做检查。
-- extract.pattern：从上游文本提取的正则（第一个捕获组为该节点输出）。
-- loop.items：上游输出按行拆分逐项跑子链。
-- delay.seconds：数字。
-- merge.separator：合并两路输入的分隔符，默认 \\n\\n。
+Config conventions:
+- text.text / output.template: the body supports {{start}} and {{nodeId}} placeholders (referencing upstream output).
+- ai_generate.prompt: the instruction for this step; can reference {{start}} / {{nodeId}}. system is optional.
+- http_request: url is required, method defaults to GET, body only for POST/PUT.
+- condition.expression: a test expression over the upstream text, choosing the true/false exit branch;
+  the upstream text is passed to downstream unchanged (the verdict is only recorded in the run log), so a condition can sit in the main chain as a check.
+- extract.pattern: a regex to extract from the upstream text (the first capture group is this node's output).
+- loop.items: split the upstream output by lines and run the sub-chain per item.
+- delay.seconds: a number.
+- merge.separator: the separator joining two inputs, default \\n\\n.
 
-图规则：
-- 恰好一个 start（无配置），至少一个 output；边用 nodeId 连接；
-- 有向无环；悬空边/自环/端口对不上都会被静态校验拒绝。
-- 坐标 x/y 可省略（系统会自动排版）；不要为了布局浪费输出。
+Graph rules:
+- Exactly one start (no config), at least one output; connect edges by nodeId;
+- Directed acyclic graph; dangling edges / self-loops / mismatched ports are rejected by static validation.
+- x/y coordinates may be omitted (the system lays out automatically); don't waste output on layout.
 ''';
   }
 
   /// 生成提示词：要求**只输出一个 JSON 对象**，便于解析。
   static String buildPrompt(String description) => '''
-你要把用户的需求编排成一条工作流（节点图）。只输出一个 JSON 对象，不要解释、不要代码围栏。
+Arrange the user's request into a workflow (node graph). Output only one JSON object — no explanations, no code fences.
 
 $dslSpec
-JSON 结构：
-{"name":"工作流名(中文，不超过12字)","nodes":[{"id":"n1","type":"start","name":"开始"},{"id":"n2","type":"...","name":"...","config":{...}}],"edges":[{"id":"n1-n2-out","fromNodeId":"n1","fromPort":"out","toNodeId":"n2","toPort":"in"}]}
+JSON structure:
+{"name":"workflow name (in Chinese, no more than 12 characters)","nodes":[{"id":"n1","type":"start","name":"Start"},{"id":"n2","type":"...","name":"...","config":{...}}],"edges":[{"id":"n1-n2-out","fromNodeId":"n1","fromPort":"out","toNodeId":"n2","toPort":"in"}]}
 
-用户需求：$description''';
+User request: $description''';
 
   /// 从模型输出里提取工作流定义。容忍代码围栏与前后废话；
   /// 结构或静态校验不过时返回带原因的失败。
-  static WorkflowGenerationResult parse(String raw) {
+  static WorkflowGenerationResult parse(String raw, {AppLocalizations? l10n}) {
     final jsonText = _extractJson(raw);
     if (jsonText == null) {
-      return const WorkflowGenerationResult(
-        error: '模型输出里没有找到 JSON 工作流定义',
+      return WorkflowGenerationResult(
+        error: l10n?.workflowGenerationNoJson ?? '模型输出里没有找到 JSON 工作流定义',
       );
     }
     Object? decoded;
     try {
       decoded = jsonDecode(jsonText);
     } catch (_) {
-      return const WorkflowGenerationResult(error: '工作流 JSON 解析失败');
+      return WorkflowGenerationResult(
+        error: l10n?.workflowGenerationJsonParseFailed ?? '工作流 JSON 解析失败',
+      );
     }
     if (decoded is! Map) {
-      return const WorkflowGenerationResult(error: '工作流 JSON 不是对象');
+      return WorkflowGenerationResult(
+        error: l10n?.workflowGenerationJsonNotObject ?? '工作流 JSON 不是对象',
+      );
     }
     // AI 生成的 JSON 不带 id（id 是本机存储语义）：就地补一个。
     // 评审批 P2（2026-10-04）：模型自带 id 或 wf<millis> 撞上已存工作流时，
@@ -87,13 +92,17 @@ JSON 结构：
     map['id'] = 'wf${DateTime.now().microsecondsSinceEpoch}';
     final flow = WorkflowDefinition.fromJson(map);
     if (flow == null || flow.nodes.isEmpty) {
-      return const WorkflowGenerationResult(error: '工作流结构不完整（缺 nodes）');
+      return WorkflowGenerationResult(
+        error: l10n?.workflowGenerationIncomplete ?? '工作流结构不完整（缺 nodes）',
+      );
     }
     final cleaned = sanitize(flow);
-    final validation = validateWorkflow(cleaned);
+    final validation = validateWorkflow(cleaned, l10n: l10n);
     if (!validation.ok) {
       return WorkflowGenerationResult(
-        error: '生成的工作流没有通过校验：${validation.fatalMessage}',
+        error:
+            l10n?.workflowGenerationValidationFailed(validation.fatalMessage ?? '') ??
+            '生成的工作流没有通过校验：${validation.fatalMessage}',
       );
     }
     return WorkflowGenerationResult(flow: cleaned, warnings: validation.warnings);
@@ -133,6 +142,7 @@ JSON 结构：
     required SettingsProvider settings,
     Conversation? conversation,
     Assistant? assistant,
+    AppLocalizations? l10n,
   }) async {
     WorkflowDoneEvent? done;
     await for (final event in stream(
@@ -140,6 +150,7 @@ JSON 结构：
       settings: settings,
       conversation: conversation,
       assistant: assistant,
+      l10n: l10n,
     )) {
       if (event is WorkflowDoneEvent) done = event;
     }
@@ -164,6 +175,7 @@ JSON 结构：
     Conversation? conversation,
     Assistant? assistant,
     String? requestId,
+    AppLocalizations? l10n,
   }) async* {
     final model = resolveChatModel(
       settings,
@@ -176,7 +188,9 @@ JSON 结构：
         providerKey.isEmpty ||
         modelId == null ||
         modelId.isEmpty) {
-      yield const WorkflowDoneEvent(error: '当前没有可用的对话模型');
+      yield WorkflowDoneEvent(
+        error: l10n?.workflowNoModelAvailable ?? '当前没有可用的对话模型',
+      );
       return;
     }
     final config = settings.getProviderConfig(providerKey);
@@ -207,15 +221,18 @@ JSON 结构：
           }
         } else if (chunk is RetryPending) {
           yield WorkflowProgressEvent(
-            '网络波动，正在重试（${chunk.attempt}/${chunk.maxRetries}）…',
+            l10n?.workflowGenerationRetrying(chunk.attempt, chunk.maxRetries) ??
+                '网络波动，正在重试（${chunk.attempt}/${chunk.maxRetries}）…',
           );
         }
       }
     } catch (error) {
-      yield WorkflowDoneEvent(error: '生成失败：$error');
+      yield WorkflowDoneEvent(
+        error: l10n?.workflowGenerateFailed('$error') ?? '生成失败：$error',
+      );
       return;
     }
-    final result = parse(buffer.toString());
+    final result = parse(buffer.toString(), l10n: l10n);
     yield WorkflowDoneEvent(
       flow: result.flow,
       error: result.error,

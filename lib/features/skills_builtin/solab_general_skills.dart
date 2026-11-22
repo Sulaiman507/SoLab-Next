@@ -9,52 +9,57 @@ class SolabGeneralSkills {
   const SolabGeneralSkills._();
 
   static const activationHints = <String, String>{
-    'general_task_intake': '任何任务的开工动作：目标/验收/改动面/最小实现',
-    'general_testing_discipline': '写测试、跑回归、判断失败是否本次引入',
-    'general_code_review': '代码审查：按风险排序的可执行清单',
-    'general_release_discipline': '出包/发版：版本、产物验证与回滚点',
-    'general_upstream_sync': '与上游仓库同步/合并时的纪律（上游优先）',
+    'general_task_intake':
+        'Start any task with: goal / acceptance criteria / change surface / smallest implementation',
+    'general_testing_discipline':
+        'Write tests, run regressions, judge whether a failure was introduced by this change',
+    'general_code_review':
+        'Code review: an actionable checklist ordered by risk',
+    'general_release_discipline':
+        'Release: version, artifact verification and rollback point',
+    'general_upstream_sync':
+        'Discipline for syncing/merging with the upstream repo (upstream first)',
     'general_tool_workflow':
-        '工具工作流：先发现能用什么，再读→析→划→改→验，独立任务委派出去',
+        'Tool workflow: discover what is available first, then read → analyse → plan → change → verify; delegate independent tasks',
   };
 
   static const activationRules = <String, List<String>>{
     'general_task_intake': [
-      '先用一两句话复述目标与验收标准，再列改动面（文件/模块/调用方/数据），最后才动手。',
-      '只问「不问就会做错」的最小问题；不要为了确认而确认，也不要靠猜扩大改动范围。',
-      '选满足验收标准的最小实现；顺手重构不属于本次任务的代码是常见返工来源。',
+      'Restate the goal and acceptance criteria in one or two sentences, then list the change surface (files/modules/callers/data) before touching anything.',
+      'Ask only the minimal question without which you would get it wrong; do not ask just to confirm, and do not widen the change by guessing.',
+      'Pick the smallest implementation that meets the acceptance criteria; opportunistically refactoring unrelated code is a common source of rework.',
     ],
     'general_testing_discipline': [
-      '只跑与改动相关的用例；全量套件是发布门禁，不是内循环。',
-      '新行为配新用例；修 bug 先写能复现它的失败用例。断言可观测行为，不查私有字段。',
-      '时间/随机/网络必须可注入（clock、seed、fake client），禁止用 sleep 等时序。',
-      '怀疑失败非本次引入时，先复现基线（例如把改动暂存后重跑），再下结论；结论要给命令与数字。',
+      'Run only the tests related to the change; the full suite is a release gate, not an inner loop.',
+      'New behaviour gets new tests; fix a bug by first writing a failing test that reproduces it. Assert observable behaviour, not private fields.',
+      'Time/random/network must be injectable (clock, seed, fake client); never use sleep-based timing.',
+      'When a failure may pre-date this change, reproduce the baseline first (e.g. stash the change and re-run) before concluding; report the command and the numbers.',
     ],
     'general_code_review': [
-      '按风险从高到低看：数据完整性与迁移、鉴权与越权、并发与竞态、错误分类、资源泄漏、无界增长，最后才是命名与风格。',
-      '每条意见必须给位置、风险、可执行替代方案；区分「阻塞」与「建议」。',
-      '行为变更必须配测试；缺测试单独列为阻塞项。',
+      'Review in risk order: data integrity and migrations, auth and authorization, concurrency and races, error taxonomy, resource leaks, unbounded growth — naming and style last.',
+      'Every finding must give a location, the risk, and an actionable alternative; separate "blocking" from "suggestion".',
+      'Behaviour changes must come with tests; missing tests are listed as a blocking item on their own.',
     ],
     'general_release_discipline': [
-      '工具链版本集中声明，构建命令写下来，保证任何提交都能重建出产物。',
-      '证据是「装上了并且跑通了」，不是「构建退出码 0」；签名产物要能通过校验。',
-      '每次交付 bump 版本号并保留上一个产物作为回滚点；发布说明只写事实（改了什么、验了什么、没验什么）。',
-      '生成物不许手改：改生成器再重新生成。',
+      'Declare toolchain versions in one place and write the build command down, so any commit can rebuild the artifact.',
+      'Evidence is "installed and exercised", not "build exit code 0"; signed artifacts must pass verification.',
+      'Bump the version on every delivery and keep the previous artifact as the rollback point; release notes state only facts (what changed, what was verified, what was not).',
+      'Never hand-edit generated output: fix the generator and regenerate.',
     ],
     'general_tool_workflow': [
-      '先发现再动手：不知道有什么工具就先查工具地图（get_solab_tool_map 里还带工作区/沙盒能力目录）；缺工具时让用户在助手设置里开，不要假设自己有。',
-      '改已有文件用 edit_file 精确替换（不要整篇 write_file 重写）；新建或整篇替换才用 write_file；找内容用 grep、找路径用 glob；大文件分段读。',
-      '需要跑命令用 shell（Linux 沙盒）。缺依赖（rg/jq/gcc/openjdk…）时先 command -v 自检，确实没有就让用户在「设置 → 工作区 → 环境预设」里装，别绕路也别假装有。',
-      '读要用工具读真实内容（文件/检索），不要凭记忆改代码或复述过期结论。',
-      '长任务先落待办再开工；每一步改完立刻自验，不要等到最后一起验。',
-      '独立子任务委派出去（可并发），主线程只做决策与验收；批量/多阶段用工作流。',
-      '同一轮不要重复同指纹调用；被提示重复就改参数或换手段。',
+      'Discover before acting: if you do not know what tools exist, check the tool map first (get_solab_tool_map also lists workspace/sandbox capabilities); if a tool is missing, ask the user to enable it in the assistant settings instead of assuming you have it.',
+      'Edit an existing file with edit_file (precise replacement, not a full write_file rewrite); use write_file only for new files or full replacements; grep for content, glob for paths; read large files in sections.',
+      'Use shell (Linux sandbox) to run commands. For missing dependencies (rg/jq/gcc/openjdk…) check with command -v first; if really absent, ask the user to install them under "Settings → Workspace → Environment presets" — do not work around it or pretend they exist.',
+      'Read real content with the tools (files/search); never change code or restate conclusions from memory.',
+      'For long tasks, record todos before starting; verify each step right after changing it, not all at the end.',
+      'Delegate independent sub-tasks (they can run in parallel); the main thread only decides and verifies; batch/multi-stage work goes to a workflow.',
+      'Do not repeat a call with the same fingerprint in one turn; if reminded about a repeat, change the arguments or switch approach.',
     ],
     'general_upstream_sync': [
-      '上游优先：上游已实现的能力整体采上游，删掉 fork 版本——逐版重新适配才是最贵的路。',
-      'fork 独有能力放独立文件，上游文件里只留少量**稳定钩子**（能一行就一行），这些钩子是下次同步要重贴的清单。',
-      '禁止把旧 fork 代码块塞回被上游重写过的文件：会拖进过时依赖，产生编译风暴。',
-      '同步后跑接线守卫（注册表一致性、宿主/服务端用例、孤儿文件检测）+ 各功能测试文件。',
+      'Upstream first: adopt upstream as a whole for capabilities it already implements and delete the fork variant — re-adapting version by version is the most expensive path.',
+      'Keep fork-only capabilities in dedicated files; leave only a few **stable hooks** inside upstream files (one line if possible) — those hooks are the checklist to re-apply on the next sync.',
+      'Never splice old fork blocks back into a file upstream rewrote: it drags in stale dependencies and causes a compile storm.',
+      'After syncing, run the wiring guards (registry consistency, host/server tests, orphan-file detection) plus each feature test file.',
     ],
   };
 

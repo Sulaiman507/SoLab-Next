@@ -49,10 +49,10 @@ class McpHostModeGate extends StatelessWidget {
 }
 
 /// 「三步完成连接」文案（原页面内联的长指引，收敛进「连接指引」弹层）。
-const List<String> _guideSteps = [
-  '电脑与本机连同一局域网（手机热点也可以）',
-  '在 Claude Code / Cursor 等客户端添加 MCP 服务器，地址填下方连接信息里的任意一个',
-  '开启访问保护时，把「安全」里的访问令牌一并填上',
+List<String> _guideSteps(AppLocalizations l10n) => <String>[
+  l10n.mcpHostGuideStep1,
+  l10n.mcpHostGuideStep2,
+  l10n.mcpHostGuideStep3,
 ];
 
 void _copyText(BuildContext context, String value, String message) {
@@ -71,22 +71,21 @@ void _copyText(BuildContext context, String value, String message) {
 ///
 /// 抽成顶层函数（而不是页面的私有方法）是为了让 widget 测试能直接驱动。
 Future<bool> rotateMcpServerToken(BuildContext context) async {
+  final l10n = AppLocalizations.of(context)!;
   final settings = context.read<SettingsProvider>();
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('重新生成访问令牌？'),
-      content: const Text(
-        '旧令牌会立即失效，已连接或已配置的客户端都要重新填写新令牌。',
-      ),
+      title: Text(l10n.mcpTokenRotateTitle),
+      content: Text(l10n.mcpTokenRotateBody),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('取消'),
+          child: Text(l10n.mcpPageCancel),
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('重新生成'),
+          child: Text(l10n.mcpServerRegenerateToken),
         ),
       ],
     ),
@@ -95,7 +94,7 @@ Future<bool> rotateMcpServerToken(BuildContext context) async {
   await settings.regenerateMcpServerToken();
   McpHttpServer.instance.configure(token: settings.mcpServerToken);
   if (context.mounted) {
-    showAppSnackBar(context, message: '已生成新访问令牌，旧令牌立即失效');
+    showAppSnackBar(context, message: l10n.mcpTokenRegenerated);
   }
   return true;
 }
@@ -111,6 +110,7 @@ String _formatClock(DateTime time) =>
 /// MCP 页与 MCP 全屏模式页共用同一条一行入口，长指引不再铺在页面上。
 Future<void> showMcpConnectionGuideSheet(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
+  final guideSteps = _guideSteps(l10n);
   final settings = context.read<SettingsProvider>();
   final server = McpHttpServer.instance;
   final running = server.isRunning;
@@ -135,19 +135,19 @@ Future<void> showMcpConnectionGuideSheet(BuildContext context) async {
       final cs = Theme.of(ctx).colorScheme;
       final textTheme = Theme.of(ctx).textTheme;
       return FormSheet(
-        title: '连接指引',
+        title: l10n.mcpConnectionGuideTitle,
         children: [
           SizedBox(
             width: double.infinity,
-            child: IosSectionHeader(text: '三步完成连接', first: true),
+            child: IosSectionHeader(text: l10n.mcpGuideThreeSteps, first: true),
           ),
           SectionCard(
             padding: EdgeInsets.zero,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < _guideSteps.length; i++) ...[
+              for (var i = 0; i < guideSteps.length; i++) ...[
                 if (i > 0) const IosRowDivider(indent: 44),
-                _GuideStepRow(index: i + 1, text: _guideSteps[i]),
+                _GuideStepRow(index: i + 1, text: guideSteps[i]),
               ],
             ],
           ),
@@ -164,23 +164,23 @@ Future<void> showMcpConnectionGuideSheet(BuildContext context) async {
                       if (i > 0) const IosRowDivider(),
                       _HostAddressRow(
                         icon: i == 0 ? Lucide.Smartphone : Lucide.Globe,
-                        label: i == 0 ? '本机' : '局域网',
+                        label: i == 0 ? l10n.mcpAddressLocal : l10n.mcpAddressLan,
                         value: urls[i],
-                        onCopy: () => _copyText(ctx, urls[i], '已复制连接地址'),
+                        onCopy: () => _copyText(ctx, urls[i], l10n.mcpAddressCopied),
                       ),
                     ],
                   ]
-                : const [
+                : <Widget>[
                     _HostNoticeRow(
                       icon: Lucide.TriangleAlert,
-                      text: '服务未运行，暂无可用地址',
+                      text: l10n.mcpServiceNotRunning,
                       destructive: true,
                     ),
                   ],
           ),
           SizedBox(
             width: double.infinity,
-            child: IosSectionHeader(text: 'JSON 配置'),
+            child: IosSectionHeader(text: l10n.mcpJsonConfigTitle),
           ),
           SectionCard(
             padding: EdgeInsets.zero,
@@ -208,17 +208,17 @@ Future<void> showMcpConnectionGuideSheet(BuildContext context) async {
                       ),
                     ),
                   ]
-                : const [
+                : <Widget>[
                     _HostNoticeRow(
                       icon: Lucide.TriangleAlert,
-                      text: '服务未运行，暂无可用地址',
+                      text: l10n.mcpServiceNotRunning,
                       destructive: true,
                     ),
                   ],
           ),
           SizedBox(
             width: double.infinity,
-            child: IosSectionHeader(text: '使用说明'),
+            child: IosSectionHeader(text: l10n.mcpUsageTitle),
           ),
           SectionCard(
             padding: EdgeInsets.zero,
@@ -306,23 +306,23 @@ class McpHostModePage extends StatelessWidget {
                       iconColor: statusColor,
                       label: l10n.mcpServerTitle,
                       labelWeight: AppFontWeights.medium,
-                      subtitle: running ? '工具端运行中' : '服务已停止',
+                      subtitle: running ? l10n.mcpHostRunning : l10n.mcpHostStopped,
                     ),
                     const IosRowDivider(),
                     IosNavRow(
                       icon: Lucide.Activity,
-                      label: '连接信息',
+                      label: l10n.mcpConnectionInfo,
                       detailText: running
-                          ? '$sessions 个客户端 · 端口 ${server.port}'
-                          : '端口 ${server.port}',
+                          ? l10n.mcpClientsAndPort(sessions, server.port)
+                          : l10n.mcpPortOnly(server.port),
                     ),
                     const IosRowDivider(),
                     IosNavRow(
                       icon: Lucide.BookOpen,
                       iconColor: cs.primary,
-                      label: '连接指引',
+                      label: l10n.mcpConnectionGuideTitle,
                       labelWeight: AppFontWeights.medium,
-                      subtitle: '电脑端',
+                      subtitle: l10n.mcpGuideDesktop,
                       onTap: () =>
                           unawaited(showMcpConnectionGuideSheet(context)),
                     ),
@@ -330,22 +330,21 @@ class McpHostModePage extends StatelessWidget {
                 ),
                 IosSectionFooter(
                   text: !running
-                      ? '请退出后检查端口并重新开启'
+                      ? l10n.mcpHostStoppedHint
                       : sessions > 0
-                      ? '$sessions 个外部客户端已连接 · App 内 Agent 工具已暂停'
+                      ? l10n.mcpExternalClientsConnected(sessions)
                       // 没连上时给出可自证的信息：最近一次请求时间。用户让电脑端
                       // 发一次调用就能看到它跳字——比"等待连接"这句静止的文案有
                       // 用得多（2026-09-21 用户反馈"是否已连接没有任何效果"）。
                       : lastActivity == null
-                      ? '等待外部 AI 客户端连接 · App 内 Agent 工具已暂停'
-                      : '暂无在线客户端（最近一次请求 ${_formatClock(lastActivity)}）'
-                            ' · App 内 Agent 工具已暂停',
+                      ? l10n.mcpWaitingExternalClient
+                      : l10n.mcpNoOnlineClients(_formatClock(lastActivity)),
                 ),
                 const SizedBox(height: 18),
                 // 连接地址
                 IosSectionHeader(
                   text: running
-                      ? '${urls.length} 个可用地址'
+                      ? l10n.mcpAvailableAddresses(urls.length)
                       : l10n.mcpServerUrlsLabel,
                 ),
                 SectionCard(
@@ -356,22 +355,22 @@ class McpHostModePage extends StatelessWidget {
                             if (i > 0) const IosRowDivider(),
                             _HostAddressRow(
                               icon: i == 0 ? Lucide.Smartphone : Lucide.Globe,
-                              label: i == 0 ? '本机' : '局域网',
+                              label: i == 0 ? l10n.mcpAddressLocal : l10n.mcpAddressLan,
                               value: urls[i],
                               onCopy: () =>
-                                  _copyText(context, urls[i], '已复制连接地址'),
+                                  _copyText(context, urls[i], l10n.mcpAddressCopied),
                             ),
                           ],
                         ]
-                      : const [
+                      : <Widget>[
                           _HostNoticeRow(
                             icon: Lucide.TriangleAlert,
-                            text: '服务未运行，暂无可用地址',
+                            text: l10n.mcpServiceNotRunning,
                             destructive: true,
                           ),
                         ],
                 ),
-                IosSectionHeader(text: '安全'),
+                IosSectionHeader(text: l10n.mcpSecuritySection),
                 // 访问保护 / 访问令牌
                 SectionCard(
                   padding: EdgeInsets.zero,
@@ -379,9 +378,9 @@ class McpHostModePage extends StatelessWidget {
                     IosNavRow(
                       icon: authOn ? Lucide.ShieldCheck : Lucide.Shield,
                       iconColor: authOn ? context.appColors.success : null,
-                      label: authOn ? '访问保护已开启' : '访问保护未开启',
+                      label: authOn ? l10n.mcpAuthOn : l10n.mcpAuthOff,
                       labelWeight: AppFontWeights.medium,
-                      subtitle: authOn ? null : '局域网内客户端可直接连接',
+                      subtitle: authOn ? null : l10n.mcpAuthOpenNote,
                     ),
                     if (authOn) ...[
                       const IosRowDivider(),
@@ -400,7 +399,7 @@ class McpHostModePage extends StatelessWidget {
                         onTap: () => _copyText(
                           context,
                           settings.mcpServerToken,
-                          '已复制访问令牌',
+                          l10n.mcpTokenCopied,
                         ),
                       ),
                       const IosRowDivider(),
@@ -408,14 +407,14 @@ class McpHostModePage extends StatelessWidget {
                       // 「换掉它」的入口（旧令牌立即失效）。
                       IosNavRow(
                         icon: Lucide.RefreshCw,
-                        label: '重新生成令牌',
-                        subtitle: '旧令牌立即失效，客户端需重新填写',
+                        label: l10n.mcpTokenRegenerateLabel,
+                        subtitle: l10n.mcpTokenRegenerateHint,
                         onTap: () => unawaited(rotateMcpServerToken(context)),
                       ),
                     ],
                   ],
                 ),
-                IosSectionHeader(text: '工具权限'),
+                IosSectionHeader(text: l10n.mcpToolPermissions),
                 // 用户 2026-10-06：MCP 可能是别的工具在调，而子代理/AI 工作流
                 // 花的是本机 App 里的模型额度——默认不允许，要显式打开。
                 SectionCard(
@@ -423,7 +422,7 @@ class McpHostModePage extends StatelessWidget {
                   children: [
                     FormSheetSwitchRow(
                       key: const ValueKey('mcp-allow-quota-tools'),
-                      label: '允许子代理',
+                      label: l10n.mcpAllowSubagents,
                       value: settings.mcpServerAllowQuotaTools,
                       onChanged: (v) => unawaited(
                         context
@@ -436,7 +435,7 @@ class McpHostModePage extends StatelessWidget {
                     // 打开后随 initialize 的 instructions 下发给 MCP 客户端。
                     FormSheetSwitchRow(
                       key: const ValueKey('mcp-operator-conventions'),
-                      label: '作业约定',
+                      label: l10n.mcpOperatorConventions,
                       value: settings.mcpServerOperatorConventions,
                       onChanged: (v) => unawaited(
                         context
@@ -447,11 +446,7 @@ class McpHostModePage extends StatelessWidget {
                   ],
                 ),
                 IosSectionFooter(
-                  text: '「允许子代理」打开后，MCP 客户端可调用 subagent 与 '
-                      'run_workflow —— 它们消耗本机配置的模型额度（你 App 里的 '
-                      'token）。「作业约定」打开后，连接时下发的指令会追加一份'
-                      '工作台约定：授权范围内直接执行、越界只说一次并给替代、'
-                      '交付带产物路径与回执证据。关闭时这两项都保持原状。',
+                  text: l10n.mcpQuotaToolsNote,
                 ),
               ],
             ),
@@ -466,7 +461,7 @@ class McpHostModePage extends StatelessWidget {
                 children: [
                   FilledButton.icon(
                     icon: const Icon(Lucide.CircleStop, size: 18),
-                    label: const Text('退出 MCP 模式'),
+                    label: Text(l10n.mcpExitMode),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
                     ),
@@ -474,18 +469,16 @@ class McpHostModePage extends StatelessWidget {
                       final ok = await showDialog<bool>(
                         context: context,
                         builder: (dctx) => AlertDialog(
-                          title: const Text('退出 MCP 模式'),
-                          content: const Text(
-                            '退出后本机工具面立即关闭，已连接的外部 AI 会断开。确定退出？',
-                          ),
+                          title: Text(l10n.mcpExitMode),
+                          content: Text(l10n.mcpExitConfirmBody),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.of(dctx).pop(false),
-                              child: const Text('取消'),
+                              child: Text(l10n.mcpPageCancel),
                             ),
                             FilledButton(
                               onPressed: () => Navigator.of(dctx).pop(true),
-                              child: const Text('退出'),
+                              child: Text(l10n.mcpExitConfirm),
                             ),
                           ],
                         ),
@@ -496,7 +489,7 @@ class McpHostModePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '退出后恢复 App 使用，外部 AI 将断开连接',
+                    l10n.mcpExitHint,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: cs.onSurface.withValues(alpha: 0.55),

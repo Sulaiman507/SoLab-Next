@@ -67,15 +67,15 @@ class AnalyzerGatewayTools {
 
   static const Map<String, String> _descriptions = <String, String>{
     AnalyzerToolNames.open:
-        '打开 APK 的按需分析上下文。仅在 Analyzer 尚未绑定当前 APK 时需要；已有 apkId 或其他工具的精确 locator 时不构成固定流程起点。',
+        'Open the on-demand analysis context for an APK. Only needed when the Analyzer is not yet bound to the current APK; when an apkId or another tool already gives a precise locator, it is not a fixed starting point.',
     AnalyzerToolNames.globalSearch:
-        '跨全部 DEX 搜索结构候选。混淆时 query 可用字符串、字段语义或已知片段；结果按 locator 保持身份,可任选类结构、字段使用、XREF 或 smali 验证,不规定后续顺序。',
+        'Search structural candidates across all DEX files. When obfuscated, query can use a string, field semantics, or a known fragment; results keep their identity by locator, and you may verify with class structure, field usage, XREF, or smali in any order - no fixed sequence is imposed.',
     AnalyzerToolNames.fieldUsage:
-        '查询字段 READ/WRITE 消费点,是可独立收口的数据流证据。fieldLocator 可来自任意可信产物；返回的方法 locator 可直接读 smali。字段读写已明确表达目标行为时无需补跑名称搜索。',
+        'Query field READ/WRITE consumption points - data-flow evidence that can close a case on its own. fieldLocator can come from any trusted artifact; the returned method locator can be read directly as smali. When field reads/writes already express the target behavior clearly, no extra name search is needed.',
     AnalyzerToolNames.businessState:
-        '业务状态候选聚合器,用于 VIP、登录、广告等。它给出一组假设和 locator,不是唯一入口；fieldName 仅在有证据时填写。若其他产物已给出精确方法或字段,可跳过本工具直接验证。'
-        '本工具依赖字段名与内置词表的匹配,在 R8/ProGuard 混淆包上字段名会被重命名成 a/b/c 等短名,此时返回空是包的固有特性而非工具失败——'
-        '读 detail.primary_candidate_names 看实际召回了什么,再改用 dex_search(字符串常量)→string_scan(交叉确认)→dex_xref(回溯引用) 这条不依赖字段名的路径。',
+        'Business-state candidate aggregator, for VIP, login, ads, and similar. It gives a set of hypotheses and locators, not the only entry; fill fieldName only when there is evidence. If other artifacts already give a precise method or field, skip this tool and verify directly.'
+        'This tool relies on matching field names against a built-in vocabulary; on R8/ProGuard-obfuscated packages field names are renamed to short names like a/b/c, so an empty result is an inherent property of the package, not a tool failure -'
+        'read detail.primary_candidate_names to see what was actually recalled, then switch to the dex_search (string constant) -> string_scan (cross-confirm) -> dex_xref (trace references) path, which does not depend on field names.',
   };
 
   static const Map<String, Map<String, dynamic>> _paramSchemas =
@@ -94,7 +94,7 @@ class AnalyzerGatewayTools {
             'topK': <String, dynamic>{'type': 'integer'},
             'apkId': <String, dynamic>{
               'type': 'string',
-              'description': '可选。使用 analyzer.open 返回的 apkId 绑定当前目标。',
+              'description': 'Optional. Bind the current target with the apkId returned by analyzer.open.',
             },
           },
           'required': <String>['query'],
@@ -105,7 +105,7 @@ class AnalyzerGatewayTools {
             'fieldLocator': <String, dynamic>{'type': 'string'},
             'apkId': <String, dynamic>{
               'type': 'string',
-              'description': '可选。使用 analyzer.open 返回的 apkId 绑定当前目标。',
+              'description': 'Optional. Bind the current target with the apkId returned by analyzer.open.',
             },
           },
           'required': <String>['fieldLocator'],
@@ -118,7 +118,7 @@ class AnalyzerGatewayTools {
             'fieldName': <String, dynamic>{'type': 'string'},
             'apkId': <String, dynamic>{
               'type': 'string',
-              'description': '可选。使用 analyzer.open 返回的 apkId 绑定当前目标。',
+              'description': 'Optional. Bind the current target with the apkId returned by analyzer.open.',
             },
           },
           'required': <String>['targetKeyword'],
@@ -161,7 +161,7 @@ class AnalyzerGatewayTools {
       return jsonEncode(<String, dynamic>{
         'ok': false,
         'error': 'invalid_args',
-        'message': '$requiredParam 必填。',
+        'message': '$requiredParam is required.',
       });
     }
     AnalyzerResult r;
@@ -199,7 +199,7 @@ class AnalyzerGatewayTools {
         return jsonEncode(<String, dynamic>{
           'type': 'tool_error',
           'error': 'unknown_analyzer_tool',
-          'message': '未知的 analyzer 工具: $name',
+          'message': 'Unknown analyzer tool: $name',
         });
     }
     return r.encode();

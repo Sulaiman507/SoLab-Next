@@ -156,7 +156,7 @@ class ApkAnalysisGuard {
     final track = _trackFor(args, phase);
     if (_shellBlocked && phase != ApkAnalysisPhase.startup) {
       return const ApkAnalysisGuardDecision.block(
-        '当前报告命中加固壳，会员/广告定位和补丁已暂停。先处理脱壳或确认壳状态。',
+        'The current report hit a hardened packer; premium/ad locating and patching are paused. Handle unpacking first or confirm the packer state.',
       );
     }
     final status = track == null ? null : _reportStatus[track];
@@ -180,11 +180,12 @@ class ApkAnalysisGuard {
     if (_tokenEstimate >= _effectiveTokenCap) {
       if (_maybeAutoExtend()) {
         // 本轮仍有新证据：自动续期后放行，不打扰用户。
-      } else if (_budgetRecoveryCalls < 3 && _isNarrowBudgetRecovery(name, args)) {
+      } else if (_budgetRecoveryCalls < 3 &&
+          _isNarrowBudgetRecovery(name, args)) {
         _budgetRecoveryCalls++;
       } else {
         return const ApkAnalysisGuardDecision.block(
-          'APK 分析文本预算已用完。需要继续时先让用户明确授权追加一部分预算；未授权不得继续调用。',
+          'The APK analysis text budget is used up. To continue, first get the user\'s explicit authorization for an extra budget; do not keep calling without authorization.',
           canRequestBudget: true,
         );
       }
@@ -193,11 +194,12 @@ class ApkAnalysisGuard {
         (calls[phase] ?? 0) >= _effectiveVerifyCallCap) {
       if (_maybeAutoExtend()) {
         // 同上：有进展先自动续期。
-      } else if (_budgetRecoveryCalls < 3 && _isNarrowBudgetRecovery(name, args)) {
+      } else if (_budgetRecoveryCalls < 3 &&
+          _isNarrowBudgetRecovery(name, args)) {
         _budgetRecoveryCalls++;
       } else {
         return const ApkAnalysisGuardDecision.block(
-          '同一目标的验证预算已用完。需要继续时先让用户明确授权追加一部分预算；未授权不得继续调用。',
+          'The verification budget for this target is used up. To continue, first get the user\'s explicit authorization for an extra budget; do not keep calling without authorization.',
           canRequestBudget: true,
         );
       }
@@ -351,7 +353,8 @@ class ApkAnalysisGuard {
 
   int get _effectiveVerifyCallCap =>
       _verifyCallCap + _verifyCallExtension + _autoVerifyExtension;
-  int get _effectiveTokenCap => _tokenCap + _tokenExtension + _autoTokenExtension;
+  int get _effectiveTokenCap =>
+      _tokenCap + _tokenExtension + _autoTokenExtension;
 
   /// 上限触顶时调用：本轮仍在产出新证据（或用户授权后尚未消耗）就自动
   /// 追加一档预算并放行；无进展或已到自动续期次数上限则返回 false，
@@ -729,38 +732,43 @@ class ApkAnalysisGuard {
     if (_shellBlocked) {
       return const {
         'code': 'shell_packing_blocked',
-        'nextAction': '先完成壳识别/脱壳，暂停会员和广告定位。',
+        'nextAction':
+            'Finish packer identification/unpacking first; pause premium and ad locating.',
       };
     }
     if (error == 'REPORT_NOT_READY') {
       return const {
         'code': 'report_not_ready',
-        'nextAction': '有 succeeded job 就直接 locate；没有才 analyze(wait=true)。',
+        'nextAction':
+            'If there is a succeeded job, call locate directly; only analyze(wait=true) when there is none.',
       };
     }
     if (error == 'RESULT_NOT_FOUND') {
       return const {
         'code': 'result_not_found',
-        'nextAction': 'Blutter 结果不存在，只允许重新 analyze 一次。',
+        'nextAction':
+            'No Blutter result exists; only one fresh analyze is allowed.',
       };
     }
     if (error == 'STACK_IMBALANCE') {
       return const {
         'code': 'stack_imbalance',
-        'nextAction': '改用 force_return_constant、nop_out 或已验证的分支替换，不手写栈帧。',
+        'nextAction':
+            'Use force_return_constant, nop_out, or a verified branch replacement instead; do not hand-write stack frames.',
       };
     }
     if (warningType == 'no_method_hits' || error == 'no_method_hits') {
       return const {
         'code': 'no_method_hits',
         'nextAction':
-            '停止 patch；用 class_outline 核对真实 qualifiedId，再由 smali_read 验证。',
+            'Stop patching; verify the real qualifiedId with class_outline, then confirm with smali_read.',
       };
     }
     if (args['blutterAction'] == 'callers' && _resultCount(payload) == 0) {
       return const {
         'code': 'direct_callers_empty',
-        'nextAction': '不能断言无调用方；改用对象池 xref 或字段 dex_xref 反查，不重复 callers。',
+        'nextAction':
+            'Do not assert there are no callers; use object-pool xref or field dex_xref to search back instead, and do not repeat callers.',
       };
     }
     if (status != null && _blockedStatuses.contains(status)) {
@@ -770,7 +778,7 @@ class ApkAnalysisGuard {
       return const {
         'code': 'signature_check_risk',
         'nextAction':
-            '任何业务修改前，先对未改原包调用 signature_bypass(mode=normal) 做一次普通签名兼容注入；普通模式实机失败后才改用 original_apk 模式。',
+            'Before any business change, first call signature_bypass(mode=normal) on the unmodified original package for a normal signature-compatibility injection; only switch to original_apk mode after normal mode fails on a real device.',
       };
     }
     return null;
@@ -903,10 +911,14 @@ class ApkAnalysisGuard {
       containsAnyKeyword(text, terms);
 
   static String _statusRecovery(String status) => switch (status) {
-    'ambiguous' => '体系有歧义。一次展示前两类样本并询问用户已知文案、等级值或广告出现位置，不再自行加调用硬猜。',
-    'clues_only' => '当前只有 UI/容器/展示线索。停止同词搜索，一次询问具体页面、时机或原文后再做一次窄 search。',
-    'not_found' => '目标词未命中。先查 shellPacking；无壳则一次询问已知函数名、文案或等级值。',
-    _ => '使用已有证据收口，缺少的新证据必须来自确定的替代路径。',
+    'ambiguous' =>
+      'The system is ambiguous. Show the first two kinds of samples at once and ask the user for known copy, level values, or where ads appear; do not add more calls to guess on your own.',
+    'clues_only' =>
+      'Only UI/container/display clues so far. Stop searching the same terms; ask once for the specific page, timing, or original text, then run one narrow search.',
+    'not_found' =>
+      'The target term did not hit. Check shellPacking first; with no packer, ask once for a known function name, copy, or level value.',
+    _ =>
+      'Close with the evidence already held; any missing new evidence must come from a definite alternative path.',
   };
 
   static int _resultCount(Map<String, dynamic> payload) {

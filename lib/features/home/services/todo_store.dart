@@ -5,9 +5,9 @@ import 'package:flutter/foundation.dart';
 
 /// Todo 工具的状态。
 enum TodoStatus {
-  pending('pending', '未开始'),
-  inProgress('in_progress', '进行中'),
-  done('done', '已完成');
+  pending('pending', 'Not started'),
+  inProgress('in_progress', 'In progress'),
+  done('done', 'Done');
 
   const TodoStatus(this.wireName, this.title);
 
@@ -103,7 +103,7 @@ class TodoStore {
 
 /// 把清单渲染成给模型/用户看的一段纯文本。
 String renderTodoList(List<TodoItem> items) {
-  if (items.isEmpty) return '（当前没有任务）';
+  if (items.isEmpty) return '(No tasks yet)';
   final buffer = StringBuffer();
   for (final item in items) {
     final mark = switch (item.status) {

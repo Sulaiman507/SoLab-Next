@@ -1,3 +1,4 @@
+import '../../../l10n/app_localizations.dart';
 import 'local_tool_names.dart';
 
 enum LocalToolTier { tier0, tier1, tier2, tier3 }
@@ -61,39 +62,39 @@ abstract final class LocalToolRegistry {
   static const List<LocalToolSpec> specs = <LocalToolSpec>[
     LocalToolSpec(
       name: LocalToolNames.timeInfo,
-      title: '时间信息',
-      subtitle: '获取当前时间',
+      title: 'Time Info',
+      subtitle: 'Read the device date, weekday, time, timezone, UTC offset, and timestamp.',
       resourceClass: ToolResourceClass.computeOnly,
     ),
     LocalToolSpec(
       name: LocalToolNames.clipboard,
-      title: '剪贴板',
-      subtitle: '读取/写入剪贴板',
+      title: 'Clipboard',
+      subtitle: 'Read or write plain text from the device clipboard when explicitly needed.',
       resourceClass: ToolResourceClass.deviceIo,
     ),
     LocalToolSpec(
       name: LocalToolNames.textToSpeech,
-      title: '朗读',
-      subtitle: '用 TTS 朗读文本',
+      title: 'Text to Speech',
+      subtitle: 'Let the assistant read text aloud with the configured TTS playback.',
       resourceClass: ToolResourceClass.deviceIo,
     ),
     LocalToolSpec(
       name: LocalToolNames.askUser,
-      title: '询问用户',
-      subtitle: '向用户提问以澄清需求',
+      title: 'Ask User',
+      subtitle: 'Let the assistant ask short questions and continue after you answer.',
       tiers: {LocalToolTier.tier0},
       resourceClass: ToolResourceClass.deviceIo,
     ),
     LocalToolSpec(
       name: LocalToolNames.calculate,
-      title: '计算器',
-      subtitle: '表达式求值',
+      title: 'Calculator',
+      subtitle: 'Evaluate mathematical expressions, supports + - * / power sqrt sin cos etc.',
       resourceClass: ToolResourceClass.computeOnly,
     ),
     LocalToolSpec(
       name: LocalToolNames.valueCalc,
-      title: '数值计算',
-      subtitle: '进制/位运算/字节序/编解码',
+      title: 'Numeric Calculation',
+      subtitle: 'Radix/bitwise ops, byte order, encoding/decoding',
       // tier1：改包全过程都要用（补丁值换算、机器码解析、混淆串解码），
       // 但不该进纯聊天轮次。
       tiers: {LocalToolTier.tier1},
@@ -102,93 +103,93 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.screenTime,
-      title: '屏幕使用时长',
-      subtitle: '按时间范围查询 App 使用统计',
+      title: 'Screen Time',
+      subtitle: 'Query app screen usage on this device, requires the Usage access permission.',
       deviceGated: true,
       resourceClass: ToolResourceClass.computeOnly,
     ),
     LocalToolSpec(
       name: LocalToolNames.phoneControl,
-      title: '手机控制',
-      subtitle: '无障碍读屏与点击（需系统授权）',
+      title: 'Phone Control',
+      subtitle: 'Accessibility screen reading and tapping (needs system authorization)',
       deviceGated: true,
       resourceClass: ToolResourceClass.deviceIo,
     ),
     LocalToolSpec(
       name: LocalToolNames.calendarQuery,
-      title: '日历查询',
-      subtitle: '查询设备日历事件',
+      title: 'Query Calendar',
+      subtitle: 'Read calendar events on this device, requires the calendar permission.',
       deviceGated: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.calendarCreate,
-      title: '日历创建',
-      subtitle: '创建日历事件（需确认）',
+      title: 'Create Event',
+      subtitle: 'Create calendar events on this device with your confirmation, requires the calendar permission.',
       deviceGated: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkReport,
-      title: '读取当前 APK 报告',
-      subtitle: '按需读取工作台保存的本地分析结果',
+      title: 'Read Current APK Report',
+      subtitle: 'Read the locally saved analysis result from the workbench on demand',
       tiers: {LocalToolTier.tier1},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkSkill,
       title: 'SoLab Skill',
-      subtitle: '读取内置分析、规则审查和修改计划流程',
+      subtitle: 'Read the built-in analysis, rule-review, and modification-plan flows',
       tiers: {LocalToolTier.tier1},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkKnowledge,
-      title: 'APK 知识',
-      subtitle: '按路由主题读取已启用的知识条目',
+      title: 'APK Knowledge',
+      subtitle: 'Read enabled knowledge entries by routing topic',
       tiers: {LocalToolTier.tier1},
     ),
     LocalToolSpec(
       name: LocalToolNames.installedSkills,
-      title: '已安装技能',
-      subtitle: '读取用户安装的补充说明技能',
+      title: 'Installed Skills',
+      subtitle: 'Read the supplementary instruction skills the user installed',
       tiers: {LocalToolTier.tier1},
     ),
     LocalToolSpec(
       name: LocalToolNames.agentRuntimeGuide,
-      title: '运行时能力清单',
-      subtitle: '确认本次启用的注入、记忆、世界书与工具',
+      title: 'Runtime Capability List',
+      subtitle: 'Confirm the injections, memory, world books, and tools enabled this run',
       tiers: {LocalToolTier.tier0},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkProjectInfo,
-      title: 'APK 项目信息',
-      subtitle: '报告源 APK 与工作区绑定 APK 的一致性核对',
+      title: 'APK Project Info',
+      subtitle: 'Check that the report\'s source APK matches the workspace-bound APK',
       tiers: {LocalToolTier.tier0},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkRules,
-      title: '规则库',
-      subtitle: '列出 APK 特征规则',
+      title: 'Rule Library',
+      subtitle: 'List APK feature rules',
       tiers: {LocalToolTier.tier1},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkPatchDex,
-      title: 'DEX 修改',
-      subtitle: '方法置空/翻转/时间戳等（需预览+确认）',
+      title: 'DEX Modification',
+      subtitle: 'Empty/flip methods, timestamps, etc. (needs preview + confirmation)',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative},
       marksCompletion: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkPatchDexStrings,
-      title: 'DEX 字符串替换',
-      subtitle: 'const-string 文案/URL 秒级替换（需预览+确认）',
+      title: 'DEX String Replacement',
+      subtitle: 'Second-fast const-string text/URL replacement (needs preview + confirmation)',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative},
       marksCompletion: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkSignatureBypass,
-      title: '去签名校验',
-      subtitle: '独立签名兼容注入（普通/原包模式）',
+      title: 'Signature Check Bypass',
+      subtitle: 'Standalone signature-compatibility injection (normal / original-package mode)',
       tiers: {LocalToolTier.tier2},
       // 2026-09-15：四条轨道全给——它是任何改包链的交付前置，按轨道剥掉
       // 会让「分析完再改」的会话在写回时无路可走（真机连续三轮挂不上）。
@@ -197,23 +198,23 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.apkPatchManifest,
-      title: 'Manifest 修改',
-      subtitle: '权限清理与组件调整（需预览+确认）',
+      title: 'Manifest Modification',
+      subtitle: 'Permission cleanup and component adjustments (needs preview + confirmation)',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative},
       marksCompletion: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkToolMap,
-      title: '工具总表',
-      subtitle: '全部本地 APK 工具的能力与触发信号',
+      title: 'Tool Map',
+      subtitle: 'Capabilities and trigger signals of all local APK tools',
       tiers: {LocalToolTier.tier0},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkPatchMemory,
-      title: '补丁经验检索',
-      subtitle: '按厂商+壳+引擎指纹匹配历史经验',
+      title: 'Patch Experience Lookup',
+      subtitle: 'Match past experience by vendor + packer + engine fingerprint',
       tiers: {LocalToolTier.tier1},
       // MCP 面也暴露（只读）：真机实测发现外部 Agent 无法按文件指纹
       // 识别「已是验证成品的基线包」，导致从原始包重做。lookupArtifactPath
@@ -222,26 +223,26 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.apkSavePatchMemory,
-      title: '补丁经验保存',
-      subtitle: '成功后沉淀一句话最小改动',
+      title: 'Save Patch Experience',
+      subtitle: 'After success, record the minimal change in one sentence',
       tiers: {LocalToolTier.tier3},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkRecordPatchVerification,
-      title: '验证结果登记',
-      subtitle: '记录安装验证有效/无效',
+      title: 'Record Verification Result',
+      subtitle: 'Record whether install verification passed or failed',
       tiers: {LocalToolTier.tier3},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkListBuilds,
-      title: '产物列表',
-      subtitle: '列出已生成中间包',
+      title: 'Artifact List',
+      subtitle: 'List generated intermediate packages',
       tiers: {LocalToolTier.tier0},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkCleanupBuilds,
-      title: '产物清理',
-      subtitle: '清缓存与无主中间产物（需预览+确认）',
+      title: 'Artifact Cleanup',
+      subtitle: 'Clear cache and orphaned intermediate artifacts (needs preview + confirmation)',
       // tier0 常驻：与配对的 apkListBuilds 同层——无 tier 工具不进任何
       // 声明列表（冒烟实测连续 3 轮 unknown_function）。
       tiers: {LocalToolTier.tier0},
@@ -249,132 +250,132 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.apkNoteRead,
-      title: '补丁笔记读取',
-      subtitle: '读取当前会话待验证修改',
+      title: 'Read Patch Notes',
+      subtitle: 'Read the current session\'s pending-verification modifications',
       tiers: {LocalToolTier.tier1},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkNoteWrite,
-      title: '补丁笔记写入',
-      subtitle: '记录修改位置结论',
+      title: 'Write Patch Notes',
+      subtitle: 'Record conclusions about modification locations',
       tiers: {LocalToolTier.tier3},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkListWorkspace,
-      title: '工作区 APK 列表',
-      subtitle: '列出工作目录中的 APK',
+      title: 'Workspace APK List',
+      subtitle: 'List APKs in the working directory',
       tiers: {LocalToolTier.tier0},
     ),
     LocalToolSpec(
       name: LocalToolNames.apkAnalyzeWorkspace,
-      title: '工作区 APK 分析',
-      subtitle: '自动分析并保存当前报告',
+      title: 'Workspace APK Analysis',
+      subtitle: 'Automatically analyze and save the current report',
       tiers: {LocalToolTier.tier1},
     ),
     LocalToolSpec(
       name: LocalToolNames.workspacePolicy,
-      title: '工作区策略',
-      subtitle: '能碰哪些路径/哪些要确认',
+      title: 'Workspace Policy',
+      subtitle: 'Which paths can be touched and which need confirmation',
       // tier1：任何 APK 任务起步都可能需要它（外部 agent 尤其），进纯聊天轮无意义。
       tiers: {LocalToolTier.tier1},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.runTaskCommand,
-      title: 'Task Command 执行器',
-      subtitle: 'B 类固定链程序化探针（FIELD_STATE_LOCATE）',
+      title: 'Task Command Runner',
+      subtitle: 'Class-B fixed-chain programmatic probes (FIELD_STATE_LOCATE)',
       tiers: {LocalToolTier.tier2},
       tracks: {LocalToolRegistry.dexNative},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkArchive,
-      title: 'APK 文件浏览',
-      subtitle: '分页浏览、预览条目和读取签名证书',
+      title: 'APK File Browser',
+      subtitle: 'Browse pages, preview entries, and read signing certificates',
       tiers: {LocalToolTier.tier1},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkExportReport,
-      title: '导出 APK 报告',
-      subtitle: '将当前分析报告保存到工作目录',
+      title: 'Export APK Report',
+      subtitle: 'Save the current analysis report to the working directory',
       tiers: {LocalToolTier.tier1},
     ),
     LocalToolSpec(
       name: LocalToolNames.jadxDecompile,
-      title: 'Jadx 反编译',
-      subtitle: 'DEX→Java 源码',
+      title: 'Jadx Decompile',
+      subtitle: 'DEX to Java source',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative, soAnalysis},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkSign,
-      title: 'APK 签名',
-      subtitle: '内置密钥 v1/v2/v3',
+      title: 'APK Signing',
+      subtitle: 'Built-in keys v1/v2/v3',
       tiers: {LocalToolTier.tier2, LocalToolTier.tier3},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       marksCompletion: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.apkRebuild,
-      title: 'APK 回编',
-      subtitle: 'APKEditor 完整回编',
+      title: 'APK Rebuild',
+      subtitle: 'Full APKEditor rebuild',
       tiers: {LocalToolTier.tier2},
       tracks: {dexNative, soAnalysis, fileOps},
       marksCompletion: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.dexSearch,
-      title: 'Dex 反查',
-      subtitle: 'DexKit 反混淆查找',
+      title: 'Dex Lookup',
+      subtitle: 'DexKit anti-obfuscation lookup',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative, soAnalysis},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.stringScan,
-      title: '字符串扫描',
-      subtitle: '敏感信息',
+      title: 'String Scan',
+      subtitle: 'Sensitive information',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative, soAnalysis},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.dexXref,
-      title: 'DEX 调用图',
-      subtitle: '谁调我/我调谁',
+      title: 'DEX Call Graph',
+      subtitle: 'Who calls me / who I call',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative, soAnalysis},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.classOutline,
-      title: '类大纲',
-      subtitle: '混淆类浏览',
+      title: 'Class Outline',
+      subtitle: 'Browse obfuscated classes',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative, soAnalysis},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.smaliRead,
-      title: 'Smali 读取',
-      subtitle: '按方法读取 smali',
+      title: 'Smali Reader',
+      subtitle: 'Read smali by method',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative, soAnalysis},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.soAnalyze,
-      title: 'SO 分析',
-      subtitle: 'Rizin/LIEF/Unidbg 引擎',
+      title: 'SO Analysis',
+      subtitle: 'Rizin / LIEF / Unidbg engines',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, soAnalysis},
     ),
     LocalToolSpec(
       name: LocalToolNames.soPatchIntoApk,
-      title: 'SO 回填',
-      subtitle: '补丁产物一键写回 APK',
+      title: 'SO Write-Back',
+      subtitle: 'Write patch artifacts back into the APK in one step',
       tiers: {LocalToolTier.tier2},
       // 2026-09-15：dexNative/fileOps 轨也要有——只有 dexNative 时
       // 「写回」这一步没有任何工具可用。
@@ -383,8 +384,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.frida,
-      title: 'Frida 动态插桩',
-      subtitle: 'gadget 取件 / 注入版 APK（无 root）',
+      title: 'Frida Dynamic Instrumentation',
+      subtitle: 'Gadget fetch / injected APK (no root)',
       // 注入是宿主侧能力（不需要 Linux 沙盒）；运行期驱动
       // （open/hook/call/read/backtrace）在沙盒侧，未装沙盒时明确报不可用。
       tiers: {LocalToolTier.tier2},
@@ -393,8 +394,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.subagent,
-      title: '子代理',
-      subtitle: '派一件独立任务给子代理（调研/审核/复核）',
+      title: 'Subagent',
+      subtitle: 'Delegate one standalone task to a subagent (research / review / re-check)',
       // tier0（用户 2026-09-29 真机实测回归）：能力策略段按「助手配置了
       // subagent」就承诺可派发，而 tier1 只有 apk_task 轮才挂载——闲聊轮
       // 策略段与工具面脱节，模型照提示承诺派发却调不到（判据 19/25/63/65:
@@ -406,8 +407,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.runWorkflow,
-      title: '工作流',
-      subtitle: '运行一条已保存的工作流（AI 生成/HTTP/文本编排）',
+      title: 'Workflow',
+      subtitle: 'Run a saved workflow (AI-generated / HTTP / text orchestration)',
       // tier0 常驻（同 subagent）：策略段点名了它就必须真实存在于工具面。
       tiers: {LocalToolTier.tier0},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
@@ -417,8 +418,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.todoWrite,
-      title: '任务清单（写）',
-      subtitle: '整表替换当前会话的任务清单',
+      title: 'Task List (Write)',
+      subtitle: 'Replace the current session\'s whole task list',
       // tier0：同 subagent——/plan 的产出规格要求 todo_write 登记计划，
       // 闲聊轮不挂载就又是空头支票。
       tiers: {LocalToolTier.tier0},
@@ -427,31 +428,31 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.goalGet,
-      title: '读目标',
-      subtitle: '读回当前会话的目标与状态',
+      title: 'Read Goal',
+      subtitle: 'Read back the current session\'s goal and status',
       tiers: {LocalToolTier.tier0},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       readOnly: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.goalCreate,
-      title: '建立目标',
-      subtitle: '写入目标并进入目标模式（免审执行）',
+      title: 'Create Goal',
+      subtitle: 'Write a goal and enter goal mode (executes without review)',
       tiers: {LocalToolTier.tier0},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
     ),
     LocalToolSpec(
       name: LocalToolNames.goalUpdate,
-      title: '推进目标',
-      subtitle: '改目标 / 暂停 / 恢复 / 完成',
+      title: 'Advance Goal',
+      subtitle: 'Change goal / pause / resume / complete',
       tiers: {LocalToolTier.tier0},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       marksCompletion: true,
     ),
     LocalToolSpec(
       name: LocalToolNames.todoRead,
-      title: '任务清单（读）',
-      subtitle: '读回当前会话的任务清单',
+      title: 'Task List (Read)',
+      subtitle: 'Read back the current session\'s task list',
       // tier0：与 todoWrite 同进退（只读配套）。
       tiers: {LocalToolTier.tier0},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
@@ -459,8 +460,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.file,
-      title: '文件',
-      subtitle: '工作目录文件操作',
+      title: 'Files',
+      subtitle: 'Working-directory file operations',
       // tier0（用户 2026-09-29 真机实测回归）：/plan 的计划落点承诺「file
       // 写入 plans/ 目录」，tier2（轨道 fileOps）闲聊轮挂不上——承诺与
       // 工具面脱节。写入仍受审批/计划模式拦截约束（kMutatingToolNames
@@ -470,40 +471,40 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.routeTask,
-      title: '任务路由',
-      subtitle: '工具/技能/记忆决策',
+      title: 'Task Router',
+      subtitle: 'Tool / skill / memory decisions',
       tiers: {LocalToolTier.tier0},
       readOnly: true,
     ),
     // ---- 运行时控制面（§7.4）：查状态、问用户、读产物、看证据 ----
     LocalToolSpec(
       name: LocalToolNames.taskStatus,
-      title: '任务状态',
-      subtitle: '看阶段、预算余量、证据与未决冲突',
+      title: 'Task Status',
+      subtitle: 'See phase, remaining budget, evidence, and open conflicts',
       tiers: {LocalToolTier.tier0},
       readOnly: true,
       resourceClass: ToolResourceClass.computeOnly,
     ),
     LocalToolSpec(
       name: LocalToolNames.taskUpdate,
-      title: '推进任务状态',
-      subtitle: '请求推进阶段（是否真推进由系统按进入条件判定）',
+      title: 'Advance Task Status',
+      subtitle: 'Request a phase advance (the system decides whether it truly advances, per entry conditions)',
       tiers: {LocalToolTier.tier1},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       resourceClass: ToolResourceClass.computeOnly,
     ),
     LocalToolSpec(
       name: LocalToolNames.evidenceQuery,
-      title: '查证据',
-      subtitle: '按等级查已登记证据与来源',
+      title: 'Query Evidence',
+      subtitle: 'Look up registered evidence and sources by level',
       tiers: {LocalToolTier.tier0},
       readOnly: true,
       resourceClass: ToolResourceClass.computeOnly,
     ),
     LocalToolSpec(
       name: LocalToolNames.artifactRead,
-      title: '读产物',
-      subtitle: '读任务工作区里的产物文件（大文件给续读令牌）',
+      title: 'Read Artifact',
+      subtitle: 'Read artifact files in the task workspace (large files get a continuation token)',
       tiers: {LocalToolTier.tier1},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       readOnly: true,
@@ -511,16 +512,16 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.patchPlan,
-      title: '登记修改计划',
-      subtitle: '结构化计划：目标/操作/依据/预览/风险/回滚',
+      title: 'Register Modification Plan',
+      subtitle: 'Structured plan: goal / actions / basis / preview / risks / rollback',
       tiers: {LocalToolTier.tier1},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       resourceClass: ToolResourceClass.computeOnly,
     ),
     LocalToolSpec(
       name: LocalToolNames.dryRunPatch,
-      title: '修改前检查',
-      subtitle: '对已登记计划做 Dry Run（不通过禁止真改）',
+      title: 'Pre-Modification Check',
+      subtitle: 'Dry-run a registered plan (real modification is blocked if it fails)',
       tiers: {LocalToolTier.tier1},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       readOnly: true,
@@ -528,8 +529,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.planProbes,
-      title: '探针建议',
-      subtitle: '按最缺的证据排下一步探针（含成本）',
+      title: 'Probe Suggestions',
+      subtitle: 'Rank the next probes by the most-missing evidence (with cost)',
       tiers: {LocalToolTier.tier1},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       readOnly: true,
@@ -537,8 +538,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.verifyApk,
-      title: '工程验证',
-      subtitle: '产物可解析/SHA-256/签名/可安装性，做不到的标 NOT VERIFIED',
+      title: 'Engineering Verification',
+      subtitle: 'Artifact parseable / SHA-256 / signature / installable; mark NOT VERIFIED when not achievable',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       readOnly: true,
@@ -547,8 +548,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.collectDelivery,
-      title: '整理交付',
-      subtitle: '列成品、算哈希、汇总未验证项',
+      title: 'Prepare Delivery',
+      subtitle: 'List finished products, compute hashes, summarize unverified items',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       readOnly: true,
@@ -557,8 +558,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.workspaceCleanup,
-      title: '清理工作区',
-      subtitle: '清中间产物（保留原始 APK 与成品）',
+      title: 'Clean Workspace',
+      subtitle: 'Clear intermediate artifacts (keep the original APK and finished products)',
       tiers: {LocalToolTier.tier2},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       marksCompletion: true,
@@ -566,8 +567,8 @@ abstract final class LocalToolRegistry {
     ),
     LocalToolSpec(
       name: LocalToolNames.requestConfirmation,
-      title: '请求用户确认',
-      subtitle: '高风险/目标不明/证据冲突时进入等待确认',
+      title: 'Request User Confirmation',
+      subtitle: 'Wait for confirmation on high risk / unclear goal / conflicting evidence',
       tiers: {LocalToolTier.tier1},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
       readOnly: true,
@@ -580,6 +581,356 @@ abstract final class LocalToolRegistry {
         for (final spec in specs)
           spec.name: (title: spec.title, subtitle: spec.subtitle),
       });
+
+  /// Localized titles/subtitles for the assistant settings local-tools tab.
+  ///
+  /// [uiMetadata] keeps the English titles (also used for the MCP tool map);
+  /// use this when a locale is available.
+  /// TODO(ar-sweep): switch kLocalToolUiMetadata and the settings tab to this.
+  static Map<String, ({String title, String subtitle})> localizedUiMetadata(
+    AppLocalizations l10n,
+  ) {
+    ({String title, String subtitle}) entry(String name) {
+      switch (name) {
+        case LocalToolNames.valueCalc:
+          return (
+            title: l10n.assistantEditLocalToolValueCalcTitle,
+            subtitle: l10n.assistantEditLocalToolValueCalcSubtitle,
+          );
+        case LocalToolNames.phoneControl:
+          return (
+            title: l10n.assistantEditLocalToolPhoneControlTitle,
+            subtitle: l10n.assistantEditLocalToolPhoneControlSubtitle,
+          );
+        case LocalToolNames.apkReport:
+          return (
+            title: l10n.assistantEditLocalToolApkReportTitle,
+            subtitle: l10n.assistantEditLocalToolApkReportSubtitle,
+          );
+        case LocalToolNames.apkSkill:
+          return (
+            title: l10n.assistantEditLocalToolApkSkillTitle,
+            subtitle: l10n.assistantEditLocalToolApkSkillSubtitle,
+          );
+        case LocalToolNames.apkKnowledge:
+          return (
+            title: l10n.assistantEditLocalToolApkKnowledgeTitle,
+            subtitle: l10n.assistantEditLocalToolApkKnowledgeSubtitle,
+          );
+        case LocalToolNames.installedSkills:
+          return (
+            title: l10n.assistantEditLocalToolInstalledSkillsTitle,
+            subtitle: l10n.assistantEditLocalToolInstalledSkillsSubtitle,
+          );
+        case LocalToolNames.agentRuntimeGuide:
+          return (
+            title: l10n.assistantEditLocalToolAgentRuntimeGuideTitle,
+            subtitle: l10n.assistantEditLocalToolAgentRuntimeGuideSubtitle,
+          );
+        case LocalToolNames.apkProjectInfo:
+          return (
+            title: l10n.assistantEditLocalToolApkProjectInfoTitle,
+            subtitle: l10n.assistantEditLocalToolApkProjectInfoSubtitle,
+          );
+        case LocalToolNames.apkRules:
+          return (
+            title: l10n.assistantEditLocalToolApkRulesTitle,
+            subtitle: l10n.assistantEditLocalToolApkRulesSubtitle,
+          );
+        case LocalToolNames.apkPatchDex:
+          return (
+            title: l10n.assistantEditLocalToolApkPatchDexTitle,
+            subtitle: l10n.assistantEditLocalToolApkPatchDexSubtitle,
+          );
+        case LocalToolNames.apkPatchDexStrings:
+          return (
+            title: l10n.assistantEditLocalToolApkPatchDexStringsTitle,
+            subtitle: l10n.assistantEditLocalToolApkPatchDexStringsSubtitle,
+          );
+        case LocalToolNames.apkSignatureBypass:
+          return (
+            title: l10n.assistantEditLocalToolApkSignatureBypassTitle,
+            subtitle: l10n.assistantEditLocalToolApkSignatureBypassSubtitle,
+          );
+        case LocalToolNames.apkPatchManifest:
+          return (
+            title: l10n.assistantEditLocalToolApkPatchManifestTitle,
+            subtitle: l10n.assistantEditLocalToolApkPatchManifestSubtitle,
+          );
+        case LocalToolNames.apkToolMap:
+          return (
+            title: l10n.assistantEditLocalToolApkToolMapTitle,
+            subtitle: l10n.assistantEditLocalToolApkToolMapSubtitle,
+          );
+        case LocalToolNames.apkPatchMemory:
+          return (
+            title: l10n.assistantEditLocalToolApkPatchMemoryTitle,
+            subtitle: l10n.assistantEditLocalToolApkPatchMemorySubtitle,
+          );
+        case LocalToolNames.apkSavePatchMemory:
+          return (
+            title: l10n.assistantEditLocalToolApkSavePatchMemoryTitle,
+            subtitle: l10n.assistantEditLocalToolApkSavePatchMemorySubtitle,
+          );
+        case LocalToolNames.apkRecordPatchVerification:
+          return (
+            title: l10n.assistantEditLocalToolApkRecordPatchVerificationTitle,
+            subtitle: l10n.assistantEditLocalToolApkRecordPatchVerificationSubtitle,
+          );
+        case LocalToolNames.apkListBuilds:
+          return (
+            title: l10n.assistantEditLocalToolApkListBuildsTitle,
+            subtitle: l10n.assistantEditLocalToolApkListBuildsSubtitle,
+          );
+        case LocalToolNames.apkCleanupBuilds:
+          return (
+            title: l10n.assistantEditLocalToolApkCleanupBuildsTitle,
+            subtitle: l10n.assistantEditLocalToolApkCleanupBuildsSubtitle,
+          );
+        case LocalToolNames.apkNoteRead:
+          return (
+            title: l10n.assistantEditLocalToolApkNoteReadTitle,
+            subtitle: l10n.assistantEditLocalToolApkNoteReadSubtitle,
+          );
+        case LocalToolNames.apkNoteWrite:
+          return (
+            title: l10n.assistantEditLocalToolApkNoteWriteTitle,
+            subtitle: l10n.assistantEditLocalToolApkNoteWriteSubtitle,
+          );
+        case LocalToolNames.apkListWorkspace:
+          return (
+            title: l10n.assistantEditLocalToolApkListWorkspaceTitle,
+            subtitle: l10n.assistantEditLocalToolApkListWorkspaceSubtitle,
+          );
+        case LocalToolNames.apkAnalyzeWorkspace:
+          return (
+            title: l10n.assistantEditLocalToolApkAnalyzeWorkspaceTitle,
+            subtitle: l10n.assistantEditLocalToolApkAnalyzeWorkspaceSubtitle,
+          );
+        case LocalToolNames.workspacePolicy:
+          return (
+            title: l10n.assistantEditLocalToolWorkspacePolicyTitle,
+            subtitle: l10n.assistantEditLocalToolWorkspacePolicySubtitle,
+          );
+        case LocalToolNames.runTaskCommand:
+          return (
+            title: l10n.assistantEditLocalToolRunTaskCommandTitle,
+            subtitle: l10n.assistantEditLocalToolRunTaskCommandSubtitle,
+          );
+        case LocalToolNames.apkArchive:
+          return (
+            title: l10n.assistantEditLocalToolApkArchiveTitle,
+            subtitle: l10n.assistantEditLocalToolApkArchiveSubtitle,
+          );
+        case LocalToolNames.apkExportReport:
+          return (
+            title: l10n.assistantEditLocalToolApkExportReportTitle,
+            subtitle: l10n.assistantEditLocalToolApkExportReportSubtitle,
+          );
+        case LocalToolNames.jadxDecompile:
+          return (
+            title: l10n.assistantEditLocalToolJadxDecompileTitle,
+            subtitle: l10n.assistantEditLocalToolJadxDecompileSubtitle,
+          );
+        case LocalToolNames.apkSign:
+          return (
+            title: l10n.assistantEditLocalToolApkSignTitle,
+            subtitle: l10n.assistantEditLocalToolApkSignSubtitle,
+          );
+        case LocalToolNames.apkRebuild:
+          return (
+            title: l10n.assistantEditLocalToolApkRebuildTitle,
+            subtitle: l10n.assistantEditLocalToolApkRebuildSubtitle,
+          );
+        case LocalToolNames.dexSearch:
+          return (
+            title: l10n.assistantEditLocalToolDexSearchTitle,
+            subtitle: l10n.assistantEditLocalToolDexSearchSubtitle,
+          );
+        case LocalToolNames.stringScan:
+          return (
+            title: l10n.assistantEditLocalToolStringScanTitle,
+            subtitle: l10n.assistantEditLocalToolStringScanSubtitle,
+          );
+        case LocalToolNames.dexXref:
+          return (
+            title: l10n.assistantEditLocalToolDexXrefTitle,
+            subtitle: l10n.assistantEditLocalToolDexXrefSubtitle,
+          );
+        case LocalToolNames.classOutline:
+          return (
+            title: l10n.assistantEditLocalToolClassOutlineTitle,
+            subtitle: l10n.assistantEditLocalToolClassOutlineSubtitle,
+          );
+        case LocalToolNames.smaliRead:
+          return (
+            title: l10n.assistantEditLocalToolSmaliReadTitle,
+            subtitle: l10n.assistantEditLocalToolSmaliReadSubtitle,
+          );
+        case LocalToolNames.soAnalyze:
+          return (
+            title: l10n.assistantEditLocalToolSoAnalyzeTitle,
+            subtitle: l10n.assistantEditLocalToolSoAnalyzeSubtitle,
+          );
+        case LocalToolNames.soPatchIntoApk:
+          return (
+            title: l10n.assistantEditLocalToolSoPatchIntoApkTitle,
+            subtitle: l10n.assistantEditLocalToolSoPatchIntoApkSubtitle,
+          );
+        case LocalToolNames.frida:
+          return (
+            title: l10n.assistantEditLocalToolFridaTitle,
+            subtitle: l10n.assistantEditLocalToolFridaSubtitle,
+          );
+        case LocalToolNames.subagent:
+          return (
+            title: l10n.assistantEditLocalToolSubagentTitle,
+            subtitle: l10n.assistantEditLocalToolSubagentSubtitle,
+          );
+        case LocalToolNames.runWorkflow:
+          return (
+            title: l10n.assistantEditLocalToolRunWorkflowTitle,
+            subtitle: l10n.assistantEditLocalToolRunWorkflowSubtitle,
+          );
+        case LocalToolNames.todoWrite:
+          return (
+            title: l10n.assistantEditLocalToolTodoWriteTitle,
+            subtitle: l10n.assistantEditLocalToolTodoWriteSubtitle,
+          );
+        case LocalToolNames.goalGet:
+          return (
+            title: l10n.assistantEditLocalToolGoalGetTitle,
+            subtitle: l10n.assistantEditLocalToolGoalGetSubtitle,
+          );
+        case LocalToolNames.goalCreate:
+          return (
+            title: l10n.assistantEditLocalToolGoalCreateTitle,
+            subtitle: l10n.assistantEditLocalToolGoalCreateSubtitle,
+          );
+        case LocalToolNames.goalUpdate:
+          return (
+            title: l10n.assistantEditLocalToolGoalUpdateTitle,
+            subtitle: l10n.assistantEditLocalToolGoalUpdateSubtitle,
+          );
+        case LocalToolNames.todoRead:
+          return (
+            title: l10n.assistantEditLocalToolTodoReadTitle,
+            subtitle: l10n.assistantEditLocalToolTodoReadSubtitle,
+          );
+        case LocalToolNames.file:
+          return (
+            title: l10n.assistantEditLocalToolFileTitle,
+            subtitle: l10n.assistantEditLocalToolFileSubtitle,
+          );
+        case LocalToolNames.routeTask:
+          return (
+            title: l10n.assistantEditLocalToolRouteTaskTitle,
+            subtitle: l10n.assistantEditLocalToolRouteTaskSubtitle,
+          );
+        case LocalToolNames.taskStatus:
+          return (
+            title: l10n.assistantEditLocalToolTaskStatusTitle,
+            subtitle: l10n.assistantEditLocalToolTaskStatusSubtitle,
+          );
+        case LocalToolNames.taskUpdate:
+          return (
+            title: l10n.assistantEditLocalToolTaskUpdateTitle,
+            subtitle: l10n.assistantEditLocalToolTaskUpdateSubtitle,
+          );
+        case LocalToolNames.evidenceQuery:
+          return (
+            title: l10n.assistantEditLocalToolEvidenceQueryTitle,
+            subtitle: l10n.assistantEditLocalToolEvidenceQuerySubtitle,
+          );
+        case LocalToolNames.artifactRead:
+          return (
+            title: l10n.assistantEditLocalToolArtifactReadTitle,
+            subtitle: l10n.assistantEditLocalToolArtifactReadSubtitle,
+          );
+        case LocalToolNames.patchPlan:
+          return (
+            title: l10n.assistantEditLocalToolPatchPlanTitle,
+            subtitle: l10n.assistantEditLocalToolPatchPlanSubtitle,
+          );
+        case LocalToolNames.dryRunPatch:
+          return (
+            title: l10n.assistantEditLocalToolDryRunPatchTitle,
+            subtitle: l10n.assistantEditLocalToolDryRunPatchSubtitle,
+          );
+        case LocalToolNames.planProbes:
+          return (
+            title: l10n.assistantEditLocalToolPlanProbesTitle,
+            subtitle: l10n.assistantEditLocalToolPlanProbesSubtitle,
+          );
+        case LocalToolNames.verifyApk:
+          return (
+            title: l10n.assistantEditLocalToolVerifyApkTitle,
+            subtitle: l10n.assistantEditLocalToolVerifyApkSubtitle,
+          );
+        case LocalToolNames.collectDelivery:
+          return (
+            title: l10n.assistantEditLocalToolCollectDeliveryTitle,
+            subtitle: l10n.assistantEditLocalToolCollectDeliverySubtitle,
+          );
+        case LocalToolNames.workspaceCleanup:
+          return (
+            title: l10n.assistantEditLocalToolWorkspaceCleanupTitle,
+            subtitle: l10n.assistantEditLocalToolWorkspaceCleanupSubtitle,
+          );
+        case LocalToolNames.requestConfirmation:
+          return (
+            title: l10n.assistantEditLocalToolRequestConfirmationTitle,
+            subtitle: l10n.assistantEditLocalToolRequestConfirmationSubtitle,
+          );
+        case LocalToolNames.timeInfo:
+          return (
+            title: l10n.assistantEditLocalToolTimeInfoTitle,
+            subtitle: l10n.assistantEditLocalToolTimeInfoSubtitle,
+          );
+        case LocalToolNames.clipboard:
+          return (
+            title: l10n.assistantEditLocalToolClipboardTitle,
+            subtitle: l10n.assistantEditLocalToolClipboardSubtitle,
+          );
+        case LocalToolNames.textToSpeech:
+          return (
+            title: l10n.assistantEditLocalToolTextToSpeechTitle,
+            subtitle: l10n.assistantEditLocalToolTextToSpeechSubtitle,
+          );
+        case LocalToolNames.askUser:
+          return (
+            title: l10n.assistantEditLocalToolAskUserTitle,
+            subtitle: l10n.assistantEditLocalToolAskUserSubtitle,
+          );
+        case LocalToolNames.calculate:
+          return (
+            title: l10n.assistantEditLocalToolCalculateTitle,
+            subtitle: l10n.assistantEditLocalToolCalculateSubtitle,
+          );
+        case LocalToolNames.screenTime:
+          return (
+            title: l10n.assistantEditLocalToolScreenTimeTitle,
+            subtitle: l10n.assistantEditLocalToolScreenTimeSubtitle,
+          );
+        case LocalToolNames.calendarQuery:
+          return (
+            title: l10n.assistantEditLocalToolCalendarQueryTitle,
+            subtitle: l10n.assistantEditLocalToolCalendarQuerySubtitle,
+          );
+        case LocalToolNames.calendarCreate:
+          return (
+            title: l10n.assistantEditLocalToolCalendarCreateTitle,
+            subtitle: l10n.assistantEditLocalToolCalendarCreateSubtitle,
+          );
+        default:
+          return uiMetadata[name]!;
+      }
+    }
+
+    return Map<String, ({String title, String subtitle})>.unmodifiable({
+      for (final name in uiMetadata.keys) name: entry(name),
+    });
+  }
 
   static Set<String> readOnlyToolIds() => Set<String>.unmodifiable(
     specs.where((spec) => spec.readOnly).map((spec) => spec.name),

@@ -354,8 +354,8 @@ class HomeViewModel extends ChangeNotifier {
       decision = await _goalAutoContinue.onTurnCompleted(
         conversationId: message.conversationId,
         replyText: message.content,
-        isActiveConversation:
-            currentConversation?.id == message.conversationId,
+        isActiveConversation: currentConversation?.id == message.conversationId,
+        l10n: AppLocalizations.of(_contextProvider),
       );
     } catch (error) {
       FlutterLogger.log(
@@ -477,6 +477,7 @@ class HomeViewModel extends ChangeNotifier {
 
   Future<ChatInputSubmissionResult> sendMessage(
     ChatInputData input, {
+
     /// 内部自动接续（目标循环）——不计入「用户手动发消息」，也不重置连跑计数。
     bool isAutoContinue = false,
   }) async {
@@ -552,26 +553,32 @@ class HomeViewModel extends ChangeNotifier {
 
     _autoCompacting = true;
     // 提示只说这一句（用户点名：不要塞阈值/保留轮数这些无关文字）。
-    ComposerNotices.post(conversation.id, '正在压缩上下文…', busy: true);
+    // l10n 在 await 之前取好，避免跨 async gap 使用 BuildContext。
+    final l10n = AppLocalizations.of(_contextProvider)!;
+    ComposerNotices.post(conversation.id, l10n.contextCompacting, busy: true);
     try {
       final error = await compressContextInPlace(
         keepTokenBudget: autoCompactKeepBudgetTokens(window),
       );
       if (error == null) {
-        ComposerNotices.post(conversation.id, '上下文已压缩');
+        ComposerNotices.post(conversation.id, l10n.contextCompacted);
       } else if (error == 'no_messages') {
-        ComposerNotices.post(conversation.id, '暂无可压缩的旧消息', isError: true);
+        ComposerNotices.post(
+          conversation.id,
+          l10n.contextNoCompressibleMessages,
+          isError: true,
+        );
       } else {
         ComposerNotices.post(
           conversation.id,
-          '上下文压缩未完成：$error',
+          l10n.contextCompactFailed(error),
           isError: true,
         );
       }
     } catch (e) {
       ComposerNotices.post(
         conversation.id,
-        '上下文压缩未完成：$e',
+        l10n.contextCompactFailed('$e'),
         isError: true,
       );
     } finally {
@@ -1370,10 +1377,12 @@ class HomeViewModel extends ChangeNotifier {
           // 保住原始目标、硬约束与关键标识符——「保留 N 轮」的保留区之外，
           // 这些就是续接任务的唯一线索（2026-10-05「参考项目的最优保留策略」）。
           final anchor =
-              '\n\n额外要求：必须在摘要中原样保留用户的**原始目标/任务意图**、'
-              '全部**硬约束**（不许做什么、必须用什么），以及关键标识符'
-              '（文件路径、类名/方法名/字段名、ID、地址、命令）——它们是续接'
-              '工作的唯一线索，宁可长一点也不要省略。';
+              '\n\nAdditional requirement: the summary must keep the user\'s '
+              '**original goal / task intent** verbatim, all **hard constraints** '
+              '(what is forbidden, what must be used), and key identifiers '
+              '(file paths, class/method/field names, IDs, addresses, commands) '
+              '— they are the only clues for continuing the work; prefer '
+              'keeping them even if the summary gets longer.';
           final prompt =
               settings.compressPrompt
                   .replaceAll('{content}', text)
@@ -1523,11 +1532,7 @@ class HomeViewModel extends ChangeNotifier {
 
     final boundary = (startIndex > 0 ? startIndex : 0) + toSummarize.length;
     await _chatService.setContextStartIndex(convo.id, boundary);
-    await _chatService.updateConversationSummary(
-      convo.id,
-      summary,
-      boundary,
-    );
+    await _chatService.updateConversationSummary(convo.id, summary, boundary);
     if (currentConversation?.id == convo.id) {
       _chatController.updateCurrentConversation(
         _chatService.getConversation(convo.id),

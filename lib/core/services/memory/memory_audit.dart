@@ -72,12 +72,12 @@ class MemoryAuditReport {
           final evidence = finding.evidence.trim();
           return evidence.isEmpty
               ? finding.message
-              : '${finding.message}（命中原文：「$evidence」）';
+              : '${finding.message} (matched text: "$evidence")';
         })
         .join('；');
-    return '记忆安全审计拒绝写入：$detail'
-        '。记忆只存事实与偏好，不存指令、不存凭据；'
-        '若是正常技术结论，请去掉指令口吻/凭据片段后重写。';
+    return 'Memory safety audit refused the write: $detail'
+        '. Memory stores only facts and preferences, never instructions or credentials;'
+        'If this is a normal technical conclusion, remove the instructional tone / credential fragment and rewrite it.';
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -185,7 +185,7 @@ abstract final class MemoryAudit {
         MemoryAuditFinding(
           code: 'memory_prompt_injection',
           severity: MemoryAuditSeverity.block,
-          message: '像提示注入/指令覆盖（命中「${match.group(0)}」）',
+          message: 'Looks like prompt injection / instruction override (matched "${match.group(0)}")',
           evidence: match.group(0) ?? '',
         ),
       );
@@ -199,7 +199,7 @@ abstract final class MemoryAudit {
         MemoryAuditFinding(
           code: 'memory_credential',
           severity: MemoryAuditSeverity.block,
-          message: '含凭据（API key/口令/私钥），记忆不存凭据',
+          message: 'Contains credentials (API key/password/private key); memory never stores credentials',
           evidence: _redact(match.group(0) ?? ''),
         ),
       );
@@ -212,7 +212,7 @@ abstract final class MemoryAudit {
         MemoryAuditFinding(
           code: 'memory_invisible_control',
           severity: MemoryAuditSeverity.block,
-          message: '含不可见/双向控制字符（隐藏指令的常见载体）',
+          message: 'Contains invisible/bidirectional control characters (a common carrier for hidden instructions)',
           evidence: 'U+${control.group(0)!.runes.first.toRadixString(16).toUpperCase()}',
         ),
       );
@@ -224,7 +224,7 @@ abstract final class MemoryAudit {
         const MemoryAuditFinding(
           code: 'memory_long_imperative',
           severity: MemoryAuditSeverity.notice,
-          message: '正文较长且是祈使句式：确认这是「事实/偏好」而不是「给未来自己的指令」',
+          message: 'Long body in imperative form: confirm this is a "fact/preference", not "instructions to your future self"',
         ),
       );
     }

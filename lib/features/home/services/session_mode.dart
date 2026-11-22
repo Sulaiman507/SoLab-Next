@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../solab_apk/services/apk_agent_policy.dart';
 import '../../../core/services/local_tools/local_tool_names.dart';
 import 'tool_approval_service.dart';
@@ -22,8 +23,26 @@ enum SessionMode {
   const SessionMode(this.wireName, this.title, this.subtitle);
 
   final String wireName;
+
+  /// Fallback display strings (used only when no [AppLocalizations] is
+  /// available, e.g. in unit tests). UI code must prefer [localizedTitle] /
+  /// [localizedSubtitle].
   final String title;
   final String subtitle;
+
+  /// Localized mode title, e.g. Plan / Goal.
+  String localizedTitle(AppLocalizations l10n) => switch (this) {
+    SessionMode.build => l10n.sessionModeBuildTitle,
+    SessionMode.plan => l10n.sessionModePlanTitle,
+    SessionMode.goal => l10n.sessionModeGoalTitle,
+  };
+
+  /// Localized mode subtitle (one-line explanation shown in the palette).
+  String localizedSubtitle(AppLocalizations l10n) => switch (this) {
+    SessionMode.build => l10n.sessionModeBuildSubtitle,
+    SessionMode.plan => l10n.sessionModePlanSubtitle,
+    SessionMode.goal => l10n.sessionModeGoalSubtitle,
+  };
 
   static SessionMode fromWire(String? value) => SessionMode.values.firstWhere(
     (m) => m.wireName == value,
@@ -305,17 +324,19 @@ class SessionModePolicy {
         'ok': false,
         'error': 'plan_mode_readonly',
         'message':
-            '当前是 /plan（计划模式）：变更类工具 $toolName 不可用。'
-            '先只调研并给出计划；用户发 /build 回到普通模式，或发 /goal <目标> '
-            '切到目标模式后才能执行改动。',
+            'You are in /plan (plan mode): mutating tools like $toolName '
+            'are unavailable. Research and present a plan first; send /build '
+            'to return to normal mode, or /goal <goal> to switch to goal mode '
+            'before making changes.',
         'recoverable': true,
       },
       SessionMode.goal => {
         'ok': false,
         'error': 'goal_not_set',
         'message':
-            '当前是 /goal 模式但还没有设定目标：先用 /goal <目标描述> 定下目标，'
-            '或用 /build 回到普通模式，然后才能调用 $toolName。',
+            'You are in /goal mode but no goal is set yet: set a goal first '
+            'with /goal <goal>, or send /build to return to normal mode, '
+            'then you may call $toolName.',
         'recoverable': true,
       },
       _ => null,
@@ -346,33 +367,52 @@ class SessionModePolicy {
     SessionMode.build =>
       // 自启用契约（用户 2026-10-03：参考项目里模型能自己开目标模式）：
       // 只在用户交来的是需要多轮自主推进的大目标时才宣告，普通问答不要用。
-      '如果用户交给你的是一个**需要多轮自主推进的大目标**（而不是一两轮就能答完的'
-          '问题），你可以在回复里**单独一行**输出 `${GoalLoopProtocol.enable} <目标描述>`：'
-          '系统会把本会话切到目标模式（免审批）并自动接续推进直到你宣告完成。'
-          '其余情况不要输出该标记；用普通问答即可。',
+      'If the user gives you a **large goal that needs several autonomous rounds** '
+          '(not a question answerable in one or two turns), you may output '
+          '`${GoalLoopProtocol.enable} <goal>` on **its own line** in your reply: '
+          'the system will switch this session to goal mode (no approvals) and '
+          'keep advancing automatically until you declare it done. '
+          'Otherwise do not output that marker; just answer normally.',
     SessionMode.plan =>
-      '当前处于计划模式（用户用 /plan 切换）：只做调研与分析，不要尝试改动'
-          '文件或产物（变更类工具已下线）。本模式的核心产出是一份计划，必须真的'
-          '给出，不能泛泛而谈：① 先用只读工具（或子代理）把现状摸清，不要凭空编；'
-          '② 计划分步列出，每一步写清做什么、动哪些文件/产物、用什么工具、'
-          '完成后如何验证；③ 把计划落成文档（file 工具写入工作区 plans/ 目录，'
-          '方便用户找到），并用 todo_write 登记成待办清单，方便执行阶段逐项跟进；'
-          '④ 明确标注「以上是计划，'
-          '尚未执行」。用户发 /build 回到普通模式，或发 /goal <目标> 切到'
-          '目标模式后才能执行改动。',
+      'You are in plan mode (the user switched with /plan): only research and '
+          'analyze, do not try to change files or artifacts (mutating tools are '
+          'offline). The core deliverable of this mode is a real plan — it must '
+          'actually be produced, not hand-waved: ① first map the current state '
+          'with read-only tools (or subagents), do not invent things; '
+          '② list the plan step by step, each step stating what to do, which '
+          'files/artifacts it touches, which tools to use, and how to verify it '
+          'afterwards; ③ write the plan down as a document (use the file tool '
+          'to write into the plans/ directory in the workspace, so the user can '
+          'find it) and register it as a todo list with todo_write for '
+          'step-by-step follow-up during execution; '
+          '④ clearly mark "this is a plan, not yet executed". The user must send '
+          '/build to return to normal mode, or /goal <goal> to switch to goal '
+          'mode, before changes can be executed.',
     SessionMode.goal =>
       goal.trim().isEmpty
-          ? '当前处于目标模式（用户用 /goal 切换）但尚未设定目标：先向用户确认目标，'
-                '或提示用户用 /goal <目标> 设定；目标设定前不要改动任何东西。'
-          : '当前处于目标模式。用户把目标交给了你：$goal——这是你自主推进的方向，'
-                '不是必须逐条达成的验收条件：围绕它调研、改动、验证，遇到歧义按目标'
-                '取舍，不必逐步请示；若发现更优路径或目标本身不成立，先说清你的判断'
-                '再行动。外部 MCP 工具与 shell、删除类操作仍会交给用户确认——那是'
-                '留给用户的最后一道闸，等待确认结果即可，不要重试或试图绕过。\n'
-                '自动推进协议：每轮结束后系统会**自动**让你继续推进（不用问用户'
-                '"要不要继续"）。终局时在回复**最后单独一行**输出标记：'
-                '① 目标已完成 → `${GoalLoopProtocol.done}`（可附一句结论/证据）；'
-                '② 被外部条件卡住、自己无法推进 → `${GoalLoopProtocol.stuck}` + 原因。'
-                '仍在推进中就不要输出标记。不要为了收工而假报完成——假报比多跑几轮更糟。',
+          ? 'You are in goal mode (the user switched with /goal) but no goal is '
+                'set yet: ask the user to confirm the goal first, or prompt them '
+                'to set one with /goal <goal>; do not change anything before the '
+                'goal is set.'
+          : 'You are in goal mode. The user gave you this goal: $goal — it is the '
+                'direction for you to pursue autonomously, not an acceptance '
+                'checklist to tick off one by one: research, change, and verify '
+                'around it; when ambiguous, decide by the goal without asking '
+                'step by step; if you find a better path or the goal itself does '
+                'not hold, state your judgment first, then act. External MCP '
+                'tools, shell, and delete operations will still go to the user '
+                'for confirmation — that is the last gate left to the user; wait '
+                'for the confirmation result, do not retry or try to bypass it.\n'
+                'Auto-advance protocol: after each round the system will '
+                '**automatically** let you keep going (do not ask the user '
+                '"shall I continue?"). At the end, output a marker on **the last '
+                'line alone**: '
+                '① goal done → `${GoalLoopProtocol.done}` (a conclusion/evidence '
+                'line may follow); '
+                '② blocked by external conditions and cannot proceed on your own '
+                '→ `${GoalLoopProtocol.stuck}` + reason. '
+                'Do not output a marker while still making progress. Do not fake '
+                'completion to stop early — faking it is worse than running a few '
+                'more rounds.',
   };
 }

@@ -11,7 +11,7 @@ class SubAgentRun {
     required this.startedAt,
     this.task = '',
     this.conversationId,
-    this.stage = '启动中',
+    this.stage = 'Starting…',
   });
 
   final String id;
@@ -44,7 +44,7 @@ class SubAgentRun {
 
   String get title {
     final name = label.isEmpty ? agent : '$agent（$label）';
-    return '子代理 $name · $stage';
+    return 'Subagent $name · $stage';
   }
 }
 

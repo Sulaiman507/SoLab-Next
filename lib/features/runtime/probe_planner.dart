@@ -102,12 +102,12 @@ class EvidenceFamily {
 
   /// 族 → 这一族解决的问题。
   static const Map<String, String> purpose = {
-    search: '缩小范围：目标大概在哪些类/方法/字符串附近',
-    field: '确认字段的读写点与所在方法',
-    xref: '确认调用关系与调用位置',
-    body: '看清方法体逻辑与实际分支',
-    native: '确认原生层引用与实现',
-    runtime: '确认目标行为是否真的改变',
+    search: 'Narrow the scope: roughly which classes, methods, or strings the target is near',
+    field: 'Confirm the field\'s read/write sites and their methods',
+    xref: 'Confirm the call relationships and call sites',
+    body: 'See the method body logic and its actual branches',
+    native: 'Confirm the native-layer references and implementation',
+    runtime: 'Confirm whether the target behavior actually changed',
   };
 
   static const Map<String, List<String>> returns = {
@@ -171,9 +171,9 @@ class ProbePlanner {
           if (!allowed.contains(tool)) continue;
           out.add(_make(
             tool: tool,
-            purpose: '解决未决冲突：${_conflictPurpose(open.first.claim)}',
+            purpose: 'Resolve the open conflict: ${_conflictPurpose(open.first.claim)}',
             expectedValue: 'high',
-            rationale: '两侧证据来自 ${used.join('/')}，需要第三个独立来源裁决',
+            rationale: 'Evidence on both sides comes from ${used.join('/')}, a third independent source is needed to decide',
           ));
         }
         if (out.isNotEmpty) break;
@@ -189,7 +189,7 @@ class ProbePlanner {
           tool: tool,
           purpose: EvidenceFamily.purpose[EvidenceFamily.search]!,
           expectedValue: 'high',
-          rationale: '当前没有任何证据，先定位候选范围',
+          rationale: 'There is no evidence yet; locate the candidate scope first',
         ));
       }
       if (out.isEmpty) return const [];
@@ -206,8 +206,8 @@ class ProbePlanner {
           tool: tool,
           purpose: EvidenceFamily.purpose[family]!,
           expectedValue: level == EvidenceLevel.candidate ? 'high' : 'medium',
-          rationale: '当前最高证据等级是 ${level.label}，'
-              '需要升到下一级才有资格下结论',
+          rationale: 'The current highest evidence level is ${level.label},'
+              'it must be raised one level before any conclusion is warranted',
         ));
       }
     }
@@ -218,10 +218,10 @@ class ProbePlanner {
         if (!EvidenceFamily.levelUpTools.contains(tool)) continue;
         out.add(_make(
           tool: tool,
-          purpose: '把证据从 ${level.label} 提到 Observed 以上',
+          purpose: 'Raise the evidence from ${level.label} to Observed or above',
           expectedValue: 'medium',
-          rationale: '本阶段的理想升级探针不可用，'
-              '先用能产生真实关系的工具推进',
+          rationale: 'The ideal upgrade probe for this phase is unavailable;'
+              'advance with a tool that produces real relationships first',
         ));
       }
     }
@@ -233,9 +233,9 @@ class ProbePlanner {
         if (c > 3) continue;
         out.add(_make(
           tool: tool,
-          purpose: '在当前阶段继续收集相关事实',
+          purpose: 'Keep collecting relevant facts in the current phase',
           expectedValue: 'low',
-          rationale: '本阶段没有更贴合的升级探针',
+          rationale: 'No better-fitting upgrade probe exists in this phase',
         ));
         if (out.length >= 2) break;
       }
@@ -326,5 +326,5 @@ class ProbePlanner {
   }
 
   static String _conflictPurpose(String claim) =>
-      claim.isEmpty ? '证据互相矛盾' : claim;
+      claim.isEmpty ? 'The evidence contradicts itself' : claim;
 }

@@ -528,7 +528,7 @@ class IndexQueryResult {
     return AnalyzerResult(
       query: query,
       summary: summary.isEmpty
-          ? '命中 ${hits.length} 项（索引 ${isComplete ? '完整' : '进行中'}）'
+          ? 'Matched ${hits.length} items (index ${isComplete ? 'complete' : 'in progress'})'
           : summary,
       score: hits.isEmpty ? 0 : 0.5,
       confidence: isComplete ? ConfidenceLevel.high : ConfidenceLevel.medium,
@@ -539,7 +539,7 @@ class IndexQueryResult {
           AnalyzerCandidate(
             locator: h.canonicalLocator,
             score: 0.5,
-            reason: '索引命中',
+            reason: 'Index hit',
           ),
       ],
       nextBestActions: hits.isEmpty

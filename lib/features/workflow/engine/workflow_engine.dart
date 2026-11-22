@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../l10n/app_localizations.dart';
+
 import '../models/workflow_models.dart';
 import 'workflow_validation.dart';
 
@@ -37,10 +39,12 @@ class WorkflowEngine {
     void Function(WorkflowRunLogEntry entry)? onLog,
     WorkflowRunControl? control,
     int maxSteps = 500,
+    AppLocalizations? l10n,
   }) async {
     final validation = validateWorkflow(
       definition,
       supportsCommands: host.supportsCommands,
+      l10n: l10n,
     );
     if (!validation.ok) {
       return WorkflowRunResult(
@@ -154,7 +158,7 @@ class WorkflowEngine {
       String output = '';
       String? error;
       try {
-        output = await _execute(node, nodeInput, outputs, host);
+        output = await _execute(node, nodeInput, outputs, host, l10n);
       } catch (err) {
         error = err.toString();
       }
@@ -173,7 +177,8 @@ class WorkflowEngine {
         type: node.type,
         status: error == null ? 'success' : 'failed',
         output: error == null && isCondition
-            ? '判定 $output（上游文本原样透传给下游）'
+            ? l10n?.workflowConditionJudged(output) ??
+                  '判定 $output（上游文本原样透传给下游）'
             : output,
         error: error,
       ));
@@ -232,9 +237,11 @@ class WorkflowEngine {
         .join('；');
     final String? error;
     if (cancelled) {
-      error = '运行已取消';
+      error = l10n?.workflowEngineRunCancelled ?? '运行已取消';
     } else if (budgetExceeded) {
-      error = '节点执行超过 $maxSteps 步上限，已中止（检查图是不是写成了环或扇出过大）';
+      error =
+          l10n?.workflowStepLimitExceeded(maxSteps) ??
+          '节点执行超过 $maxSteps 步上限，已中止（检查图是不是写成了环或扇出过大）';
     } else if (failureMessages.isNotEmpty) {
       error = failureText;
     } else {
@@ -277,6 +284,7 @@ class WorkflowEngine {
     String input,
     Map<String, String> outputs,
     WorkflowExecutorHost host,
+    AppLocalizations? l10n,
   ) async {
     String resolve(String raw) => interpolate(raw, outputs);
     switch (node.type) {
@@ -296,7 +304,7 @@ class WorkflowEngine {
           resolve((node.config['command'] ?? '').toString()),
         );
       case WorkflowNodeType.httpRequest:
-        return _http(node, resolve);
+        return _http(node, resolve, l10n);
       case WorkflowNodeType.condition:
         return branchOf(node, input, input);
       case WorkflowNodeType.loop:
@@ -337,10 +345,11 @@ class WorkflowEngine {
   Future<String> _http(
     WorkflowNode node,
     String Function(String) resolve,
+    AppLocalizations? l10n,
   ) async {
     final url = resolve((node.config['url'] ?? '').toString()).trim();
     if (url.isEmpty) {
-      throw StateError('HTTP 节点没有配置 URL');
+      throw StateError(l10n?.workflowHttpNoUrl ?? 'HTTP 节点没有配置 URL');
     }
     final method = resolve((node.config['method'] ?? 'GET').toString())
         .trim()
@@ -348,7 +357,7 @@ class WorkflowEngine {
     final body = resolve((node.config['body'] ?? '').toString());
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme) {
-      throw StateError('HTTP URL 无效：$url');
+      throw StateError(l10n?.workflowHttpInvalidUrl(url) ?? 'HTTP URL 无效：$url');
     }
     final request = http.Request(method, uri)
       ..headers['content-type'] = 'application/json';

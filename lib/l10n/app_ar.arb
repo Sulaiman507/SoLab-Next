@@ -4146,5 +4146,1364 @@
   "worldBookStickyLabel": "لزج (رسائل)",
   "worldBookTitle": "كتاب العالم",
   "worldBookUnnamed": "كتاب عالم بلا اسم",
-  "worldBookUnnamedEntry": "إدخال بلا اسم"
+  "worldBookUnnamedEntry": "إدخال بلا اسم",
+  "sessionModePlanBanner": "وضع الخطة · بحث فقط مع خطة خطوة بخطوة",
+  "sessionModeGoalBanner": "وضع الهدف",
+  "sessionModeGoalBannerWithGoal": "وضع الهدف · {goal}",
+  "@sessionModeGoalBannerWithGoal": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionModeExitTooltip": "الخروج من الوضع (عودة للعادي)",
+  "workspaceCardNoDirectory": "لم يتم تعيين مجلد عمل · اضغط هنا لاختيار واحد",
+  "workspaceNeedsAllFilesAccess": "يلزم إذن «الوصول إلى كل الملفات» لاختيار مجلد",
+  "contextCompacting": "جارٍ ضغط السياق…",
+  "contextCompacted": "تم ضغط السياق",
+  "contextNoCompressibleMessages": "لا توجد رسائل قديمة قابلة للضغط بعد",
+  "contextCompactFailed": "لم يكتمل ضغط السياق: {error}",
+  "@contextCompactFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkSignatureBypassTitle": "إزالة التوقيع الافتراضية",
+  "apkSignatureBypassOff": "متوقف",
+  "apkSignatureBypassNormal": "إزالة عادية",
+  "apkSignatureBypassOriginalApk": "إزالة بالحزمة الأصلية",
+  "apkSignatureBypassDpatch": "إزالة DPatch",
+  "fieldRefsIndexModeTitle": "وضع فهرس FieldRefs",
+  "fieldRefsModeAuto": "تكيّفي (موصى به)",
+  "fieldRefsModeAutoDesc": "تكيّفي (موصى به): يبدأ المسح عند التشغيل البارد، ويبني فهرساً تلقائياً عند تكرار الاستعلامات",
+  "fieldRefsModeAlwaysIndex": "بناء الفهرس دائماً",
+  "fieldRefsModeAlwaysScan": "مسح دائماً",
+  "fieldRefsModeAlwaysScanDesc": "مسح دائماً (بدون فهرس)",
+  "semanticIndexSkipNoisyLabel": "الفهرس الدلالي يتخطّى الفروع المزعجة",
+  "semanticIndexSkipOn": "مفعّل (يسري بعد إعادة البناء)",
+  "semanticIndexSkipOff": "متوقف (افتراضي)",
+  "apkSettingsTitle": "إعدادات APK",
+  "apkCustomFeaturesLabel": "خصائص مخصصة",
+  "apkCustomFeaturesDetail": "مكتبة قواعد خصائص الإعلانات: تصفح حسب الفئة / مزامنة الاشتراكات / مفاتيح الموردين",
+  "apkMemoryLabel": "الذاكرة (خبرات / ملاحظات)",
+  "apkMemoryDetail": "خبرات APK وملاحظات التعديل مدمجة في نظام الذاكرة وتُدار معاً",
+  "apkDistillLabel": "تنظيم ودمج الخبرات",
+  "apkDistillBusy": "جارٍ إنشاء مسودة دمج…",
+  "apkDistillDetail": "دمج الخبرات المتناثرة لنفس التطبيق في خبرة واحدة",
+  "apkAnalysisDone": "اكتمل التحليل · {stage}",
+  "@apkAnalysisDone": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "apkAnalysisProgress": "جارٍ التحليل {percent}% · {stage}",
+  "@apkAnalysisProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAuthorLabel": "مؤلف البرنامج",
+  "aboutFeatureAiInfraDesc": "كتب العالم، وذاكرة المساعد، وحقن التعليمات، ومساعد SoLab المدمج",
+  "aboutFeatureAiInfraTitle": "البنية التحتية للذكاء الاصطناعي",
+  "aboutFeatureApkWorkbenchDesc": "فك حزم ملفات APK المصرَّح بها وتحليلها وتعديلها وإعادة توقيعها، وتُنشأ المخرجات بشكل منفصل في دليل العمل.",
+  "aboutFeatureApkWorkbenchTitle": "منصة عمل APK",
+  "aboutFeatureChatDesc": "مبني على إطار Kelivo مفتوح المصدر",
+  "aboutFeatureChatTitle": "محادثة الذكاء الاصطناعي والوصول متعدد النماذج",
+  "aboutFeatureDexDesc": "تحديد methods/fields، وقراءة smali وكتابتها، والمراجع المتقاطعة، والبحث العكسي عن الفئات المبهمة",
+  "aboutFeatureDexTitle": "محرك تحليل DEX وتصحيحه",
+  "aboutFeatureFlutterAotDesc": "مُشغِّل معزول مدمج مع مطابقة تلقائية للإصدار؛ يبني فهارس مجمّع الكائنات والسلاسل والدوال، ويعود إلى التفكيك الأصلي عند غياب جسم الدالة، ويمكنه إعادة الكتابة إلى libapp.so بعد التحقق.",
+  "aboutFeatureFlutterAotTitle": "أداة تحليل Flutter AOT",
+  "aboutFeatureMcpServerDesc": "خدمة MCP عبر HTTP على الشبكة المحلية (اختيارية)؛ وتتوقف أدوات الوكيل المحلية أثناء تشغيلها.",
+  "aboutFeatureMcpServerTitle": "خادم MCP داخل العملية",
+  "aboutFeatureReportDesc": "فحوصات اتساق reportSourceApk / boundApk وحداثة reportFreshness",
+  "aboutFeatureReportTitle": "نظام تقارير التحليل",
+  "aboutFeatureRuleLibraryDesc": "سمات حزم SDK الإعلانية، ومفاتيح سريعة للمورّدين، ومزامنة اشتراك اختيارية",
+  "aboutFeatureRuleLibraryTitle": "مكتبة قواعد السمات",
+  "aboutFeatureSoDesc": "تحليل ELF، وتحديد الدوال وتدفق التحكم والتشفير، والتفكيك، والتنفيذ المحاكى",
+  "aboutFeatureSoTitle": "محرك تحليل SO",
+  "aboutSolabAuthorizedOnly": "لا تعالج إلا ملفات APK التي تملكها أو حصلت على إذن صريح بشأنها. الرخص والمكوّنات الفعلية والمصادر التاريخية مذكورة في مجموعات أدناه.",
+  "aboutSolabIntro": "استكمالًا لمشروع Kelivo؛ يُنشر كود المشروع بموجب AGPL-3.0.",
+  "aboutSolabTitle": "حول SoLab",
+  "androidBackgroundAgentMode": "وضع Agent",
+  "androidBackgroundCallFailed": "فشل استدعاء خدمة البقاء نشطًا: {error}",
+  "@androidBackgroundCallFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "androidBackgroundDefaultText": "مهمة خلفية قيد التشغيل",
+  "androidBackgroundInitFailed": "فشل التهيئة: {error}",
+  "@androidBackgroundInitFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "androidBackgroundMcpMode": "وضع MCP",
+  "androidBackgroundPortLabel": "المنفذ",
+  "androidBackgroundStartFailed": "تعذّر تشغيل خدمة الواجهة الأمامية (إذا كان التطبيق في الخلفية، فإن Android 12+ يقيّد التشغيل من الخلفية - يُرجى العودة إلى الواجهة وإعادة المحاولة)",
+  "apkBudgetAdd40": "أضف 40",
+  "apkBudgetAdd80": "أضف 80",
+  "apkBudgetQuestion": "نفدت ميزانية تحليل APK. هل تأذن بميزانية إضافية لمواصلة التحديد؟",
+  "apkBudgetStopReport": "أوقف وقدّم تقريرًا",
+  "apkCancel": "إلغاء",
+  "apkDistillDone": "تم تنظيم {count} من التطبيقات؛ ويحتفظ كل تطبيق الآن بتجربة واحدة كاملة",
+  "@apkDistillDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillDoneWithFailures": "تم تنظيم {count}؛ وفشل {failedCount} (البنود الأصلية دون تغيير): {titles}",
+  "@apkDistillDoneWithFailures": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "failedCount": {
+        "type": "int"
+      },
+      "titles": {
+        "type": "String"
+      }
+    }
+  },
+  "apkDistillFailedEmpty": "فشل التقطير: لم يتم إنتاج أي مسودة دمج.",
+  "apkDistillMergeButton": "دمج {checked}/{total} مجموعة",
+  "@apkDistillMergeButton": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillNoEntries": "لا توجد تجارب APK لتنظيمها بعد.",
+  "apkDistillNoTitle": "(بدون عنوان)",
+  "apkDistillNothingToDo": "لا حاجة للتنظيم: كل تطبيق لديه تجربة واحدة فقط بالفعل.",
+  "apkDistillNothingToDoReasons": "لا حاجة للتنظيم: {reasons}.",
+  "@apkDistillNothingToDoReasons": {
+    "placeholders": {
+      "reasons": {
+        "type": "String"
+      }
+    }
+  },
+  "apkDistillPreviewDeterministic": "لم يتم تكوين نموذج ذاكرة؛ يتم استخدام الدمج الكامل الحتمي",
+  "apkDistillPreviewGroup": "{count} بنود → {solution}",
+  "@apkDistillPreviewGroup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "solution": {
+        "type": "String"
+      }
+    }
+  },
+  "apkDistillPreviewLlm": "تم الدمج بواسطة نموذج الذاكرة؛ وبعد التأكيد، تُحفظ ذاكرة واحدة كاملة فقط",
+  "apkDistillPreviewTitle": "معاينة التقطير ({count} مجموعة)",
+  "@apkDistillPreviewTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillReasonDegenerate": "لدى {count} من البنود بصمات متدهورة (لا شركة / لا حزمة / لا بصمة)",
+  "@apkDistillReasonDegenerate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillReasonNoAppId": "يفتقد {count} من البنود اسم الحزمة (لا يمكن تحديد ما إذا كانت لنفس التطبيق، لذا لا تُدمج تحفظًا)",
+  "@apkDistillReasonNoAppId": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillReasonSingle": "لدى {count} من التطبيقات تجربة واحدة فقط لكل منها",
+  "@apkDistillReasonSingle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillSkippedNote": "؛ تم تخطي {count} مجموعة أخرى تعذّر دمجها",
+  "@apkDistillSkippedNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apkDistillTitlesMore": "{titles} وغيرها (المجموع {count})",
+  "@apkDistillTitlesMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "titles": {
+        "type": "String"
+      }
+    }
+  },
+  "apkFieldRefsSwitchFailed": "فشل تبديل وضع FieldRefs",
+  "apkInstallVerifyBroken": "لا يعمل",
+  "apkInstallVerifyQuestion": "ثبّت النسخة النهائية وجرّبها، هل نجح التعديل؟",
+  "apkInstallVerifyWorks": "يعمل",
+  "apkRuleAddAction": "إضافة",
+  "apkRuleAddFailed": "فشلت الإضافة: {error}",
+  "@apkRuleAddFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleAddSubscriptionFailed": "فشلت الإضافة: {error}",
+  "@apkRuleAddSubscriptionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleAddSubscriptionTitle": "إضافة مصدر اشتراك",
+  "apkRuleAddSubtitle": "تتم مزامنة القواعد تلقائيًا مع مكتبة القواعد الأصلية بعد إضافتها",
+  "apkRuleAddTitle": "إضافة قاعدة",
+  "apkRuleAdded": "تمت إضافة القاعدة ومزامنتها مع مكتبة القواعد",
+  "apkRuleCategoryAdActivities": "أنشطة الإعلانات",
+  "apkRuleCategoryAdAssetFiles": "ملفات موارد الإعلانات",
+  "apkRuleCategoryAdAssetPaths": "مسارات الأصول (ad_asset_paths)",
+  "apkRuleCategoryAdKeyStrings": "السلاسل النصية المفتاحية للإعلانات",
+  "apkRuleCategoryAdPermissions": "أذونات الإعلانات",
+  "apkRuleCategoryAdReceivers": "مستقبِلات الإعلانات",
+  "apkRuleCategoryAdServices": "خدمات الإعلانات",
+  "apkRuleCategoryAdViewNames": "أسماء عروض الإعلانات",
+  "apkRuleCategoryAssetKeywords": "الكلمات المفتاحية لأسماء ملفات الأصول",
+  "apkRuleCategoryClassKeywords": "الكلمات المفتاحية للفئات",
+  "apkRuleCategoryDetectionDebug": "الكلمات المفتاحية لمكافحة التصحيح",
+  "apkRuleCategoryDetectionEmulator": "الكلمات المفتاحية لكشف المحاكي",
+  "apkRuleCategoryDetectionRoot": "الكلمات المفتاحية لكشف الروت",
+  "apkRuleCategoryDetectionVpn": "الكلمات المفتاحية لكشف VPN",
+  "apkRuleCategoryFlutterStringPatterns": "سلاسل إعلانات Flutter AOT",
+  "apkRuleCategoryForceFalseMethods": "طرق الإعلانات (force false)",
+  "apkRuleCategoryForceTrueMethods": "طرق العضوية (force true)",
+  "apkRuleCategoryLabel": "الفئة",
+  "apkRuleCategoryLibFileKeywords": "أسماء مكتبات SO الإعلانية",
+  "apkRuleCategoryMethodNeutralizeKeywords": "كلمات تحييد الطرق",
+  "apkRuleCategoryMethodPatterns": "أنماط الطرق",
+  "apkRuleCategoryResLayoutKeywords": "الكلمات المفتاحية لأسماء ملفات التخطيط",
+  "apkRuleCategoryRootFileKeywords": "الكلمات المفتاحية لملفات الدليل الجذر",
+  "apkRuleCategorySdkPackages": "حزم SDK",
+  "apkRuleCategoryShellSignatures": "بصمات أداة التغليف (libxxx.so = اسم أداة التغليف)",
+  "apkRuleCategoryTimeMethods": "طرق اختطاف الوقت",
+  "apkRuleCategoryUrlPatterns": "أنماط الروابط",
+  "apkRuleDbNotReady": "قاعدة البيانات غير جاهزة",
+  "apkRuleDeleteAction": "حذف",
+  "apkRuleDeleteConfirm": "هل أنت متأكد من حذف القاعدة «{name}»؟ ستتم المزامنة مع مكتبة القواعد الأصلية بعد الحذف.",
+  "@apkRuleDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeleteFailed": "فشل الحذف: {error}",
+  "@apkRuleDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeleteSubscriptionConfirm": "هل أنت متأكد من حذف الاشتراك «{name}»؟\nستبقى القواعد التي تمت مزامنتها في المكتبة ولن تُحذف معه.",
+  "@apkRuleDeleteSubscriptionConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeleteSubscriptionTitle": "حذف الاشتراك",
+  "apkRuleDeleteTitle": "حذف القاعدة",
+  "apkRuleDeleted": "تم حذف القاعدة «{name}»",
+  "@apkRuleDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleDeselectAll": "إلغاء تحديد الكل",
+  "apkRuleEmptyCategory": "لا توجد قواعد في هذه الفئة بعد",
+  "apkRuleImportAction": "استيراد",
+  "apkRuleImportDone": "اكتمل الاستيراد: تمت إضافة {added} عنصرًا جديدًا، وتم تخطي العناصر الموجودة تلقائيًا",
+  "@apkRuleImportDone": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "apkRuleImportFailed": "فشل الاستيراد: {error}",
+  "@apkRuleImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleImportJsonHint": "الصق المحتوى بصيغة ad_patterns_default.json: sdk_packages و class_keywords و ...",
+  "apkRuleImportJsonTitle": "استيراد قواعد JSON",
+  "apkRuleImportTooltip": "استيراد JSON",
+  "apkRuleLastSync": "آخر مزامنة {time} · {count} في المكتبة",
+  "@apkRuleLastSync": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleNameLabel": "الاسم (اتركه فارغًا لاستخدام محتوى المطابقة)",
+  "apkRuleNetworkFailed": "فشل طلب الشبكة: {text}",
+  "@apkRuleNetworkFailed": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleNeverSynced": "لم تتم المزامنة بعد",
+  "apkRuleNoMatch": "لا توجد قواعد تطابق «{query}»",
+  "@apkRuleNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleNoSubscriptions": "لا توجد مصادر اشتراك بعد",
+  "apkRuleNoSubscriptionsHint": "اشترك في مكتبة ميزات إعلانية عبر الإنترنت، وبعد المزامنة تُدمج في المكتبة تلقائيًا\nانقر على «+» أسفل اليمين لإضافة مكتبة ميزات عبر الإنترنت",
+  "apkRulePageTitle": "الميزات المخصصة",
+  "apkRulePatternEmpty": "لا يمكن أن يكون محتوى المطابقة فارغًا",
+  "apkRulePatternLabel": "محتوى المطابقة (مثال: com.example.ad.Sdk)",
+  "apkRulePatternRequired": "يرجى إدخال محتوى المطابقة",
+  "apkRuleRequestTimeout": "انتهت مهلة الطلب، يرجى إعادة المحاولة لاحقًا",
+  "apkRuleRiskHigh": "عالية الخطورة",
+  "apkRuleRiskLabel": "مستوى الخطورة",
+  "apkRuleRiskLow": "منخفضة الخطورة",
+  "apkRuleRiskMedium": "متوسطة الخطورة",
+  "apkRuleSaveAction": "حفظ",
+  "apkRuleSearchHint": "ابحث في قواعد {category}",
+  "@apkRuleSearchHint": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleSelectAll": "تحديد الكل",
+  "apkRuleSourceCustom": "مخصصة",
+  "apkRuleSourceImport": "مستوردة",
+  "apkRuleSourceSeed": "مدمجة",
+  "apkRuleSourceSubscription": "اشتراك",
+  "apkRuleStatCategories": "الفئات المشمولة",
+  "apkRuleStatEnabled": "المفعّلة",
+  "apkRuleStatTotal": "إجمالي القواعد",
+  "apkRuleSubscriptionBadFormat": "تنسيق مصدر الاشتراك غير صحيح (يلزم بنية ad_patterns.json)",
+  "apkRuleSubscriptionEmpty": "مصدر الاشتراك فارغ أو لا يحتوي على قواعد يمكن التعرف عليها",
+  "apkRuleSubscriptionManage": "إدارة اشتراكات القواعد",
+  "apkRuleSubscriptionManageDetail": "إضافة / مزامنة مكتبات الميزات عبر الإنترنت، مع إدارة مستقلة لمصادر اشتراك متعددة",
+  "apkRuleSubscriptionNameLabel": "الاسم (اتركه فارغًا لاستخدام الرابط)",
+  "apkRuleSubscriptionUrlInvalid": "رابط الاشتراك غير صالح (يلزم رابط http/https)",
+  "apkRuleSubscriptionUrlLabel": "رابط الاشتراك (بصيغة ad_patterns.json)",
+  "apkRuleSubscriptionsTitle": "اشتراكات القواعد",
+  "apkRuleSyncAdded": "تمت مزامنة الاشتراك: تمت إضافة {added} قاعدة جديدة",
+  "@apkRuleSyncAdded": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "apkRuleSyncFailed": "فشلت المزامنة: {error}",
+  "@apkRuleSyncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "apkRuleSyncNote": "تتم مزامنة تعديلات القواعد تلقائيًا مع مكتبة القواعد الأصلية؛ بدّل بين التبويبات أعلاه لعرض القواعد حسب الفئة",
+  "apkRuleSyncTooltip": "مزامنة",
+  "apkRuleSyncUpToDate": "تمت مزامنة الاشتراك: مكتبة القواعد محدّثة بالفعل",
+  "apkRuleTabOverview": "نظرة عامة",
+  "apkRuleTapHint": "انقر للتبديل بين التفعيل والإيقاف · واضغط مطولًا للحذف",
+  "apkRuleVendorBaidu": "اتحاد بايدو",
+  "apkRuleVendorBeizi": "بيزي",
+  "apkRuleVendorJdAd": "إعلانات JD",
+  "apkRuleVendorKuaishou": "كوايشو",
+  "apkRuleVendorMoqi": "موتشي",
+  "apkRuleVendorPangle": "بانغل",
+  "apkRuleVendorSectionHint": "انقر لتفعيل جميع قواعد SDK الخاصة بتلك الشركة دفعة واحدة؛ وانقر مرة أخرى لتعطيلها كلها",
+  "apkRuleVendorSectionTitle": "تبديل سريع حسب الشركة",
+  "apkRuleVendorTencentGdt": "تينسنت يوليانغ هوي (GDT)",
+  "apkRuleVendorXiaomi": "شاومي",
+  "apkSemanticIndexSwitchFailed": "فشل تبديل سياسة الأشجار الفرعية للفهرس الدلالي",
+  "apkSkipNoisyBody": "لن يقوم الفهرس الدلالي بعد الآن بفهرسة ملفات النصوص المحلية وقوائم الكلمات المميزة ورسائل intl والشيفرة المولّدة وما شابهها، لذا سيقل حجم الفهرس ووقت بنائه.\n\nالثمن: لن تظهر هذه الملفات في البحث الدلالي؛ وعند الحاجة، امسح النص الأصلي باستخدام search scope=asm fullScan=true. بعد التبديل، سيُعاد بناء الفهرس مرة واحدة بالنطاق الجديد.",
+  "apkSkipNoisyEnable": "تفعيل",
+  "apkSkipNoisyTitle": "تخطي الأشجار الفرعية للبيانات / الشيفرة المولّدة؟",
+  "assistantEditLocalToolAgentRuntimeGuideSubtitle": "تأكيد الحقن والذاكرة وكتب العالم والأدوات المفعّلة في هذه الجلسة",
+  "assistantEditLocalToolAgentRuntimeGuideTitle": "قائمة قدرات التشغيل",
+  "assistantEditLocalToolApkAnalyzeWorkspaceSubtitle": "تحليل تلقائي وحفظ التقرير الحالي",
+  "assistantEditLocalToolApkAnalyzeWorkspaceTitle": "تحليل APK في مساحة العمل",
+  "assistantEditLocalToolApkArchiveSubtitle": "تصفح الصفحات ومعاينة العناصر وقراءة شهادات التوقيع",
+  "assistantEditLocalToolApkArchiveTitle": "متصفح ملفات APK",
+  "assistantEditLocalToolApkCleanupBuildsSubtitle": "مسح ذاكرة التخزين المؤقت والمنتجات الوسيطة اليتيمة (يتطلب معاينة وتأكيدًا)",
+  "assistantEditLocalToolApkCleanupBuildsTitle": "تنظيف المنتجات",
+  "assistantEditLocalToolApkExportReportSubtitle": "حفظ تقرير التحليل الحالي في دليل العمل",
+  "assistantEditLocalToolApkExportReportTitle": "تصدير تقرير APK",
+  "assistantEditLocalToolApkKnowledgeSubtitle": "قراءة عناصر المعرفة المفعّلة حسب موضوع التوجيه",
+  "assistantEditLocalToolApkKnowledgeTitle": "معرفة APK",
+  "assistantEditLocalToolApkListBuildsSubtitle": "عرض الحزم الوسيطة المُنشأة",
+  "assistantEditLocalToolApkListBuildsTitle": "قائمة المنتجات",
+  "assistantEditLocalToolApkListWorkspaceSubtitle": "عرض ملفات APK في دليل العمل",
+  "assistantEditLocalToolApkListWorkspaceTitle": "قائمة APK في مساحة العمل",
+  "assistantEditLocalToolApkNoteReadSubtitle": "قراءة التعديلات بانتظار التحقق في الجلسة الحالية",
+  "assistantEditLocalToolApkNoteReadTitle": "قراءة ملاحظات التصحيح",
+  "assistantEditLocalToolApkNoteWriteSubtitle": "تسجيل استنتاجات مواقع التعديل",
+  "assistantEditLocalToolApkNoteWriteTitle": "كتابة ملاحظات التصحيح",
+  "assistantEditLocalToolApkPatchDexStringsSubtitle": "استبدال سريع لنصوص const-string وعناوين URL (يتطلب معاينة وتأكيدًا)",
+  "assistantEditLocalToolApkPatchDexStringsTitle": "استبدال سلاسل DEX",
+  "assistantEditLocalToolApkPatchDexSubtitle": "إفراغ الطرق أو عكسها والطوابع الزمنية وغيرها (يتطلب معاينة وتأكيدًا)",
+  "assistantEditLocalToolApkPatchDexTitle": "تعديل DEX",
+  "assistantEditLocalToolApkPatchManifestSubtitle": "تنظيف الأذونات وتعديل المكونات (يتطلب معاينة وتأكيدًا)",
+  "assistantEditLocalToolApkPatchManifestTitle": "تعديل Manifest",
+  "assistantEditLocalToolApkPatchMemorySubtitle": "مطابقة الخبرات السابقة حسب الشركة والغلاف وبصمة المحرك",
+  "assistantEditLocalToolApkPatchMemoryTitle": "استرجاع خبرات التصحيح",
+  "assistantEditLocalToolApkProjectInfoSubtitle": "التحقق من تطابق APK مصدر التقرير مع APK المرتبط بمساحة العمل",
+  "assistantEditLocalToolApkProjectInfoTitle": "معلومات مشروع APK",
+  "assistantEditLocalToolApkRebuildSubtitle": "إعادة بناء كاملة عبر APKEditor",
+  "assistantEditLocalToolApkRebuildTitle": "إعادة بناء APK",
+  "assistantEditLocalToolApkRecordPatchVerificationSubtitle": "تسجيل ما إذا كان التحقق من التثبيت ناجحًا أم فاشلًا",
+  "assistantEditLocalToolApkRecordPatchVerificationTitle": "تسجيل نتيجة التحقق",
+  "assistantEditLocalToolApkReportSubtitle": "قراءة نتيجة التحليل المحفوظة محليًا من منصة العمل عند الحاجة",
+  "assistantEditLocalToolApkReportTitle": "قراءة تقرير APK الحالي",
+  "assistantEditLocalToolApkRulesSubtitle": "عرض قواعد سمات APK",
+  "assistantEditLocalToolApkRulesTitle": "مكتبة القواعد",
+  "assistantEditLocalToolApkSavePatchMemorySubtitle": "بعد النجاح، سجّل الحد الأدنى من التغيير في جملة واحدة",
+  "assistantEditLocalToolApkSavePatchMemoryTitle": "حفظ خبرة التصحيح",
+  "assistantEditLocalToolApkSignSubtitle": "مفاتيح مدمجة v1/v2/v3",
+  "assistantEditLocalToolApkSignTitle": "توقيع APK",
+  "assistantEditLocalToolApkSignatureBypassSubtitle": "حقن مستقل لتوافق التوقيع (الوضع العادي / وضع الحزمة الأصلية)",
+  "assistantEditLocalToolApkSignatureBypassTitle": "تجاوز التحقق من التوقيع",
+  "assistantEditLocalToolApkSkillSubtitle": "قراءة تدفقات التحليل المدمجة ومراجعة القواعد وخطط التعديل",
+  "assistantEditLocalToolApkSkillTitle": "SoLab Skill",
+  "assistantEditLocalToolApkToolMapSubtitle": "قدرات جميع أدوات APK المحلية وإشارات تشغيلها",
+  "assistantEditLocalToolApkToolMapTitle": "خريطة الأدوات",
+  "assistantEditLocalToolArtifactReadSubtitle": "قراءة ملفات المنتجات في مساحة عمل المهمة (الملفات الكبيرة تحصل على رمز متابعة)",
+  "assistantEditLocalToolArtifactReadTitle": "قراءة المنتج",
+  "assistantEditLocalToolClassOutlineSubtitle": "تصفح الأصناف المُعتَّمة",
+  "assistantEditLocalToolClassOutlineTitle": "مخطط الأصناف",
+  "assistantEditLocalToolCollectDeliverySubtitle": "عرض المنتجات النهائية وحساب التجزئات وتلخيص العناصر غير المتحققة",
+  "assistantEditLocalToolCollectDeliveryTitle": "تجهيز التسليم",
+  "assistantEditLocalToolDexSearchSubtitle": "بحث DexKit لإزالة التعتيم",
+  "assistantEditLocalToolDexSearchTitle": "بحث Dex",
+  "assistantEditLocalToolDexXrefSubtitle": "من يستدعيني / ومن أستدعي",
+  "assistantEditLocalToolDexXrefTitle": "مخطط استدعاء DEX",
+  "assistantEditLocalToolDryRunPatchSubtitle": "تشغيل تجريبي لخطة مسجلة (يُمنع التعديل الحقيقي عند الفشل)",
+  "assistantEditLocalToolDryRunPatchTitle": "الفحص قبل التعديل",
+  "assistantEditLocalToolEvidenceQuerySubtitle": "البحث في الأدلة المسجلة ومصادرها حسب المستوى",
+  "assistantEditLocalToolEvidenceQueryTitle": "استعلام الأدلة",
+  "assistantEditLocalToolFileSubtitle": "عمليات ملفات دليل العمل",
+  "assistantEditLocalToolFileTitle": "الملفات",
+  "assistantEditLocalToolFridaSubtitle": "جلب gadget / نسخة APK محقونة (بدون روت)",
+  "assistantEditLocalToolFridaTitle": "حقن Frida الديناميكي",
+  "assistantEditLocalToolGoalCreateSubtitle": "كتابة هدف والدخول في وضع الهدف (تنفيذ بدون مراجعة)",
+  "assistantEditLocalToolGoalCreateTitle": "إنشاء هدف",
+  "assistantEditLocalToolGoalGetSubtitle": "قراءة هدف الجلسة الحالية وحالتها",
+  "assistantEditLocalToolGoalGetTitle": "قراءة الهدف",
+  "assistantEditLocalToolGoalUpdateSubtitle": "تغيير الهدف / إيقاف مؤقت / استئناف / إكمال",
+  "assistantEditLocalToolGoalUpdateTitle": "تقديم الهدف",
+  "assistantEditLocalToolInstalledSkillsSubtitle": "قراءة مهارات التعليمات الإضافية التي ثبّتها المستخدم",
+  "assistantEditLocalToolInstalledSkillsTitle": "المهارات المثبّتة",
+  "assistantEditLocalToolJadxDecompileSubtitle": "تحويل DEX إلى مصدر Java",
+  "assistantEditLocalToolJadxDecompileTitle": "فك تجميع Jadx",
+  "assistantEditLocalToolPatchPlanSubtitle": "خطة منظمة: الهدف / الإجراءات / الأساس / المعاينة / المخاطر / التراجع",
+  "assistantEditLocalToolPatchPlanTitle": "تسجيل خطة التعديل",
+  "assistantEditLocalToolPhoneControlSubtitle": "قراءة الشاشة والنقر عبر إمكانية الوصول (يتطلب إذن النظام)",
+  "assistantEditLocalToolPhoneControlTitle": "التحكم بالهاتف",
+  "assistantEditLocalToolPlanProbesSubtitle": "ترتيب المجسّات التالية حسب الأدلة الأكثر نقصًا (مع التكلفة)",
+  "assistantEditLocalToolPlanProbesTitle": "اقتراحات المجسّات",
+  "assistantEditLocalToolRequestConfirmationSubtitle": "انتظار التأكيد عند المخاطر العالية أو الهدف غير الواضح أو الأدلة المتعارضة",
+  "assistantEditLocalToolRequestConfirmationTitle": "طلب تأكيد المستخدم",
+  "assistantEditLocalToolRouteTaskSubtitle": "قرارات الأدوات والمهارات والذاكرة",
+  "assistantEditLocalToolRouteTaskTitle": "موجه المهام",
+  "assistantEditLocalToolRunTaskCommandSubtitle": "مجسّات برمجية لسلاسل ثابتة من الفئة B ‏(FIELD_STATE_LOCATE)",
+  "assistantEditLocalToolRunTaskCommandTitle": "مُنفّذ أوامر المهام",
+  "assistantEditLocalToolRunWorkflowSubtitle": "تشغيل سير عمل محفوظ (مُولَّد بالذكاء الاصطناعي / HTTP / تنسيق نصي)",
+  "assistantEditLocalToolRunWorkflowTitle": "سير عمل",
+  "assistantEditLocalToolSmaliReadSubtitle": "قراءة smali حسب الطريقة",
+  "assistantEditLocalToolSmaliReadTitle": "قراءة Smali",
+  "assistantEditLocalToolSoAnalyzeSubtitle": "محركات Rizin وLIEF وUnidbg",
+  "assistantEditLocalToolSoAnalyzeTitle": "تحليل SO",
+  "assistantEditLocalToolSoPatchIntoApkSubtitle": "كتابة منتجات التصحيح في APK بخطوة واحدة",
+  "assistantEditLocalToolSoPatchIntoApkTitle": "إعادة كتابة SO",
+  "assistantEditLocalToolStringScanSubtitle": "معلومات حساسة",
+  "assistantEditLocalToolStringScanTitle": "فحص السلاسل",
+  "assistantEditLocalToolSubagentSubtitle": "تفويض مهمة مستقلة لوكيل فرعي (بحث / مراجعة / إعادة تحقق)",
+  "assistantEditLocalToolSubagentTitle": "وكيل فرعي",
+  "assistantEditLocalToolTaskStatusSubtitle": "عرض المرحلة والميزانية المتبقية والأدلة والتعارضات المفتوحة",
+  "assistantEditLocalToolTaskStatusTitle": "حالة المهمة",
+  "assistantEditLocalToolTaskUpdateSubtitle": "طلب التقدم للمرحلة التالية (يقرر النظام ما إذا كان التقدم فعليًا حسب شروط الدخول)",
+  "assistantEditLocalToolTaskUpdateTitle": "تقديم حالة المهمة",
+  "assistantEditLocalToolTodoReadSubtitle": "قراءة قائمة مهام الجلسة الحالية",
+  "assistantEditLocalToolTodoReadTitle": "قائمة المهام (قراءة)",
+  "assistantEditLocalToolTodoWriteSubtitle": "استبدال قائمة مهام الجلسة الحالية بالكامل",
+  "assistantEditLocalToolTodoWriteTitle": "قائمة المهام (كتابة)",
+  "assistantEditLocalToolValueCalcSubtitle": "أنظمة العدّ والعمليات على البتات وترتيب البايتات والترميز/فك الترميز",
+  "assistantEditLocalToolValueCalcTitle": "حساب رقمي",
+  "assistantEditLocalToolVerifyApkSubtitle": "قابلية تحليل المنتج وSHA-256 والتوقيع وقابلية التثبيت، وما تعذّر يُوسم NOT VERIFIED",
+  "assistantEditLocalToolVerifyApkTitle": "التحقق الهندسي",
+  "assistantEditLocalToolWorkspaceCleanupSubtitle": "مسح المنتجات الوسيطة (مع الاحتفاظ بـ APK الأصلي والمنتجات النهائية)",
+  "assistantEditLocalToolWorkspaceCleanupTitle": "تنظيف مساحة العمل",
+  "assistantEditLocalToolWorkspacePolicySubtitle": "المسارات المسموح لمسها والتي تحتاج تأكيدًا",
+  "assistantEditLocalToolWorkspacePolicyTitle": "سياسة مساحة العمل",
+  "backupCherryImportExperimentalWarning": "هذه الميزة ما زالت في المرحلة التجريبية.\nحاليًا يمكنها استيراد المساعدين والمحادثات والمورّدين والملفات فقط،\nوبعض المورّدين يحتاج إلى إضافة /v1 أو /v1beta بعد عنوان baseurl. \nولضمان سلامة بياناتك، يُنصح بأخذ نسخة احتياطية قبل الاستيراد.\nهل أنت على علم بذلك وتريد المتابعة لاختيار ملف؟",
+  "chatAutoRetryDelayed": "انقطع الاتصال؛ تُعاد المحاولة تلقائيًا بعد {seconds} ثوانٍ ({attempt}/{maxRetries})…",
+  "@chatAutoRetryDelayed": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      },
+      "attempt": {
+        "type": "int"
+      },
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAutoRetryLimitReached": "انقطع الاتصال، وبلغت إعادة الإرسال التلقائية حدها ({maxRetries} محاولات). يمكنك إعادة المحاولة يدويًا.",
+  "@chatAutoRetryLimitReached": {
+    "placeholders": {
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAutoRetrySoon": "انقطع الاتصال؛ تُعاد المحاولة تلقائيًا الآن ({attempt}/{maxRetries})…",
+  "@chatAutoRetrySoon": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "chatErrorAuth": "مفتاح API غير صالح أو غير مصرّح به. تحقق من المفتاح في الإعدادات ← خدمات النماذج.",
+  "chatErrorAuthStatus": "مفتاح API غير صالح أو غير مصرّح به (401). تحقق في الإعدادات ← خدمات النماذج من صحة المفتاح وأنه غير منتهي.",
+  "chatErrorBadRequest": "اعتبر الخادم الطلب غير صالح ({status}). الأسباب الشائعة: اسم نموذج غير مدعوم، أو النموذج لا يقبل مستوى التفكير المختار، أو السياق طويل جدًا.",
+  "@chatErrorBadRequest": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "chatErrorForbidden": "رفض الخادم الوصول (403). قد تكون صلاحيات المفتاح غير كافية، أو هناك قيود إقليمية، أو النموذج غير مفعّل.",
+  "chatErrorHttp": "فشل الطلب (HTTP {status}).",
+  "@chatErrorHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "chatErrorModelUnavailable": "اسم النموذج غير متاح. اختر نموذجًا صالحًا من القائمة في الإعدادات ← خدمات النماذج.",
+  "chatErrorNotFound": "الواجهة أو النموذج غير موجود (404). تحقق من Base URL (عادة يجب أن ينتهي بـ /v1) واسم النموذج.",
+  "chatErrorQuota": "الرصيد غير كافٍ أو تم تقييد الطلبات. تحقق من رصيد حسابك/باقتك.",
+  "chatErrorRateLimited": "الطلبات متكررة جدًا أو نفد الرصيد (429). أعد المحاولة لاحقًا، أو تحقق من الرصيد وحدود السرعة.",
+  "chatErrorServer": "عطل في الخادم ({status}). ليست مشكلة في إعداداتك؛ أعد المحاولة لاحقًا.",
+  "@chatErrorServer": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "chatHistoryDateFormat": "d MMM yyyy HH:mm:ss",
+  "evidenceLevelCandidate": "مرشح",
+  "evidenceLevelCorrelated": "مترابط",
+  "evidenceLevelObserved": "تمت ملاحظته",
+  "evidenceLevelVerified": "تم التحقق منه",
+  "fileUploadNeedsWorkspace": "تحتاج هذه الملفات إلى دليل عمل قبل أن يتمكن الذكاء الاصطناعي من تحليلها: {files}. اضبط دليل عمل أولًا في الإعدادات ← مساحة العمل، ثم أعد المحاولة.",
+  "@fileUploadNeedsWorkspace": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "fileUploadPlacedInWorkspace": "تم وضعها في دليل العمل: {files} (يمكن للذكاء الاصطناعي تحليلها مباشرة)",
+  "@fileUploadPlacedInWorkspace": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAutoCapReached": "بلغ التقدم التلقائي حده ({maxRounds} جولات)؛ أرسل رسالة للمتابعة",
+  "@goalAutoCapReached": {
+    "placeholders": {
+      "maxRounds": {
+        "type": "int"
+      }
+    }
+  },
+  "goalAutoDone": "اكتمل الهدف، وتوقف التقدم التلقائي (أرسل رسالة للمتابعة، أو /build للخروج من وضع الهدف)",
+  "goalAutoEntered": "تم الدخول تلقائيًا إلى وضع الهدف ومتابعة التنفيذ: {goal}",
+  "@goalAutoEntered": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAutoPaused": "توقّف التقدم التلقائي في وضع الهدف مؤقتًا (أرسل رسالة بعد العودة إلى هذه المحادثة للاستئناف)",
+  "goalAutoStuck": "تعذّر إكمال الهدف، وتوقف التقدم التلقائي",
+  "goalAutoStuckHint": "(أرسل رسالة بدليل جديد للمتابعة)",
+  "goalAutoStuckReason": ": {reason}",
+  "@goalAutoStuckReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonErrorInvalidFormat": "تنسيق JSON غير صالح{where}",
+  "@jsonErrorInvalidFormat": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonErrorInvalidFormatWithMessage": "تنسيق JSON غير صالح{where}: {message}",
+  "@jsonErrorInvalidFormatWithMessage": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonErrorPosition": "(السطر {line}، العمود {column})",
+  "@jsonErrorPosition": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "licenseApkMultiplexingBody": "يستخدم SoLab مكوّن ApkDataMultiplexing لإعادة استخدام بيانات الحزمة الأصلية والتوقيع V2/V3. ولا يحتوي المستودع الأصلي حاليًا على ملف LICENSE، لذا يُذكر المصدر هنا مع توضيح صريح، دون وصفه خطأً بأنه رخصة مفتوحة المصدر.",
+  "licenseApkMultiplexingSummary": "إعادة استخدام بيانات APK والتوقيع V2/V3 · ‏L-JINBIN",
+  "licenseApkSigKillerBody": "يستند SoLab إلى عرض ApkSignatureKillerEx لمبدأ إزالة MT للتحقق من التوقيع وطرق مواجهته. ولم يعد عنوان المستودع المسجَّل سابقًا يعمل، فاستُبدل بمستودع أصلي يمكن الوصول إليه. ولا يحتوي هذا المستودع حاليًا على ملف LICENSE.",
+  "licenseApkSigKillerSummary": "مرجع معالجة التحقق من توقيع الحزمة الأصلية · المؤلف: L-JINBIN",
+  "licenseAssetApachePpTool": "رخصة Apache-2.0 (PPTool)",
+  "licenseAssetGpl3Xuanxing": "نص GPL-3.0 المرفق مع المادة المرجعية",
+  "licenseAssetMitBlutter": "رخصة MIT (Blutter)",
+  "licenseBadgeComponentMtForum": "سجل مصدر المكوّن · منتدى MT",
+  "licenseBadgeComponentUnlicensed": "مكوّن مستخدم · بدون رخصة معلنة",
+  "licenseBadgeHistoryUnlicensed": "شيفرة تاريخية · بدون رخصة معلنة",
+  "licenseBadgePayloadUncertain": "حمولة مرفقة · مصدر غير محدد",
+  "licenseBadgeReferenceGpl3": "مادة مرجعية · مرفقة مع GPL-3.0",
+  "licenseBadgeReferenceUnlicensed": "مرجع هندسي · بدون رخصة معلنة",
+  "licenseBlutterBody": "طوَّر Worawit Wangwarunyoo (‏@worawit) أداة Blutter لتحليل منتجات Flutter Dart AOT وإنتاج مجمّعات الكائنات والتجميع والمراجع المتقاطعة ومعلومات مشابهة. وتستخدم قدرة SoLab على تحليل Flutter AOT تقنية هذا المشروع ومكوّناته.",
+  "licenseBlutterSummary": "محرك تحليل Flutter AOT العكسي · worawit",
+  "licenseBlutterTermuxBody": "إن مُشغِّل libblutter_<إصدار Dart>.so المضمّن في SoLab من إنتاج هذا الفرع: فقد نقل Blutter إلى Termux/Android (استبدال std::format بـ fmt، وطبقة توافق ICU، وتجميع متقاطع إلى arm64-v8a)، وقدّم دعم اللقطة الواحدة لـ Dart 3.13 مبكرًا. ويرث هذا الفرع رخصة MIT الأصلية، وحقوق النشر تعود إلى المؤلف الأصلي Worawit Wangwarunyoo.",
+  "licenseBlutterTermuxSummary": "فرع نقل Blutter إلى Termux/Android · ‏dedshit",
+  "licenseBlutterTermuxTitle": "Blutter Termux (مُشغِّل مُجمَّع مسبقًا لنظام Android)",
+  "licenseDafeiyuBody": "تستخدم شخصية «السمكة السمينة الكبيرة» في النافذة العائمة لـ SoLab أصول رسوم متحركة إطارًا بإطار من dsh-dafeiyu (حركات مثل idle/thinking/success/error/dragging/poke/eat_token، أكثر من 1300 إطار)، تُوزَّع مع الحزمة بموجب رخصة MIT. والشخصية مستوحاة من إبداع ثانوي لـ DeepSeek بعنوان «فتاة الحوت · السمكة السمينة الكبيرة»، أما الأصول الثابتة المبكرة ذات المناظر الثلاثة فمصدرها 1190fasheqi/dafeiyu-pet (لم تعد تُوزَّع مع الحزمة، وتُذكر هنا كملاحظة مصدر فقط).",
+  "licenseDafeiyuSummary": "أصول رسوم متحركة للنافذة العائمة · QCYTSN",
+  "licenseDpatchBody": "تُحمل الحمولة اللازمة لوضع DPatch مع الحزمة كما هي، وذلك لأغراض تدقيق المصدر والتوافق فقط. وقد جاءت هذه المادة من الإنترنت، ولم تقدَّم معها روابط أصلية قابلة لإعادة الإنتاج ولا معلومات عن المؤلف ولا رخصة — وهذا مجرد إعلان عن المصدر، دون ادعاء حقوق النشر ودون الإشارة إلى الحصول على إذن إعادة توزيع. وقبل النشر العلني لأي ملف ثنائي يحتوي هذه الحمولة، يجب الحصول على إذن صاحب الحقوق، أو استبدالها بتنفيذ يحمل رخصة واضحة.",
+  "licenseDpatchSummary": "الحمولة اللازمة لتوافق التوقيع (وضع DPatch)",
+  "licenseDpatchTitle": "حمولة DPatch ‏(pandora_loader.dex / libpandora.so)",
+  "licenseFlutterToolBody": "انطلاقًا من أداة تحليل Flutter الأصلية للهاتف، أعاد SoLab بناء مطابقة الإصدارات وجدولة المُشغِّل المعزول والتخزين المؤقت للنتائج وفهارس مجمّع الكائنات والسلاسل والدوال؛ وعندما يتعذر على Blutter استعادة جسم دالة، يعود تلقائيًا إلى التفكيك الأصلي، وتُدمج عمليات التحديد والتحقق وإعادة كتابة libapp.so في مساحة العمل الموحدة. وكود Blutter الأصلي مرخَّص بـ MIT؛ أما مصادر تطبيق التغليف والمُشغِّل المُجمَّع مسبقًا فما زالت مسجَّلة بشكل منفصل.",
+  "licenseFlutterToolSummary": "تغليف Blutter للهاتف · com.ayue.flutter",
+  "licenseFlutterToolTitle": "أداة تحليل Flutter (تغليف Blutter)",
+  "licenseKelivoBody": "يستند الإطار الأساسي لـ SoLab في محادثات الذكاء الاصطناعي والوصول متعدد النماذج والمساعدين والرسائل إلى Kelivo. ورخصة مستودع Kelivo الحالي هي AGPL-3.0.",
+  "licenseKelivoSummary": "إطار محادثة الذكاء الاصطناعي الأصلي · Chevey339",
+  "licenseLinkAgpl30": "رخصة AGPL-3.0",
+  "licenseLinkGithubAnimationAssets": "شيفرة GitHub المصدرية (أصول الرسوم المتحركة)",
+  "licenseLinkGithubSource": "شيفرة GitHub المصدرية",
+  "licenseLinkMit": "رخصة MIT",
+  "licenseLinkMtForumPost": "موضوع منتدى MT",
+  "licenseLinkMtForumProject": "موضوع المشروع في منتدى MT",
+  "licenseLinkOfficialWebsite": "الموقع الرسمي",
+  "licenseLinkOriginalCharacterProject": "المشروع الأصلي للشخصية (مصدر المناظر الثلاثة)",
+  "licenseLinkUpstreamBlutter": "المستودع الأصلي (worawit/blutter)",
+  "licenseMermaidBody": "عندما يعرض SoLab مخططات Mermaid، يوزّع مع الحزمة منتج البناء المضغوط الخاص بـ mermaid ‏(assets/mermaid.min.js)، وذلك بموجب رخصة MIT الأصلية.",
+  "licenseMermaidSummary": "عرض المخططات داخل التطبيق (assets/mermaid.min.js) · ‏mermaid-js",
+  "licensePpToolBody": "تستخدم أداة PPTool إزاحات مجمّع الكائنات لتحديد عناوين تحميل كائنات Dart في libapp.so. ويعتمد SoLab عليها كمرجع هندسي لنهج تحديد مراجع مجمّع الكائنات.",
+  "licensePpToolSummary": "تحديد مراجع مجمّع كائنات Dart · ‏Kirlif",
+  "licenseSectionComponents": "المكوّنات المستخدمة فعليًا",
+  "licenseSectionHistoryReference": "المراجع التاريخية والهندسية",
+  "licenseSectionProjectUpstream": "هذا المشروع والمشاريع الأصلية",
+  "licenseSolabBody": "طُوِّر SoLab بواسطة Chooseu من Coolapk (منتدى MT: ‏يونغ شيان جوشي)، استكمالًا لمشروع Kelivo. يُنشر كود المشروع بموجب رخصة GNU Affero العامة الإصدار 3.0، ونص الرخصة الكامل موجود في ملف LICENSE في جذر الشيفرة المصدرية.\n\nتبقى المكوّنات الخارجية خاضعة لرخصها الخاصة؛ والمواد المستخدمة كمرجع تاريخي أو هندسي فقط، أو التي لا تحمل رخصة معلنة، تُشار إليها بشكل منفصل، ولا تحصل تلقائيًا على إذن إعادة التوزيع لمجرد أن SoLab يستخدم AGPL-3.0.",
+  "licenseSolabSummary": "هذا المشروع · ‏Chooseu من Coolapk / ‏يونغ شيان جوشي من منتدى MT",
+  "licenseSomcpBody": "اعتمد SoLab على نهج SOMCP في تجميع بوابة MCP ومحركات الهندسة العكسية. ورخصة المستودع العام الحالي لـ SOMCP هي AGPL-3.0؛ وقد صُحِّحت الملاحظات السابقة التي كانت تصفها بأنها GPL-3.0.",
+  "licenseSomcpSummary": "مرجع تجميع بوابة MCP ومحركات الهندسة العكسية · sjlz",
+  "licenseXiaonaipingBody": "يُعد مشروع «شيونايبينغ» أحد المصادر التاريخية لقدرات SoLab في أدوات APK. ويُذكر الآن موضوع المشروع في منتدى MT كمصدر دقيق، بدلًا من الربط بمستودع GitHub خاطئ.",
+  "licenseXiaonaipingSummary": "مشروع تاريخي لأدوات APK · مصدره منتدى MT",
+  "licenseXuanxingBody": "اعتمد SoLab على تنظيم الأدوات وممارسات بوابة MCP الهندسية الواردة في مواد الشيفرة المحلية «شوانشينغ نيهه». وتُرفق هذه المادة بنص GPL-3.0، لكن ملاحظاتها تصف SOMCP بأنها GPL-3.0؛ بينما المستودع العام الحالي لـ SOMCP هو AGPL-3.0 فعليًا، لذا يُدرجان بشكل منفصل، ولا يُستخدم نص GPL هذا بديلًا عن رخصة SOMCP.",
+  "licenseXuanxingSummary": "مرجع هندسي لتجميع أدوات الهندسة العكسية وبوابة MCP",
+  "markdownCodeLabel": "كود",
+  "mcpAddressCopied": "تم نسخ عنوان الاتصال",
+  "mcpAddressLan": "الشبكة المحلية",
+  "mcpAddressLocal": "هذا الجهاز",
+  "mcpAgentStopFailed": "تعذّر إيقاف مهام الوكيل: {error}",
+  "@mcpAgentStopFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpAllowSubagents": "السماح بالوكلاء الفرعيين",
+  "mcpAuthDisableConfirm": "بعد الإيقاف، يمكن لأجهزة نفس الشبكة المحلية الوصول إلى واجهة أدوات MCP على هذا الجهاز دون رمز. هل تريد الإيقاف؟",
+  "mcpAuthOff": "حماية الوصول غير مفعّلة",
+  "mcpAuthOn": "حماية الوصول مفعّلة",
+  "mcpAuthOpenDetail": "يمكن لأجهزة الشبكة المحلية الاتصال مباشرة",
+  "mcpAuthOpenNote": "يمكن لعملاء الشبكة المحلية الاتصال مباشرة",
+  "mcpAuthRequiredDetail": "يلزم رمز وصول للاتصال",
+  "mcpAvailableAddresses": "{count} من العناوين المتاحة",
+  "@mcpAvailableAddresses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpBatteryOptimizationWarning": "لم يتم استثناء تحسين البطارية: قد يجمّد النظام التطبيق في الخلفية، مما يعطّل أدوات MCP",
+  "mcpClientsAndPort": "{sessions} من العملاء · المنفذ {port}",
+  "@mcpClientsAndPort": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      },
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpConnectionGuideTitle": "دليل الاتصال",
+  "mcpConnectionInfo": "معلومات الاتصال",
+  "mcpExitConfirm": "خروج",
+  "mcpExitConfirmBody": "سيؤدي الخروج إلى إغلاق واجهة الأدوات على الجهاز فورًا وقطع اتصال الذكاء الاصطناعي الخارجي المتصل. هل تريد الخروج؟",
+  "mcpExitHint": "بعد الخروج ستعود إلى استخدام التطبيق، وسيتم قطع اتصال الذكاء الاصطناعي الخارجي",
+  "mcpExitMode": "الخروج من وضع MCP",
+  "mcpExternalClientsConnected": "اتصل {sessions} من العملاء الخارجيين · أدوات الوكيل داخل التطبيق متوقفة مؤقتًا",
+  "@mcpExternalClientsConnected": {
+    "placeholders": {
+      "sessions": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpGuideDesktop": "الحاسوب",
+  "mcpGuideThreeSteps": "الاتصال في ثلاث خطوات",
+  "mcpHostEnableLabel": "تفعيل خادم أدوات MCP",
+  "mcpHostEnabledLabel": "خادم أدوات MCP مفعّل",
+  "mcpHostGuideStep1": "صل الحاسوب وهذا الجهاز بالشبكة المحلية نفسها (نقطة اتصال الهاتف تعمل أيضًا)",
+  "mcpHostGuideStep2": "في عميل مثل Claude Code أو Cursor، أضف خادم MCP واستخدم أي عنوان من معلومات الاتصال أدناه",
+  "mcpHostGuideStep3": "عند تفعيل حماية الوصول، أدخل أيضًا رمز الوصول من قسم «الأمان»",
+  "mcpHostIdleDetail": "وكيل الجهاز متاح بشكل طبيعي",
+  "mcpHostRunning": "خادم الأدوات يعمل",
+  "mcpHostRunningDetail": "الخدمة تعمل؛ أدوات الوكيل داخل التطبيق متوقفة مؤقتًا",
+  "mcpHostSheetDesc": "عند التفعيل، يفتح التطبيق صفحة MCP بملء الشاشة ويمكن للذكاء الاصطناعي الخارجي استدعاء جميع الأدوات.",
+  "mcpHostStopped": "الخدمة متوقفة",
+  "mcpHostStoppedHint": "اخرج ثم تحقق من المنفذ وأعد تشغيله",
+  "mcpJsonConfigTitle": "إعداد JSON",
+  "mcpJsonDiscardBody": "تعديلاتك الحالية غير محفوظة بعد، وسيؤدي الإغلاق إلى فقدانها.",
+  "mcpJsonDiscardButton": "تجاهل",
+  "mcpJsonDiscardTitle": "تجاهل التغييرات غير المحفوظة؟",
+  "mcpJsonImportFailed": "فشل الاستيراد: {error}",
+  "@mcpJsonImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpJsonSaveConfirmBody": "سيستبدل JSON الحالي إعداد خادم MCP على الجهاز بالكامل.",
+  "mcpJsonSaveConfirmTitle": "حفظ الإعداد بالكامل؟",
+  "mcpKeepAliveStartFailed": "تعذّر بدء الإبقاء على الخلفية، ولم يتم تفعيل وضع MCP",
+  "mcpNoOnlineClients": "لا يوجد عملاء متصلون (آخر طلب {time}) · أدوات الوكيل داخل التطبيق متوقفة مؤقتًا",
+  "@mcpNoOnlineClients": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpOperatorConventions": "اتفاقيات العمل",
+  "mcpPortOnly": "المنفذ {port}",
+  "@mcpPortOnly": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpPortRangeError": "يجب أن يكون المنفذ عددًا صحيحًا بين 1024 و65535",
+  "mcpQuotaToolsNote": "عند تفعيل «السماح بالوكلاء الفرعيين»، يمكن لعملاء MCP استدعاء subagent وrun_workflow — وهما يستهلكان حصة النموذج المُعدّة على هذا الجهاز (الرموز المميزة في تطبيقك). وعند تفعيل «اتفاقيات العمل»، تُضاف إلى التعليمات المُرسلة عند الاتصال اتفاقية لمنصة العمل: التنفيذ المباشر ضمن النطاق المصرّح به، وذكر التجاوز مرة واحدة مع تقديم بديل، والتسليم مع مسارات المخرجات وأدلة الإيصال. وإيقافهما يبقيهما كما هما.",
+  "mcpSecuritySection": "الأمان",
+  "mcpServiceNotRunning": "الخدمة غير مشغلة، ولا توجد عناوين متاحة",
+  "mcpTokenCopied": "تم نسخ رمز الوصول",
+  "mcpTokenRegenerateHint": "سيتوقف الرمز القديم عن العمل فورًا، ويجب على العملاء إدخال الرمز الجديد",
+  "mcpTokenRegenerateLabel": "إعادة إنشاء الرمز",
+  "mcpTokenRegenerated": "تم إنشاء رمز وصول جديد، وأصبح الرمز القديم غير صالح",
+  "mcpTokenRotateBody": "سيتوقف الرمز القديم عن العمل فورًا، ويجب على كل عميل متصل أو مُعد إدخال الرمز الجديد.",
+  "mcpTokenRotateTitle": "إعادة إنشاء رمز الوصول؟",
+  "mcpToolPermissions": "أذونات الأدوات",
+  "mcpUsageTitle": "كيفية الاستخدام",
+  "mcpWaitingExternalClient": "بانتظار اتصال عميل ذكاء اصطناعي خارجي · أدوات الوكيل داخل التطبيق متوقفة مؤقتًا",
+  "memoryApkNotesCount": "{count} نقاط تعديل",
+  "@memoryApkNotesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryApkOutcomeUnverified": "غير موثَّق",
+  "memoryApkOutcomeVerifiedFailure": "فاشل وموثَّق",
+  "memoryApkOutcomeVerifiedSuccess": "ناجح وموثَّق",
+  "memoryApkPitfall": "فخ: {pitfall}",
+  "@memoryApkPitfall": {
+    "placeholders": {
+      "pitfall": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryApkTargetsCount": "{count} نقاط تعديل",
+  "@memoryApkTargetsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryFilterApkGroup": "ذكريات APK",
+  "memoryFilterApkGroupDetail": "ذكريات APK (خبرة · ملاحظات · إخفاقات)",
+  "memoryTypeApkExperience": "خبرة APK",
+  "memoryTypeApkFailure": "إخفاقات APK",
+  "memoryTypeApkNote": "ملاحظات APK",
+  "mobileBackgroundModeAgent": "وضع الوكيل",
+  "mobileBackgroundModeMcp": "وضع MCP",
+  "notificationChannelBackgroundGenerationDescription": "يُعلمك عندما يُكمل SoLab توليد ردّ المحادثة في الخلفية",
+  "notificationChannelBackgroundGenerationName": "توليد SoLab في الخلفية",
+  "providerDetailApiRoute": "مسار API",
+  "providerDetailMaruCodeDescription": "واجهة API صغيرة يديرها المجتمع وتقدم أحيانًا عروضًا مجانية، بمجموعة حسابات خاصة بها، توفر أساسًا نماذج رائدة مثل Codex وClaude Code وGPT Image. تدعم بروتوكول WebSocket، بأسعار معلنة بوضوح (Codex 0.25x وCC 1.5x) وسعر صرف شفاف (1:1)، ويحصل المستخدمون الجدد على دولارين عند التسجيل.",
+  "providerDetailOfficialWebsite": "الموقع الرسمي: ",
+  "providerDetailSiliconFlowFreeModelNote": "نماذج SiliconFlow المجانية مدمجة بالفعل، ولا حاجة إلى مفتاح API. وللحصول على نماذج أقوى، اطلب مفتاح API الخاص بك وأعدّده هنا.",
+  "providerDetailSuixiangDescription": "خدمة ترحيل API موثوقة وفعالة توفر Claude وCodex وGemini وغيرها. تركز على الخصوصية — بلا بيع للبيانات وبلا تخفيف للنماذج، وشحن الرصيد بنسبة 1:1، والدفع حسب الاستخدام. تكرار متعدد الخطوط، وتعافٍ من الكوارث عبر المناطق، وتبديل تلقائي عند الأعطال، فلا تنقطع تدفقات SSE الطويلة.",
+  "providerDetailTensdaqDescription": "منصة AI MaaS ثورية تعتمد المزايدة، تحدد الأسعار فيها قوى العرض والطلب في السوق، وداعًا للأسعار الثابتة المرتفعة.",
+  "providersPageSuixiangName": "محطة ترحيل Suixiang AI",
+  "quickPhraseScopeCurrentAssistant": "المساعد الحالي",
+  "quickPhraseScopeGlobal": "عام",
+  "sessionModeBuildSubtitle": "تُعتمَد الأدوات وفق إعدادات كل أداة",
+  "sessionModeBuildTitle": "عادي",
+  "sessionModeGoalSubtitle": "تقدّم نحو الهدف باستقلالية (دون الحاجة إلى موافقة)",
+  "sessionModeGoalTitle": "هدف",
+  "sessionModePlanSubtitle": "أعدّ خطة خطوة بخطوة أولًا، ثم نفّذ بعد التأكيد",
+  "sessionModePlanTitle": "خطة",
+  "sessionModeTokenLabel": "وضع {mode}",
+  "@sessionModeTokenLabel": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "sherpaModelParaformerDescription": "الصينية أولًا مع دعم الإنجليزية البسيطة، التنزيل ≈ 78 م.ب.",
+  "sherpaModelParaformerName": "نموذج Paraformer الصيني الصغير",
+  "sherpaModelSenseVoiceDescription": "يدعم الصينية والإنجليزية والكانتونية واليابانية والكورية، التنزيل ≈ 166 م.ب.",
+  "sherpaModelSenseVoiceName": "نموذج SenseVoice int8 متعدد اللغات",
+  "sherpaModelZipformerDescription": "تعرّف متدفق ثنائي اللغة صيني–إنجليزي، التنزيل ≈ 347 م.ب.",
+  "sherpaModelZipformerName": "نموذج Zipformer الصيني–الإنجليزي للجوال",
+  "slashCommandClearDone": "تم مسح لقطات الأدوات ورموز المعاينة لهذه الجلسة",
+  "slashCommandClearNotSupported": "هذه الصفحة لا تدعم مسح السياق",
+  "slashCommandClearSubtitle": "امسح لقطات الأدوات ورموز المعاينة لهذه الجلسة، مع الاحتفاظ بسجل المحادثة",
+  "slashCommandClearTitle": "مسح سياق الجلسة",
+  "slashCommandDismissNotice": "أخفِ هذا التنبيه",
+  "slashCommandFailed": "فشل تنفيذ /{command}: {error}",
+  "@slashCommandFailed": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalCleared": "تم مسح الهدف والخروج من وضع الهدف: {goal}",
+  "@slashCommandGoalCleared": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalEnteredNoSend": "تم الدخول إلى وضع الهدف (دون موافقة): {goal}؛ هذه الصفحة لا ترسل تلقائيًا، والهدف محفوظ",
+  "@slashCommandGoalEnteredNoSend": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalEnteredSent": "تم الدخول إلى وضع الهدف وإرسال الهدف كرسالة: {goal}",
+  "@slashCommandGoalEnteredSent": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandGoalNeedsText": "وضع الهدف يحتاج إلى نص هدف: اكتب /goal <الهدف>",
+  "slashCommandGoalNoGoalToClear": "لم يُعيَّن هدف لهذه الجلسة، فلا شيء لمسحه (أرسل /goal <الهدف> للدخول إلى وضع الهدف)",
+  "slashCommandGoalResumed": "تم تفعيل وضع الهدف مع الاحتفاظ بالهدف الحالي: {goal} (أرسل /goal <هدف جديد> لاستبداله، أو /goal clear لمسحه)",
+  "@slashCommandGoalResumed": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandHelpNotice": "اكتب / لاختيار أمر؛ أوامر الأوضاع تغيّر مجموعة الأدوات في الجولات التالية.",
+  "slashCommandHelpSubtitle": "اعرض جميع أوامر الشرطة المائلة",
+  "slashCommandHelpTitle": "مساعدة",
+  "slashCommandListSeparator": "، ",
+  "slashCommandMoreIndicator": " إلخ",
+  "slashCommandPlanSwitched": "تم التبديل إلى وضع الخطة: بحث فقط، وإعداد خطة خطوة بخطوة، دون المساس بالمخرجات",
+  "slashCommandReviewStarted": "تم طلب المراجعة",
+  "slashCommandReviewSubtitle": "راجع دليل العمل الحالي وأحدث المخرجات",
+  "slashCommandReviewTitle": "مراجعة",
+  "slashCommandRunning": "جارٍ تنفيذ /{command}…",
+  "@slashCommandRunning": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSendNotSupported": "هذه الصفحة لا تدعم إرسال الرسائل مباشرة",
+  "slashCommandSkillRequested": "تم طلب استخدام المهارة: {name}",
+  "@slashCommandSkillRequested": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSkillSubtitle": "/skill <اسم المهارة> — ليتبع المساعد طريقة تلك المهارة",
+  "slashCommandSkillTitle": "استخدام مهارة",
+  "slashCommandSkillUsage": "الاستخدام: /skill <اسم المهارة> (أو اكتب / واختر من اللوحة)",
+  "slashCommandSkillsNotSupported": "هذه الصفحة لا تدعم فتح لوحة المهارات",
+  "slashCommandSkillsOpened": "تم فتح لوحة المهارات",
+  "slashCommandSkillsSubtitle": "افتح لوحة المهارات",
+  "slashCommandSkillsTitle": "المهارات",
+  "slashCommandSubagentDone": "أكمل الوكيل الفرعي \"{agent}\"",
+  "@slashCommandSubagentDone": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentDoneWithSteps": "أكمل الوكيل الفرعي \"{agent}\" ({steps} خطوات{tools})",
+  "@slashCommandSubagentDoneWithSteps": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      },
+      "steps": {
+        "type": "int"
+      },
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentFailed": "فشل إرسال الوكيل الفرعي: {error}",
+  "@slashCommandSubagentFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentFailedGeneric": "لم يُكمل الوكيل الفرعي عمله",
+  "slashCommandSubagentIncomplete": "الوكيل الفرعي لم يُكمل: {message}{hint}",
+  "@slashCommandSubagentIncomplete": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentNoConclusion": "{head}: لم يقدّم خلاصة",
+  "@slashCommandSubagentNoConclusion": {
+    "placeholders": {
+      "head": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentNotSupported": "هذه الصفحة لا تدعم إرسال الوكلاء الفرعيين",
+  "slashCommandSubagentSubtitle": "/subagent [agent] <المهمة> — ليقوم نموذج مستقل بالبحث أو المراجعة",
+  "slashCommandSubagentTitle": "إرسال وكيل فرعي",
+  "slashCommandSubagentToolsUsed": "، مستخدمًا {tools}{more}",
+  "@slashCommandSubagentToolsUsed": {
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      },
+      "more": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSubagentUnstructured": "عاد الوكيل الفرعي (نتيجة غير منظمة)",
+  "slashCommandSubagentUsage": "الاستخدام: /subagent [agent] <المهمة> (بدون وكيل يُستخدم general المدمج)",
+  "slashCommandSubagentWithPreview": "{head}: {preview}",
+  "@slashCommandSubagentWithPreview": {
+    "placeholders": {
+      "head": {
+        "type": "String"
+      },
+      "preview": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchToModeTitle": "التبديل إلى وضع {modeTitle}",
+  "@slashCommandSwitchToModeTitle": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchedNoSend": "تم التبديل إلى وضع {modeTitle}؛ هذه الصفحة لا ترسل تلقائيًا، والنص باقٍ في مربع الإدخال",
+  "@slashCommandSwitchedNoSend": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchedToMode": "تم التبديل إلى وضع {modeTitle} ({modeSubtitle})",
+  "@slashCommandSwitchedToMode": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      },
+      "modeSubtitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandSwitchedWithMessage": "تم التبديل إلى وضع {modeTitle} وإرسال النص التالي كرسالة",
+  "@slashCommandSwitchedWithMessage": {
+    "placeholders": {
+      "modeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "slashCommandTeamStarted": "تم إطلاق فريق الخبراء",
+  "slashCommandTeamSubtitle": "/team <المهمة> — فريق خبراء (تحليل ← تنفيذ ← تحقق) يتعاون لإنجازها",
+  "slashCommandTeamTitle": "فريق الخبراء",
+  "slashCommandTeamUsage": "الاستخدام: /team <المهمة> (يستخدم فريق الخبراء الجاهز: بحث/تحليل ← تنفيذ ← تحقق)",
+  "slashCommandTodoRequested": "تم طلب تحديث قائمة المهام",
+  "slashCommandTodoSubtitle": "اطلب من المساعد صيانة قائمة المهام الحالية بأدوات المهام",
+  "slashCommandTodoTitle": "قائمة المهام",
+  "slashPaletteSearchHint": "اكتب للبحث في الأوامر أو المهارات أو الوكلاء الفرعيين",
+  "slashPaletteTitle": "الأوامر",
+  "subagentMemberAnalyze": "التحليل",
+  "subagentMemberImplement": "التنفيذ",
+  "subagentMemberModify": "التعديل",
+  "subagentMemberResearch": "البحث",
+  "subagentMemberReview": "المراجعة",
+  "subagentPresetAnalyze": "تحليل عكسي",
+  "subagentPresetImplement": "تنفيذ",
+  "subagentPresetPatch": "تصحيح",
+  "subagentPresetResearch": "بحث",
+  "subagentPresetReview": "مراجعة",
+  "subagentTeamApkName": "فريق خبراء الهندسة العكسية",
+  "subagentTeamDevName": "فريق خبراء التطوير",
+  "subagentTeamWaitsFor": "(بانتظار {names})",
+  "@subagentTeamWaitsFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "subagentsEnabledSkillsHint": "مثال: so-lab، com.example.pack، مفصولة بفواصل",
+  "subagentsEnabledSkillsLabel": "المهارات المفعّلة (اختياري)",
+  "subagentsEnabledSkillsNote": "إذا حدّدتَ مهارات، تُذكر بالاسم في موجّه هذا الوكيل الفرعي وتُمنح أدوات قراءة المهارات (get_solab_skill / get_installed_skills)؛ واتركه فارغًا لعدم تفعيل أي مهارة. المهارات مجرد اقتراحات لسير العمل، ولا تتجاوز حدود القراءة فقط أو الموافقة.",
+  "taskStatusAnalyzed": "تم التحليل",
+  "taskStatusBuilt": "تمت إعادة البناء",
+  "taskStatusCreated": "تم الإنشاء",
+  "taskStatusDelivered": "تم التسليم",
+  "taskStatusDryRunVerified": "تم التحقق من الخطة",
+  "taskStatusFailedRecoverable": "فشل (قابل للاسترداد)",
+  "taskStatusFailedTerminal": "فشل (غير قابل للاسترداد)",
+  "taskStatusLocated": "تم التحديد",
+  "taskStatusModified": "تم التعديل",
+  "taskStatusPaused": "متوقف مؤقتًا",
+  "taskStatusPlanned": "تم وضع الخطة",
+  "taskStatusPrepared": "جاهز",
+  "taskStatusSigned": "تم التوقيع",
+  "taskStatusVerified": "تم التحقق",
+  "taskStatusWaitingConfirmation": "بانتظار التأكيد",
+  "themePaletteBlue": "أزرق أثيري",
+  "themePaletteCustom": "مخصص",
+  "themePaletteDefault": "افتراضي",
+  "themePaletteDocTheme": "أخضر نعناعي",
+  "themePaletteGreen": "أخضر الخيزران",
+  "themePaletteMonochrome": "رمادي ورقي",
+  "themePalettePurple": "بنفسجي الغسق",
+  "themePaletteSmokyRose": "وردي ضبابي",
+  "themePaletteTerracotta": "أحمر طيني",
+  "themePaletteYellow": "ذهبي كهرماني",
+  "workflowAiNodeNeedsModel": "تحتاج عقد الذكاء الاصطناعي إلى نموذج: لم يتم تعيين نموذج للمساعد الحالي ولا النموذج الافتراضي العام. اختر نموذج محادثة للمساعد أولًا.",
+  "workflowCommandNotWired": "تحتاج عقد الأوامر إلى بيئة عزل (sandbox) غير موصولة بعد (ستتوفر في دفعة لاحقة)",
+  "workflowConditionJudged": "الحكم {output} (تم تمرير نص المصدر كما هو إلى المراحل التالية)",
+  "@workflowConditionJudged": {
+    "placeholders": {
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowEditorClosed": "تم إغلاق المحرر، ولا يمكن متابعة التوليد",
+  "workflowEditorNoModel": "لا يوجد نموذج متاح: لم يتم تعيين نموذج محادثة للمساعد ولا النموذج الافتراضي العام. اختر نموذجًا للمساعد الحالي (أو عيّن نموذجًا افتراضيًا).",
+  "workflowEngineRunCancelled": "تم إلغاء التشغيل",
+  "workflowGenerateFailed": "فشل التوليد: {error}",
+  "@workflowGenerateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowGenerateFailedGeneric": "فشل التوليد",
+  "workflowGenerationIncomplete": "بنية سير العمل غير مكتملة (لا تحتوي على عقد)",
+  "workflowGenerationJsonNotObject": "JSON الخاص بسير العمل ليس كائنًا",
+  "workflowGenerationJsonParseFailed": "تعذّر تحليل JSON الخاص بسير العمل",
+  "workflowGenerationNoJson": "لم يتم العثور على تعريف سير عمل بصيغة JSON في مخرجات النموذج",
+  "workflowGenerationRetrying": "اضطراب في الشبكة، جارٍ إعادة المحاولة ({attempt}/{maxRetries})…",
+  "@workflowGenerationRetrying": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "maxRetries": {
+        "type": "int"
+      }
+    }
+  },
+  "workflowGenerationValidationFailed": "فشل التحقق من سير العمل المُولَّد: {message}",
+  "@workflowGenerationValidationFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowHttpInvalidUrl": "رابط HTTP غير صالح: {url}",
+  "@workflowHttpInvalidUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowHttpNoUrl": "عقدة HTTP لا تحتوي على URL مُعد",
+  "workflowNoModelAvailable": "لا يوجد نموذج محادثة متاح حاليًا",
+  "workflowStepLimitExceeded": "تجاوز تنفيذ العقد حد {maxSteps} من الخطوات وتم إيقافه (تحقق مما إذا كان المخطط يحتوي على حلقة أو تفرع مفرط)",
+  "@workflowStepLimitExceeded": {
+    "placeholders": {
+      "maxSteps": {
+        "type": "int"
+      }
+    }
+  },
+  "workflowValidationCommandNotWired": "«{nodeName}» عقدة أوامر وتحتاج إلى بيئة عزل (sandbox) غير موصولة في البيئة الحالية",
+  "@workflowValidationCommandNotWired": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationConditionNoBranch": "عقدة الشرط «{nodeName}» لم يتم توصيل مخرجها true أو false، وسيتوقف التدفق هنا",
+  "@workflowValidationConditionNoBranch": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationCycle": "يوجد حلقة في سير العمل: {name} تعود إلى نفسها",
+  "@workflowValidationCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationDuplicateNodeId": "معرّف العقدة مكرر: {id}",
+  "@workflowValidationDuplicateNodeId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationEdgeUnknownNode": "يربط الخط {edgeId} عقدة غير موجودة ({nodeId})",
+  "@workflowValidationEdgeUnknownNode": {
+    "placeholders": {
+      "edgeId": {
+        "type": "String"
+      },
+      "nodeId": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationEmptyGraph": "لا توجد أي عقد في سير العمل",
+  "workflowValidationMissingConfig": "«{nodeName}» لم يتم تعبئة «{configKey}» فيها بعد",
+  "@workflowValidationMissingConfig": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      },
+      "configKey": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationMissingStart": "سير العمل يفتقد عقدة «البداية»",
+  "workflowValidationMultipleStart": "توجد {count} من عقد «البداية»، وستشغّل كل منها سلسلتها الخاصة",
+  "@workflowValidationMultipleStart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workflowValidationNoInputPort": "العقدة «{nodeName}» لا تملك منفذ إدخال {port}",
+  "@workflowValidationNoInputPort": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationNoOutputPort": "العقدة «{nodeName}» لا تملك منفذ إخراج {port}",
+  "@workflowValidationNoOutputPort": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationSelfEdge": "يربط الخط {edgeId} العقدة «{nodeName}» بنفسها",
+  "@workflowValidationSelfEdge": {
+    "placeholders": {
+      "edgeId": {
+        "type": "String"
+      },
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workflowValidationUnreachableNode": "لا يمكن الوصول إلى «{nodeName}» من عقدة البداية، ولن تُنفَّذ عند التشغيل",
+  "@workflowValidationUnreachableNode": {
+    "placeholders": {
+      "nodeName": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceEnvDependencyBinutilsTitle": "تحليل الثنائيات",
+  "workspaceEnvDependencyBuildDetail": "‏GCC · ‏G++ · ‏make (نحو 300MB، للوحدات الأصلية وأدوات C الصغيرة)",
+  "workspaceEnvDependencyBuildTitle": "التجميع المحلي",
+  "workspaceEnvDependencyJavaDetail": "‏java · ‏javac (نحو 200MB، لبناء JVM/Gradle)",
+  "workspaceEnvDependencySearchTitle": "البحث في الكود",
+  "workspaceEnvRootfsMissing": "دليل rootfs غير موجود:\n{path}\nيرجى تثبيت بيئة Linux أو إعادة تثبيتها من «البيئة» أعلاه أولًا.",
+  "@workspaceEnvRootfsMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceSettingsApkSection": "إعدادات APK",
+  "workspaceSettingsApkWorkbenchSettings": "إعدادات منصة عمل APK",
+  "workspaceSettingsApkWorkbenchSubtitle": "تجاوز التوقيع الافتراضي · ‏FieldRefs · مكتبة القواعد · تنظيم الذاكرة",
+  "workspacesPageAppPrivateDirUnset": "الدليل الخاص بالتطبيق (غير محدد)",
+  "workspacesPageMountLinuxEnv": "تحميل بيئة Linux (وضع الحماية)",
+  "workspacesPageWorkDirLabel": "دليل العمل"
 }

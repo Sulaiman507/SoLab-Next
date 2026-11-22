@@ -350,8 +350,9 @@ class _QuickPhraseScopeSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final assistantLabel = (assistantName == null || assistantName!.isEmpty)
-        ? '当前助手'
+        ? l10n.quickPhraseScopeCurrentAssistant
         : assistantName!;
     Widget option({required bool global, required String label}) => Expanded(
       child: TextButton(
@@ -377,7 +378,7 @@ class _QuickPhraseScopeSwitch extends StatelessWidget {
       ),
       child: Row(
         children: [
-          option(global: true, label: '全局'),
+          option(global: true, label: l10n.quickPhraseScopeGlobal),
           const SizedBox(width: 4),
           option(global: false, label: assistantLabel),
         ],

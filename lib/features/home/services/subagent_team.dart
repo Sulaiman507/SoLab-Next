@@ -136,55 +136,57 @@ class SubAgentTeamRegistry {
 
   static const SubAgentTeam devTeam = SubAgentTeam(
     id: 'dev-team',
-    name: '开发专家团',
-    description: '调研 → 实现 → 复核：一条链跑完再交付，最后一棒是独立复核。',
+    name: 'Development expert team',
+    description:
+        'Research → implement → review: run the chain to the end, then deliver; the last step is an independent review.',
     domain: SubAgentDomain.dev,
     builtIn: true,
     members: <SubAgentTeamMember>[
       SubAgentTeamMember(
-        name: '调研',
+        name: 'Research',
         agent: 'researcher',
-        task: '读现有实现与文档，回答：这件事现在是怎么做的、动它会影响哪些文件。'
-            '给出证据（路径/行）与结论，不要改任何东西。',
+        task: 'Read the existing implementation and docs, and answer: how is this currently done, and which files would changing it affect? '
+            'Give evidence (paths/lines) and conclusions; do not change anything.',
       ),
       SubAgentTeamMember(
-        name: '实现',
+        name: 'Implement',
         agent: 'implementer',
-        task: '按目标做最小改动并回读确认落盘，报告改了哪些文件；不要顺手改无关的地方。',
-        blockedBy: <String>['调研'],
+        task: 'Make the smallest change toward the goal and re-read to confirm it landed; report which files changed. Do not touch unrelated places.',
+        blockedBy: <String>['Research'],
       ),
       SubAgentTeamMember(
-        name: '复核',
+        name: 'Review',
         agent: 'reviewer',
-        task: '独立复核这次改动：逐条列出问题（或明确说没有）、证据与修法。',
-        blockedBy: <String>['实现'],
+        task: 'Independently review this change: list each issue (or state clearly there are none), with evidence and fixes.',
+        blockedBy: <String>['Implement'],
       ),
     ],
   );
 
   static const SubAgentTeam apkTeam = SubAgentTeam(
     id: 'apk-team',
-    name: '逆向专家团',
-    description: '分析 → 改动/补丁 → 独立复核：三步各自带证据。',
+    name: 'Reverse-engineering expert team',
+    description:
+        'Analyze → modify/patch → independent review: each of the three steps carries its own evidence.',
     domain: SubAgentDomain.apk,
     builtIn: true,
     members: <SubAgentTeamMember>[
       SubAgentTeamMember(
-        name: '分析',
+        name: 'Analyze',
         agent: 'analyst',
-        task: '定位目标与证据（类/方法/字段/资源，或 SO 偏移），说明可行的改动点与风险。',
+        task: 'Locate the target and the evidence (class/method/field/resource, or SO offset); explain feasible change points and risks.',
       ),
       SubAgentTeamMember(
-        name: '改动',
+        name: 'Modify',
         agent: 'patcher',
-        task: '执行已确认的改动，改完回读同一处证明生效，并说明是否需要重新签名。',
-        blockedBy: <String>['分析'],
+        task: 'Apply the confirmed change, re-read the same location afterwards to prove it took effect, and state whether re-signing is needed.',
+        blockedBy: <String>['Analyze'],
       ),
       SubAgentTeamMember(
-        name: '复核',
+        name: 'Review',
         agent: 'verifier',
-        task: '独立复核产物：改动是否真在包里、签名是否有效、有没有误伤。逐项给证据。',
-        blockedBy: <String>['改动'],
+        task: 'Independently review the artifact: is the change really in the package, is the signature valid, was anything else harmed? Give evidence for each item.',
+        blockedBy: <String>['Modify'],
       ),
     ],
   );
@@ -341,7 +343,7 @@ List<List<List<SubAgentTeamMember>>> planTeamWaves(
     ];
     if (ready.isEmpty) {
       throw StateError(
-        '成员依赖成环或引用了不存在的成员：${remaining.join(', ')}',
+        'Member dependencies form a cycle or reference a missing member: ${remaining.join(', ')}',
       );
     }
     // 写范围重叠的成员进不同 lane（lane 之间串行执行）。
@@ -428,7 +430,7 @@ Future<SubAgentTeamOutcome> runSubAgentTeam({
         );
         final batchResults = await Future.wait(
           batch.map((member) async {
-            onStage?.call(member.name, '启动');
+            onStage?.call(member.name, 'Starting');
             final definition = definitions[member.agent]!;
             final outcome = await runner.run(
               SubAgentRunRequest(
@@ -471,33 +473,33 @@ Future<SubAgentTeamOutcome> runSubAgentTeam({
     ];
     warnings.add(
       pending.isEmpty
-          ? '用户已中止这次专家团运行：已派发的成员就地收口。'
-          : '用户已中止这次专家团运行：余下成员（${pending.join('、')}）未派发。',
+          ? 'The user aborted this expert-team run: dispatched members are wrapping up in place.'
+          : 'The user aborted this expert-team run: remaining members (${pending.join(', ')}) were not dispatched.',
     );
   }
 
   for (final result in results) {
     if (result.serializedForScope) {
       warnings.add(
-        '成员「${result.member.name}」的写范围与其他成员重叠：已串行执行，避免互相覆盖。',
+        'Member "${result.member.name}" has a write scope overlapping other members: ran serially to avoid overwriting each other.',
       );
     }
     if (!result.outcome.ok) {
       warnings.add(
-        '成员「${result.member.name}」未成功（${result.outcome.status.name}）：'
-        '${result.outcome.error ?? '没有结论'}',
+        'Member "${result.member.name}" did not succeed (${result.outcome.status.name}): '
+        '${result.outcome.error ?? 'no conclusion'}',
       );
     }
   }
 
   final merged = StringBuffer();
   for (final result in results) {
-    merged.writeln('## ${result.member.name}（${result.definition.slug}）');
+    merged.writeln('## ${result.member.name} (${result.definition.slug})');
     final text = result.outcome.text.trim();
     if (text.isNotEmpty) {
       merged.writeln(text);
     } else {
-      merged.writeln('（未产出结论：${result.outcome.error ?? result.outcome.status.name}）');
+      merged.writeln('(No conclusion produced: ${result.outcome.error ?? result.outcome.status.name})');
     }
     merged.writeln();
   }
@@ -547,7 +549,7 @@ String _memberContext(
   final buffer = StringBuffer();
   final trimmedGoal = goal.trim();
   if (trimmedGoal.isNotEmpty) {
-    buffer.writeln('团队总目标：$trimmedGoal');
+    buffer.writeln('Team goal: $trimmedGoal');
   }
   final upstream = <String>[];
   for (final name in member.blockedBy) {
@@ -555,13 +557,13 @@ String _memberContext(
       if (result.member.name != name) continue;
       final text = result.outcome.text.trim();
       upstream.add(
-        '### $name（${result.definition.slug}，${result.outcome.status.name}）\n'
-        '${text.isEmpty ? '（无结论）' : text}',
+        '### $name (${result.definition.slug}, ${result.outcome.status.name})\n'
+        '${text.isEmpty ? '(No conclusion)' : text}',
       );
     }
   }
   if (upstream.isNotEmpty) {
-    buffer.writeln('\n上游成员结论：');
+    buffer.writeln('\nUpstream member conclusions:');
     buffer.writeAll(upstream, '\n');
   }
   return buffer.toString().trim();

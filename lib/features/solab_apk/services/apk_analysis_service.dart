@@ -57,7 +57,7 @@ class ApkAnalysisService {
       return {
         'ok': false,
         'error': 'invalid_module',
-        'message': '未知模块: $module（支持 ${supportedModules.join('/')}）',
+        'message': 'Unknown module: $module (supported: ${supportedModules.join('/')})',
       };
     }
 
@@ -99,7 +99,7 @@ class ApkAnalysisService {
       return {
         'ok': false,
         'error': error.code,
-        'message': error.message ?? '调用 analyzeModule 失败',
+        'message': error.message ?? 'Failed to call analyzeModule',
       };
     } on MissingPluginException {
       return _missingPluginResult();
@@ -118,7 +118,7 @@ class ApkAnalysisService {
       if (raw is Map) return Map<Object?, Object?>.from(raw);
       return null;
     } on PlatformException catch (error) {
-      return {'error': error.code, 'message': error.message ?? '分析失败'};
+      return {'error': error.code, 'message': error.message ?? 'Analysis failed'};
     } on MissingPluginException {
       return _missingPluginResult();
     } catch (error) {
@@ -128,7 +128,7 @@ class ApkAnalysisService {
 
   static Map<String, dynamic> _missingPluginResult() => {
     'error': 'apk_channel_unavailable',
-    'message': 'APK 分析组件未加载。请完整重新安装当前 APK 后再试，热重载不会注册原生通道。',
+    'message': 'The APK analysis component is not loaded. Please fully reinstall the current APK and try again; hot reload does not register the native channel.',
   };
 
   /// 清理指定 APK 的模块缓存（换包/重新分析时调用）。

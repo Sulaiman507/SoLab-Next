@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+
 class ThemePalette {
   final String id;
   final String zhName;
@@ -17,6 +19,21 @@ class ThemePalette {
 
   String get displayNameZh => zhName;
   String get displayNameEn => enName;
+
+  /// Localized display name (Arabic included). Call sites that pick
+  /// [displayNameZh]/[displayNameEn] by locale should prefer this.
+  String localizedName(AppLocalizations l10n) => switch (id) {
+    ThemePalettes.blueId => l10n.themePaletteBlue,
+    ThemePalettes.greenId => l10n.themePaletteGreen,
+    ThemePalettes.purpleId => l10n.themePalettePurple,
+    ThemePalettes.yellowId => l10n.themePaletteYellow,
+    ThemePalettes.smokyRoseId => l10n.themePaletteSmokyRose,
+    ThemePalettes.terracottaId => l10n.themePaletteTerracotta,
+    ThemePalettes.monochromeId => l10n.themePaletteMonochrome,
+    ThemePalettes.docThemeId => l10n.themePaletteDocTheme,
+    ThemePalettes.customPaletteId => l10n.themePaletteCustom,
+    _ => l10n.themePaletteDefault,
+  };
 }
 
 class ThemePalettes {

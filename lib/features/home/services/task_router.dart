@@ -8,34 +8,34 @@ class TaskRouter {
 
   static const _apkKeywords = <String>[
     'apk',
-    '安装包',
-    '去广告',
-    '广告',
-    '会员',
+    'Installer package',
+    'Ad removal',
+    'ads',
+    'Premium',
     'vip',
-    '解锁',
-    '精简',
-    '签名',
+    'Unlock',
+    'Slimming',
+    'Signature',
     'dex',
     'smali',
-    '反编译',
+    'Decompilation',
     'manifest',
-    '权限',
-    '闪退',
-    '崩溃',
-    '加密',
-    '解密',
+    'Permissions',
+    'Crash',
+    'Crash',
+    'Encryption',
+    'Decryption',
     'vpn',
-    '模拟器',
-    '虚拟机',
-    '截屏',
-    '录屏',
-    '公告',
-    '弹窗',
-    '更新',
-    '登录',
-    '脱壳',
-    '加固',
+    'Emulator',
+    'Virtual machine',
+    'Screenshot',
+    'Screen recording',
+    'Announcement',
+    'Popup',
+    'Update',
+    'Login',
+    'Unpacking',
+    'Hardening',
   ];
   static const _flutterKeywords = <String>[
     'flutter',
@@ -46,25 +46,25 @@ class TaskRouter {
   ];
   static const _soKeywords = <String>[
     '.so',
-    'so文件',
-    'so库',
+    'SO file',
+    'SO library',
     'native',
     'elf',
-    '动态库',
-    '交叉引用',
+    'Dynamic library',
+    'Cross-references',
     'xref',
   ];
   static const _fileKeywords = <String>[
-    '文件操作',
-    '工作目录',
-    '压缩',
-    '解压',
+    'File operations',
+    'Working directory',
+    'compress',
+    'extract',
     'zip',
-    '导出',
+    'Export',
   ];
   static Map<String, dynamic> route(String goal) {
     final query = goal.trim();
-    if (query.isEmpty) return _chatRoute('请说明要处理的目标。');
+    if (query.isEmpty) return _chatRoute('Please state the target to work on.');
     // 特指词优先：SO/Flutter 专属词（交叉引用/xref/.so/libapp/blutter）先于泛
     // APK 词（加密/脱壳/加固 等）判定——'分析 so 的加密函数交叉引用' 含 apk
     // 泛词'加密'，但用户意图显然是 SO 分析，不应落入 _apkRoute。
@@ -72,7 +72,7 @@ class TaskRouter {
     // Flutter 前置仅对纯 Flutter 分析；flutter+会员/修改（vip 解锁意图）走
     // _apkRoute（其内部补 flutter_vip_unlock + apk_change_plan 等完整 skills）。
     final flutterPlusBusiness = _containsAny(query, _flutterKeywords) &&
-        _containsAny(query, const <String>['会员', 'vip', 'svip', 'premium', '解锁', '广告', '去广告', '修改', '等级']);
+        _containsAny(query, const <String>['Premium', 'vip', 'svip', 'premium', 'Unlock', 'ads', 'Ad removal', 'modify', 'Level']);
     if (_containsAny(query, _flutterKeywords) && !flutterPlusBusiness) {
       return _flutterRoute(query);
     }
@@ -80,25 +80,25 @@ class TaskRouter {
     // 加解密/混淆/权限/签名）回 chat——「分析 APK 的加解密…和脱壳」是综合
     // 安全审查（含脱壳项但核心是 APK 分析），仍走 _apkRoute。
     final unpackOnly =
-        _containsAny(query, const <String>['脱壳', 'unpack', '壳提取']) &&
+        _containsAny(query, const <String>['Unpacking', 'unpack', 'Packer extraction']) &&
         !_containsAny(query, const <String>[
-          '加解密',
-          '加密',
-          '混淆',
-          '权限',
-          '签名',
-          '广告',
-          '会员',
-          '逆向',
-          '反编译',
+          'Crypto',
+          'Encryption',
+          'Obfuscation',
+          'Permissions',
+          'Signature',
+          'ads',
+          'Premium',
+          'Reverse engineering',
+          'Decompilation',
           'vip',
         ]);
     if (unpackOnly) {
-      return _chatRoute('脱壳能力尚未接入。可对该包做加固与运行时载荷审查（分析壳特征/SO 加载），但不能声称已脱壳。');
+      return _chatRoute('Unpacking is not available yet. This package can still be reviewed for hardening and runtime payloads (packer traits / SO loading), but do not claim it has been unpacked.');
     }
     if (_containsAny(query, _apkKeywords)) return _apkRoute(goal, query);
     if (_containsAny(query, _fileKeywords)) return _fileRoute();
-    return _chatRoute('纯问答不加载工具；用户给出 APK、SO 或工作目录目标后再路由。');
+    return _chatRoute('Pure Q&A loads no tools; route again once the user gives an APK, SO, or working-directory target.');
   }
 
   static Map<String, dynamic> _apkRoute(String goal, String query) {
@@ -133,14 +133,14 @@ class TaskRouter {
     // 目标没有任何轨道映射，写入三件套挂不上（route_task 两次都带不出）。
     // 收尾工具直接并入候选，Agent 拿到就能用。
     if (_containsAny(query, const <String>[
-      '记录',
-      '登记',
-      '验证结果',
-      '提交验证',
-      '收尾',
-      '沉淀',
-      '补丁记忆',
-      '清理',
+      'Record',
+      'Register',
+      'Verification result',
+      'Submit verification',
+      'Wrap-up',
+      'Knowledge capture',
+      'Patch memory',
+      'Cleanup',
     ])) {
       trackTools.addAll(<String>[
         LocalToolNames.apkSavePatchMemory,
@@ -150,25 +150,25 @@ class TaskRouter {
       ]);
     }
     final needsFeatureReview = _containsAny(query, const <String>[
-      '广告',
-      '检测',
-      '权限',
-      '组件',
-      '精简',
+      'ads',
+      'Detection',
+      'Permissions',
+      'Components',
+      'Slimming',
       'root',
       'vpn',
-      '模拟器',
-      '加密',
-      '解密',
-      '虚拟机',
-      '截屏',
-      '录屏',
-      '公告',
-      '弹窗',
-      '更新',
-      '登录',
-      '脱壳',
-      '加固',
+      'Emulator',
+      'Encryption',
+      'Decryption',
+      'Virtual machine',
+      'Screenshot',
+      'Screen recording',
+      'Announcement',
+      'Popup',
+      'Update',
+      'Login',
+      'Unpacking',
+      'Hardening',
     ]);
     final featureAudits = _featureAudits(query);
     // Flutter 意图与通用 APK 词（会员/广告/去广告…）同时命中时，
@@ -178,18 +178,18 @@ class TaskRouter {
     if (flutterIntent) {
       topics.addAll(const <String>['Flutter', 'Blutter']);
       final vipIntent = _containsAny(query, const <String>[
-        '会员',
-        '权益',
+        'Premium',
+        'Benefits',
         'vip',
         'svip',
         'premium',
         'member',
         'membership',
         'pro',
-        '订阅',
+        'Subscription',
         'subscription',
-        '到期',
-        '过期',
+        'Expiry',
+        'Expired',
         'expiry',
         'lifetime',
       ]);
@@ -200,7 +200,7 @@ class TaskRouter {
     }
     return {
       'intent': 'solab_apk',
-      'track': tracks.map((track) => track['name']).join('、'),
+      'track': tracks.map((track) => track['name']).join(', '),
       'knowledgeTopics': topics.toList(growable: false),
       'requiredSkills': builtInSkills.toList(growable: false),
       'recommendedTools': <String>{
@@ -215,51 +215,51 @@ class TaskRouter {
       'conflictPolicy': routed['conflictPolicy'],
       if (featureAudits.isNotEmpty) 'featureAudits': featureAudits,
       'resourcePlan': {
-        'worldBooks': '仅在知识书会改变下一步时读取相关条目。',
-        'installedSkills': '仅在启用的用户 Skill 与当前任务相关时读取。',
+        'worldBooks': 'Read relevant entries only when the world book would change the next step.',
+        'installedSkills': 'Read only when an enabled user skill is relevant to the current task.',
         'builtInSkills': builtInSkills.isEmpty
-            ? '本任务没有额外内置 Skill。'
-            : '仅在需要额外操作步骤时读取 requiredSkills。',
+            ? 'This task has no additional built-in skills.'
+            : 'Read requiredSkills only when extra steps are needed.',
         'customFeatures': needsFeatureReview
-            ? '报告出现规则命中时才读取 list_apk_rules。'
-            : '规则引擎自动参与分析；无命中不读取规则页。',
+            ? 'Read list_apk_rules only when the report has a rule hit.'
+            : 'The rule engine participates in analysis automatically; with no hits, do not read the rule pages.',
       },
       'memoryToCheck': const <String>[LocalToolNames.apkNoteRead],
       'workflow': const <String>[
-        'recommendedTools 是可独立组合的候选探针，不是执行顺序。已有精确 locator 时直接验证。',
-        '报告缺失且确实需要全局上下文时才 analyze_apk_workspace；局部证据足以区分假设时不补跑。',
-        '每次只选择能改变候选排序或补丁手法的一项观察；直接行为证据可收口，弱线索才需要独立交叉。',
-        '用户已授权精确修改时，支持的写工具用 dryRun=true+applyAfterPreview=true 一次完成。',
+        'recommendedTools are independently combinable candidate probes, not an execution order. When a precise locator already exists, verify it directly.',
+        'Only run analyze_apk_workspace when the report is missing and global context is genuinely needed; do not re-run it when local evidence already discriminates between hypotheses.',
+        'Each time pick only one observation that can change the candidate ranking or patch approach; direct behavioral evidence can close the case, while weak clues need independent cross-confirmation.',
+        'When the user has authorized a precise modification, supported write tools complete it in one call with dryRun=true+applyAfterPreview=true.',
       ],
       'guardrails': const <String>[
-        '世界书、Skill 与自定义特征提供检查项，不替代当前 APK 的工具证据。',
-        '任何写入都只能在工作目录产物上进行。',
+        'World books, skills, and custom features provide checklists; they do not replace tool evidence from the current APK.',
+        'Any write may only happen on artifacts inside the working directory.',
       ],
     };
   }
 
   static Map<String, dynamic> _flutterRoute(String query) => {
     'intent': 'flutter_analysis',
-    'track': 'Flutter AOT 分析',
+    'track': 'Flutter AOT analysis',
     'knowledgeTopics': const <String>['Flutter', 'Blutter', 'SO'],
     'recommendedTools': const <String>[
       LocalToolNames.apkKnowledge,
       LocalToolNames.installedSkills,
       LocalToolNames.soAnalyze,
     ],
-    'requiredSkills': _containsAny(query, const <String>['会员', 'vip', '广告'])
+    'requiredSkills': _containsAny(query, const <String>['Premium', 'vip', 'ads'])
         ? const <String>['flutter_vip_unlock']
         : const <String>[],
     'workflow': const <String>[
-      '知识、Skill、Blutter 子动作和现有产物都可独立起步；只读取会改变判断的内容。',
-      '已有 functionVa、池偏移或数值时直接调用对应动作，不补跑固定链。',
+      'Knowledge, skills, Blutter sub-actions, and existing artifacts can each start independently; only read content that would change the judgment.',
+      'When a functionVa, pool offset, or value already exists, call the matching action directly; do not re-run a fixed chain.',
     ],
     'decisionMode': 'evidence_driven_composition',
   };
 
   static Map<String, dynamic> _soRoute() => {
     'intent': 'so_analysis',
-    'track': 'SO 分析',
+    'track': 'SO analysis',
     'knowledgeTopics': const <String>['SO', '定位'],
     'recommendedTools': const <String>[
       LocalToolNames.apkKnowledge,
@@ -275,52 +275,52 @@ class TaskRouter {
       'apk_emulation_verify',
     ],
     'workflow': const <String>[
-      '已有文件、VA、符号或引用时从对应 so_analyze 动作直接开始。',
-      '符号缺失时改用常量、字符串、函数边界和调用位置，不按名称穷举。',
+      'When a file, VA, symbol, or reference already exists, start directly with the matching so_analyze action.',
+      'When symbols are missing, use constants, strings, function boundaries, and call sites instead; do not enumerate by name.',
     ],
     'decisionMode': 'evidence_driven_composition',
   };
 
   static Map<String, dynamic> _fileRoute() => {
     'intent': 'file_ops',
-    'track': '工作目录文件操作',
+    'track': 'Working directory file operations',
     'knowledgeTopics': const <String>['文件', '工作目录'],
     'recommendedTools': const <String>[LocalToolNames.file],
     'requiredSkills': const <String>[],
-    'workflow': const <String>['先用 file 确认路径和操作，再按工具要求预览与确认。'],
+    'workflow': const <String>['First confirm the path and operation with file, then preview and confirm as the tool requires.'],
   };
 
   static List<Map<String, dynamic>> _featureAudits(String query) {
     final audits = <Map<String, dynamic>>[];
     if (_containsAny(query, const <String>[
-      '加密',
-      '解密',
+      'Encryption',
+      'Decryption',
       'crypto',
       'cipher',
       'aes',
       'rsa',
-      '签名校验',
+      'Signature verification',
     ])) {
       audits.add(const <String, dynamic>{
-        'name': '加解密实现审查',
+        'name': 'Crypto implementation review',
         'dexTerms': ['cipher', 'encrypt', 'decrypt', 'aes', 'rsa', 'key', 'iv'],
         'soActions': ['crypto_scan', 'jni_bridge'],
-        'evidence': '算法常量、导入符号与调用点至少两类证据相互印证。',
+        'evidence': 'At least two kinds of evidence - algorithm constants, imported symbols, and call sites - must corroborate each other.',
       });
     }
     if (_containsAny(query, const <String>[
       'vpn',
-      '代理',
-      '模拟器',
-      '虚拟机',
-      '设备检测',
-      '截屏',
-      '录屏',
+      'Proxy',
+      'Emulator',
+      'Virtual machine',
+      'Device detection',
+      'Screenshot',
+      'Screen recording',
       'screen capture',
       'media projection',
     ])) {
       audits.add(const <String, dynamic>{
-        'name': '环境与屏幕策略审查',
+        'name': 'Environment & screen policy review',
         'dexTerms': [
           'vpn',
           'proxy',
@@ -330,22 +330,22 @@ class TaskRouter {
           'media_projection',
         ],
         'soActions': ['strings', 'search'],
-        'evidence': '确认检测结果实际支配的分支和调用方,名称或字符串命中只算线索。',
+        'evidence': 'Confirm which branch and caller the detection result actually governs; a name or string hit is only a clue.',
       });
     }
     if (_containsAny(query, const <String>[
-      '公告',
-      '弹窗',
-      '更新',
-      '登录',
-      '登录页',
-      '强制更新',
+      'Announcement',
+      'Popup',
+      'Update',
+      'Login',
+      'Login page',
+      'Forced update',
       'dialog',
       'update',
       'login',
     ])) {
       audits.add(const <String, dynamic>{
-        'name': '界面与登录流程审查',
+        'name': 'UI & login flow review',
         'dexTerms': [
           'announcement',
           'notice',
@@ -356,20 +356,20 @@ class TaskRouter {
           'token',
         ],
         'soActions': <String>[],
-        'evidence': '定位真实展示或跳转入口,并区分本地 UI、远程配置和服务端状态。',
+        'evidence': 'Locate the real display or navigation entry, and distinguish local UI, remote config, and server-side state.',
       });
     }
     if (_containsAny(query, const <String>[
-      '脱壳',
-      '加固',
-      '壳',
+      'Unpacking',
+      'Hardening',
+      'Packer',
       'packer',
       'packed',
       'unpack',
       'shell',
     ])) {
       audits.add(const <String, dynamic>{
-        'name': '加固与运行时载荷审查',
+        'name': 'Hardening & runtime payload review',
         'dexTerms': [
           'dexclassloader',
           'pathclassloader',
@@ -377,7 +377,7 @@ class TaskRouter {
           'asset',
         ],
         'soActions': ['overview', 'read_elf', 'strings', 'jni_bridge'],
-        'evidence': '先确认壳、动态加载和真实代码载荷位置,再决定后续分析方式。',
+        'evidence': 'First confirm the packer, dynamic loading, and real code payload location, then decide how to analyze further.',
       });
     }
     return audits;
@@ -385,7 +385,7 @@ class TaskRouter {
 
   static Map<String, dynamic> _chatRoute(String hint) => {
     'intent': 'chat',
-    'track': '通用问答',
+    'track': 'General Q&A',
     'knowledgeTopics': const <String>[],
     'recommendedTools': const <String>[],
     'requiredSkills': const <String>[],

@@ -210,15 +210,15 @@ class ApkMutationPreviewService {
           'invalidatedPath': path,
           'invalidatedByOperation': operation,
           'message':
-              '预览确认凭证已因针对同一产物（$path）的写操作（$operation）而作废：'
-              '旧预览对应的是改动前的字节。请以该写操作的 nextInputPath 为输入重新 dryRun，'
-              '再 applyAfterPreview=true。',
+              'The preview confirmation credential was invalidated by a write operation ($operation) on the same build ($path): '
+              'the old preview corresponds to the pre-change bytes. Re-run dryRun using that write operation\'s nextInputPath as input, '
+              'then applyAfterPreview=true.',
         };
       }
       return {
         'ok': false,
         'reason': 'invalid',
-        'message': '预览确认凭证不存在（从未 dryRun 或已被消费）。',
+        'message': 'The preview confirmation credential does not exist (never dryRun, or already consumed).',
       };
     }
     final expiresAt = (preview['expiresAt'] as num?)?.toInt();
@@ -227,13 +227,13 @@ class ApkMutationPreviewService {
       previews.remove(token);
       await _write(previews);
       final expiredAtText = expiresAt == null
-          ? '未知'
+          ? 'unknown'
           : DateTime.fromMillisecondsSinceEpoch(expiresAt).toString();
       return {
         'ok': false,
         'reason': 'expired',
         'previewTokenExpiresAt': expiredAtText,
-        'message': '预览确认凭证已于 $expiredAtText 过期（有效期 30 分钟）。',
+        'message': 'The preview confirmation credential expired at $expiredAtText (valid for 30 minutes).',
       };
     }
     if (preview['operation'] != operation ||
@@ -248,7 +248,7 @@ class ApkMutationPreviewService {
           ),
         'expectedPath': preview['path'],
         'message':
-            '预览确认凭证与当前修改不一致（operation/path/修改参数发生变化）。凭证尚未消费，请恢复预览时的修改参数后重试。',
+            'The preview confirmation credential does not match the current modification (operation/path/modification parameters changed). The credential has not been consumed yet; restore the modification parameters from preview time and retry.',
       };
     }
     if (consume) {

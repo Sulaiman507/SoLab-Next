@@ -41,8 +41,8 @@ abstract final class ToolPaging {
       'hasMore': hasMore,
       if (hasMore) 'nextOffset': consumed,
       'note':
-          'offset/limit/returned/total 的单位都是 page.unit（$unit）；'
-          '续读用 nextOffset 原样回填 offset。',
+          'offset/limit/returned/total are all in page.unit ($unit);'
+          'To continue reading, pass nextOffset back as offset unchanged.',
     };
   }
 }
