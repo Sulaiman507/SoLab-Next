@@ -31,8 +31,12 @@ JNI_LIBS="$REPO_ROOT/android/app/src/main/jniLibs"
 TERMUX_POOL="${TERMUX_POOL:-https://packages.termux.dev/apt/termux-main/pool/main}"
 
 # Rolling Termux versions. Override with env vars if the pool moves again.
-PROOT_VERSION="${PROOT_VERSION:-5.1.107.92}"
-TALLOC_VERSION="${TALLOC_VERSION:-2.4.3}"
+# NOTE (2026-11-22): 5.1.107.92 and libtalloc 2.4.3 rolled off the pool;
+# the current versions are 5.1.107.102 and 2.5.0. When the pool moves
+# again, update these AND regenerate tool/proot_checksums.txt (the
+# script verifies the downloaded binaries against it).
+PROOT_VERSION="${PROOT_VERSION:-5.1.107.102}"
+TALLOC_VERSION="${TALLOC_VERSION:-2.5.0}"
 SHMEM_VERSION="${SHMEM_VERSION:-0.7}"
 
 # termux-arch:android-abi
