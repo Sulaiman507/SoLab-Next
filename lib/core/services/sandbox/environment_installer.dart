@@ -411,13 +411,21 @@ class EnvironmentInstaller implements EnvironmentManager {
         clearBytesTotal: true,
       ),
     );
+    String? lastExtractEntry;
+    int? lastExtractBytes;
+    int? lastExtractEntries;
     final extractSub = channel.events.listen((event) {
       if (event['type'] != 'extract' ||
           event['destDir']?.toString() != staging.path) {
         return;
       }
       final bytes = _asInt(event['bytes']);
+      final entry = event['currentEntry']?.toString();
+      if (entry != null && entry.isNotEmpty) lastExtractEntry = entry;
+      final entries = _asInt(event['entries']);
+      if (entries != null) lastExtractEntries = entries;
       if (bytes != null) {
+        lastExtractBytes = bytes;
         unawaited(_setPhase(env.state.copyWith(bytesDownloaded: bytes)));
       }
     });
@@ -427,8 +435,16 @@ class EnvironmentInstaller implements EnvironmentManager {
         destDir: staging.path,
         format: format,
       );
-    } catch (_) {
-      await _fail(EnvironmentError.extractFailed);
+    } catch (e) {
+      final archiveSize = await archive.length();
+      final details =
+          'الخطأ: ${_channelMessage(e)}'
+          '\nآخر ملف: ${lastExtractEntry ?? '—'}'
+          '\nالمُستخرج: ${lastExtractBytes ?? 0} بايت'
+          ' (${lastExtractEntries ?? 0} عنصر)'
+          ' | حجم الأرشيف: $archiveSize بايت'
+          ' | المساحة الحرة عند البدء: ${space.freeBytes} بايت';
+      await _fail(EnvironmentError.extractFailed, details: details);
       return;
     } finally {
       await extractSub.cancel();
@@ -440,8 +456,11 @@ class EnvironmentInstaller implements EnvironmentManager {
       if (!local && info['distro'] != image.distro) {
         throw const FormatException('Image distribution mismatch');
       }
-    } catch (_) {
-      await _fail(EnvironmentError.invalidRootfs);
+    } catch (e) {
+      await _fail(
+        EnvironmentError.invalidRootfs,
+        details: 'الخطأ: ${_channelMessage(e)}',
+      );
       return;
     }
     final distro = info['distro']! as String;
@@ -455,8 +474,11 @@ class EnvironmentInstaller implements EnvironmentManager {
         gids: patchGids,
         ubuntuCodename: codename,
       );
-    } catch (_) {
-      await _fail(EnvironmentError.patchFailed);
+    } catch (e) {
+      await _fail(
+        EnvironmentError.patchFailed,
+        details: 'الخطأ: ${_channelMessage(e)}',
+      );
       return;
     }
     await _throwIfCancelled();
@@ -645,16 +667,29 @@ class EnvironmentInstaller implements EnvironmentManager {
     throw const _InstallStopped();
   }
 
-  Future<void> _fail(String code) async {
+  Future<void> _fail(String code, {String? details}) async {
     await _setPhase(
       (_previousState ?? env.state).copyWith(
         phase: _previousState?.phase == EnvironmentPhase.ready
             ? EnvironmentPhase.ready
             : EnvironmentPhase.error,
         errorMessage: code,
+        errorDetails: details,
+        clearErrorDetails: details == null,
         clearProgress: true,
       ),
     );
+  }
+
+  /// Readable message for a channel/platform failure (the Kotlin error
+  /// text when present, otherwise the exception itself).
+  static String _channelMessage(Object e) {
+    if (e is WorkspaceChannelException) {
+      final message = e.message;
+      if (message != null && message.isNotEmpty) return message;
+      return 'channel error (${e.code})';
+    }
+    return e.toString();
   }
 
   Future<void> _setPhase(EnvironmentState state) async {

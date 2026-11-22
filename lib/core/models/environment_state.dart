@@ -16,6 +16,10 @@ class EnvironmentState {
   final String? arch;
   final DateTime? installedAt;
   final String? errorMessage;
+  /// Technical detail for the last failure (exception message, last entry
+  /// processed, bytes written). Shown under the localized error so the
+  /// failure can be diagnosed instead of guessing.
+  final String? errorDetails;
   final double? progress;
   final String? availableVersion;
   final int? bytesDownloaded;
@@ -31,6 +35,7 @@ class EnvironmentState {
     this.arch,
     this.installedAt,
     this.errorMessage,
+    this.errorDetails,
     this.progress,
     this.availableVersion,
     this.bytesDownloaded,
@@ -47,6 +52,7 @@ class EnvironmentState {
     String? arch,
     DateTime? installedAt,
     String? errorMessage,
+    String? errorDetails,
     double? progress,
     String? availableVersion,
     int? bytesDownloaded,
@@ -59,6 +65,7 @@ class EnvironmentState {
     bool clearArch = false,
     bool clearInstalledAt = false,
     bool clearErrorMessage = false,
+    bool clearErrorDetails = false,
     bool clearProgress = false,
     bool clearAvailableVersion = false,
     bool clearBytesDownloaded = false,
@@ -75,6 +82,9 @@ class EnvironmentState {
       errorMessage: clearErrorMessage
           ? null
           : (errorMessage ?? this.errorMessage),
+      errorDetails: clearErrorDetails
+          ? null
+          : (errorDetails ?? this.errorDetails),
       progress: clearProgress ? null : (progress ?? this.progress),
       availableVersion: clearAvailableVersion
           ? null
@@ -98,6 +108,7 @@ class EnvironmentState {
     'arch': arch,
     'installedAt': installedAt?.toIso8601String(),
     'errorMessage': errorMessage,
+    'errorDetails': errorDetails,
     'progress': progress,
     'availableVersion': availableVersion,
     'bytesDownloaded': bytesDownloaded,
@@ -117,6 +128,7 @@ class EnvironmentState {
           ? null
           : DateTime.parse(json['installedAt'] as String),
       errorMessage: json['errorMessage'] as String?,
+      errorDetails: json['errorDetails'] as String?,
       progress: (json['progress'] as num?)?.toDouble(),
       availableVersion: json['availableVersion'] as String?,
       bytesDownloaded: (json['bytesDownloaded'] as num?)?.toInt(),

@@ -931,6 +931,36 @@ class _ErrorBody extends StatelessWidget {
             workspaceEnvErrorMessage(l10n, state.errorMessage),
             style: TextStyle(fontSize: 14, height: 1.35, color: cs.error),
           ),
+          if (state.errorDetails != null &&
+              state.errorDetails!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.workspaceEnvErrorDetailsLabel,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SelectableText(
+                state.errorDetails!,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  fontFamily: 'monospace',
+                  color: cs.onSurface.withValues(alpha: 0.85),
+                ),
+              ),
+            ),
+          ],
           if (workspaceEnvIsInsufficientDisk(state.errorMessage)) ...[
             const SizedBox(height: 8),
             Text(

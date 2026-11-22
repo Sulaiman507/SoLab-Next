@@ -3706,6 +3706,7 @@
   "workspaceEnvErrorCancelled": "أُلغي التثبيت.",
   "workspaceEnvErrorChecksumMismatch": "تلف ملف التنزيل. حاول مرة أخرى.",
   "workspaceEnvErrorExtractFailed": "تعذّر استخراج صورة الصندوق الرملي.",
+  "workspaceEnvErrorDetailsLabel": "تفاصيل الخطأ",
   "workspaceEnvErrorGeneric": "حدث خطأ أثناء تثبيت الصندوق الرملي.",
   "workspaceEnvErrorInsufficientDisk": "لا توجد مساحة تخزين حرة كافية لتثبيت الصندوق الرملي.",
   "workspaceEnvErrorInsufficientDiskHint": "حرّر مساحة تخزين أكبر للصورة المحددة ثم حاول مرة أخرى.",

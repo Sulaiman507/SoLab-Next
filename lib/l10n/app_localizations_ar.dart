@@ -10648,6 +10648,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذّر استخراج صورة الصندوق الرملي.';
 
   @override
+  String get workspaceEnvErrorDetailsLabel => 'تفاصيل الخطأ';
+
+  @override
   String get workspaceEnvErrorPatchFailed =>
       'تعذّر إكمال إعداد الصندوق الرملي.';
 

@@ -19089,6 +19089,12 @@ abstract class AppLocalizations {
   /// **'Could not extract the sandbox image.'**
   String get workspaceEnvErrorExtractFailed;
 
+  /// No description provided for @workspaceEnvErrorDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Error details'**
+  String get workspaceEnvErrorDetailsLabel;
+
   /// No description provided for @workspaceEnvErrorPatchFailed.
   ///
   /// In en, this message translates to:

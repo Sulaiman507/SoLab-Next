@@ -4978,6 +4978,7 @@
   "workspaceEnvErrorNetwork": "Download failed. Check your connection and try again.",
   "workspaceEnvErrorChecksumMismatch": "The download was corrupted. Try again.",
   "workspaceEnvErrorExtractFailed": "Could not extract the sandbox image.",
+  "workspaceEnvErrorDetailsLabel": "Error details",
   "workspaceEnvErrorPatchFailed": "Could not finish setting up the sandbox.",
   "workspaceEnvErrorCancelled": "Installation was cancelled.",
   "workspaceEnvErrorGeneric": "Something went wrong installing the sandbox.",

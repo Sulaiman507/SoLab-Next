@@ -10213,6 +10213,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceEnvErrorExtractFailed => '无法解压沙箱镜像。';
 
   @override
+  String get workspaceEnvErrorDetailsLabel => '错误详情';
+
+  @override
   String get workspaceEnvErrorPatchFailed => '无法完成沙箱配置。';
 
   @override
@@ -25671,6 +25674,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvErrorExtractFailed => '无法解压沙箱镜像。';
+
+  @override
+  String get workspaceEnvErrorDetailsLabel => '错误详情';
 
   @override
   String get workspaceEnvErrorPatchFailed => '无法完成沙箱配置。';
@@ -41205,6 +41211,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvErrorExtractFailed => '無法解壓沙箱映像。';
+
+  @override
+  String get workspaceEnvErrorDetailsLabel => '錯誤詳情';
 
   @override
   String get workspaceEnvErrorPatchFailed => '無法完成沙箱設定。';
