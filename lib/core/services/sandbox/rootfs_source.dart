@@ -34,7 +34,11 @@ class RootfsSource {
   List<RootfsDownloadSource> get availableSources => [
     RootfsDownloadSource.automatic,
     RootfsDownloadSource.official,
-    if (image.distro != 'debian') ...[
+    // Debian and Arch have no TUNA/Huawei mirror layout matching the
+    // generic path rewrite (Arch Linux ARM lives under /archlinuxarm/ on
+    // TUNA, not at the official path), so only the official source is
+    // offered for them.
+    if (image.distro != 'debian' && image.distro != 'arch') ...[
       RootfsDownloadSource.tuna,
       RootfsDownloadSource.huawei,
     ],

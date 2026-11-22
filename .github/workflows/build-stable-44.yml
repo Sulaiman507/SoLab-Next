@@ -134,6 +134,13 @@ jobs:
           echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> android/key.properties
           echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> android/key.properties
           echo "✅ 签名配置已写入"
+      # SoLab Next: fetch the PRoot native binaries (libproot_exec.so,
+      # libproot_loader.so, libtalloc.so, libandroid-shmem.so). They are
+      # gitignored by design (upstream fetches them at build time), so
+      # without this step the APK ships without PRoot and the Ubuntu/Arch
+      # environment install fails with "proot missing".
+      - name: 📥 获取 PRoot 原生文件
+        run: bash tool/fetch_proot.sh
       # SoLab Next: build arm64-v8a ONLY (not --split-per-abi).
       # The native code is arm64-only by design (CMake abiFilters), so the
       # armeabi-v7a/x86_64 APKs would ship without native libs anyway — and
