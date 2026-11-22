@@ -176,7 +176,11 @@ dependencies {
     // 1.4.0+ 才有 com.reandroid.apk.DexProfileDecoder 与 dex.dexopt（APKEditor
     // decode 的 dexProfile 路径硬依赖）；1.3.5 会被 R8 按 dontwarn 裁掉导致
     // apk_rebuild decode 运行时 NoClassDefFoundError
-    implementation("io.github.reandroid:ARSCLib:1.4.0")
+    // 注意：不要用 Maven 的 ARSCLib 直引——它把 org.xmlpull.v1.* 打包进 jar，
+    // 与 Android 框架自带的同名类冲突，打开 APK 时报
+    // IncompatibleClassChangeError: XmlBlockParser does not implement
+    // XmlPullParser。改用本地已清理的 jar（已删 org/xmlpull/*，框架自带这些类）。
+    implementation(files("libs/arsc-1.4.0-android-patched.jar"))
     // 反混淆反查（A8）
     implementation("org.luckypray:dexkit:2.2.0")
     // ===== M3: SO 引擎 =====
