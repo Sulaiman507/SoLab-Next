@@ -120,21 +120,19 @@ class MobileBackgroundSettings {
 /// Sizes are logical pixels (Android dp). Display options never enable the
 /// overlay or request permissions. Native rendering enforces the same bounds.
 class BackgroundOverlayAppearance {
-  /// 默认外观：小圆气泡（64×64）——只显示图标 + 进度环。
-  /// 旧默认是 290×84 大白矩形，空闲时大片空白很丑，故改为圆气泡。
   const BackgroundOverlayAppearance({
-    this.width = 64,
-    this.height = 64,
-    this.cornerRadius = 32,
-    this.iconSize = 48,
-    this.progressSize = 60,
+    this.width = 290,
+    this.height = 84,
+    this.cornerRadius = 24,
+    this.iconSize = 34,
+    this.progressSize = 42,
     this.progressStrokeWidth = 2,
     this.showProgress = true,
-    this.showTitle = false,
-    this.showSubtitle = false,
-    this.showTime = false,
-    this.showClose = false,
-    this.showBackground = false,
+    this.showTitle = true,
+    this.showSubtitle = true,
+    this.showTime = true,
+    this.showClose = true,
+    this.showBackground = true,
     this.showBorder = false,
     this.snapToEdge = true,
     this.showInApp = false,
@@ -187,37 +185,23 @@ class BackgroundOverlayAppearance {
           : fallback;
     }
 
-    final parsed = BackgroundOverlayAppearance(
-      width: size('width', 64, 48, 400),
-      height: size('height', 64, 48, 180),
-      cornerRadius: size('cornerRadius', 32, 0, 90),
-      iconSize: size('iconSize', 48, 16, 120),
-      progressSize: size('progressSize', 60, 20, 140),
+    return BackgroundOverlayAppearance(
+      width: size('width', 290, 48, 400),
+      height: size('height', 84, 48, 180),
+      cornerRadius: size('cornerRadius', 24, 0, 90),
+      iconSize: size('iconSize', 34, 16, 120),
+      progressSize: size('progressSize', 42, 20, 140),
       progressStrokeWidth: size('progressStrokeWidth', 2, 1, 12),
       showProgress: json['showProgress'] != false,
-      showTitle: json['showTitle'] == true,
-      showSubtitle: json['showSubtitle'] == true,
-      showTime: json['showTime'] == true,
-      showClose: json['showClose'] == true,
-      showBackground: json['showBackground'] == true,
+      showTitle: json['showTitle'] != false,
+      showSubtitle: json['showSubtitle'] != false,
+      showTime: json['showTime'] != false,
+      showClose: json['showClose'] != false,
+      showBackground: json['showBackground'] != false,
       showBorder: json['showBorder'] == true,
       snapToEdge: json['snapToEdge'] != false,
       showInApp: json['showInApp'] == true,
     );
-    // 迁移：存量配置若仍是旧默认大白矩形（290×84，全部文字开），说明用户
-    // 从未自定义过外观，直接换成新默认小圆气泡；自定义过的配置保持原样。
-    final isOldDefault = parsed.width == 290 &&
-        parsed.height == 84 &&
-        parsed.cornerRadius == 24 &&
-        parsed.iconSize == 34 &&
-        parsed.progressSize == 42 &&
-        parsed.showTitle &&
-        parsed.showSubtitle &&
-        parsed.showTime &&
-        parsed.showClose &&
-        parsed.showBackground;
-    if (isOldDefault) return const BackgroundOverlayAppearance();
-    return parsed;
   }
 
   Map<String, dynamic> toJson() => {
