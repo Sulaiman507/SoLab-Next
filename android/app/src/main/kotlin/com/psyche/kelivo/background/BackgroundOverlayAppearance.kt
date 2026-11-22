@@ -10,18 +10,18 @@ internal data class BackgroundOverlayAppearance(private val values: Map<*, *>) {
         val value = (values[key] as? Number)?.toFloat() ?: return fallback
         return if (value.isFinite()) value.coerceIn(min, max) else fallback
     }
-    val width = size("width", 290f, 48f, 400f)
-    val height = size("height", 84f, 48f, 180f)
-    val cornerRadius = size("cornerRadius", 24f, 0f, 90f)
-    val iconSize = size("iconSize", 34f, 16f, 120f)
-    val progressSize = size("progressSize", 42f, 20f, 140f)
+    val width = size("width", 64f, 48f, 400f)
+    val height = size("height", 64f, 48f, 180f)
+    val cornerRadius = size("cornerRadius", 32f, 0f, 90f)
+    val iconSize = size("iconSize", 48f, 16f, 120f)
+    val progressSize = size("progressSize", 60f, 20f, 140f)
     val progressStrokeWidth = size("progressStrokeWidth", 2f, 1f, 12f)
     val showProgress = values["showProgress"] != false
-    val showTitle = values["showTitle"] != false
-    val showSubtitle = values["showSubtitle"] != false
-    val showTime = values["showTime"] != false
-    val showClose = values["showClose"] != false
-    val showBackground = values["showBackground"] != false
+    val showTitle = values["showTitle"] == true
+    val showSubtitle = values["showSubtitle"] == true
+    val showTime = values["showTime"] == true
+    val showClose = values["showClose"] == true
+    val showBackground = values["showBackground"] == true
     val showBorder = values["showBorder"] == true
     val snapToEdge = values["snapToEdge"] != false
     val showInApp = values["showInApp"] == true

@@ -89,7 +89,7 @@ void main() {
       expect(value.overlayEnabled, isFalse);
       expect(value.overlayAppearance.width, 400);
       expect(value.overlayAppearance.height, 48);
-      expect(value.overlayAppearance.iconSize, 34);
+      expect(value.overlayAppearance.iconSize, 48);
       expect(value.overlayAppearance.progressSize, 20);
       expect(value.overlayAppearance.progressStrokeWidth, 2);
     },

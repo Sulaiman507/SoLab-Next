@@ -77,7 +77,7 @@ void main() {
     expect(fish.toJson()['overlayIconKind'], 'fish');
     expect(
       MobileBackgroundSettings.fromJson({'overlayIconKind': 'kraken'}).overlayIconKind,
-      'app',
+      'fish',
     );
   });
 

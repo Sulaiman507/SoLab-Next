@@ -245,7 +245,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(reset);
       await tester.pumpAndSettle();
-      expect(settings.mobileBackground.overlayAppearance.width, 290);
+      expect(settings.mobileBackground.overlayAppearance.width, 64);
       expect(settings.mobileBackground.overlayEnabled, isFalse);
       tester.view.physicalSize = const Size(568, 320);
       await tester.pumpAndSettle();
