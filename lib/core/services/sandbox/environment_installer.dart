@@ -88,6 +88,8 @@ class EnvironmentInstaller implements EnvironmentManager {
   Set<MirrorCategory> get mirrorCategories => {
     if (env.state.distro == 'alpine')
       MirrorCategory.apk
+    else if (env.state.distro == 'arch' || env.state.distro == 'archarm')
+      MirrorCategory.pacman
     else if (env.state.distro == 'ubuntu' ||
         env.state.distro == 'debian' ||
         env.state.distro == null)

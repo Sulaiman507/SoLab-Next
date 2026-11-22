@@ -3654,6 +3654,7 @@
   "workspaceEnvCategoryApk": "APK",
   "workspaceEnvCategoryApt": "APT",
   "workspaceEnvCategoryNpm": "npm",
+  "workspaceEnvCategoryPacman": "Pacman",
   "workspaceEnvCategoryPip": "pip",
   "workspaceEnvCheckForUpdate": "التحقق من وجود تحديث",
   "workspaceEnvChipError": "خطأ في الصندوق الرملي",

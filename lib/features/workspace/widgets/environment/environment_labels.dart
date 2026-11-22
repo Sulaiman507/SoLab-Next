@@ -201,6 +201,8 @@ String workspaceEnvCategoryLabel(
       return l10n.workspaceEnvCategoryApt;
     case MirrorCategory.apk:
       return l10n.workspaceEnvCategoryApk;
+    case MirrorCategory.pacman:
+      return l10n.workspaceEnvCategoryPacman;
     case MirrorCategory.pip:
       return l10n.workspaceEnvCategoryPip;
     case MirrorCategory.npm:

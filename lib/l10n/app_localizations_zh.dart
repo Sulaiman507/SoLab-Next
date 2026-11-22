@@ -10277,6 +10277,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceEnvCategoryNpm => 'npm';
 
   @override
+  String get workspaceEnvCategoryPacman => 'Pacman';
+
+  @override
   String get skillsTitle => '技能';
 
   @override
@@ -25738,6 +25741,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvCategoryNpm => 'npm';
+
+  @override
+  String get workspaceEnvCategoryPacman => 'Pacman';
 
   @override
   String get skillsTitle => '技能';
@@ -41277,6 +41283,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvCategoryNpm => 'npm';
+
+  @override
+  String get workspaceEnvCategoryPacman => 'Pacman';
 
   @override
   String get skillsTitle => '技能';

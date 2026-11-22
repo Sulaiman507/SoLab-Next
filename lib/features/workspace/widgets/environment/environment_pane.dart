@@ -1088,6 +1088,7 @@ class _MirrorsSection extends StatelessWidget {
     switch (category) {
       case MirrorCategory.apk:
       case MirrorCategory.apt:
+      case MirrorCategory.pacman:
         return Lucide.Package;
       case MirrorCategory.pip:
         return Lucide.Braces;

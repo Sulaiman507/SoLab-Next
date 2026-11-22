@@ -108,7 +108,11 @@ class _EnvironmentDependenciesSectionState
     EnvironmentDependencies service,
     EnvironmentDependency dependency,
   ) => <MirrorCategory>{
-    service.alpine ? MirrorCategory.apk : MirrorCategory.apt,
+    service.arch
+        ? MirrorCategory.pacman
+        : service.alpine
+        ? MirrorCategory.apk
+        : MirrorCategory.apt,
     if (dependency == EnvironmentDependency.python) MirrorCategory.pip,
     if (dependency == EnvironmentDependency.node) MirrorCategory.npm,
   };
@@ -305,7 +309,11 @@ class _EnvironmentDependencyPageState extends State<EnvironmentDependencyPage> {
     final service = widget.service;
     final dependency = widget.dependency;
     final categories = <MirrorCategory>{
-      service.alpine ? MirrorCategory.apk : MirrorCategory.apt,
+      service.arch
+          ? MirrorCategory.pacman
+          : service.alpine
+          ? MirrorCategory.apk
+          : MirrorCategory.apt,
       if (dependency == EnvironmentDependency.python) MirrorCategory.pip,
       if (dependency == EnvironmentDependency.node) MirrorCategory.npm,
     };

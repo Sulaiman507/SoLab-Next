@@ -58,6 +58,19 @@ class GuestScripts {
     );
   }
 
+  /// Writes the pacman mirrorlist for Arch Linux ARM. The base URL is the
+  /// mirror root (e.g. https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm/);
+  /// pacman expands $arch/$repo itself, so they are written literally.
+  static String applyPacmanMirror(String base) {
+    final url = _validatedHttpUrl(base);
+    return writeFile(
+      path: '/etc/pacman.d/mirrorlist',
+      body:
+          '## Mirror selected in SoLab Next\n'
+          'Server = $url\$arch/\$repo\n',
+    );
+  }
+
   static String applyPipMirror(String base) {
     final uri = _validatedUri(base);
     return writeFile(

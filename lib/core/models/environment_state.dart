@@ -162,7 +162,7 @@ class EnvironmentState {
   }
 }
 
-enum MirrorCategory { apt, apk, pip, npm }
+enum MirrorCategory { apt, apk, pacman, pip, npm }
 
 class MirrorSelection {
   final String? selectedBaseUrl;
@@ -224,6 +224,8 @@ class MirrorSelection {
     switch (value) {
       case 'apk':
         return MirrorCategory.apk;
+      case 'pacman':
+        return MirrorCategory.pacman;
       case 'pip':
         return MirrorCategory.pip;
       case 'npm':

@@ -19201,6 +19201,12 @@ abstract class AppLocalizations {
   /// **'npm'**
   String get workspaceEnvCategoryNpm;
 
+  /// No description provided for @workspaceEnvCategoryPacman.
+  ///
+  /// In en, this message translates to:
+  /// **'Pacman'**
+  String get workspaceEnvCategoryPacman;
+
   /// No description provided for @skillsTitle.
   ///
   /// In en, this message translates to:

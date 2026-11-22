@@ -72,6 +72,7 @@ void main() {
   test('named tables cover official plus regional mirrors', () {
     expect(MirrorService.entriesFor(MirrorCategory.apk).length, 10);
     expect(MirrorService.entriesFor(MirrorCategory.apt).length, 7);
+    expect(MirrorService.entriesFor(MirrorCategory.pacman).length, 4);
     expect(MirrorService.entriesFor(MirrorCategory.pip).length, 6);
     expect(MirrorService.entriesFor(MirrorCategory.npm).length, 4);
     expect(

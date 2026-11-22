@@ -10728,6 +10728,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceEnvCategoryNpm => 'npm';
 
   @override
+  String get workspaceEnvCategoryPacman => 'Pacman';
+
+  @override
   String get skillsTitle => 'Skills';
 
   @override

@@ -44,6 +44,15 @@ class MirrorEntry {
       };
       return root.resolve('$branch/main/$abi/APKINDEX.tar.gz');
     }
+    if (category == MirrorCategory.pacman) {
+      // Arch Linux ARM repo db, e.g. aarch64/core/core.db.
+      final archDir = switch (arch) {
+        'amd64' => 'x86_64',
+        'armhf' => 'armv7h',
+        _ => 'aarch64',
+      };
+      return root.resolve('$archDir/core/core.db');
+    }
     return root.resolve(_probePath(category));
   }
 
@@ -53,6 +62,8 @@ class MirrorEntry {
         return 'v3.21/main/aarch64/APKINDEX.tar.gz';
       case MirrorCategory.apt:
         return 'dists/noble/Release';
+      case MirrorCategory.pacman:
+        return 'aarch64/core/core.db';
       case MirrorCategory.pip:
         return 'pip/';
       case MirrorCategory.npm:
@@ -174,6 +185,8 @@ class MirrorService {
     switch (category) {
       case MirrorCategory.apk:
         return _apk;
+      case MirrorCategory.pacman:
+        return _pacman;
       case MirrorCategory.apt:
         if (distro == 'debian') {
           return [
@@ -668,6 +681,8 @@ class MirrorService {
         );
       case MirrorCategory.apk:
         return GuestScripts.applyApkMirror(url, _alpineBranch);
+      case MirrorCategory.pacman:
+        return GuestScripts.applyPacmanMirror(url);
       case MirrorCategory.pip:
         return GuestScripts.applyPipMirror(url);
       case MirrorCategory.npm:
@@ -752,6 +767,37 @@ class MirrorService {
       name: 'Kakao Korea',
       region: MirrorRegion.asia,
       baseUrl: 'https://mirror.kakao.com/alpine/',
+    ),
+  ];
+
+  // Arch Linux ARM pacman mirrors. All four probe URLs were verified live
+  // 2026-11-22 (aarch64/core/core.db returns 200; the official entry is a
+  // GeoDNS redirector, so its probe follows a 302 to a nearby mirror).
+  static const List<MirrorEntry> _pacman = [
+    MirrorEntry(
+      id: 'pacman.official',
+      name: 'Official',
+      region: MirrorRegion.global,
+      baseUrl: 'http://mirror.archlinuxarm.org/',
+      official: true,
+    ),
+    MirrorEntry(
+      id: 'pacman.tuna',
+      name: 'Tsinghua TUNA',
+      region: MirrorRegion.china,
+      baseUrl: 'https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm/',
+    ),
+    MirrorEntry(
+      id: 'pacman.aliyun',
+      name: 'Alibaba',
+      region: MirrorRegion.china,
+      baseUrl: 'https://mirrors.aliyun.com/archlinuxarm/',
+    ),
+    MirrorEntry(
+      id: 'pacman.ustc',
+      name: 'USTC',
+      region: MirrorRegion.china,
+      baseUrl: 'https://mirrors.ustc.edu.cn/archlinuxarm/',
     ),
   ];
 

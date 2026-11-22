@@ -3976,6 +3976,7 @@
   "workspaceEnvCategoryApk": "APK",
   "workspaceEnvCategoryPip": "pip",
   "workspaceEnvCategoryNpm": "npm",
+  "workspaceEnvCategoryPacman": "Pacman",
   "skillsTitle": "技能",
   "skillsTab": "技能",
   "skillsSearchHint": "搜索技能",

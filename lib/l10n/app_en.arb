@@ -5023,6 +5023,7 @@
   "workspaceEnvCategoryApk": "APK",
   "workspaceEnvCategoryPip": "pip",
   "workspaceEnvCategoryNpm": "npm",
+  "workspaceEnvCategoryPacman": "Pacman",
   "skillsTitle": "Skills",
   "skillsTab": "Skills",
   "skillsSearchHint": "Search skills",

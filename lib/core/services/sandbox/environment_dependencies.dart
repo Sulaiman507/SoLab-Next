@@ -37,24 +37,38 @@ enum DependencyStatus { unknown, missing, installed }
 enum DependencyFailure { check, install, cancelled }
 
 extension EnvironmentDependencyCommands on EnvironmentDependency {
-  String packages({required bool alpine}) => switch (this) {
+  String packages({required bool alpine, bool arch = false}) => switch (this) {
     EnvironmentDependency.python =>
       alpine
           ? 'python3 py3-pip py3-virtualenv'
+          : arch
+          ? 'python python-pip python-virtualenv'
           : 'python3 python3-pip python3-venv',
     EnvironmentDependency.node => 'nodejs npm',
     EnvironmentDependency.git => 'git',
     EnvironmentDependency.ssh =>
-      alpine ? 'openssh-client-default' : 'openssh-client',
+      alpine
+          ? 'openssh-client-default'
+          : arch
+          ? 'openssh'
+          : 'openssh-client',
     EnvironmentDependency.network => 'curl wget',
     EnvironmentDependency.archive => 'zip unzip',
     EnvironmentDependency.json => 'jq',
     EnvironmentDependency.search =>
       alpine ? 'ripgrep' : 'ripgrep',
     EnvironmentDependency.build =>
-      alpine ? 'build-base' : 'build-essential',
+      alpine
+          ? 'build-base'
+          : arch
+          ? 'base-devel'
+          : 'build-essential',
     EnvironmentDependency.java =>
-      alpine ? 'openjdk17' : 'default-jdk-headless',
+      alpine
+          ? 'openjdk17'
+          : arch
+          ? 'jdk17-openjdk'
+          : 'default-jdk-headless',
     EnvironmentDependency.binutils => 'binutils',
   };
 
@@ -94,9 +108,14 @@ class EnvironmentDependencies extends ChangeNotifier {
   final bool _defaultAlpine;
   bool get alpine =>
       env.state.distro == null ? _defaultAlpine : env.state.distro == 'alpine';
+  // Arch Linux ARM is detected as 'archarm' from /etc/os-release (ID),
+  // while the catalog entry uses distro 'arch'.
+  bool get arch =>
+      {'arch', 'archarm'}.contains(env.state.distro);
   bool get supportsPackages =>
       env.state.distro == null ||
-      {'ubuntu', 'debian', 'alpine'}.contains(env.state.distro);
+      {'ubuntu', 'debian', 'alpine', 'arch', 'archarm'}
+          .contains(env.state.distro);
   final MirrorService mirrors;
   MirrorCancelToken? _mirrorCancel;
   final Map<EnvironmentDependency, DependencyStatus> _statuses = {};
@@ -128,9 +147,19 @@ class EnvironmentDependencies extends ChangeNotifier {
   ].join('\n');
 
   String installScript(EnvironmentDependency dependency) {
-    final packages = dependency.packages(alpine: alpine);
+    final packages = dependency.packages(alpine: alpine, arch: arch);
     if (alpine) {
       return 'set -e\napk --wait 60 update\napk --wait 60 add $packages\n';
+    }
+    if (arch) {
+      // The Arch Linux ARM rootfs ships without an initialized pacman
+      // keyring (/etc/pacman.d/gnupg is absent), so signatures cannot be
+      // verified until the keyring is created and the archlinuxarm keys
+      // are imported. Both steps are idempotent on re-runs.
+      return 'set -e\n'
+          'pacman-key --init\n'
+          'pacman-key --populate archlinuxarm\n'
+          'pacman -Sy --noconfirm $packages\n';
     }
     return 'set -e\nexport DEBIAN_FRONTEND=noninteractive\n'
         'dpkg --configure -a\n'
@@ -197,7 +226,11 @@ class EnvironmentDependencies extends ChangeNotifier {
     try {
       _mirrorCancel = MirrorCancelToken();
       final categories = {
-        alpine ? MirrorCategory.apk : MirrorCategory.apt,
+        arch
+            ? MirrorCategory.pacman
+            : alpine
+            ? MirrorCategory.apk
+            : MirrorCategory.apt,
         if (dependency == EnvironmentDependency.python) MirrorCategory.pip,
         if (dependency == EnvironmentDependency.node) MirrorCategory.npm,
       };
