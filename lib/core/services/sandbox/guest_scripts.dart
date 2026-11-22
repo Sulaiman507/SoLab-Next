@@ -63,11 +63,16 @@ class GuestScripts {
   /// pacman expands $arch/$repo itself, so they are written literally.
   static String applyPacmanMirror(String base) {
     final url = _validatedHttpUrl(base);
+    // baseUri trims the trailing slash, but the Server line needs it:
+    // without it pacman reads "mirror.archlinuxarm.org$arch" as one
+    // host and DNS fails ("Could not resolve host:
+    // mirror.archlinuxarm.orgaarch64"). Always end the base with '/'.
+    final root = url.endsWith('/') ? url : '$url/';
     return writeFile(
       path: '/etc/pacman.d/mirrorlist',
       body:
           '## Mirror selected in SoLab Next\n'
-          'Server = $url\$arch/\$repo\n',
+          'Server = $root\$arch/\$repo\n',
     );
   }
 
