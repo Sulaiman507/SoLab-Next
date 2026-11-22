@@ -3913,6 +3913,7 @@
   "workspaceMgmtCreate": "إنشاء",
   "workspaceMgmtDefaultCwdRoot": "/",
   "workspaceMgmtEmptyHint": "أنشئ مساحة عمل لتجميع ملفات المشروع معًا.",
+  "workspaceMgmtDefaultNeedsRootHint": "مساحة العمل الافتراضية لم يُعيَّن لها مجلد عمل بعد: اضغط عليها واختر مجلداً مرئياً (ضع APK فيه لتعديله مباشرة)، أو أنشئ مساحة عمل جديدة لعزل مشروع.",
   "workspaceMgmtFolderPickerUnavailable": "منتقي المجلدات غير متاح على هذا الجهاز.",
   "workspaceMgmtImportDone": "تم استيراد {name}",
   "workspaceMgmtImportFailed": "تعذّر استيراد ذلك المجلد.",

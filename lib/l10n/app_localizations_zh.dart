@@ -10616,6 +10616,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceMgmtEmptyHint => '新建一个工作区来存放项目文件和工作目录。';
 
   @override
+  String get workspaceMgmtDefaultNeedsRootHint =>
+      '默认工作区还没设置工作目录：点它选一个可见目录（把 APK 放进去就能直接改），或者新建一个工作区做项目隔离。';
+
+  @override
   String get workspaceMgmtKindManagedTitle => '托管工作区';
 
   @override
@@ -23927,6 +23931,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceMgmtEmptyHint => '新建一个工作区来存放项目文件和工作目录。';
+
+  @override
+  String get workspaceMgmtDefaultNeedsRootHint =>
+      '默认工作区还没设置工作目录：点它选一个可见目录（把 APK 放进去就能直接改），或者新建一个工作区做项目隔离。';
 
   @override
   String get workspaceMgmtKindManagedTitle => '托管工作区';
@@ -37316,6 +37324,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceMgmtEmptyHint => '新增一個工作區來存放專案檔案和工作目錄。';
+
+  @override
+  String get workspaceMgmtDefaultNeedsRootHint =>
+      '預設工作區還沒設定工作目錄：點它選一個可見目錄（把 APK 放進去就能直接改），或者新建一個工作區做專案隔離。';
 
   @override
   String get workspaceMgmtKindManagedTitle => '託管工作區';

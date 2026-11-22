@@ -4067,6 +4067,7 @@
   },
   "workspaceMgmtNewWorkspace": "新建工作区",
   "workspaceMgmtEmptyHint": "新建一个工作区来存放项目文件和工作目录。",
+  "workspaceMgmtDefaultNeedsRootHint": "默认工作区还没设置工作目录：点它选一个可见目录（把 APK 放进去就能直接改），或者新建一个工作区做项目隔离。",
   "workspaceMgmtKindManagedTitle": "托管工作区",
   "workspaceMgmtKindManagedSubtitle": "应用内目录，沙盒可读写",
   "workspaceMgmtKindLinkedTitle": "链接文件夹",

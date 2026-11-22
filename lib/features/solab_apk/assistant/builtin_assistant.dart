@@ -140,7 +140,7 @@ Use tool and API names exactly as the available tools and skills define them —
   /// 内置助手模板定义（systemPrompt 由调用方经 copyWith 注入覆盖）。
   static Assistant definition() => const Assistant(
     id: assistantId,
-    name: '逆向助手',
+    name: 'مساعد SoLab',
     // 助手隔离：闲聊轮只注入本助手自己的精简核心提示。
     systemPromptCore: systemPromptCore,
     useAssistantName: true,

@@ -410,6 +410,10 @@ class _MarkdownWithCodeHighlightState extends State<MarkdownWithCodeHighlight> {
         markdown,
         style: baseTextStyle,
         followLinkColor: true,
+        // Bidi (SoLab Next): GptMarkdown defaults to LTR, which scrambles
+        // mixed Arabic+Latin replies. Follow the ambient UI direction so
+        // Arabic UI renders messages RTL; code blocks stay LTR by design.
+        textDirection: Directionality.of(context),
         // Disable built-in $...$ LaTeX so our custom scrollable handlers take over
         useDollarSignsForLatex: false,
         onLinkTap: (url, title) => _handleLinkTap(context, url),

@@ -4091,6 +4091,7 @@
   },
   "workspaceMgmtNewWorkspace": "新增工作區",
   "workspaceMgmtEmptyHint": "新增一個工作區來存放專案檔案和工作目錄。",
+  "workspaceMgmtDefaultNeedsRootHint": "預設工作區還沒設定工作目錄：點它選一個可見目錄（把 APK 放進去就能直接改），或者新建一個工作區做專案隔離。",
   "workspaceMgmtKindManagedTitle": "託管工作區",
   "workspaceMgmtKindManagedSubtitle": "應用程式內目錄，沙盒可讀寫",
   "workspaceMgmtKindLinkedTitle": "連結資料夾",

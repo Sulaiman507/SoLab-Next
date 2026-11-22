@@ -19849,6 +19849,12 @@ abstract class AppLocalizations {
   /// **'Create a workspace to keep project files together.'**
   String get workspaceMgmtEmptyHint;
 
+  /// No description provided for @workspaceMgmtDefaultNeedsRootHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The default workspace has no working directory yet: tap it to pick a visible folder (drop an APK in to edit it directly), or create a new workspace to isolate a project.'**
+  String get workspaceMgmtDefaultNeedsRootHint;
+
   /// No description provided for @workspaceMgmtKindManagedTitle.
   ///
   /// In en, this message translates to:

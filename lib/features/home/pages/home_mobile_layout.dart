@@ -89,7 +89,11 @@ class HomeMobileScaffold extends StatelessWidget {
 
     return InteractiveDrawer(
       controller: drawerController,
-      side: DrawerSide.left,
+      // RTL (e.g. Arabic): the drawer lives on the right (start side) and
+      // slides in from the right; LTR keeps the historical left side.
+      side: Directionality.of(context) == TextDirection.rtl
+          ? DrawerSide.right
+          : DrawerSide.left,
       drawerWidth: MediaQuery.sizeOf(context).width * 0.75,
       scrimColor: cs.onSurface,
       maxScrimOpacity: 0.12,

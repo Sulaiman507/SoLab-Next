@@ -154,20 +154,36 @@ class QuickPhraseProvider with ChangeNotifier {
 
   /// 预置 SoLab APK 助手的 6 条种子快捷短语（助手级，绑定 builtin-apk-mod）。
   ///
-  /// 模式参考 [AssistantProvider.ensureDefaults]：仅在版本 key < 1 时执行
+  /// 模式参考 [AssistantProvider.ensureDefaults]：仅在版本 key < 2 时执行
   /// 一次；用户已有同名标题则跳过创建，绝不覆盖用户已有数据。
+  /// v2（2026-11-22）：v1 的种子是中文硬编码；把仍是中文原文的种子按 id
+  /// 替换为阿拉伯语，用户自己改过的短语不动。
+  static const _v1ChineseTitles = <String>{
+    '分析当前 APK',
+    '生成修改计划',
+    '列出精简候选',
+    '验证输出 APK',
+    '列出命中规则',
+    '只保留 arm64-v8a',
+  };
+
   Future<void> ensureApkModSeed() async {
     try {
-      if ((preferences.getInt(_apkModSeedVersionKey) ?? 0) >= 1) return;
+      if ((preferences.getInt(_apkModSeedVersionKey) ?? 0) >= 2) return;
       final seeds = _apkModSeedPhrases();
-      final existingTitles = _phrases.map((p) => p.title.trim()).toSet();
-      final toAdd = seeds
-          .where((s) => !existingTitles.contains(s.title.trim()))
-          .toList(growable: false);
-      for (final phrase in toAdd) {
-        await _store.add(phrase);
+      final byId = <String, QuickPhrase>{
+        for (final p in _phrases) p.id: p,
+      };
+      for (final seed in seeds) {
+        final existing = byId[seed.id];
+        if (existing == null) {
+          await _store.add(seed);
+        } else if (_v1ChineseTitles.contains(existing.title.trim())) {
+          await _store.update(seed);
+        }
+        // else: user customized this phrase; leave it alone.
       }
-      await preferences.setInt(_apkModSeedVersionKey, 1);
+      await preferences.setInt(_apkModSeedVersionKey, 2);
       await loadAll();
     } catch (e) {
       debugPrint('Failed to seed SoLab APK quick phrases: $e');
@@ -178,43 +194,43 @@ class QuickPhraseProvider with ChangeNotifier {
     return const <QuickPhrase>[
       QuickPhrase(
         id: 'apk_mod_phrase_analyze_current_apk',
-        title: '分析当前 APK',
-        content: '请分析当前选中的 APK：输出包名、版本、签名、权限、组件、广告 SDK 与加固情况。',
+        title: 'تحليل APK الحالي',
+        content: 'حلّل APK المحدد حالياً: أخرج اسم الحزمة، والإصدار، والتوقيع، والأذونات، والمكونات، وحزم SDK الإعلانية، وحالة الحماية.',
         isGlobal: false,
         assistantId: _apkModAssistantId,
       ),
       QuickPhrase(
         id: 'apk_mod_phrase_generate_mod_plan',
-        title: '生成修改计划',
-        content: '基于当前报告生成修改计划：列出目标、命中依据、变更项、风险与验证方法，等待我确认。',
+        title: 'إنشاء خطة تعديل',
+        content: 'بناءً على التقرير الحالي أنشئ خطة تعديل: اذكر الأهداف، والأدلة، والعناصر المعدَّلة، والمخاطر، وطريقة التحقق، وانتظر تأكيدي.',
         isGlobal: false,
         assistantId: _apkModAssistantId,
       ),
       QuickPhrase(
         id: 'apk_mod_phrase_list_slim_candidates',
-        title: '列出精简候选',
-        content: '基于引用分析列出可精简的候选文件，标注命中依据，不确定的标为待确认。',
+        title: 'عرض مرشحات التقليص',
+        content: 'بناءً على تحليل المراجع اعرض الملفات المرشحة للتقليص، مع ذكر دليل كل مرشح، وما لست متأكداً منه ضعه بانتظار التأكيد.',
         isGlobal: false,
         assistantId: _apkModAssistantId,
       ),
       QuickPhrase(
         id: 'apk_mod_phrase_verify_output_apk',
-        title: '验证输出 APK',
-        content: '对输出 APK 执行验证：签名、重打包完整性、关键组件与功能检查，并报告验证结果。',
+        title: 'التحقق من APK الناتج',
+        content: 'نفّذ التحقق على APK الناتج: التوقيع، وسلامة إعادة التغليف، والمكونات الأساسية، وفحص الوظائف، ثم أبلغ بنتيجة التحقق.',
         isGlobal: false,
         assistantId: _apkModAssistantId,
       ),
       QuickPhrase(
         id: 'apk_mod_phrase_list_hit_rules',
-        title: '列出命中规则',
-        content: '列出当前 APK 命中的所有规则及对应证据（DEX、权限、组件、广告 SDK）。',
+        title: 'عرض القواعد المطابقة',
+        content: 'اعرض كل القواعد التي طابقها APK الحالي مع أدلتها (DEX، والأذونات، والمكونات، وحزم SDK الإعلانية).',
         isGlobal: false,
         assistantId: _apkModAssistantId,
       ),
       QuickPhrase(
         id: 'apk_mod_phrase_keep_arm64',
-        title: '只保留 arm64-v8a',
-        content: '过滤原生库只保留 arm64-v8a ABI，删除其余 ABI 目录，并说明对设备兼容范围的影响。',
+        title: 'الاحتفاظ بـ arm64-v8a فقط',
+        content: 'صفِّ المكتبات الأصلية واحتفظ بمعمارية arm64-v8a فقط، واحذف مجلدات المعماريات الأخرى، واشرح أثر ذلك على توافق الأجهزة.',
         isGlobal: false,
         assistantId: _apkModAssistantId,
       ),

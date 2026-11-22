@@ -268,7 +268,7 @@ class SettingsPage extends StatelessWidget {
               _iosNavRow(
                 context,
                 icon: Lucide.package2,
-                label: '工作台',
+                label: l10n.settingsPageApkWorkbench,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(

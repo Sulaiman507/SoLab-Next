@@ -11077,6 +11077,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Create a workspace to keep project files together.';
 
   @override
+  String get workspaceMgmtDefaultNeedsRootHint =>
+      'The default workspace has no working directory yet: tap it to pick a visible folder (drop an APK in to edit it directly), or create a new workspace to isolate a project.';
+
+  @override
   String get workspaceMgmtKindManagedTitle => 'Managed workspace';
 
   @override

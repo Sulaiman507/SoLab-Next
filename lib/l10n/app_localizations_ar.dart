@@ -11064,6 +11064,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'أنشئ مساحة عمل لتجميع ملفات المشروع معًا.';
 
   @override
+  String get workspaceMgmtDefaultNeedsRootHint =>
+      'مساحة العمل الافتراضية لم يُعيَّن لها مجلد عمل بعد: اضغط عليها واختر مجلداً مرئياً (ضع APK فيه لتعديله مباشرة)، أو أنشئ مساحة عمل جديدة لعزل مشروع.';
+
+  @override
   String get workspaceMgmtKindManagedTitle => 'مساحة عمل مُدارة';
 
   @override

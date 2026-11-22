@@ -424,8 +424,7 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
             ? Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                 child: Text(
-                  '默认工作区还没设置工作目录：点它选一个可见目录'
-                  '（把 APK 放进去就能直接改），或者新建一个工作区做项目隔离。',
+                  l10n.workspaceMgmtDefaultNeedsRootHint,
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.4,
