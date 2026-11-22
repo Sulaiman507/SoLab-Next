@@ -2,9 +2,6 @@
 /// Ubuntu: https://cdimage.ubuntu.com/ubuntu-base/releases/
 /// Alpine: https://dl-cdn.alpinelinux.org/alpine/
 /// Debian: https://github.com/debuerreotype/docker-debian-artifacts
-/// Arch: https://archlinuxarm.org (rolling "latest" tarball; the pinned
-/// checksum is a snapshot and must be refreshed when the upstream tarball
-/// is replaced, otherwise installs fail with checksum_mismatch).
 class RootfsImage {
   const RootfsImage({
     required this.id,
@@ -23,11 +20,8 @@ class RootfsImage {
   final Map<String, String> checksums;
   String get label => '${distroName(distro)} $version';
   String get format => distro == 'debian' ? 'tar.xz' : 'tar.gz';
-  // Arch Linux ARM is a full system (~540MB download, ~3.8GB extracted),
-  // so it needs far more free space than the minimal Ubuntu/Alpine images.
   int get minFreeBytes => switch (distro) {
     'alpine' => 64 * 1024 * 1024,
-    'arch' => 5120 * 1024 * 1024,
     _ => 600 * 1024 * 1024,
   };
   String fileName(String arch) => Uri.parse(urls[arch]!).pathSegments.last;
@@ -38,7 +32,6 @@ class RootfsImage {
     'ubuntu' => 'Ubuntu',
     'alpine' => 'Alpine Linux',
     'debian' => 'Debian',
-    'arch' => 'Arch Linux',
     _ => distro,
   };
 }
@@ -56,7 +49,6 @@ abstract final class RootfsCatalog {
     alpine322,
     debian13,
     debian12,
-    archlinux,
   ];
 
   static RootfsImage byId(String id) =>
@@ -247,41 +239,6 @@ abstract final class RootfsCatalog {
           'b886c8a6d33002ab9c674bc88c1f03076b396a61a90ca81179f3587cba63b5f2',
       'amd64':
           'c3c84203cf8f28a82bf10a783f12364355cff9fbc6c8a95cb9a084c5d1afede8',
-    },
-  );
-
-  // Arch Linux (rolling release). ARM rootfs from Arch Linux ARM
-  // (os.archlinuxarm.org, .tar.gz); x86_64 uses the Arch Linux bootstrap
-  // (.tar.zst). The ARM checksums were computed from the tarballs
-  // downloaded 2026-11-22; the amd64 checksum is the published value from
-  // https://geo.mirror.pkgbuild.com/iso/latest/sha256sums.txt
-  // (archlinux-bootstrap-2026.11.01). NOTE: the "latest" ARM tarballs are
-  // replaced upstream without a version bump, so these pinned checksums
-  // will go stale when Arch Linux ARM publishes a new rootfs — installs
-  // will then fail with checksum_mismatch until the pins are refreshed.
-  // NOTE: the amd64 bootstrap is .tar.zst, which the extractor does not
-  // support yet (format is per-image, 'tar.gz' for Arch), so Arch on
-  // x86_64 will fail at extraction; the entry exists so the arch key is
-  // present (the app is arm64-only in practice).
-  static const archlinux = RootfsImage(
-    id: 'archlinux',
-    distro: 'arch',
-    version: 'rolling',
-    codename: 'rolling',
-    urls: {
-      'armhf': 'http://os.archlinuxarm.org/os/ArchLinuxARM-armv7-latest.tar.gz',
-      'arm64':
-          'http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz',
-      'amd64':
-          'https://geo.mirror.pkgbuild.com/iso/latest/archlinux-bootstrap-x86_64.tar.zst',
-    },
-    checksums: {
-      'armhf':
-          'ebe0fa119dea45e3af0aa61785676bdbf417bc5f754d529b87255dbf0ca4e3f0',
-      'arm64':
-          '42a4eeaa038994ffd31fa173256ef2f0ef511358eeb41b9ea1f8626391b9b319',
-      'amd64':
-          '655bc99849b80859173fa39338a6c910185e952173f6a1a61526cfa34ab8339c',
     },
   );
 }

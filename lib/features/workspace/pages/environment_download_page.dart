@@ -171,7 +171,7 @@ class _EnvironmentDownloadPageState extends State<EnvironmentDownloadPage> {
       title: AppLocalizations.of(context)!.workspaceEnvDistribution,
       selected: _image.distro,
       items: [
-        for (final distro in ['ubuntu', 'alpine', 'debian', 'arch'])
+        for (final distro in ['ubuntu', 'alpine', 'debian'])
           OptionSheetItem(value: distro, label: RootfsImage.distroName(distro)),
       ],
     );
