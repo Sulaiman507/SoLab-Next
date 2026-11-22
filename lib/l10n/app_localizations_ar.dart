@@ -10562,6 +10562,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workspaceEnvCheckForUpdate => 'التحقق من وجود تحديث';
 
   @override
+  String get workspaceEnvSystemUpdate => 'تحديث النظام بالكامل';
+
+  @override
+  String get workspaceEnvSystemUpdateConfirmTitle => 'تحديث النظام بالكامل؟';
+
+  @override
+  String workspaceEnvSystemUpdateConfirmMessage(String command) {
+    return 'سيؤدي هذا إلى ترقية كل الحزم المثبتة. سيتم تنزيل التحديثات وقد يستغرق الأمر بعض الوقت. الأمر: $command';
+  }
+
+  @override
+  String get workspaceEnvSystemUpdateRunning => 'جارٍ تحديث النظام…';
+
+  @override
+  String get workspaceEnvSystemUpdateDone => 'اكتمل تحديث النظام';
+
+  @override
+  String get workspaceEnvSystemUpdateFailed => 'فشل تحديث النظام';
+
+  @override
+  String get workspaceEnvClose => 'إغلاق';
+
+  @override
   String get workspaceEnvUpdate => 'تحديث';
 
   @override

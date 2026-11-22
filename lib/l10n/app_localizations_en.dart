@@ -10573,6 +10573,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceEnvCheckForUpdate => 'Check for update';
 
   @override
+  String get workspaceEnvSystemUpdate => 'Update system';
+
+  @override
+  String get workspaceEnvSystemUpdateConfirmTitle => 'Update the whole system?';
+
+  @override
+  String workspaceEnvSystemUpdateConfirmMessage(String command) {
+    return 'This upgrades every installed package. It downloads updates and may take a while. Command: $command';
+  }
+
+  @override
+  String get workspaceEnvSystemUpdateRunning => 'Updating system…';
+
+  @override
+  String get workspaceEnvSystemUpdateDone => 'System update finished';
+
+  @override
+  String get workspaceEnvSystemUpdateFailed => 'System update failed';
+
+  @override
+  String get workspaceEnvClose => 'Close';
+
+  @override
   String get workspaceEnvUpdate => 'Update';
 
   @override

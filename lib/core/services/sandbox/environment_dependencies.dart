@@ -127,6 +127,9 @@ class EnvironmentDependencies extends ChangeNotifier {
   EnvironmentDependency? lastInstalled;
   EnvironmentDependency? lastAttempt;
   DependencyFailure? failure;
+  // Full-system upgrade in progress (separate from a single-dependency
+  // install so the UI can label it).
+  bool systemUpdating = false;
   String get log => utf8.decode(_output, allowMalformed: true);
   DependencyStatus status(EnvironmentDependency dependency) =>
       _statuses[dependency] ?? DependencyStatus.unknown;
@@ -234,30 +237,7 @@ class EnvironmentDependencies extends ChangeNotifier {
         if (dependency == EnvironmentDependency.python) MirrorCategory.pip,
         if (dependency == EnvironmentDependency.node) MirrorCategory.npm,
       };
-      for (final category in categories) {
-        final selection = env.mirrors[category];
-        if (selection == null) continue;
-        final entry = selection.useMirror
-            ? MirrorService.findEntry(
-                category,
-                id: selection.mirrorId,
-                url: selection.selectedBaseUrl,
-                arch: env.state.arch ?? 'arm64',
-                distro: env.state.distro ?? 'ubuntu',
-              )
-            : MirrorService.officialEntry(
-                category,
-                arch: env.state.arch ?? 'arm64',
-                distro: env.state.distro ?? 'ubuntu',
-              );
-        if (entry == null) throw StateError('Unknown package source');
-        await mirrors.applyEntry(
-          category,
-          entry,
-          manual: selection.manual,
-          cancelToken: _mirrorCancel,
-        );
-      }
+      await _applyMirrors(categories);
       if (_cancelled) throw StateError('Cancelled');
       await _run(
         installScript(dependency),
@@ -278,6 +258,107 @@ class EnvironmentDependencies extends ChangeNotifier {
     } finally {
       _mirrorCancel = null;
       installing = null;
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _applyMirrors(Set<MirrorCategory> categories) async {
+    for (final category in categories) {
+      final selection = env.mirrors[category];
+      if (selection == null) continue;
+      final entry = selection.useMirror
+          ? MirrorService.findEntry(
+              category,
+              id: selection.mirrorId,
+              url: selection.selectedBaseUrl,
+              arch: env.state.arch ?? 'arm64',
+              distro: env.state.distro ?? 'ubuntu',
+            )
+          : MirrorService.officialEntry(
+              category,
+              arch: env.state.arch ?? 'arm64',
+              distro: env.state.distro ?? 'ubuntu',
+            );
+      if (entry == null) throw StateError('Unknown package source');
+      await mirrors.applyEntry(
+        category,
+        entry,
+        manual: selection.manual,
+        cancelToken: _mirrorCancel,
+      );
+    }
+  }
+
+  /// Short command shown on the system-update button, e.g. `pacman -Syu`.
+  String get systemUpdateCommand => arch
+      ? 'pacman -Syu'
+      : alpine
+      ? 'apk update && apk upgrade'
+      : 'apt update && apt upgrade';
+
+  /// Full-system upgrade script for the current distro.
+  String systemUpdateScript() {
+    if (arch) {
+      // Same keyring preamble as installScript: a fresh Arch rootfs has
+      // no initialized pacman keyring, so -Syu cannot verify signatures
+      // until the keyring is created and the archlinuxarm keys imported.
+      return 'set -e\n'
+          'pacman-key --init\n'
+          'pacman-key --populate archlinuxarm\n'
+          'pacman -Syu --noconfirm\n';
+    }
+    if (alpine) {
+      return 'set -e\napk --wait 60 update\napk --wait 60 upgrade\n';
+    }
+    return 'set -e\nexport DEBIAN_FRONTEND=noninteractive\n'
+        'dpkg --configure -a\n'
+        'apt-get -o DPkg::Lock::Timeout=60 -o Acquire::Retries=2 '
+        '-o APT::Update::Error-Mode=any update\n'
+        'apt-get -o DPkg::Lock::Timeout=60 -o Acquire::Retries=2 '
+        'upgrade -y\n';
+  }
+
+  /// Upgrades every installed package in the guest. The live log is
+  /// streamed to [log] (shown in the system-update dialog); cancellable
+  /// via [cancel]. Re-probes the preset dependencies afterwards, since
+  /// the upgrade may have installed some of them.
+  Future<void> updateSystem() async {
+    if (busy ||
+        !supportsPackages ||
+        env.state.phase != EnvironmentPhase.ready) {
+      return;
+    }
+    busy = true;
+    systemUpdating = true;
+    _cancelled = false;
+    failure = null;
+    _output.clear();
+    notifyListeners();
+    try {
+      _mirrorCancel = MirrorCancelToken();
+      final category = arch
+          ? MirrorCategory.pacman
+          : alpine
+          ? MirrorCategory.apk
+          : MirrorCategory.apt;
+      await _applyMirrors({category});
+      if (_cancelled) throw StateError('Cancelled');
+      await _run(
+        systemUpdateScript(),
+        timeout: const Duration(minutes: 60),
+        showOutput: true,
+      );
+      if (_cancelled) throw StateError('Cancelled');
+      await _probe();
+      await env.clearCachedDiskUsage();
+    } catch (_) {
+      failure = _cancelled
+          ? DependencyFailure.cancelled
+          : DependencyFailure.install;
+    } finally {
+      _mirrorCancel = null;
+      systemUpdating = false;
       busy = false;
       notifyListeners();
     }

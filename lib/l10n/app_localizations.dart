@@ -18951,6 +18951,48 @@ abstract class AppLocalizations {
   /// **'Check for update'**
   String get workspaceEnvCheckForUpdate;
 
+  /// No description provided for @workspaceEnvSystemUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update system'**
+  String get workspaceEnvSystemUpdate;
+
+  /// No description provided for @workspaceEnvSystemUpdateConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the whole system?'**
+  String get workspaceEnvSystemUpdateConfirmTitle;
+
+  /// No description provided for @workspaceEnvSystemUpdateConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This upgrades every installed package. It downloads updates and may take a while. Command: {command}'**
+  String workspaceEnvSystemUpdateConfirmMessage(String command);
+
+  /// No description provided for @workspaceEnvSystemUpdateRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating system…'**
+  String get workspaceEnvSystemUpdateRunning;
+
+  /// No description provided for @workspaceEnvSystemUpdateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'System update finished'**
+  String get workspaceEnvSystemUpdateDone;
+
+  /// No description provided for @workspaceEnvSystemUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'System update failed'**
+  String get workspaceEnvSystemUpdateFailed;
+
+  /// No description provided for @workspaceEnvClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get workspaceEnvClose;
+
   /// No description provided for @workspaceEnvUpdate.
   ///
   /// In en, this message translates to:

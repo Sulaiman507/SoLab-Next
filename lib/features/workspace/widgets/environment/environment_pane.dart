@@ -46,6 +46,7 @@ class EnvironmentPane extends StatefulWidget {
   static const retryKey = EnvironmentPaneKeys.retry;
   static const repairKey = EnvironmentPaneKeys.repair;
   static const resetKey = EnvironmentPaneKeys.reset;
+  static const systemUpdateKey = EnvironmentPaneKeys.systemUpdate;
   static const checkUpdateKey = EnvironmentPaneKeys.checkUpdate;
   static const updateKey = EnvironmentPaneKeys.update;
   static const downloadProgressKey = EnvironmentPaneKeys.downloadProgress;
@@ -290,6 +291,27 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
     }
   }
 
+  Future<void> _systemUpdate() async {
+    final dependencies = context.read<EnvironmentDependencies?>();
+    if (dependencies == null ||
+        !dependencies.supportsPackages ||
+        _busy ||
+        _dependenciesBusy) {
+      return;
+    }
+    final confirmed = await confirmSystemUpdate(
+      context,
+      command: dependencies.systemUpdateCommand,
+    );
+    if (!confirmed || !mounted) return;
+    // Start the upgrade first (it sets systemUpdating synchronously), so
+    // the dialog opens already showing the running state.
+    unawaited(dependencies.updateSystem());
+    if (!dependencies.systemUpdating) return;
+    await showSystemUpdateDialog(context, dependencies);
+    if (mounted) unawaited(_refreshRuntime());
+  }
+
   Future<void> _reset() async {
     final manager = context.read<EnvironmentManager?>();
     if (manager == null || _busy || _dependenciesBusy) return;
@@ -516,6 +538,19 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
                   ),
                 ),
               ),
+              if (dependencies != null && dependencies.supportsPackages) ...[
+                const IosRowDivider(),
+                KeyedSubtree(
+                  key: EnvironmentPane.systemUpdateKey,
+                  child: IosNavRow(
+                    icon: Lucide.RefreshCw,
+                    label: l10n.workspaceEnvSystemUpdate,
+                    subtitle: dependencies.systemUpdateCommand,
+                    trailing: const SizedBox.shrink(),
+                    onTap: busy ? null : () => unawaited(_systemUpdate()),
+                  ),
+                ),
+              ],
               const IosRowDivider(),
             ],
             KeyedSubtree(

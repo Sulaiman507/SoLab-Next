@@ -3928,6 +3928,20 @@
   "workspaceEnvResetConfirmTitle": "重置环境？",
   "workspaceEnvResetConfirmBody": "这将删除已安装的软件包和沙箱文件系统。",
   "workspaceEnvCheckForUpdate": "检查更新",
+  "workspaceEnvSystemUpdate": "更新系统",
+  "workspaceEnvSystemUpdateConfirmTitle": "更新整个系统？",
+  "workspaceEnvSystemUpdateConfirmMessage": "这将升级所有已安装的软件包。需要下载更新，可能需要一段时间。命令：{command}",
+  "@workspaceEnvSystemUpdateConfirmMessage": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceEnvSystemUpdateRunning": "正在更新系统…",
+  "workspaceEnvSystemUpdateDone": "系统更新完成",
+  "workspaceEnvSystemUpdateFailed": "系统更新失败",
+  "workspaceEnvClose": "关闭",
   "workspaceEnvUpdate": "更新",
   "workspaceEnvAvailableVersion": "新版本 {version} 可用",
   "workspaceEnvUpToDate": "已是最新",

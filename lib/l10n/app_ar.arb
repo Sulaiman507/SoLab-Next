@@ -3657,6 +3657,20 @@
   "workspaceEnvCategoryPacman": "Pacman",
   "workspaceEnvCategoryPip": "pip",
   "workspaceEnvCheckForUpdate": "التحقق من وجود تحديث",
+  "workspaceEnvSystemUpdate": "تحديث النظام بالكامل",
+  "workspaceEnvSystemUpdateConfirmTitle": "تحديث النظام بالكامل؟",
+  "workspaceEnvSystemUpdateConfirmMessage": "سيؤدي هذا إلى ترقية كل الحزم المثبتة. سيتم تنزيل التحديثات وقد يستغرق الأمر بعض الوقت. الأمر: {command}",
+  "@workspaceEnvSystemUpdateConfirmMessage": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceEnvSystemUpdateRunning": "جارٍ تحديث النظام…",
+  "workspaceEnvSystemUpdateDone": "اكتمل تحديث النظام",
+  "workspaceEnvSystemUpdateFailed": "فشل تحديث النظام",
+  "workspaceEnvClose": "إغلاق",
   "workspaceEnvChipError": "خطأ في الصندوق الرملي",
   "workspaceEnvChipInstall": "تثبيت الصندوق الرملي",
   "workspaceEnvChipInstalling": "جارٍ التثبيت… {percent} %",

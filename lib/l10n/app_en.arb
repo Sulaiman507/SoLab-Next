@@ -4920,6 +4920,20 @@
   "workspaceEnvResetConfirmTitle": "Reset environment?",
   "workspaceEnvResetConfirmBody": "This deletes installed packages and the sandbox filesystem.",
   "workspaceEnvCheckForUpdate": "Check for update",
+  "workspaceEnvSystemUpdate": "Update system",
+  "workspaceEnvSystemUpdateConfirmTitle": "Update the whole system?",
+  "workspaceEnvSystemUpdateConfirmMessage": "This upgrades every installed package. It downloads updates and may take a while. Command: {command}",
+  "@workspaceEnvSystemUpdateConfirmMessage": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceEnvSystemUpdateRunning": "Updating system…",
+  "workspaceEnvSystemUpdateDone": "System update finished",
+  "workspaceEnvSystemUpdateFailed": "System update failed",
+  "workspaceEnvClose": "Close",
   "workspaceEnvUpdate": "Update",
   "workspaceEnvAvailableVersion": "Version {version} is available",
   "@workspaceEnvAvailableVersion": {

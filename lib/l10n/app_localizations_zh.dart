@@ -10133,6 +10133,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceEnvCheckForUpdate => '检查更新';
 
   @override
+  String get workspaceEnvSystemUpdate => '更新系统';
+
+  @override
+  String get workspaceEnvSystemUpdateConfirmTitle => '更新整个系统？';
+
+  @override
+  String workspaceEnvSystemUpdateConfirmMessage(String command) {
+    return '这将升级所有已安装的软件包。需要下载更新，可能需要一段时间。命令：$command';
+  }
+
+  @override
+  String get workspaceEnvSystemUpdateRunning => '正在更新系统…';
+
+  @override
+  String get workspaceEnvSystemUpdateDone => '系统更新完成';
+
+  @override
+  String get workspaceEnvSystemUpdateFailed => '系统更新失败';
+
+  @override
+  String get workspaceEnvClose => '关闭';
+
+  @override
   String get workspaceEnvUpdate => '更新';
 
   @override
@@ -25597,6 +25620,29 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvCheckForUpdate => '检查更新';
+
+  @override
+  String get workspaceEnvSystemUpdate => '更新系统';
+
+  @override
+  String get workspaceEnvSystemUpdateConfirmTitle => '更新整个系统？';
+
+  @override
+  String workspaceEnvSystemUpdateConfirmMessage(String command) {
+    return '这将升级所有已安装的软件包。需要下载更新，可能需要一段时间。命令：$command';
+  }
+
+  @override
+  String get workspaceEnvSystemUpdateRunning => '正在更新系统…';
+
+  @override
+  String get workspaceEnvSystemUpdateDone => '系统更新完成';
+
+  @override
+  String get workspaceEnvSystemUpdateFailed => '系统更新失败';
+
+  @override
+  String get workspaceEnvClose => '关闭';
 
   @override
   String get workspaceEnvUpdate => '更新';
@@ -41137,6 +41183,29 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvCheckForUpdate => '檢查更新';
+
+  @override
+  String get workspaceEnvSystemUpdate => '更新系統';
+
+  @override
+  String get workspaceEnvSystemUpdateConfirmTitle => '更新整個系統？';
+
+  @override
+  String workspaceEnvSystemUpdateConfirmMessage(String command) {
+    return '這將升級所有已安裝的軟件包。需要下載更新，可能需要一段時間。命令：$command';
+  }
+
+  @override
+  String get workspaceEnvSystemUpdateRunning => '正在更新系統…';
+
+  @override
+  String get workspaceEnvSystemUpdateDone => '系統更新完成';
+
+  @override
+  String get workspaceEnvSystemUpdateFailed => '系統更新失敗';
+
+  @override
+  String get workspaceEnvClose => '關閉';
 
   @override
   String get workspaceEnvUpdate => '更新';
