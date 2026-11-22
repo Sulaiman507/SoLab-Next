@@ -39,8 +39,17 @@ object RootfsExtractor {
                 throw IllegalArgumentException("unsupported rootfs format: $format")
             }
         }
+        // Directory modes are deferred until after unpacking (see below).
+        val deferredDirModes = mutableListOf<Pair<File, Int>>()
         input.use { stream ->
-            unpack(stream, root, onProgress)
+            unpack(stream, root, deferredDirModes, onProgress)
+        }
+        // Restore directory modes only after the whole archive is
+        // unpacked (like GNU tar): applying a read-only mode up front
+        // (e.g. Arch's 0555 etc/ca-certificates/extracted/cadir) would
+        // make later files inside it fail with EACCES.
+        for ((dir, mode) in deferredDirModes) {
+            applyMode(dir, mode)
         }
     }
 
@@ -70,6 +79,7 @@ object RootfsExtractor {
     private fun unpack(
         input: InputStream,
         destDir: File,
+        deferredDirModes: MutableList<Pair<File, Int>>,
         onProgress: (entries: Int, bytes: Long, currentEntry: String) -> Unit,
     ) {
         val reader = TarStream(input)
@@ -85,7 +95,7 @@ object RootfsExtractor {
 
         while (true) {
             val entry = reader.nextEntry() ?: break
-            val written = writeEntry(reader, destDir, entry)
+            val written = writeEntry(reader, destDir, entry, deferredDirModes)
             bytes += written
             entries++
             emit(entry.name)
@@ -93,7 +103,12 @@ object RootfsExtractor {
         emit("", force = true)
     }
 
-    private fun writeEntry(reader: TarStream, root: File, entry: TarEntry): Long {
+    private fun writeEntry(
+        reader: TarStream,
+        root: File,
+        entry: TarEntry,
+        deferredDirModes: MutableList<Pair<File, Int>>,
+    ): Long {
         if (entry.name.isEmpty()) {
             require(entry.kind == TarKind.DIRECTORY) {
                 "non-directory tar entry targets extraction root"
@@ -108,7 +123,11 @@ object RootfsExtractor {
         when (entry.kind) {
             TarKind.DIRECTORY -> {
                 target.mkdirs()
-                applyMode(target, entry.mode)
+                // Keep it writable while files are still being extracted
+                // into it; the exact mode is restored after the whole
+                // archive is unpacked (see extract()).
+                applyMode(target, entry.mode or 0b010_000_000)
+                deferredDirModes.add(target to entry.mode)
             }
             TarKind.SYMLINK -> writeSymlink(root, target, entry.link)
             TarKind.HARDLINK -> writeHardlink(root, target, entry.link)
