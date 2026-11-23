@@ -18,7 +18,7 @@
         "slime/idle/idle_011.webp",
         "slime/idle/idle_012.webp"
       ],
-      "frameMs": 42,
+      "frameMs": 300,
       "loop": true
     },
     "thinking": {
@@ -36,7 +36,7 @@
         "slime/thinking/thinking_011.webp",
         "slime/thinking/thinking_012.webp"
       ],
-      "frameMs": 42,
+      "frameMs": 350,
       "loop": true
     },
     "success": {
@@ -54,7 +54,7 @@
         "slime/success/success_011.webp",
         "slime/success/success_012.webp"
       ],
-      "frameMs": 42,
+      "frameMs": 180,
       "loop": true
     },
     "error": {
@@ -72,7 +72,7 @@
         "slime/error/error_011.webp",
         "slime/error/error_012.webp"
       ],
-      "frameMs": 42,
+      "frameMs": 220,
       "loop": true
     },
     "dragging": {
@@ -90,7 +90,7 @@
         "slime/dragging/dragging_011.webp",
         "slime/dragging/dragging_012.webp"
       ],
-      "frameMs": 42,
+      "frameMs": 150,
       "loop": true
     },
     "dragging_release": {
@@ -104,7 +104,7 @@
         "slime/dragging_release/dragging_release_007.webp",
         "slime/dragging_release/dragging_release_008.webp"
       ],
-      "frameMs": 42,
+      "frameMs": 140,
       "loop": false
     },
     "poke": {
@@ -120,7 +120,7 @@
         "slime/poke/poke_009.webp",
         "slime/poke/poke_010.webp"
       ],
-      "frameMs": 42,
+      "frameMs": 140,
       "loop": false
     },
     "eat_token": {
@@ -138,7 +138,7 @@
         "slime/eat_token/eat_token_011.webp",
         "slime/eat_token/eat_token_012.webp"
       ],
-      "frameMs": 42,
+      "frameMs": 220,
       "loop": false
     },
     "moving": {
@@ -154,7 +154,7 @@
         "slime/moving/moving_009.webp",
         "slime/moving/moving_010.webp"
       ],
-      "frameMs": 42,
+      "frameMs": 160,
       "loop": false
     }
   }
