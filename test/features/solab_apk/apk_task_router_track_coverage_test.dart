@@ -74,20 +74,20 @@ void main() {
 
   test('run_task_command 在字段定位主轨道的推荐里（回归锁）', () {
     final memberTrack = tracks.firstWhere(
-      (track) => track['name'] == '会员与检测',
+      (track) => track['name'] == 'Premium & detection',
     );
     final reverseTrack = tracks.firstWhere(
-      (track) => track['name'] == '逆向与混淆定位',
+      (track) => track['name'] == 'Reverse engineering & obfuscation locating',
     );
     expect(
       (memberTrack['preferredTools'] as List).cast<String>(),
       contains(LocalToolNames.runTaskCommand),
-      reason: '会员与检测轨道丢失 run_task_command（FIELD_STATE_LOCATE 入口）',
+      reason: 'Premium & detection track lost run_task_command (FIELD_STATE_LOCATE entry)',
     );
     expect(
       (reverseTrack['preferredTools'] as List).cast<String>(),
       contains(LocalToolNames.runTaskCommand),
-      reason: '逆向与混淆定位轨道丢失 run_task_command（FIELD_STATE_LOCATE 入口）',
+      reason: 'Reverse engineering & obfuscation locating track lost run_task_command (FIELD_STATE_LOCATE entry)',
     );
   });
 }

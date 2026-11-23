@@ -12,8 +12,8 @@ void main() {
 
       expect(route['decisionPolicy']['mode'], 'evidence_driven_composition');
       expect(route['evidenceRoutes'], isNotEmpty);
-      expect(route['conflictPolicy'].join('\n'), contains('精确 locator'));
-      expect(route['workflow'].join('\n'), contains('候选探针'));
+      expect(route['conflictPolicy'].join('\n'), contains('precise locator'));
+      expect(route['workflow'].join('\n'), contains('candidate probes'));
       expect(route['executionMode'], 'analyzeOnly');
     });
 
@@ -357,10 +357,10 @@ void main() {
       expect(
         audits.map((item) => item['name']),
         containsAll(<String>[
-          '加解密实现审查',
-          '环境与屏幕策略审查',
-          '界面与登录流程审查',
-          '加固与运行时载荷审查',
+          'Crypto implementation review',
+          'Environment & screen policy review',
+          'UI & login flow review',
+          'Hardening & runtime payload review',
         ]),
       );
     });

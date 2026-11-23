@@ -1,5 +1,6 @@
 import '../../../core/services/local_tools/local_tool_names.dart';
 import '../../../utils/keyword_match.dart';
+import '../../solab_apk/services/apk_agent_policy.dart';
 import '../../solab_apk/services/apk_task_router.dart';
 
 /// 为 Agent 返回当前可用工具、知识和 Skill 的最小任务计划。
@@ -36,7 +37,30 @@ class TaskRouter {
     'Login',
     'Unpacking',
     'Hardening',
-  ];
+  
+      '安装包',
+      '去广告',
+      '广告',
+      '会员',
+      '解锁',
+      '精简',
+      '签名',
+      '反编译',
+      '权限',
+      '闪退',
+      '崩溃',
+      '加密',
+      '解密',
+      '模拟器',
+      '虚拟机',
+      '截屏',
+      '录屏',
+      '公告',
+      '弹窗',
+      '更新',
+      '登录',
+      '脱壳',
+      '加固',];
   static const _flutterKeywords = <String>[
     'flutter',
     'dart',
@@ -53,7 +77,11 @@ class TaskRouter {
     'Dynamic library',
     'Cross-references',
     'xref',
-  ];
+  
+      'so文件',
+      'so库',
+      '动态库',
+      '交叉引用',];
   static const _fileKeywords = <String>[
     'File operations',
     'Working directory',
@@ -61,8 +89,20 @@ class TaskRouter {
     'extract',
     'zip',
     'Export',
-  ];
-  static Map<String, dynamic> route(String goal) {
+  
+      '文件操作',
+      '工作目录',
+      '压缩',
+      '解压',
+      '导出',];
+  /// 模型自选轨道（track：trackMenu 里的精确轨道名）与用户边界
+  /// （boundaryOverride：按钮设定时压过关键字判定）只透传给 APK 路由；
+  /// 其它路由（SO/Flutter/文件/闲聊）不受影响。
+  static Map<String, dynamic> route(
+    String goal, {
+    String? track,
+    ApkExecutionMode? boundaryOverride,
+  }) {
     final query = goal.trim();
     if (query.isEmpty) return _chatRoute('Please state the target to work on.');
     // 特指词优先：SO/Flutter 专属词（交叉引用/xref/.so/libapp/blutter）先于泛
@@ -72,7 +112,23 @@ class TaskRouter {
     // Flutter 前置仅对纯 Flutter 分析；flutter+会员/修改（vip 解锁意图）走
     // _apkRoute（其内部补 flutter_vip_unlock + apk_change_plan 等完整 skills）。
     final flutterPlusBusiness = _containsAny(query, _flutterKeywords) &&
-        _containsAny(query, const <String>['Premium', 'vip', 'svip', 'premium', 'Unlock', 'ads', 'Ad removal', 'modify', 'Level']);
+        _containsAny(query, const <String>[
+          'Premium',
+          'vip',
+          'svip',
+          'premium',
+          'Unlock',
+          'ads',
+          'Ad removal',
+          'modify',
+          'Level',
+          '会员',
+          '解锁',
+          '广告',
+          '去广告',
+          '修改',
+          '等级',
+        ]);
     if (_containsAny(query, _flutterKeywords) && !flutterPlusBusiness) {
       return _flutterRoute(query);
     }
@@ -80,7 +136,13 @@ class TaskRouter {
     // 加解密/混淆/权限/签名）回 chat——「分析 APK 的加解密…和脱壳」是综合
     // 安全审查（含脱壳项但核心是 APK 分析），仍走 _apkRoute。
     final unpackOnly =
-        _containsAny(query, const <String>['Unpacking', 'unpack', 'Packer extraction']) &&
+        _containsAny(query, const <String>[
+          'Unpacking',
+          'unpack',
+          'Packer extraction',
+          '脱壳',
+          '壳提取',
+        ]) &&
         !_containsAny(query, const <String>[
           'Crypto',
           'Encryption',
@@ -92,17 +154,42 @@ class TaskRouter {
           'Reverse engineering',
           'Decompilation',
           'vip',
+          '加解密',
+          '加密',
+          '混淆',
+          '权限',
+          '签名',
+          '广告',
+          '会员',
+          '逆向',
+          '反编译',
         ]);
     if (unpackOnly) {
       return _chatRoute('Unpacking is not available yet. This package can still be reviewed for hardening and runtime payloads (packer traits / SO loading), but do not claim it has been unpacked.');
     }
-    if (_containsAny(query, _apkKeywords)) return _apkRoute(goal, query);
+    if (_containsAny(query, _apkKeywords)) {
+      return _apkRoute(
+        goal,
+        query,
+        track: track,
+        boundaryOverride: boundaryOverride,
+      );
+    }
     if (_containsAny(query, _fileKeywords)) return _fileRoute();
     return _chatRoute('Pure Q&A loads no tools; route again once the user gives an APK, SO, or working-directory target.');
   }
 
-  static Map<String, dynamic> _apkRoute(String goal, String query) {
-    final routed = ApkTaskRouter.route(goal);
+  static Map<String, dynamic> _apkRoute(
+    String goal,
+    String query, {
+    String? track,
+    ApkExecutionMode? boundaryOverride,
+  }) {
+    final routed = ApkTaskRouter.route(
+      goal,
+      track: track,
+      boundaryOverride: boundaryOverride,
+    );
     final tracks = (routed['tracks'] as List? ?? const <dynamic>[])
         .whereType<Map>()
         .toList(growable: false);
@@ -141,7 +228,15 @@ class TaskRouter {
       'Knowledge capture',
       'Patch memory',
       'Cleanup',
-    ])) {
+    
+      '记录',
+      '登记',
+      '验证结果',
+      '提交验证',
+      '收尾',
+      '沉淀',
+      '补丁记忆',
+      '清理',])) {
       trackTools.addAll(<String>[
         LocalToolNames.apkSavePatchMemory,
         LocalToolNames.apkRecordPatchVerification,
@@ -169,7 +264,24 @@ class TaskRouter {
       'Login',
       'Unpacking',
       'Hardening',
-    ]);
+    
+      '广告',
+      '检测',
+      '权限',
+      '组件',
+      '精简',
+      '模拟器',
+      '加密',
+      '解密',
+      '虚拟机',
+      '截屏',
+      '录屏',
+      '公告',
+      '弹窗',
+      '更新',
+      '登录',
+      '脱壳',
+      '加固',]);
     final featureAudits = _featureAudits(query);
     // Flutter 意图与通用 APK 词（会员/广告/去广告…）同时命中时，
     // 目标走 _apkRoute 而非 _flutterRoute；此处补齐 _flutterRoute 的专属
@@ -192,7 +304,12 @@ class TaskRouter {
         'Expired',
         'expiry',
         'lifetime',
-      ]);
+      
+      '会员',
+      '权益',
+      '订阅',
+      '到期',
+      '过期',]);
       if (vipIntent) builtInSkills.add('flutter_vip_unlock');
     }
     if (routed['executionMode'] == 'modify') {
@@ -247,7 +364,13 @@ class TaskRouter {
       LocalToolNames.installedSkills,
       LocalToolNames.soAnalyze,
     ],
-    'requiredSkills': _containsAny(query, const <String>['Premium', 'vip', 'ads'])
+    'requiredSkills': _containsAny(query, const <String>[
+          'Premium',
+          'vip',
+          'ads',
+          '会员',
+          '广告',
+        ])
         ? const <String>['flutter_vip_unlock']
         : const <String>[],
     'workflow': const <String>[
@@ -300,7 +423,10 @@ class TaskRouter {
       'aes',
       'rsa',
       'Signature verification',
-    ])) {
+    
+      '加密',
+      '解密',
+      '签名校验',])) {
       audits.add(const <String, dynamic>{
         'name': 'Crypto implementation review',
         'dexTerms': ['cipher', 'encrypt', 'decrypt', 'aes', 'rsa', 'key', 'iv'],
@@ -318,7 +444,13 @@ class TaskRouter {
       'Screen recording',
       'screen capture',
       'media projection',
-    ])) {
+    
+      '代理',
+      '模拟器',
+      '虚拟机',
+      '设备检测',
+      '截屏',
+      '录屏',])) {
       audits.add(const <String, dynamic>{
         'name': 'Environment & screen policy review',
         'dexTerms': [
@@ -343,7 +475,13 @@ class TaskRouter {
       'dialog',
       'update',
       'login',
-    ])) {
+    
+      '公告',
+      '弹窗',
+      '更新',
+      '登录',
+      '登录页',
+      '强制更新',])) {
       audits.add(const <String, dynamic>{
         'name': 'UI & login flow review',
         'dexTerms': [
@@ -367,7 +505,10 @@ class TaskRouter {
       'packed',
       'unpack',
       'shell',
-    ])) {
+    
+      '脱壳',
+      '加固',
+      '壳',])) {
       audits.add(const <String, dynamic>{
         'name': 'Hardening & runtime payload review',
         'dexTerms': [

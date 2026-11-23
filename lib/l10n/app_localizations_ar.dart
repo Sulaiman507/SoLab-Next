@@ -14052,6 +14052,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sessionModeExitTooltip => 'الخروج من الوضع (عودة للعادي)';
 
   @override
+  String get apkBoundaryLabel => 'الحد';
+
+  @override
+  String get apkBoundaryRead => 'قراءة';
+
+  @override
+  String get apkBoundaryModify => 'تعديل';
+
+  @override
   String get workspaceCardNoDirectory =>
       'لم يتم تعيين مجلد عمل · اضغط هنا لاختيار واحد';
 

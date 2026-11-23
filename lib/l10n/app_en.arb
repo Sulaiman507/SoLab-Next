@@ -6442,6 +6442,9 @@
     }
   },
   "sessionModeExitTooltip": "Exit mode (back to normal)",
+  "apkBoundaryLabel": "Boundary",
+  "apkBoundaryRead": "Read-only",
+  "apkBoundaryModify": "Modify",
   "workspaceCardNoDirectory": "No working directory set · tap here to pick one",
   "workspaceNeedsAllFilesAccess": "All files access permission is required to pick a directory",
   "contextCompacting": "Compressing context…",

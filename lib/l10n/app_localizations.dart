@@ -25088,6 +25088,24 @@ abstract class AppLocalizations {
   /// **'Exit mode (back to normal)'**
   String get sessionModeExitTooltip;
 
+  /// No description provided for @apkBoundaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Boundary'**
+  String get apkBoundaryLabel;
+
+  /// No description provided for @apkBoundaryRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only'**
+  String get apkBoundaryRead;
+
+  /// No description provided for @apkBoundaryModify.
+  ///
+  /// In en, this message translates to:
+  /// **'Modify'**
+  String get apkBoundaryModify;
+
   /// No description provided for @workspaceCardNoDirectory.
   ///
   /// In en, this message translates to:

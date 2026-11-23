@@ -155,7 +155,16 @@ Future<String> _handleRouteTask(
   ToolContext context,
 ) async {
   final goal = (args['goal'] ?? '').toString();
-  var route = TaskRouter.route(goal);
+  // 模型自选轨道（track）+ 用户边界（boundaryOverride）：按钮一旦设定就压过
+  // 关键字判定；未设定时传 null 走原来的关键字兜底。
+  final trackArg = (args['track'] ?? '').toString().trim();
+  final boundaryOverride =
+      SessionModeRuntime.boundaryFor(context.conversationId);
+  var route = TaskRouter.route(
+    goal,
+    track: trackArg.isEmpty ? null : trackArg,
+    boundaryOverride: boundaryOverride,
+  );
   // 工作区感知重路由（2026-09-15 真机 P1）：goal 里没写 APK 关键词时会被判成
   // 通用问答、recommendedTools 为空——哪怕工作目录里就有 APK、上一轮还在改它，
   // Agent 因此拿到一条"什么工具都没有"的轨道。有在分析的 APK 时用「目标 +
@@ -163,7 +172,11 @@ Future<String> _handleRouteTask(
   if (_routeHasNoTools(route)) {
     final activeApk = await _routeActiveApkPath();
     if (activeApk.isNotEmpty) {
-      final contextual = TaskRouter.route('$goal · Selected APK: $activeApk');
+      final contextual = TaskRouter.route(
+        '$goal · Selected APK: $activeApk',
+        track: trackArg.isEmpty ? null : trackArg,
+        boundaryOverride: boundaryOverride,
+      );
       if (!_routeHasNoTools(contextual)) {
         route = contextual;
         route['contextBias'] = 'workspace_apk_present';
@@ -224,6 +237,29 @@ Future<String> _handleRouteTask(
   if (requiredSkills is List &&
       agentContextTools[LocalToolNames.apkSkill] != true) {
     route['requiredSkills'] = const <String>[];
+  }
+  // 轨道菜单同样按当前面过滤（与 recommendedTools / evidenceRoutes 同一把
+  // 尺子）：调不动的工具不列出来，整条轨道都调不动时从菜单里拿掉——模型
+  // 只能选它真正能执行的轨道。
+  final trackMenu = route['trackMenu'];
+  if (trackMenu is List) {
+    final filteredMenu = <Map<String, dynamic>>[];
+    for (final entry in trackMenu) {
+      if (entry is! Map) continue;
+      final menuTools = entry['preferredTools'];
+      final keptTools = menuTools is List
+          ? menuTools
+              .map((tool) => tool.toString())
+              .where((tool) => _routeToolCallable(tool, availableTools))
+              .toList(growable: false)
+          : const <String>[];
+      if (keptTools.isEmpty) continue;
+      filteredMenu.add(<String, dynamic>{
+        ...Map<String, dynamic>.from(entry),
+        'preferredTools': keptTools,
+      });
+    }
+    route['trackMenu'] = filteredMenu;
   }
   route['modeCapabilities'] = {
     'mode': agentContextTools.values.any((available) => available)

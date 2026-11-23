@@ -7,6 +7,8 @@ import '../../../core/models/assistant.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../solab_apk/assistant/builtin_assistant.dart';
+import '../../solab_apk/services/apk_agent_policy.dart';
 import '../services/composer_notices.dart';
 import '../services/local_tools_service.dart';
 import '../services/session_mode.dart';
@@ -31,6 +33,14 @@ class SolabComposerSessionMode {
   final SessionModeStore _store = SessionModeStore();
   SessionMode _mode = SessionMode.build;
   String _goal = '';
+
+  /// 用户用边界按钮设定的 APK 边界（null = 未设定，默认 تعديل）。
+  /// 只对内置 APK 助手（مساعد SoLab）有意义；其它助手不显示边界行。
+  ApkExecutionMode? _boundary;
+
+  /// 生效边界：未设定时默认 تعديل（与此前行为一致）。
+  ApkExecutionMode get boundary =>
+      _boundary ?? ApkExecutionMode.modify;
 
   _SolabCommandStatus? _status;
   Timer? _statusTimer;
@@ -114,9 +124,11 @@ class SolabComposerSessionMode {
   Future<void> _reloadIfChanged(VoidCallback onChanged) async {
     final mode = await _store.modeOf(_id);
     final goal = mode == SessionMode.goal ? await _store.goalOf(_id) : '';
-    if (mode == _mode && goal == _goal) return;
+    final boundary = await _store.boundaryOf(_id);
+    if (mode == _mode && goal == _goal && boundary == _boundary) return;
     _mode = mode;
     _goal = goal;
+    _boundary = boundary;
     onChanged();
   }
 
@@ -131,10 +143,34 @@ class SolabComposerSessionMode {
   Future<void> ensureLoaded(VoidCallback onChanged) async {
     final mode = await _store.modeOf(_id);
     final goal = mode == SessionMode.goal ? await _store.goalOf(_id) : '';
-    SessionModeRuntime.apply(_id, SessionModePolicy(mode: mode, goal: goal));
+    final boundary = await _store.boundaryOf(_id);
+    SessionModeRuntime.apply(
+      _id,
+      SessionModePolicy(mode: mode, goal: goal, boundary: boundary),
+    );
     _mode = mode;
     _goal = goal;
+    _boundary = boundary;
     onChanged();
+  }
+
+  /// 边界按钮：设定本会话的 APK 边界（قراءة/تعديل）并立即生效。
+  Future<void> setBoundary(
+    ApkExecutionMode boundary,
+    VoidCallback onChanged,
+  ) async {
+    await _store.setBoundary(_id, boundary);
+    await ensureLoaded(onChanged);
+  }
+
+  /// 当前助手是不是内置 APK 助手（边界只属于它）。
+  bool _isApkAssistant(BuildContext context) {
+    try {
+      return context.read<AssistantProvider>().currentAssistant?.id ==
+          BuiltinApkMod.assistantId;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// 指示条上的 X：退出当前模式回 build（goal 的目标保留——彻底清掉用 `/goal clear`）。
@@ -255,6 +291,52 @@ class SolabComposerSessionMode {
     return result.handled;
   }
 
+  /// 边界选项片：选中态用主色填充描边，未选中态只描边。
+  Widget _boundaryChip({
+    required BuildContext context,
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final color = selected
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: selected
+              ? theme.colorScheme.primary.withValues(alpha: 0.12)
+              : Colors.transparent,
+          border: Border.all(
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outline.withValues(alpha: 0.40),
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 12, color: color),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: color,
+                fontWeight: selected ? FontWeight.w600 : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// 输入框上方的三块叠加层：命令反馈行 → 会话模式指示条 → 斜杠面板。
   /// 不做任何事时返回空列表，保证「输入行一个像素不动」。
   List<Widget> buildOverlay({
@@ -269,6 +351,45 @@ class SolabComposerSessionMode {
     final l10n = AppLocalizations.of(context)!;
     final entries = entriesFor(draftText, l10n: l10n);
     return <Widget>[
+      // APK 边界常驻行：边界是硬限制，必须一直可见（不像模式横幅只在激活时出现）。
+      // 只在内置 APK 助手下显示；其它助手没有「修改 APK」的能力，边界无意义。
+      if (_isApkAssistant(context))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                Lucide.Shield,
+                size: 13,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                l10n.apkBoundaryLabel,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 8),
+              _boundaryChip(
+                context: context,
+                label: l10n.apkBoundaryRead,
+                icon: Lucide.Eye,
+                selected: boundary == ApkExecutionMode.analyzeOnly,
+                onTap: () =>
+                    setBoundary(ApkExecutionMode.analyzeOnly, onChanged),
+              ),
+              const SizedBox(width: 6),
+              _boundaryChip(
+                context: context,
+                label: l10n.apkBoundaryModify,
+                icon: Lucide.Pencil,
+                selected: boundary == ApkExecutionMode.modify,
+                onTap: () => setBoundary(ApkExecutionMode.modify, onChanged),
+              ),
+            ],
+          ),
+        ),
       if (_status != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),

@@ -14089,6 +14089,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionModeExitTooltip => 'Exit mode (back to normal)';
 
   @override
+  String get apkBoundaryLabel => 'Boundary';
+
+  @override
+  String get apkBoundaryRead => 'Read-only';
+
+  @override
+  String get apkBoundaryModify => 'Modify';
+
+  @override
   String get workspaceCardNoDirectory =>
       'No working directory set · tap here to pick one';
 

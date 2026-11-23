@@ -13441,6 +13441,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionModeExitTooltip => '退出模式（回普通）';
 
   @override
+  String get apkBoundaryLabel => '边界';
+
+  @override
+  String get apkBoundaryRead => '只读';
+
+  @override
+  String get apkBoundaryModify => '修改';
+
+  @override
   String get workspaceCardNoDirectory => '未设置工作目录 · 点这里选一个';
 
   @override
@@ -28931,6 +28940,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sessionModeExitTooltip => '退出模式（回普通）';
+
+  @override
+  String get apkBoundaryLabel => '边界';
+
+  @override
+  String get apkBoundaryRead => '只读';
+
+  @override
+  String get apkBoundaryModify => '修改';
 
   @override
   String get workspaceCardNoDirectory => '未设置工作目录 · 点这里选一个';
@@ -44502,6 +44520,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sessionModeExitTooltip => '退出模式（回普通）';
+
+  @override
+  String get apkBoundaryLabel => '邊界';
+
+  @override
+  String get apkBoundaryRead => '唯讀';
+
+  @override
+  String get apkBoundaryModify => '修改';
 
   @override
   String get workspaceCardNoDirectory => '未設定工作目錄 · 點這裡選一個';

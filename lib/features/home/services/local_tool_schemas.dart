@@ -2932,13 +2932,18 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.routeTask,
         'description':
-            'Evidence-route advisor, not a pipeline runner. It returns independently usable DEX, Flutter, native, resource and artifact probes with conflict-resolution rules; recommended/preferred tools are candidates, never mandatory steps. With an exact locator you may skip route_task and verify directly. After it returns, pick the next tool by discriminating power — do not follow the order mechanically.',
+            'Evidence-route advisor, not a pipeline runner. It returns independently usable DEX, Flutter, native, resource and artifact probes with conflict-resolution rules; recommended/preferred tools are candidates, never mandatory steps. With an exact locator you may skip route_task and verify directly. After it returns, pick the next tool by discriminating power — do not follow the order mechanically. The result includes a trackMenu of all available tracks plus a keyword suggestion: judge the suggestion against the goal yourself and re-call with track=<exact track name> when another track fits better.',
         'parameters': {
           'type': 'object',
           'properties': {
             'goal': {
               'type': 'string',
               'description': 'The user request in their own words.',
+            },
+            'track': {
+              'type': 'string',
+              'description':
+                  'Optional exact track name from the trackMenu returned by a previous route_task call. Pass it only when the suggested tracks do not fit the goal; the router then follows that track instead of the keyword suggestion. An unknown name falls back to the keyword suggestion.',
             },
           },
           'required': ['goal'],

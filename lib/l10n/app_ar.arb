@@ -4175,6 +4175,9 @@
     }
   },
   "sessionModeExitTooltip": "الخروج من الوضع (عودة للعادي)",
+  "apkBoundaryLabel": "الحد",
+  "apkBoundaryRead": "قراءة",
+  "apkBoundaryModify": "تعديل",
   "workspaceCardNoDirectory": "لم يتم تعيين مجلد عمل · اضغط هنا لاختيار واحد",
   "workspaceNeedsAllFilesAccess": "يلزم إذن «الوصول إلى كل الملفات» لاختيار مجلد",
   "contextCompacting": "جارٍ ضغط السياق…",

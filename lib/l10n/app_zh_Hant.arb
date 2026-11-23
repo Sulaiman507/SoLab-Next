@@ -5126,6 +5126,9 @@
     }
   },
   "sessionModeExitTooltip": "退出模式（回普通）",
+  "apkBoundaryLabel": "邊界",
+  "apkBoundaryRead": "唯讀",
+  "apkBoundaryModify": "修改",
   "workspaceCardNoDirectory": "未設定工作目錄 · 點這裡選一個",
   "workspaceNeedsAllFilesAccess": "需要「所有檔案存取」權限才能選擇目錄",
   "contextCompacting": "正在壓縮上下文…",

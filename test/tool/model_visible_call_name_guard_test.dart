@@ -69,6 +69,6 @@ void main() {
     final handlers = await File(
       'lib/features/home/services/local_tool_handlers.dart',
     ).readAsString();
-    expect(handlers, contains('topics 必须是 route_task 返回的 knowledgeTopics 数组。'));
+    expect(handlers, contains('topics must be the knowledgeTopics array returned by route_task.'));
   });
 }

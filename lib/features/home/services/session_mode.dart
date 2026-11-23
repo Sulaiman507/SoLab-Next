@@ -180,6 +180,35 @@ class SessionModeStore {
     await prefs.setString(prefsKey, jsonEncode(map));
   }
 
+  /// APK 边界（用户用边界按钮设定；null = 从未设定，走关键字兜底）。
+  static const String apkBoundaryKey = 'apk_boundary_v1';
+
+  Future<ApkExecutionMode?> boundaryOf(String conversationId) async {
+    if (conversationId.isEmpty) return null;
+    final prefs = await _open();
+    final map = _decodeMap(prefs.getString(apkBoundaryKey));
+    final raw = map[conversationId]?.toString().trim() ?? '';
+    for (final mode in ApkExecutionMode.values) {
+      if (mode.name == raw) return mode;
+    }
+    return null;
+  }
+
+  Future<void> setBoundary(
+    String conversationId,
+    ApkExecutionMode? boundary,
+  ) async {
+    if (conversationId.isEmpty) return;
+    final prefs = await _open();
+    final map = _decodeMap(prefs.getString(apkBoundaryKey));
+    if (boundary == null) {
+      map.remove(conversationId);
+    } else {
+      map[conversationId] = boundary.name;
+    }
+    await prefs.setString(apkBoundaryKey, jsonEncode(map));
+  }
+
   /// GOAL 模式的目标文本；非空才允许改动。
   Future<String> goalOf(String conversationId) async {
     if (conversationId.isEmpty) return '';
@@ -200,7 +229,7 @@ class SessionModeStore {
     await prefs.setString(_goalsKey, jsonEncode(map));
   }
 
-  /// 会话删除时清掉「模式 + 目标」两条记录。
+  /// 会话删除时清掉「模式 + 目标 + 边界」三条记录。
   ///
   /// 历史（已修，勿回退）：这两处 prefs 只写不清 —— 会话删掉后
   /// `session_mode_v1` / `session_goals_v1` 里的键永久残留（每建一个会话、
@@ -213,11 +242,14 @@ class SessionModeStore {
     final prefs = await _open();
     final modes = _decodeMap(prefs.getString(prefsKey));
     final goals = _decodeMap(prefs.getString(_goalsKey));
+    final boundaries = _decodeMap(prefs.getString(apkBoundaryKey));
     final hadMode = modes.remove(id) != null;
     final hadGoal = goals.remove(id) != null;
-    if (!hadMode && !hadGoal) return;
+    final hadBoundary = boundaries.remove(id) != null;
+    if (!hadMode && !hadGoal && !hadBoundary) return;
     await prefs.setString(prefsKey, jsonEncode(modes));
     await prefs.setString(_goalsKey, jsonEncode(goals));
+    await prefs.setString(apkBoundaryKey, jsonEncode(boundaries));
   }
 
   static Map<String, dynamic> _decodeMap(String? raw) {
@@ -250,6 +282,32 @@ class SessionModeRuntime {
   static final Map<String, SessionModePolicy> _policies =
       <String, SessionModePolicy>{};
 
+  /// 用户显式设定的会话边界（按会话隔离；未设定 = 走关键字兜底）。
+  /// 模式切换不得覆盖它——边界只由边界按钮改。
+  static final Map<String, ApkExecutionMode> _boundaries =
+      <String, ApkExecutionMode>{};
+
+  /// 查某会话的用户边界；null = 用户从未设定过（关键字路由兜底）。
+  static ApkExecutionMode? boundaryFor(String? conversationId) {
+    final id = conversationId?.trim() ?? '';
+    if (id.isEmpty) return null;
+    return _boundaries[id] ?? _policies[id]?.boundary;
+  }
+
+  /// 设定某会话的用户边界（边界按钮调用；同时写进当前策略并刷新横幅）。
+  static void setBoundary(String conversationId, ApkExecutionMode boundary) {
+    final id = conversationId.trim();
+    if (id.isEmpty) return;
+    final previous = _boundaries[id];
+    _boundaries[id] = boundary;
+    // 没有策略也建一个默认 build 策略 carry 边界——policyFor 是执行期
+    // 拦截的唯一入口，边界不能只留在 _boundaries 里看不见。
+    final current =
+        _policies[id] ?? const SessionModePolicy(mode: SessionMode.build);
+    _policies[id] = current.copyWith(boundary: boundary);
+    if (previous != boundary) revision.value++;
+  }
+
   /// 模式变更广播（2026-10-03）：模型自启用目标模式/自动推进改模式时，
   /// 输入框上方的模式横幅要跟着刷新。只在模式或目标**真的变了**时 +1，
   /// 消费方（composer）按值比对后重载——两边互相 apply 不会成环。
@@ -265,13 +323,22 @@ class SessionModeRuntime {
 
   /// 写入某会话的策略（切会话 / 执行斜杠命令 / 会话恢复时调用）。
   /// 空 id 不登记——模式必须绑定到具体会话，否则会退化成全局开关。
+  /// 边界一旦由用户设定就不再被模式切换覆盖：显式传入优先，其次沿用已存边界。
   static void apply(String conversationId, SessionModePolicy policy) {
     final id = conversationId.trim();
     if (id.isEmpty) return;
     final previous = _policies[id];
-    _policies[id] = policy;
-    ToolApprovalService.setBypassApprovals(id, policy.bypassesApproval);
-    if (previous?.mode != policy.mode || previous?.goal != policy.goal) {
+    final boundary =
+        policy.boundary ?? _boundaries[id] ?? previous?.boundary;
+    final resolved = boundary == null
+        ? policy
+        : policy.copyWith(boundary: boundary);
+    _policies[id] = resolved;
+    if (boundary != null) _boundaries[id] = boundary;
+    ToolApprovalService.setBypassApprovals(id, resolved.bypassesApproval);
+    if (previous?.mode != resolved.mode ||
+        previous?.goal != resolved.goal ||
+        previous?.boundary != resolved.boundary) {
       revision.value++;
     }
   }
@@ -281,11 +348,13 @@ class SessionModeRuntime {
     final id = conversationId?.trim() ?? '';
     if (id.isEmpty) {
       _policies.clear();
+      _boundaries.clear();
       ToolApprovalService.clearBypassApprovals();
       revision.value++;
       return;
     }
     if (_policies.remove(id) != null) revision.value++;
+    _boundaries.remove(id);
     ToolApprovalService.setBypassApprovals(id, false);
   }
 
@@ -301,16 +370,38 @@ class SessionModeRuntime {
 }
 
 class SessionModePolicy {
-  const SessionModePolicy({required this.mode, this.goal = ''});
+  const SessionModePolicy({required this.mode, this.goal = '', this.boundary});
 
   final SessionMode mode;
   final String goal;
 
-  bool get allowsMutation => switch (mode) {
-    SessionMode.build => true,
-    SessionMode.plan => false,
-    SessionMode.goal => goal.trim().isNotEmpty,
-  };
+  /// 用户用「边界」按钮显式设定的 APK 执行边界（null = 未设定，走关键字
+  /// 路由的 executionModeFor 兜底）。قراءة = analyzeOnly（只读分析），
+  /// تعديل = modify（允许变更）。按钮一旦设定就压过关键字判定，且模式
+  /// 切换（/plan /goal /build）不得把它悄悄改回去。
+  final ApkExecutionMode? boundary;
+
+  /// 生效边界：显式设定优先，否则默认 modify（与此前行为一致）。
+  ApkExecutionMode get effectiveBoundary =>
+      boundary ?? ApkExecutionMode.modify;
+
+  SessionModePolicy copyWith({
+    SessionMode? mode,
+    String? goal,
+    ApkExecutionMode? boundary,
+  }) => SessionModePolicy(
+    mode: mode ?? this.mode,
+    goal: goal ?? this.goal,
+    boundary: boundary ?? this.boundary,
+  );
+
+  bool get allowsMutation =>
+      effectiveBoundary == ApkExecutionMode.modify &&
+      switch (mode) {
+        SessionMode.build => true,
+        SessionMode.plan => false,
+        SessionMode.goal => goal.trim().isNotEmpty,
+      };
 
   /// 是否跳过审批（YOLO / GOAL 免审批；PLAN 不放行变更类工具，谈不上审批）。
   bool get bypassesApproval => mode == SessionMode.goal;
@@ -319,6 +410,18 @@ class SessionModePolicy {
   Map<String, dynamic>? denyReason(String toolName) {
     if (!kMutatingToolNames.contains(toolName)) return null;
     if (allowsMutation) return null;
+    // 边界是用户显式设定的硬限制：优先于模式原因报错，让模型知道「谁」拦了它。
+    if (effectiveBoundary != ApkExecutionMode.modify) {
+      return {
+        'ok': false,
+        'error': 'boundary_readonly',
+        'message':
+            'The user set this conversation\'s APK boundary to read-only: mutating tools like $toolName '
+            'are unavailable. Research and analyze only; do not try to work around the boundary. '
+            'If the task needs changes, tell the user to switch the boundary to modify with the boundary button above the input.',
+        'recoverable': true,
+      };
+    }
     return switch (mode) {
       SessionMode.plan => {
         'ok': false,
@@ -363,7 +466,8 @@ class SessionModePolicy {
   /// 用户 2026-09-29 定性：plan 模式必须**真的产出计划**（给出产出规格与
   /// 落点，而不是一句"出个计划"的空约束）；goal 模式的目标是用户私下交给
   /// 模型的方向，不是必须逐条达成的验收条件。
-  String get promptHint => switch (mode) {
+  String get promptHint {
+    final base = switch (mode) {
     SessionMode.build =>
       // 自启用契约（用户 2026-10-03：参考项目里模型能自己开目标模式）：
       // 只在用户交来的是需要多轮自主推进的大目标时才宣告，普通问答不要用。
@@ -415,4 +519,8 @@ class SessionModePolicy {
                 'completion to stop early — faking it is worse than running a few '
                 'more rounds.',
   };
+    // 边界是用户亲手设定的硬限制：每轮都明确告诉模型，变相绕过不被允许。
+    if (effectiveBoundary == ApkExecutionMode.modify) return base;
+    return '$base\nThe user set this conversation\'s APK boundary to READ-ONLY: research and analyze only — mutating tools (patch, rebuild, sign, signature bypass, memory writes) are not declared to you. Do not try to work around the boundary; if the task needs changes, say so and let the user switch the boundary to modify with the boundary button above the input.';
+  }
 }

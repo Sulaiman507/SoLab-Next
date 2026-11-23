@@ -590,7 +590,8 @@ void main() {
             message['role'] == 'assistant' && message['tool_calls'] == null,
       );
 
-      expect(assistantToolMessage['content'], '\n\n');
+      // 空 content（见 message_builder_service.dart 的裁决注释：'\n\n' 会被部分严格网关当正文回显，按预存失败用例登记的裁决恢复空串）。
+      expect(assistantToolMessage['content'], '');
       expect(assistantToolMessage['reasoning_content'], '先判断日期，再查询天气。');
       expect(finalAssistantMessage['reasoning_content'], '先判断日期，再查询天气。');
     });

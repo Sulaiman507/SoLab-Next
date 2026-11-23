@@ -15,11 +15,11 @@ void main() {
     expect(result['repackPolicy'], isNotEmpty);
     expect(result['confirmMode'], 'batch');
     expect(result['actionPlan'], isNotEmpty);
-    expect(result['executiveSummary'], contains('广告处理'));
+    expect(result['executiveSummary'], contains('Ad handling'));
     expect(result['decisionPolicy']['mode'], 'evidence_driven_composition');
     expect(result['evidenceRoutes'], isNotEmpty);
-    expect(result['antiObfuscationPolicy'].join('\n'), contains('函数地址'));
-    expect(result['conflictPolicy'].join('\n'), contains('第三种独立观察'));
+    expect(result['antiObfuscationPolicy'].join('\n'), contains('function address'));
+    expect(result['conflictPolicy'].join('\n'), contains('third independent observation'));
   });
 
   test('会员和广告共享分析但分别定位核验', () {
@@ -29,12 +29,12 @@ void main() {
     expect((policy['shared'] as List).join('\n'), contains('Blutter analyze'));
     expect(
       policy['separate'],
-      containsAll(['会员 locate/verify', '广告 locate/verify']),
+      containsAll(['Premium locate/verify', 'Ads locate/verify']),
     );
-    expect(policy['merge'], contains('同一 SO/DEX'));
+    expect(policy['merge'], contains('same SO/DEX'));
     expect(
       result['requiredRunStats'],
-      containsAll(['工具调用数', '结果token估算', '耗时', '最终结论']),
+      containsAll(['Tool call count', 'Result token estimate', 'Time spent', 'Final conclusion']),
     );
   });
 
@@ -61,10 +61,10 @@ void main() {
     final membershipTracks = List<Map<String, dynamic>>.from(
       membership['tracks'] as List,
     );
-    expect(membershipTracks.map((track) => track['name']), contains('会员与检测'));
+    expect(membershipTracks.map((track) => track['name']), contains('Premium & detection'));
     expect(
       membershipTracks.map((track) => track['name']),
-      isNot(contains('抓包与网络检测')),
+      isNot(contains('Packet capture & network detection')),
     );
     expect(membershipTracks.single['preferredTools'], contains('so_analyze'));
     expect(
@@ -76,10 +76,10 @@ void main() {
     final captureTracks = List<Map<String, dynamic>>.from(
       capture['tracks'] as List,
     );
-    expect(captureTracks.map((track) => track['name']), contains('抓包与网络检测'));
+    expect(captureTracks.map((track) => track['name']), contains('Packet capture & network detection'));
     expect(
       captureTracks.map((track) => track['name']),
-      isNot(contains('会员与检测')),
+      isNot(contains('Premium & detection')),
     );
   });
 
@@ -87,7 +87,7 @@ void main() {
     final result = ApkTaskRouter.route('分析 Flutter libapp.so 的会员等级');
     final tracks = List<Map<String, dynamic>>.from(result['tracks'] as List);
     final flutterTrack = tracks.firstWhere(
-      (track) => track['name'] == 'Flutter 逆向',
+      (track) => track['name'] == 'Flutter reverse engineering',
     );
 
     expect(flutterTrack['skill'], 'apk_flutter_locate');
@@ -99,8 +99,8 @@ void main() {
     final order = (result['executionOrder'] as List).join('\n');
     final rules = (result['decisionPolicy']['rules'] as List).join('\n');
 
-    expect(order, contains('直接从对应验证工具开始'));
-    expect(rules, contains('不是必经链'));
-    expect(rules, contains('一个直接证据可定案'));
+    expect(order, contains('start directly with the matching verification tool'));
+    expect(rules, contains('not a mandatory chain'));
+    expect(rules, contains('One direct piece of evidence settles it'));
   });
 }
