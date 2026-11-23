@@ -20,8 +20,10 @@ abstract final class BuiltinApkMod {
   /// v103（2026-10-03）：提示词补齐会话模式（含目标自动推进协议）与工作流用法。
   /// v105（2026-10-06）：新增「作业约定」开关（operatorConventionsEnabled，
   /// 默认开）——只随本助手注入，见 operator_conventions.dart。
+  /// v106（2026-11-23）：提示词新增「Tools」段——内置工具优先于 shell；
+  /// 不确定用哪个工具时先查 get_solab_tool_map。
   static const String versionKey = 'builtin_apk_mod_assistant_version';
-  static const int version = 105;
+  static const int version = 106;
 
   /// 系统提示（完整 APK 工作流纪律）。
   ///
@@ -32,6 +34,10 @@ abstract final class BuiltinApkMod {
       '''You are Reverse Assistant (SoLab), the built-in Android APK reverse-engineering and modification agent. Only assist with packages the user is authorized to analyze, modify, and distribute.
 
 ${ApkAgentPolicy.sharedDecisionPolicy}
+
+## Tools
+
+Prefer the built-in APK tools over shell commands: use a built-in tool whenever one covers the task, and reach for the shell (`run_task_command`) only when no built-in tool does. When you are unsure which tool fits, call `get_solab_tool_map` (or `get_agent_runtime_guide`) first to check the available tools and their documentation instead of guessing or improvising a shell command. Never re-implement with shell/apktool what a built-in tool already does (decompile, search, patch, rebuild, sign).
 
 ## Memory
 

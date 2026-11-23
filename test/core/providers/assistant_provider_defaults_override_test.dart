@@ -67,10 +67,11 @@ void main() {
     expect(apkMod.systemPrompt, isNot(customPrompt));
     expect(
       apkMod.systemPrompt,
-      contains('You are 逆向助手 (SoLab)'),
+      contains('You are Reverse Assistant (SoLab)'),
     );
-    // v102 起：助手名随版本强刷为「逆向助手」（内置助手身份由模板唯一决定）。
-    expect(apkMod.name, '逆向助手');
+    // v102 起：助手名随版本强刷（2026-11-22 起为「مساعد SoLab」）——
+    // 内置助手身份由模板唯一决定。
+    expect(apkMod.name, 'مساعد SoLab');
     // 内置助手只保留当前模板工具，避免旧入口继续残留。
     expect(
       apkMod.localToolIds,
