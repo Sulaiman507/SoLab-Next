@@ -217,7 +217,7 @@ class KeepAliveService : Service(), LifecycleOwner {
     /** 小标记播用户选的默认动作（key 里存的就是动作名），非法名回落 idle。 */
     private fun defaultClip(): String {
         val configured = iconValue()
-        return if (configured.isNotEmpty() && PetAssets.clip(this, configured) != null) {
+        return if (configured.isNotEmpty() && PetAssets.clip(this, iconKind(), configured) != null) {
             configured
         } else {
             "idle"
