@@ -1326,6 +1326,8 @@ class ChatService extends ChangeNotifier {
     String? conversationId,
     String? excludeConversationId,
     String? assistantId,
+    // 隔离工作区 chat_search（用户 2026-11-24）：只搜这些会话；空集 = 无结果。
+    Set<String>? conversationIds,
   }) async {
     if (!_initialized) return const <ConversationSearchMatch>[];
     return _repo.searchConversationMatches(
@@ -1335,6 +1337,7 @@ class ChatService extends ChangeNotifier {
       conversationId: conversationId,
       excludeConversationId: excludeConversationId,
       assistantId: assistantId,
+      conversationIds: conversationIds,
     );
   }
 

@@ -9,9 +9,12 @@ import 'package:solab/core/models/memory_entry.dart';
 import 'package:solab/core/services/memory/memory_prompts.dart';
 import 'package:solab/core/services/memory/memory_repository.dart';
 import 'package:solab/core/services/memory/memory_smart_add.dart';
+import 'package:solab/core/services/workspace/isolated_pending_memories.dart';
+import 'package:solab/core/services/workspace/project_scope.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -392,5 +395,134 @@ Sure:
         expect(created.content, '用户住在杭州。');
       },
     );
+  });
+
+  group('隔离工作区待批准队列（M5）', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    test('NEW 在隔离工作区入队待批准，不直接落库', () async {
+      await seedAssistant('a1');
+      final result = await ProjectScope.run(
+        'ws-iso',
+        '/ws/iso',
+        () => smartAdd.addOne(
+          item: const SmartAddItem(
+            type: MemoryType.workflow,
+            content: '处理混淆崩溃先确认 keep 规则覆盖反射入口。',
+            scope: MemoryScope.assistant,
+            assistantId: 'a1',
+          ),
+          visibilityAssistantId: 'a1',
+          source: MemorySource.extracted,
+          lang: MemoryPromptLang.zh,
+        ),
+        isolated: true,
+      );
+      expect(result.action, SmartAddAction.skip);
+      expect(result.reason, 'pending_approval');
+      expect(result.id, startsWith('pending_'));
+      // 正式记忆库里什么都没写。
+      expect(await memoryRepository.readAll(), isEmpty);
+      final pending = await IsolatedPendingMemories.list('ws-iso');
+      expect(pending, hasLength(1));
+      expect(pending.single.type, 'workflow');
+      expect(
+        pending.single.content,
+        '处理混淆崩溃先确认 keep 规则覆盖反射入口。',
+      );
+      expect(pending.single.scope, 'assistant');
+      expect(pending.single.assistantId, 'a1');
+      expect(pending.single.legacy, isFalse);
+    });
+
+    test('MERGE/CONFLICT 在隔离工作区无法入队：跳过且不动目标条目', () async {
+      await seedAssistant('a1');
+      final existing = await memoryRepository.create(
+        scope: MemoryScope.assistant,
+        assistantId: 'a1',
+        type: MemoryType.workflow,
+        content: 'Kelive APP 已完成 APK 工具接入。',
+        source: MemorySource.manual,
+        extraJson: const <String, dynamic>{'projectId': 'ws-iso'},
+      );
+      final candidateIds = {existing.id};
+      final mergeableIds = {existing.id};
+
+      final merged = await ProjectScope.run(
+        'ws-iso',
+        '/ws/iso',
+        () => smartAdd.applyDecision(
+          item: const SmartAddItem(
+            type: MemoryType.workflow,
+            content: 'Kelive APP 已验证 Blutter 补丁字节。',
+            scope: MemoryScope.assistant,
+            assistantId: 'a1',
+          ),
+          decision: SmartAddDecision(
+            action: SmartAddAction.merge,
+            targetId: existing.id,
+            mergedContent: 'Kelive APP 已完成 APK 工具接入，并验证 Blutter 补丁字节。',
+          ),
+          candidateIds: candidateIds,
+          mergeableIds: mergeableIds,
+          source: MemorySource.extracted,
+        ),
+        isolated: true,
+      );
+      expect(merged.action, SmartAddAction.skip);
+      expect(merged.reason, 'pending_approval_unsupported');
+      expect(merged.id, existing.id);
+
+      final conflict = await ProjectScope.run(
+        'ws-iso',
+        '/ws/iso',
+        () => smartAdd.applyDecision(
+          item: const SmartAddItem(
+            type: MemoryType.workflow,
+            content: 'Kelive APP 改用另一套补丁流程。',
+            scope: MemoryScope.assistant,
+            assistantId: 'a1',
+          ),
+          decision: SmartAddDecision(
+            action: SmartAddAction.conflict,
+            targetId: existing.id,
+          ),
+          candidateIds: candidateIds,
+          mergeableIds: mergeableIds,
+          source: MemorySource.extracted,
+        ),
+        isolated: true,
+      );
+      expect(conflict.action, SmartAddAction.skip);
+      expect(conflict.reason, 'pending_approval_unsupported');
+
+      // 目标条目原样：内容没被合并、没被归档；队列也是空的。
+      final after = (await chatRepository.memoriesByIds([existing.id])).single;
+      expect(after.content, 'Kelive APP 已完成 APK 工具接入。');
+      expect(after.status, MemoryStatus.active);
+      expect(await memoryRepository.readAll(), hasLength(1));
+      expect(await IsolatedPendingMemories.list('ws-iso'), isEmpty);
+    });
+
+    test('非隔离工作区 NEW 仍直接落库（行为不变）', () async {
+      await seedAssistant('a1');
+      final result = await smartAdd.addOne(
+        item: const SmartAddItem(
+          type: MemoryType.workflow,
+          content: '处理混淆崩溃先确认 keep 规则覆盖反射入口。',
+          scope: MemoryScope.assistant,
+          assistantId: 'a1',
+        ),
+        visibilityAssistantId: 'a1',
+        source: MemorySource.extracted,
+        lang: MemoryPromptLang.zh,
+      );
+      expect(result.action, SmartAddAction.neu);
+      expect(result.id, isNotNull);
+      expect(await memoryRepository.readAll(), hasLength(1));
+      expect(await IsolatedPendingMemories.list('ws-iso'), isEmpty);
+    });
   });
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../database/chat_database_repository.dart';
 import '../../models/assistant.dart';
 import '../../models/memory_entry.dart';
+import '../../models/workspace_binding.dart';
 import 'memory_audit.dart';
 import 'memory_quality.dart';
 import 'memory_search_utils.dart';
@@ -233,11 +234,39 @@ abstract final class MemoryTools {
         conversationTitle: conversationTitle,
       );
       try {
+        // 隔离工作区（用户 2026-11-24）：chat_search 只搜本工作区的会话——
+        // 会话与工作区的绑定在 extras 里（WorkspaceBinding），未绑定/别的
+        // 工作区的会话一律不在集合里；工作区 id 解析不出时拒绝搜索
+        // （fail-closed，与 memory_update 的隔离分支同一口径）。
+        Set<String>? isolatedConversationIds;
+        if (isolated == true && chatService != null) {
+          final workspaceId = ProjectScope.currentId;
+          if (workspaceId == null || workspaceId.isEmpty) {
+            final result = toolError(
+              error: 'isolated_workspace_unresolved',
+              message:
+                  'This workspace is isolated but its id could not be resolved; past conversations were not searched.',
+              tool: name,
+              instruction:
+                  'Do not retry. Tell the user past conversations could not be searched because the workspace could not be resolved.',
+            );
+            _finishToolTrace(handle, step, result: result);
+            return result;
+          }
+          isolatedConversationIds = {
+            for (final c in chatService.getAllConversations())
+              if (WorkspaceBinding.fromExtras(c.extras).workspaceId ==
+                  workspaceId)
+                c.id,
+          };
+        }
         final result = await _handleChatSearch(
           args: args,
           chatService: chatService,
           conversationId: conversationId,
           assistantId: assistant.id,
+          isolated: isolated,
+          conversationIds: isolatedConversationIds,
         );
         _finishToolTrace(handle, step, result: result);
         return result;
@@ -339,6 +368,7 @@ abstract final class MemoryTools {
             repository: repository,
             chatRepository: chatRepository,
             traceStep: step,
+            isolated: isolated,
           );
           await onMutated?.call();
         default:
@@ -852,6 +882,7 @@ abstract final class MemoryTools {
     required MemoryRepository repository,
     required ChatDatabaseRepository chatRepository,
     MemoryTraceStep? traceStep,
+    bool? isolated,
   }) async {
     final rawFields = args['fields'];
     if (rawFields is! List) {
@@ -865,6 +896,61 @@ abstract final class MemoryTools {
     final updated = <String>[];
     final cleared = <String>[];
     final rejected = <Map<String, String>>[];
+
+    // 隔离工作区（用户 2026-11-24 决定：走待批准队列）：用户档案是全局的，
+    // 模型在隔离工作区里改它不能直接落库——先入队，等用户逐条批准后才写
+    // 全局档案，拒绝则丢弃。工作区 id 解析不出时拒绝写入（fail-closed，
+    // 与 memory_update 的隔离分支同一口径）。无效 key 照旧直接拒绝，不入队。
+    if (isolated == true) {
+      final workspaceId = ProjectScope.currentId;
+      if (workspaceId == null || workspaceId.isEmpty) {
+        return toolError(
+          error: 'isolated_workspace_unresolved',
+          message:
+              'This workspace is isolated but its id could not be resolved; the profile was not changed.',
+          tool: updateUserProfile,
+          instruction:
+              'Do not retry. Tell the user the profile could not be changed because the workspace could not be resolved.',
+        );
+      }
+      final queued = <String>[];
+      final pendingIds = <String>[];
+      for (final item in rawFields) {
+        if (item is! Map) {
+          rejected.add({'key': '', 'reason': 'invalid_item'});
+          continue;
+        }
+        final map = item.cast<String, dynamic>();
+        final key = (map['key'] ?? '').toString();
+        final value = (map['value'] ?? '').toString();
+        if (!UserProfileField.isValidKey(key)) {
+          rejected.add({'key': key, 'reason': 'unknown_key'});
+          continue;
+        }
+        final pending = await IsolatedPendingMemories.stageProfile(
+          workspaceId: workspaceId,
+          key: key,
+          value: value,
+        );
+        pendingIds.add(pending.id);
+        if (value.trim().isEmpty) {
+          cleared.add(key);
+        } else {
+          updated.add(key);
+        }
+        queued.add(key);
+      }
+      return jsonEncode({
+        'action': 'PENDING_APPROVAL',
+        'pendingIds': pendingIds,
+        'queued': queued,
+        'updated': updated,
+        'cleared': cleared,
+        'rejected': rejected,
+        'instruction':
+            'These profile changes were NOT applied yet. They are waiting for the user to approve them in this isolated workspace\'s pending list. Tell the user what you asked to change and that they can approve or reject it there. Do not claim the profile was changed.',
+      });
+    }
 
     // Only read prior values when a trace needs before/after.
     final priorValues = <String, String>{};
@@ -925,6 +1011,11 @@ abstract final class MemoryTools {
     required ChatService? chatService,
     required String? conversationId,
     required String assistantId,
+    // 隔离工作区（用户 2026-11-24）：为 true 时只搜 [conversationIds] 里的
+    // 会话（调用方按本工作区绑定算出的集合）；未传集合 = 拒绝搜索
+    // （fail-closed：不能只凭 assistantId 搜全库）。
+    bool? isolated,
+    Set<String>? conversationIds,
   }) async {
     final query = (args['query'] ?? '').toString();
     if (query.trim().isEmpty) {
@@ -950,12 +1041,37 @@ abstract final class MemoryTools {
 
     final scoped =
         filterConversationId != null && filterConversationId.isNotEmpty;
+    if (isolated == true) {
+      if (conversationIds == null) {
+        return toolError(
+          error: 'isolated_workspace_unresolved',
+          message:
+              'This workspace is isolated but its conversations could not be resolved; past conversations were not searched.',
+          tool: chatSearch,
+          instruction:
+              'Do not retry. Tell the user past conversations could not be searched because the workspace could not be resolved.',
+        );
+      }
+      // 显式 conversation_id 在本工作区集合外时拒绝——不泄露该会话是否存在，
+      // 也不让模型用猜到的 id 读别的 workspace 的会话。
+      if (scoped && !conversationIds.contains(filterConversationId)) {
+        return toolError(
+          error: 'isolated_conversation_not_in_workspace',
+          message:
+              'The requested conversation is not in this isolated workspace.',
+          tool: chatSearch,
+          instruction:
+              'Do not retry with another conversation id. Search within this workspace instead, or tell the user the conversation is not available here.',
+        );
+      }
+    }
     final matches = await chatService.searchConversationMatches(
       tokens: tokens,
       limit: limit * 8,
       conversationId: scoped ? filterConversationId : null,
       excludeConversationId: scoped ? null : conversationId,
       assistantId: assistantId,
+      conversationIds: isolated == true ? conversationIds : null,
     );
 
     final results = <Map<String, dynamic>>[];

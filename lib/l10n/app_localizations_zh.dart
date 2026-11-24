@@ -10708,6 +10708,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get isolatedPendingProfile => '个人资料字段';
+
+  @override
+  String isolatedPendingProfileSet(String key, String value) {
+    return '$key = $value';
+  }
+
+  @override
+  String isolatedPendingProfileClear(String key) {
+    return '清除 $key';
+  }
+
+  @override
   String get isolatedWorkspaceDeleteNote =>
       '删除此隔离工作区将清除与其关联的一切：目录、构建记录、补丁记忆、待批准记忆、任务与目标。已批准进入该工作区的记忆也会一并删除，无法保留。';
 
@@ -26245,6 +26258,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String isolatedPendingApproveFailed(String error) {
     return '批准失败：$error';
+  }
+
+  @override
+  String get isolatedPendingProfile => '个人资料字段';
+
+  @override
+  String isolatedPendingProfileSet(String key, String value) {
+    return '$key = $value';
+  }
+
+  @override
+  String isolatedPendingProfileClear(String key) {
+    return '清除 $key';
   }
 
   @override
@@ -41861,6 +41887,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String isolatedPendingApproveFailed(String error) {
     return '批准失敗：$error';
+  }
+
+  @override
+  String get isolatedPendingProfile => '個人資料欄位';
+
+  @override
+  String isolatedPendingProfileSet(String key, String value) {
+    return '$key = $value';
+  }
+
+  @override
+  String isolatedPendingProfileClear(String key) {
+    return '清除 $key';
   }
 
   @override

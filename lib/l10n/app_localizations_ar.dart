@@ -11158,6 +11158,19 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get isolatedPendingProfile => 'حقل الملف الشخصي';
+
+  @override
+  String isolatedPendingProfileSet(String key, String value) {
+    return '$key = $value';
+  }
+
+  @override
+  String isolatedPendingProfileClear(String key) {
+    return 'مسح $key';
+  }
+
+  @override
   String get isolatedWorkspaceDeleteNote =>
       'حذف مساحة العمل المعزولة هذه يمسح كل ما يرتبط بها: مجلدها، وسجلات البناء، وذاكرة التعديلات، والذكريات بانتظار الموافقة، والمهام والأهداف. الذكريات التي وافقت عليها في هذه المساحة تُحذف أيضًا ولا يمكن الاحتفاظ بها.';
 

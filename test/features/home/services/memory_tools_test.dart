@@ -8,6 +8,7 @@ import 'package:solab/core/database/business_repository.dart';
 import 'package:solab/core/database/chat_database_repository.dart';
 import 'package:solab/core/models/assistant.dart';
 import 'package:solab/core/models/memory_entry.dart';
+import 'package:solab/core/models/workspace_binding.dart';
 import 'package:solab/core/providers/assistant_provider.dart';
 import 'package:solab/core/providers/mcp_provider.dart';
 import 'package:solab/core/providers/memory_provider.dart';
@@ -19,6 +20,8 @@ import 'package:solab/core/services/memory/memory_prompts.dart';
 import 'package:solab/core/services/memory/memory_repository.dart';
 import 'package:solab/core/services/memory/memory_tools.dart';
 import 'package:solab/core/services/memory/memory_trace.dart';
+import 'package:solab/core/services/workspace/isolated_pending_memories.dart';
+import 'package:solab/core/services/workspace/project_scope.dart';
 import 'package:solab/features/home/services/tool_handler_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -124,6 +127,7 @@ void main() {
     Assistant? a,
     ChatService? chatService,
     String? conversationId,
+    bool? isolated,
   }) {
     return MemoryTools.handle(
       name: name,
@@ -133,6 +137,7 @@ void main() {
       chatRepository: chatRepository,
       chatService: chatService,
       conversationId: conversationId,
+      isolated: isolated,
     );
   }
 
@@ -1020,6 +1025,62 @@ void main() {
       });
       expect(decode(raw!)['error'], 'invalid_profile_fields');
     });
+
+    test('isolated queues profile writes for approval (M2)', () async {
+      ProjectScope.activeId = 'ws-a';
+      addTearDown(ProjectScope.clearActive);
+
+      final raw = await call(
+        MemoryTools.updateUserProfile,
+        {
+          'fields': [
+            {'key': 'preferred_name', 'value': 'Alex'},
+            {'key': 'location', 'value': ''},
+            {'key': 'favourite_color', 'value': 'blue'},
+          ],
+        },
+        isolated: true,
+      );
+      final payload = decode(raw!);
+      expect(payload['action'], 'PENDING_APPROVAL');
+      expect((payload['pendingIds'] as List), hasLength(2));
+      expect(payload['queued'], containsAll(['preferred_name', 'location']));
+      expect(payload['rejected'], [
+        {'key': 'favourite_color', 'reason': 'unknown_key'},
+      ]);
+
+      // 档案本身未动：批准前模型不可见、用户档案不变。
+      final fields = await chatRepository.readProfileFields();
+      expect(fields.any((f) => f.key == 'preferred_name'), isFalse);
+      expect(fields.any((f) => f.key == 'location'), isFalse);
+
+      final queued = await IsolatedPendingMemories.list('ws-a');
+      expect(queued, hasLength(2));
+      expect(
+        queued.every((e) => e.kind == IsolatedPendingKind.profile),
+        isTrue,
+      );
+      final byKey = {for (final e in queued) e.profileKey: e};
+      expect(byKey['preferred_name']!.profileValue, 'Alex');
+      expect(byKey['preferred_name']!.clearsProfileField, isFalse);
+      expect(byKey['location']!.profileValue, '');
+      expect(byKey['location']!.clearsProfileField, isTrue);
+    });
+
+    test('isolated without resolvable workspace refuses the write', () async {
+      ProjectScope.clearActive();
+      final raw = await call(
+        MemoryTools.updateUserProfile,
+        {
+          'fields': [
+            {'key': 'preferred_name', 'value': 'Alex'},
+          ],
+        },
+        isolated: true,
+      );
+      expect(decode(raw!)['error'], 'isolated_workspace_unresolved');
+      expect(await IsolatedPendingMemories.count('ws-a'), 0);
+    });
   });
 
   group('chat_search', () {
@@ -1115,6 +1176,109 @@ void main() {
       final results = decode(raw!)['results'] as List;
       expect(results, isNotEmpty);
       expect(results.every((r) => r['conversationId'] == wanted.id), isTrue);
+    });
+
+    test('isolated search stays inside the workspace (M1)', () async {
+      final chatService = ChatService(existingRepository: chatRepository);
+      addTearDown(chatService.close);
+      await chatService.init();
+      ProjectScope.activeId = 'ws-a';
+      addTearDown(ProjectScope.clearActive);
+
+      Future<String> bind(String id, String workspaceId) async {
+        await chatService.updateConversationExtras(id, (extras) =>
+            WorkspaceBinding(workspaceId: workspaceId).applyTo(extras));
+        return id;
+      }
+
+      final inWorkspace = await chatService.createConversation(
+        title: 'In workspace',
+      );
+      await chatService.addMessage(
+        conversationId: inWorkspace.id,
+        role: 'user',
+        content: 'quokka migration notes',
+      );
+      await bind(inWorkspace.id, 'ws-a');
+
+      final otherWorkspace = await chatService.createConversation(
+        title: 'Other workspace',
+      );
+      await chatService.addMessage(
+        conversationId: otherWorkspace.id,
+        role: 'user',
+        content: 'quokka migration notes',
+      );
+      await bind(otherWorkspace.id, 'ws-b');
+
+      final current = await chatService.createConversation(title: 'Current');
+      await chatService.addMessage(
+        conversationId: current.id,
+        role: 'user',
+        content: 'quokka migration notes',
+      );
+      await bind(current.id, 'ws-a');
+
+      // 非隔离对照：两个工作区的会话都搜得到（行为不变）。
+      final unscoped = await call(
+        MemoryTools.chatSearch,
+        {'query': 'quokka migration'},
+        a: assistant(enableMemory: false, allowPastConversationRecall: true),
+        chatService: chatService,
+        conversationId: current.id,
+      );
+      final unscopedIds = {
+        for (final r in decode(unscoped!)['results'] as List)
+          r['conversationId'] as String,
+      };
+      expect(unscopedIds, containsAll([inWorkspace.id, otherWorkspace.id]));
+
+      // 隔离：只剩本工作区的会话（当前会话照旧排除）。
+      final raw = await call(
+        MemoryTools.chatSearch,
+        {'query': 'quokka migration'},
+        a: assistant(enableMemory: false, allowPastConversationRecall: true),
+        chatService: chatService,
+        conversationId: current.id,
+        isolated: true,
+      );
+      final results = decode(raw!)['results'] as List;
+      expect(results, isNotEmpty);
+      expect(
+        results.every((r) => r['conversationId'] == inWorkspace.id),
+        isTrue,
+      );
+
+      // 隔离 + 显式 conversation_id 在别的 workspace：拒绝，不泄露。
+      final foreign = await call(
+        MemoryTools.chatSearch,
+        {'query': 'quokka migration', 'conversation_id': otherWorkspace.id},
+        a: assistant(enableMemory: false, allowPastConversationRecall: true),
+        chatService: chatService,
+        conversationId: current.id,
+        isolated: true,
+      );
+      expect(
+        decode(foreign!)['error'],
+        'isolated_conversation_not_in_workspace',
+      );
+    });
+
+    test('isolated without resolvable workspace refuses the search', () async {
+      final chatService = ChatService(existingRepository: chatRepository);
+      addTearDown(chatService.close);
+      await chatService.init();
+      ProjectScope.clearActive();
+
+      final raw = await call(
+        MemoryTools.chatSearch,
+        {'query': 'hello'},
+        a: assistant(enableMemory: false, allowPastConversationRecall: true),
+        chatService: chatService,
+        conversationId: 'some-conversation',
+        isolated: true,
+      );
+      expect(decode(raw!)['error'], 'isolated_workspace_unresolved');
     });
   });
 

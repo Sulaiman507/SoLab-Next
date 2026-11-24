@@ -11171,6 +11171,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get isolatedPendingProfile => 'Profile field';
+
+  @override
+  String isolatedPendingProfileSet(String key, String value) {
+    return '$key = $value';
+  }
+
+  @override
+  String isolatedPendingProfileClear(String key) {
+    return 'Clear $key';
+  }
+
+  @override
   String get isolatedWorkspaceDeleteNote =>
       'Deleting this isolated workspace wipes everything tied to it: its directory, build records, patch memory, pending approvals, tasks and goals. Memories approved into this workspace are deleted too and cannot be kept.';
 

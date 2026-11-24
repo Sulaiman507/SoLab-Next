@@ -545,6 +545,68 @@ void main() {
     expect(matches.every((m) => m.conversationId == 'wanted'), isTrue);
   });
 
+  test('conversationIds restricts search to the given set (M1)', () async {
+    // 隔离工作区 chat_search（用户 2026-11-24）：SQL 侧 IN 列表只搜本工作区
+    // 的会话；空集 = 无结果（fail-closed）。
+    final root = await Directory.systemTemp.createTemp(
+      'chat_search_conversation_ids_',
+    );
+    final repository = ChatDatabaseRepository.open(
+      file: File('${root.path}/search.sqlite'),
+    );
+    addTearDown(() async {
+      await repository.close();
+      await root.delete(recursive: true);
+    });
+
+    final base = DateTime.utc(2026, 7, 1);
+    Future<void> seedConversation({required String id}) {
+      return repository.putMigrationBatch(
+        conversations: [
+          Conversation(
+            id: id,
+            title: id,
+            createdAt: base,
+            updatedAt: base,
+            messageIds: ['$id-msg'],
+          ),
+        ],
+        messages: [
+          (
+            message: ChatMessage(
+              id: '$id-msg',
+              role: 'user',
+              content: 'needle in conversation',
+              timestamp: base,
+              conversationId: id,
+            ),
+            messageOrder: 0,
+          ),
+        ],
+        toolEventsByMessageId: const {},
+        geminiSignaturesByMessageId: const {},
+      );
+    }
+
+    await seedConversation(id: 'in-scope');
+    await seedConversation(id: 'out-of-scope');
+
+    final matches = await repository.searchConversationMatches(
+      tokens: const ['needle'],
+      conversationIds: {'in-scope'},
+    );
+    expect(matches, isNotEmpty);
+    expect(matches.every((m) => m.conversationId == 'in-scope'), isTrue);
+
+    expect(
+      await repository.searchConversationMatches(
+        tokens: const ['needle'],
+        conversationIds: <String>{},
+      ),
+      isEmpty,
+    );
+  });
+
   test('tool_call payloads are not indexed for search', () async {
     final root = await Directory.systemTemp.createTemp('chat_search_tool_');
     final repository = ChatDatabaseRepository.open(

@@ -24,6 +24,7 @@ import '../../services/local_tools/tool_lane_policy.dart';
 import '../../services/local_tools/tool_error_policy.dart';
 import 'tool_argument_guard.dart';
 import '../../services/memory/memory_repository.dart';
+import '../../services/workspace/project_scope.dart';
 import '../../services/workspace/workspace_tools_service.dart';
 import '../../../features/home/services/session_mode.dart';
 import '../../../features/solab_apk/assistant/operator_conventions.dart';
@@ -1740,7 +1741,50 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     return false;
   }
 
+  /// MCP 工具调用的唯一漏斗（同步/异步/自适应三路都经这里）。
+  ///
+  /// 审计 M2（2026-11-24）：MCP 调用过去不带任何 ProjectScope 绑定——
+  /// 门禁（IsolatedWorkspaceGate.check，经 tryHandleToolCall）读不到隔离
+  /// 标记恒放行，记忆作用域更会回落到上一次端内生成的进程级活动项目
+  /// （ProjectScope.activeId），把 MCP 的补丁记忆打标/读到别的项目里。
+  /// 这里按默认工作区解析一次作用域并压进 zone（force: true，显式「MCP
+  /// 面没有别的项目」，屏蔽残留的活动项目）：
+  /// - 默认工作区在模型层永不隔离（Workspace.copyWith/fromJson 与
+  ///   WorkspaceProvider.create 三处强制 isolated=false），所以门禁在 MCP
+  ///   面仍按非隔离放行——与端内默认工作区一致。审计「解析默认工作区就能
+  ///   让门禁收紧」的方向不成立：能隔离的工作区从来不是默认工作区，而 MCP
+  ///   没有会话绑定、选不了别的工作区；不虚构「按客户端选工作区」的概念。
+  ///   门禁本身不用改：它已在 tryHandleToolCall 的咽喉里（端内与 MCP
+  ///   共用），zone 一到就读到正确的作用域。
+  /// - 记忆因此按全局处理（id 传 null，与端内默认工作区口径相同），不再
+  ///   串到上一个端内会话的项目；根则压入默认工作区根（与工作区族上下文
+  ///   同一个根），未设根时为 null——工作区族仍按原样报 workspace_not_bound，
+  ///   文件/APK 本地工具仍走原有的工作台目录回落，不因 zone 改变。
   Future<String?> _runTool(
+    String name,
+    Map<String, dynamic> args,
+    Assistant assistant, {
+    required String analyzerContextKey,
+    String? loopGuardKey,
+  }) async {
+    final project =
+        await WorkspaceToolsService.resolveDefaultProjectFromResolvers();
+    return ProjectScope.run(
+      project.id,
+      project.root,
+      () => _runToolWithoutProjectScope(
+        name,
+        args,
+        assistant,
+        analyzerContextKey: analyzerContextKey,
+        loopGuardKey: loopGuardKey,
+      ),
+      force: true,
+      isolated: project.isolated,
+    );
+  }
+
+  Future<String?> _runToolWithoutProjectScope(
     String name,
     Map<String, dynamic> args,
     Assistant assistant, {

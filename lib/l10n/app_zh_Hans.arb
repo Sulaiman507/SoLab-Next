@@ -4116,6 +4116,26 @@
       }
     }
   },
+  "isolatedPendingProfile": "个人资料字段",
+  "isolatedPendingProfileSet": "{key} = {value}",
+  "@isolatedPendingProfileSet": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedPendingProfileClear": "清除 {key}",
+  "@isolatedPendingProfileClear": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
   "isolatedWorkspaceDeleteNote": "删除此隔离工作区将清除与其关联的一切：目录、构建记录、补丁记忆、待批准记忆、任务与目标。已批准进入该工作区的记忆也会一并删除，无法保留。",
   "@isolatedWorkspaceDeleteNote": {
     "description": "Note shown in the delete confirmation for an isolated workspace: deletion wipes all records tied to it."

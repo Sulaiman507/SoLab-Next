@@ -203,6 +203,65 @@ class WorkspaceToolsService {
     );
   }
 
+  /// 轻量解析：**默认工作区**的项目身份（MCP 面用，与 [resolveConversationProject]
+  /// 同一口径——记忆打标/过滤、门禁根判定只需要「项目身份」，不起运行时）。
+  ///
+  /// MCP 无会话绑定，能解析的唯一工作区就是默认工作区。与 [resolve] /
+  /// [resolveDefault] 的区别：默认工作区没设根（needsRoot）时不返回 null，
+  /// 只返回 `(id: null, root: null, isolated: false)`——调用方仍按全局处理，
+  /// 但绝不能把根悄悄落到应用私有目录（hostRootFor 对无根 managed 工作区会
+  /// 给出私有目录，那是 resolve 家族拒绝的口径）。
+  ///
+  /// id 恒为 null：默认工作区不参与记忆隔离（与端内 tool_handler_service
+  /// 默认工作区口径相同——记忆仍按全局处理）。isolated 取工作区本身的标记；
+  /// 默认工作区在模型层恒为 false（Workspace.copyWith/fromJson 与
+  /// WorkspaceProvider.create 三处强制），所以 MCP 面的门禁读到它恒为非隔离
+  /// ——这是模型不变量的直接后果，不是本函数的选择（审计 M2 的方向因此在
+  /// MCP 面无法让门禁真正收紧，见 McpHttpServer._runTool 的注释）。
+  /// 不抛异常（后台/MCP 调用不该因为工作区解析失败而整轮失败）。
+  static Future<({String? id, String? root, bool isolated})>
+  resolveDefaultProject({
+    required WorkspaceProvider workspaceProvider,
+  }) async {
+    try {
+      await workspaceProvider.loaded;
+    } catch (_) {}
+    final fallbackRoot = await effectiveWorkRootResolver?.call();
+    final workspace = await workspaceProvider.defaultWorkspace(
+      hostPath: fallbackRoot,
+    );
+    if (workspace == null || workspace.needsRoot) {
+      return (id: null, root: null, isolated: false);
+    }
+    String? root;
+    try {
+      // 根口径与 [_buildContext] 同源：hostRootFor 再过一次
+      // effectiveWorkRootResolver 覆盖，保证门禁/workDir 与工作区族上下文
+      // 用的是同一个根。
+      final workspaceRoot = await workspaceProvider.hostRootFor(workspace);
+      final resolved = await effectiveWorkRootResolver?.call(
+        workspaceRoot: workspaceRoot,
+      );
+      root = (resolved == null || resolved.trim().isEmpty)
+          ? workspaceRoot
+          : resolved.trim();
+    } catch (e) {
+      debugPrint('resolveDefaultProject: host root unavailable: $e');
+    }
+    return (id: null, root: root, isolated: workspace.isolated);
+  }
+
+  /// [resolveDefaultProject] 的解析器版本：MCP 面调用入口（无 context）。
+  /// 解析器未注入时按「无工作区」处理（调用方仍进显式无项目 zone）。
+  static Future<({String? id, String? root, bool isolated})>
+  resolveDefaultProjectFromResolvers() async {
+    final workspaceProvider = workspaceProviderResolver?.call();
+    if (workspaceProvider == null) {
+      return (id: null, root: null, isolated: false);
+    }
+    return resolveDefaultProject(workspaceProvider: workspaceProvider);
+  }
+
   static Future<WorkspaceToolContext?> _buildContext({
     required Workspace workspace,
     required WorkspaceBinding binding,

@@ -2,9 +2,16 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// 待批准条目的种类：`memory` 是模型请求保存的记忆，`profile` 是模型在隔离
+/// 工作区里请求改的用户档案字段（用户 2026-11-24 决定：走同一待批准队列；
+/// 批准才写全局档案，拒绝则丢弃）。
+enum IsolatedPendingKind { memory, profile }
+
 /// 待批准记忆（隔离工作区，用户 2026-11-24）：模型在隔离工作区里请求保存的
 /// 记忆先落这里，等用户逐条批准/拒绝；批准后才写入正式记忆（按工作区打标），
 /// 拒绝则丢弃。未批准的记忆模型不可见（读过滤只认正式记忆）。
+/// 同一队列也承载档案字段写请求（[IsolatedPendingKind.profile]）：批准时
+/// 写全局用户档案，拒绝则丢弃。
 class IsolatedPendingMemory {
   const IsolatedPendingMemory({
     required this.id,
@@ -15,6 +22,9 @@ class IsolatedPendingMemory {
     required this.scope,
     required this.createdAt,
     required this.legacy,
+    this.kind = IsolatedPendingKind.memory,
+    this.profileKey,
+    this.profileValue,
   });
 
   /// 待批准条目 id（`pending_<毫秒时间戳>_<随机>`）。
@@ -27,19 +37,36 @@ class IsolatedPendingMemory {
   final String? assistantId;
 
   /// 记忆类型名（MemoryType.name：identity/workflow/voice/instruction）。
+  /// 档案写请求（kind == profile）下无意义，固定为空串。
   final String type;
 
-  /// 记忆正文。
+  /// 记忆正文。档案写请求下为空串，见 [profileKey]/[profileValue]。
   final String content;
 
   /// 写作用域名（MemoryScope.name：global/assistant）。
+  /// 档案写请求下无意义，固定为 'assistant'。
   final String scope;
 
   final int createdAt;
 
   /// 是否来自 legacy 记忆模式（create_memory/edit_memory/delete_memory）：
-  /// 批准时写 legacy 记忆库，否则写 V2 记忆库。
+  /// 只记录来源——批准时一律写打标的 V2 记忆库（legacy 库无工作区打标，
+  /// 写进去会变成全局可见），不再写 legacy 库。
   final bool legacy;
+
+  /// 条目种类（memory/profile）。
+  final IsolatedPendingKind kind;
+
+  /// 档案字段 key（仅 kind == profile 时有值，如 `preferred_name`）。
+  final String? profileKey;
+
+  /// 档案字段新值（仅 kind == profile 时有值；空串 = 清除该字段）。
+  final String? profileValue;
+
+  /// 是否清除档案字段（仅 kind == profile 时有意义）。
+  bool get clearsProfileField =>
+      kind == IsolatedPendingKind.profile &&
+      (profileValue ?? '').trim().isEmpty;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
@@ -50,6 +77,9 @@ class IsolatedPendingMemory {
     'scope': scope,
     'createdAt': createdAt,
     'legacy': legacy,
+    'kind': kind.name,
+    'profileKey': profileKey,
+    'profileValue': profileValue,
   };
 
   factory IsolatedPendingMemory.fromJson(Map<String, dynamic> json) {
@@ -64,6 +94,14 @@ class IsolatedPendingMemory {
       scope: (json['scope'] ?? 'assistant').toString(),
       createdAt: (json['createdAt'] as num?)?.toInt() ?? 0,
       legacy: json['legacy'] == true,
+      // 老条目无 kind 字段——一律按记忆处理。
+      kind: (json['kind'] ?? 'memory').toString() == 'profile'
+          ? IsolatedPendingKind.profile
+          : IsolatedPendingKind.memory,
+      profileKey: (json['profileKey'] as String?)?.trim().isEmpty == true
+          ? null
+          : (json['profileKey'] as String?)?.trim(),
+      profileValue: json['profileValue'] as String?,
     );
   }
 }
@@ -97,20 +135,53 @@ abstract final class IsolatedPendingMemories {
     required String scope,
     required bool legacy,
   }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return _append(
+      IsolatedPendingMemory(
+        id:
+            'pending_${now}_${(now % 100000).toString().padLeft(5, '0')}',
+        workspaceId: workspaceId,
+        assistantId: assistantId,
+        type: type,
+        content: content,
+        scope: scope,
+        createdAt: now,
+        legacy: legacy,
+      ),
+    );
+  }
+
+  /// 模型在隔离工作区里请求改用户档案字段时入队（用户 2026-11-24 决定）：
+  /// 一个字段一条，[value] 为空串表示清除该字段。批准时写全局档案。
+  static Future<IsolatedPendingMemory> stageProfile({
+    required String workspaceId,
+    required String key,
+    required String value,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return _append(
+      IsolatedPendingMemory(
+        id:
+            'pending_${now}_${(now % 100000).toString().padLeft(5, '0')}',
+        workspaceId: workspaceId,
+        assistantId: null,
+        type: '',
+        content: '',
+        scope: 'assistant',
+        createdAt: now,
+        legacy: false,
+        kind: IsolatedPendingKind.profile,
+        profileKey: key,
+        profileValue: value,
+      ),
+    );
+  }
+
+  static Future<IsolatedPendingMemory> _append(
+    IsolatedPendingMemory item,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     final all = await _readAll();
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final item = IsolatedPendingMemory(
-      id:
-          'pending_${now}_${(now % 100000).toString().padLeft(5, '0')}',
-      workspaceId: workspaceId,
-      assistantId: assistantId,
-      type: type,
-      content: content,
-      scope: scope,
-      createdAt: now,
-      legacy: legacy,
-    );
     all.add(item);
     await prefs.setString(
       _key,

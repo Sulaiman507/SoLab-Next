@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:solab/core/models/memory_entry.dart';
-import 'package:solab/core/providers/memory_provider.dart';
 import 'package:solab/core/providers/memory_provider_v2.dart';
 import 'package:solab/core/services/workspace/isolated_pending_memories.dart';
 import 'package:solab/l10n/app_localizations.dart';
@@ -11,6 +10,13 @@ import 'package:solab/shared/widgets/snackbar.dart';
 /// 隔离工作区待批准记忆（用户 2026-11-24）：模型在隔离工作区里请求保存的记忆
 /// 先落待批准队列；用户在这里逐条批准（写入正式记忆，按工作区打标，模型可见）
 /// 或拒绝（丢弃）。未批准的记忆模型不可见。
+///
+/// legacy 来源的条目也按 V2 入正式库并打标——legacy 库没有工作区打标，
+/// 写进去会变成全局可见，违背本页「按工作区打标」的承诺；legacy 条目入队时
+/// 已带 type `identity`，可干净地映射为 V2 条目。
+///
+/// 同一队列也承载档案字段写请求（用户 2026-11-24 决定）：批准才写全局
+/// 用户档案，拒绝则丢弃。
 ///
 /// 入口：工作区列表 → 工作区「更多」菜单 → 「待批准的记忆」（仅隔离工作区显示）。
 class IsolatedPendingMemoriesPage extends StatefulWidget {
@@ -66,18 +72,27 @@ class _IsolatedPendingMemoriesPageState
   Future<void> _approve(IsolatedPendingMemory item) async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      if (item.legacy) {
-        // Legacy 记忆模式：写 legacy 记忆库（按助手）。
-        final mp = context.read<MemoryProvider>();
-        await mp.add(
-          assistantId: item.assistantId ?? '',
-          content: item.content,
-        );
+      final memoryV2 = context.read<MemoryProviderV2>();
+      if (item.kind == IsolatedPendingKind.profile) {
+        // 档案字段写请求：批准才写全局用户档案（空值 = 清除该字段），
+        // 与记忆批准走同一队列、同一出队流程。
+        final key = item.profileKey ?? '';
+        if (key.isEmpty) {
+          throw StateError('Pending profile entry has no key.');
+        }
+        if (item.clearsProfileField) {
+          await memoryV2.repository.removeProfileField(key);
+        } else {
+          await memoryV2.repository.putProfileField(
+            key,
+            item.profileValue ?? '',
+            MemorySource.tool,
+          );
+        }
       } else {
-        // V2 记忆模式：写正式记忆库，projectId 显式打标为本工作区——
+        // 记忆（含 legacy 来源）：写正式记忆库，projectId 显式打标为本工作区——
         // 批准发生在页面里（不在工具 zone 内），不能依赖 zone 打标；withProjectTag
         // 会保留已有戳，不会覆盖。
-        final memoryV2 = context.read<MemoryProviderV2>();
         final type = MemoryEntry.typeFromString(item.type);
         final scope = item.scope == 'global'
             ? MemoryScope.global
@@ -149,6 +164,7 @@ class _IsolatedPendingMemoriesPageState
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final item = _items[index];
+                final isProfile = item.kind == IsolatedPendingKind.profile;
                 return Card(
                   margin: EdgeInsets.zero,
                   child: Padding(
@@ -160,9 +176,11 @@ class _IsolatedPendingMemoriesPageState
                           children: [
                             Chip(
                               label: Text(
-                                MemoryEntry.typeToString(
-                                  MemoryEntry.typeFromString(item.type),
-                                ),
+                                isProfile
+                                    ? l10n.isolatedPendingProfile
+                                    : MemoryEntry.typeToString(
+                                        MemoryEntry.typeFromString(item.type),
+                                      ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -181,7 +199,16 @@ class _IsolatedPendingMemoriesPageState
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          item.content,
+                          isProfile
+                              ? (item.clearsProfileField
+                                  ? l10n.isolatedPendingProfileClear(
+                                      item.profileKey ?? '',
+                                    )
+                                  : l10n.isolatedPendingProfileSet(
+                                      item.profileKey ?? '',
+                                      item.profileValue ?? '',
+                                    ))
+                              : item.content,
                           style: const TextStyle(fontSize: 15),
                         ),
                         const SizedBox(height: 12),

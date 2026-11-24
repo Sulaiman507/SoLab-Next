@@ -19,6 +19,7 @@ import 'package:solab/core/services/memory/memory_gatekeeper.dart';
 import 'package:solab/core/services/memory/memory_pipeline.dart';
 import 'package:solab/core/services/memory/memory_prompts.dart';
 import 'package:solab/core/services/memory/memory_repository.dart';
+import 'package:solab/core/services/workspace/isolated_pending_memories.dart';
 import 'package:solab/core/services/workspace/project_scope.dart';
 import 'package:solab/features/home/services/context_usage_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -451,6 +452,65 @@ void main() {
       );
       expect(entries, isNotEmpty);
       expect(entries.first.source, MemorySource.extracted);
+    });
+
+    test('isolated workspace: extracted workflow goes to pending queue (M5)',
+        () async {
+      await seedAssistant('a1');
+      final convo = await chatService.createConversation(
+        title: 't',
+        assistantId: 'a1',
+      );
+      var step = 0;
+      final result = await ProjectScope.run(
+        'ws-iso',
+        '/ws/iso',
+        () => pipeline.processWindow(
+          conversationId: convo.id,
+          assistant: assistant(mode: MemorySmartAddMode.perItem),
+          settings: settings,
+          watermark: -1,
+          window: sampleWindow(conversationId: convo.id, endOrder: 7),
+          llmCall: (prompt) async {
+            step++;
+            if (step == 1) {
+              return '<gate><user_memory>true</user_memory></gate>';
+            }
+            if (step == 2) {
+              return '''
+<extracted>
+<item type="workflow">处理混淆崩溃先确认 keep 规则覆盖反射入口。</item>
+</extracted>
+''';
+            }
+            // Smart Add per-item
+            return jsonEncode({
+              'action': 'NEW',
+              'targetId': null,
+              'mergedContent': null,
+              'relatedIds': <String>[],
+            });
+          },
+        ),
+        isolated: true,
+      );
+      expect(result.advanced, isTrue);
+      expect(result.extractedCount, 1);
+      expect(convo.lastMemoryExtractedOrder, 7);
+      // 正式记忆库里什么都没写：后台整理不再绕过待批准队列。
+      final entries = await chatRepository.queryVisibleMemories(
+        assistantId: 'a1',
+        type: MemoryType.workflow,
+      );
+      expect(entries, isEmpty);
+      final pending = await IsolatedPendingMemories.list('ws-iso');
+      expect(pending, hasLength(1));
+      expect(pending.single.type, 'workflow');
+      expect(
+        pending.single.content,
+        '处理混淆崩溃先确认 keep 规则覆盖反射入口。',
+      );
+      expect(pending.single.legacy, isFalse);
     });
 
     test('identity / voice items never reach Smart Add', () async {

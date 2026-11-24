@@ -6,6 +6,7 @@ import 'package:solab/core/database/business_repository.dart';
 import 'package:solab/core/database/chat_database_repository.dart';
 import 'package:solab/core/models/memory_entry.dart';
 import 'package:solab/core/services/memory/memory_repository.dart';
+import 'package:solab/core/services/workspace/project_scope.dart';
 import 'package:solab/features/solab_apk/services/apk_memory_distill_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -47,6 +48,7 @@ void main() {
     MemoryStatus status = MemoryStatus.active,
     String pitfall = '',
     List<String> targets = const <String>[],
+    String? workspaceId,
   }) => MemoryEntry(
     id: id,
     scope: MemoryScope.assistant,
@@ -67,6 +69,7 @@ void main() {
       'timestamp': timestamp,
       if (pitfall.isNotEmpty) 'pitfall': pitfall,
       if (targets.isNotEmpty) 'targets': targets,
+      if (workspaceId != null) 'workspaceId': workspaceId,
     },
     createdAt: DateTime.utc(2026),
     updatedAt: DateTime.utc(2026),
@@ -159,6 +162,135 @@ void main() {
       // 再扫一次：归档件不参与，不会把同一批再合一遍。
       final rescan = await ApkMemoryDistillService.scan(memoryRepository);
       expect(rescan.groups, isEmpty);
+    });
+  });
+
+  group('隔离工作区作用域（M3）', () {
+    Future<void> seedMixed() async {
+      await memoryRepository.writeAll(<MemoryEntry>[
+        patchEntry(id: 'a1', appId: 'com.a', timestamp: 1, workspaceId: 'ws-a'),
+        patchEntry(id: 'a2', appId: 'com.a', timestamp: 2, workspaceId: 'ws-a'),
+        patchEntry(id: 'b1', appId: 'com.a', timestamp: 3, workspaceId: 'ws-b'),
+        patchEntry(id: 'b2', appId: 'com.a', timestamp: 4, workspaceId: 'ws-b'),
+        // 未打标旧条目：隔离工作区里不可见。
+        patchEntry(id: 'u1', appId: 'com.a', timestamp: 5),
+        patchEntry(id: 'a3', appId: 'com.b', timestamp: 6, workspaceId: 'ws-a'),
+      ]);
+    }
+
+    test('scan 在隔离工作区只看到本工作区的条目', () async {
+      await seedMixed();
+      final scan = await ProjectScope.run(
+        'ws-a',
+        '/ws/a',
+        () => ApkMemoryDistillService.scan(memoryRepository),
+        isolated: true,
+      );
+      expect(scan.groups, hasLength(1));
+      expect(scan.groups.single.map((e) => e.id), <String>['a1', 'a2']);
+      expect(scan.appsWithSingle, 1, reason: 'com.b 只有 a3 一条');
+      expect(scan.activePatchCount, 3, reason: '只数 ws-a 可见的 a1/a2/a3');
+      expect(scan.candidateCount, 3);
+    });
+
+    test('scan 在非隔离工作区行为不变：跨工作区条目仍同组', () async {
+      await seedMixed();
+      final scan = await ApkMemoryDistillService.scan(memoryRepository);
+      expect(scan.groups, hasLength(1));
+      expect(
+        scan.groups.single.map((e) => e.id),
+        <String>['a1', 'a2', 'b1', 'b2', 'u1'],
+      );
+      expect(scan.activePatchCount, 6);
+    });
+
+    test('applyDistill 在隔离工作区拒绝混合工作区的组，且不动任何条目', () async {
+      await seedMixed();
+      final all = await memoryRepository.readAll();
+      final mixed = <MemoryEntry>[
+        all.firstWhere((e) => e.id == 'a1'),
+        all.firstWhere((e) => e.id == 'b1'),
+      ];
+      final merged = ApkMemoryDistillService.distillGroupDeterministic(mixed);
+      await expectLater(
+        ProjectScope.run(
+          'ws-a',
+          '/ws/a',
+          () => ApkMemoryDistillService.applyDistill(
+            repo: memoryRepository,
+            group: mixed,
+            merged: merged,
+          ),
+          isolated: true,
+        ),
+        throwsArgumentError,
+      );
+      final after = await memoryRepository.readAll();
+      expect(
+        after.where((e) => e.status == MemoryStatus.archived),
+        isEmpty,
+        reason: '拒绝写回：没有条目被归档',
+      );
+      expect(after, hasLength(6));
+    });
+
+    test('applyDistill 在隔离工作区拒绝只有未打标旧条目的组', () async {
+      await seedMixed();
+      final all = await memoryRepository.readAll();
+      final legacy = <MemoryEntry>[
+        all.firstWhere((e) => e.id == 'u1'),
+      ];
+      final merged = ApkMemoryDistillService.distillGroupDeterministic(legacy);
+      await expectLater(
+        ProjectScope.run(
+          'ws-a',
+          '/ws/a',
+          () => ApkMemoryDistillService.applyDistill(
+            repo: memoryRepository,
+            group: legacy,
+            merged: merged,
+          ),
+          isolated: true,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('applyDistill 在隔离工作区单工作区组成功，合并条目带本工作区戳', () async {
+      await seedMixed();
+      final all = await memoryRepository.readAll();
+      final group = <MemoryEntry>[
+        all.firstWhere((e) => e.id == 'a1'),
+        all.firstWhere((e) => e.id == 'a2'),
+      ];
+      final merged = ApkMemoryDistillService.distillGroupDeterministic(group);
+      await ProjectScope.run(
+        'ws-a',
+        '/ws/a',
+        () => ApkMemoryDistillService.applyDistill(
+          repo: memoryRepository,
+          group: group,
+          merged: merged,
+        ),
+        isolated: true,
+      );
+      final after = await memoryRepository.readAll();
+      final patch = after.where((e) => e.type == MemoryType.apkPatch).toList();
+      expect(
+        patch.where((e) => e.status == MemoryStatus.archived).map((e) => e.id),
+        containsAll(<String>['a1', 'a2']),
+      );
+      // ws-b 的条目没被碰。
+      expect(
+        patch.firstWhere((e) => e.id == 'b1').status,
+        MemoryStatus.active,
+      );
+      final active = patch
+          .where((e) => e.status == MemoryStatus.active)
+          .toList();
+      final created = active.where((e) => e.id != 'b1' && e.id != 'b2' && e.id != 'u1' && e.id != 'a3').toList();
+      expect(created, hasLength(1));
+      expect(created.single.extraJson?['workspaceId'], 'ws-a');
     });
   });
 

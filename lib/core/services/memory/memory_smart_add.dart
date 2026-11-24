@@ -5,6 +5,8 @@ import 'memory_json_utils.dart';
 import '../../database/chat_database_repository.dart';
 import '../../models/assistant.dart';
 import '../../models/memory_entry.dart';
+import '../workspace/isolated_pending_memories.dart';
+import '../workspace/project_scope.dart';
 import 'memory_prompts.dart';
 import 'memory_repository.dart';
 import 'memory_tokenizer.dart';
@@ -464,6 +466,34 @@ class MemorySmartAdd {
           reason: normalized.degraded ? 'duplicate' : null,
         );
       case SmartAddAction.neu:
+        if (!_passesCreateGates(item.content)) return _skipOutcome();
+        // 隔离工作区 M5：后台整理的新记忆不直接落库，改入待批准队列，等用户
+        // 逐条批准后才成为正式记忆（与 memory_update 工具同一口径；工作区
+        // 解析不出时 fail-closed，既不写也不入队）。
+        if (ProjectScope.currentIsolated) {
+          final workspaceId = ProjectScope.currentId;
+          if (workspaceId == null || workspaceId.isEmpty) {
+            return const SmartAddResult(
+              action: SmartAddAction.skip,
+              reason: 'isolated_workspace_unresolved',
+            );
+          }
+          final pending = await IsolatedPendingMemories.stage(
+            workspaceId: workspaceId,
+            assistantId: item.scope == MemoryScope.assistant
+                ? item.assistantId
+                : null,
+            type: item.type.name,
+            content: item.content,
+            scope: item.scope.name,
+            legacy: false,
+          );
+          return SmartAddResult(
+            action: SmartAddAction.skip,
+            id: pending.id,
+            reason: 'pending_approval',
+          );
+        }
         final created = await _createGuarded(
           repository,
           scope: item.scope,
@@ -501,6 +531,17 @@ class MemorySmartAdd {
           content: created.content,
         );
       case SmartAddAction.merge:
+        // 隔离工作区 M5：MERGE 是「改写已有条目」，待批准队列只表达「新建
+        // 一条」（IsolatedPendingMemory 无 targetId/合并语义，批准页也只会
+        // 新建条目），无法入队；不改写、不入队，直接跳过并在 trace 里留因
+        //（目标 id 随结果一并记录，可追溯）。
+        if (ProjectScope.currentIsolated) {
+          return SmartAddResult(
+            action: SmartAddAction.skip,
+            id: normalized.targetId,
+            reason: 'pending_approval_unsupported',
+          );
+        }
         final before = traceStep == null
             ? null
             : await _contentBefore(normalized.targetId);
@@ -523,6 +564,15 @@ class MemorySmartAdd {
           content: updated?.content ?? normalized.mergedContent,
         );
       case SmartAddAction.conflict:
+        // 隔离工作区 M5：CONFLICT 会归档旧条目再新建——归档是破坏性写，同样
+        // 无法用待批准队列表达（见 MERGE 分支）；不归档、不新建，直接跳过。
+        if (ProjectScope.currentIsolated) {
+          return SmartAddResult(
+            action: SmartAddAction.skip,
+            id: normalized.targetId,
+            reason: 'pending_approval_unsupported',
+          );
+        }
         final oldId = normalized.targetId!;
         final before = traceStep == null ? null : await _contentBefore(oldId);
         await repository.archive(oldId);
@@ -883,6 +933,12 @@ class MemorySmartAdd {
   }
 }
 
+/// AI 入口质量/安全闸门（与 [_createGuarded] 同口径）：不过闸的内容不写入，
+/// 隔离工作区里也不进待批准队列。
+bool _passesCreateGates(String content) =>
+    MemoryQuality.validate(content) == null &&
+    !MemoryAudit.inspect(content).blocked;
+
 /// 带质量闸门的创建：MemoryQualityException → null（跳过，不打断流水线）。
 Future<MemoryEntry?> _createGuarded(
   MemoryRepository repository, {
@@ -893,9 +949,8 @@ Future<MemoryEntry?> _createGuarded(
   required MemorySource source,
 }) async {
   // AI 入口质量闸门：长度/噪音/垃圾过滤（MemoryQuality），拒绝→跳过不写入
-  if (MemoryQuality.validate(content) != null) return null;
   // 安全审计：命中指令注入/凭据/不可见控制字符同样跳过（记忆会注入回上下文）。
-  if (MemoryAudit.inspect(content).blocked) return null;
+  if (!_passesCreateGates(content)) return null;
   try {
     return await repository.create(
       scope: scope,

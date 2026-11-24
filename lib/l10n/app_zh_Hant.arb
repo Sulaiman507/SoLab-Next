@@ -4140,6 +4140,26 @@
       }
     }
   },
+  "isolatedPendingProfile": "個人資料欄位",
+  "isolatedPendingProfileSet": "{key} = {value}",
+  "@isolatedPendingProfileSet": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedPendingProfileClear": "清除 {key}",
+  "@isolatedPendingProfileClear": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
   "isolatedWorkspaceDeleteNote": "刪除此隔離工作區將清除與其關聯的一切：目錄、構建記錄、補丁記憶、待批准記憶、任務與目標。已批准進入該工作區的記憶也會一併刪除，無法保留。",
   "@isolatedWorkspaceDeleteNote": {
     "description": "Note shown in the delete confirmation for an isolated workspace: deletion wipes all records tied to it."

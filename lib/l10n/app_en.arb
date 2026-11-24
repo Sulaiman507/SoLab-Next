@@ -5215,6 +5215,26 @@
       }
     }
   },
+  "isolatedPendingProfile": "Profile field",
+  "isolatedPendingProfileSet": "{key} = {value}",
+  "@isolatedPendingProfileSet": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedPendingProfileClear": "Clear {key}",
+  "@isolatedPendingProfileClear": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
   "isolatedWorkspaceDeleteNote": "Deleting this isolated workspace wipes everything tied to it: its directory, build records, patch memory, pending approvals, tasks and goals. Memories approved into this workspace are deleted too and cannot be kept.",
   "@isolatedWorkspaceDeleteNote": {
     "description": "Note shown in the delete confirmation for an isolated workspace: deletion wipes all records tied to it."

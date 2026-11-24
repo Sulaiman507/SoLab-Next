@@ -3216,6 +3216,12 @@ class ChatDatabaseRepository {
   /// unowned (`assistant_id IS NULL`) chats are included. The predicate uses
   /// `idx_conversations_assistant`; NULL rows stay visible so pre-ownership
   /// history is not dropped.
+  ///
+  /// [conversationIds] restricts the search to exactly those conversations
+  /// (SQL-side, so the candidate LIMIT is spent on usable rows — same reason
+  /// [conversationId] is applied in SQL). An empty set matches nothing
+  /// (fail-closed: callers pass the current workspace's conversation set when
+  /// searching from an isolated workspace).
   Future<List<ConversationSearchMatch>> searchConversationMatches({
     required List<String> tokens,
     int limit = 200,
@@ -3224,7 +3230,11 @@ class ChatDatabaseRepository {
     String? conversationId,
     String? excludeConversationId,
     String? assistantId,
+    Set<String>? conversationIds,
   }) {
+    if (conversationIds != null && conversationIds.isEmpty) {
+      return Future.value(const <ConversationSearchMatch>[]);
+    }
     return _observer.measure(
       ChatDatabaseOperation.querySearch,
       () => _searchConversationMatches(
@@ -3235,6 +3245,7 @@ class ChatDatabaseRepository {
         conversationId: conversationId,
         excludeConversationId: excludeConversationId,
         assistantId: assistantId,
+        conversationIds: conversationIds,
       ),
       resultCount: (rows) => rows.length,
     );
@@ -3248,6 +3259,7 @@ class ChatDatabaseRepository {
     String? conversationId,
     String? excludeConversationId,
     String? assistantId,
+    Set<String>? conversationIds,
   }) async {
     final cleanTokens = tokens
         .map((token) => token.trim().toLowerCase())
@@ -3339,6 +3351,14 @@ class ChatDatabaseRepository {
     if (assistantId != null && assistantId.isNotEmpty) {
       scopeSql += ' AND (c.assistant_id = ? OR c.assistant_id IS NULL)';
       scopeArgs.add(assistantId);
+    }
+    // 隔离工作区 chat_search（用户 2026-11-24）：只搜本工作区的会话。IN 列表
+    // 与上面同一 scopeSql/同一变量顺序，避免候选 LIMIT 被别的 workspace 占满。
+    if (conversationIds != null) {
+      if (conversationIds.isEmpty) return const <ConversationSearchMatch>[];
+      final placeholders = List.filled(conversationIds.length, '?').join(', ');
+      scopeSql += ' AND c.id IN ($placeholders)';
+      scopeArgs.addAll(conversationIds);
     }
 
     final candidateLimit = (limit * candidateMultiplier)

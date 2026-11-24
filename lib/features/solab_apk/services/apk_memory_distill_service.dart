@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../core/models/memory_entry.dart';
 import '../../../core/services/memory/memory_repository.dart';
+import '../../../core/services/workspace/project_scope.dart';
 import 'apk_patch_memory_service.dart';
 
 /// [ApkMemoryDistillService.scan] 的结果：分组 + 「为什么没分组」的诊断。
@@ -67,13 +68,20 @@ class ApkMemoryDistillService {
     final all = await repo.readAll();
     // 只扫 active：写回是「归档旧条目 + 新增合并条目」，归档件不该再次进入
     // 分组，否则每点一次蒸馏都会把同一批再合一遍。
-    final patch = all
-        .where(
-          (e) =>
-              e.type == MemoryType.apkPatch &&
-              e.status == MemoryStatus.active,
-        )
-        .toList();
+    // 隔离工作区 M3：只扫当前工作区可见的条目（与 ApkPatchMemoryService.load
+    // 同一口径：隔离时只留本工作区打标的条目，未打标旧条目不可见；非隔离
+    // 工作区经验跨工作区保留，全部可见）——否则一次蒸馏会把别的隔离工作区
+    // 的经验归档并认领进当前工作区。
+    final patch = MemoryRepository.visibleInProject(
+      all
+          .where(
+            (e) =>
+                e.type == MemoryType.apkPatch &&
+                e.status == MemoryStatus.active,
+          )
+          .toList(),
+      ProjectScope.currentId,
+    );
     final candidates = <MemoryEntry>[];
     final fingerprints = <Map<String, dynamic>>[];
     var withoutAppId = 0;
@@ -281,6 +289,29 @@ class ApkMemoryDistillService {
     required ApkPatchMemory merged,
   }) {
     return repo.runExclusive(() async {
+      // 隔离工作区 M3：蒸馏写回是「归档组内全部旧条目 + 合并条目落进一个
+      // 工作区」，混合工作区的组无法正确写回——合并条目只能带一个工作区戳，
+      // 归档却会动到别的隔离工作区的条目。scan 已按同一口径过滤，UI 正常
+      // 流程到不了这里；直接调用仍被拦（fail-closed）。非隔离工作区经验
+      // 跨工作区保留，不拦。
+      if (ProjectScope.currentIsolated) {
+        final workspaceId = ProjectScope.currentId;
+        final memberWorkspaces = {
+          for (final e in group)
+            ApkPatchMemoryService.entryToMemory(e).workspaceId,
+        };
+        if (workspaceId == null ||
+            workspaceId.isEmpty ||
+            memberWorkspaces.length != 1 ||
+            !memberWorkspaces.contains(workspaceId) ||
+            merged.workspaceId != workspaceId) {
+          throw ArgumentError(
+            'Distill group spans workspaces or does not belong to the '
+            'current isolated workspace; refusing to archive entries from '
+            'another workspace.',
+          );
+        }
+      }
       final all = await repo.readAll();
       final mergedIds = group.map((e) => e.id).toSet();
       final now = DateTime.now().toUtc();

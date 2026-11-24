@@ -16,6 +16,7 @@ import 'package:solab/core/services/memory/memory_repository.dart';
 import 'package:solab/core/services/workspace/isolated_pending_memories.dart';
 import 'package:solab/core/services/workspace/isolated_workspace_gate.dart';
 import 'package:solab/core/services/workspace/project_scope.dart';
+import 'package:solab/core/services/workspace/workspace_tools_service.dart';
 import 'package:solab/features/home/services/isolated_workspace_wipe.dart';
 import 'package:solab/features/home/services/local_tools_service.dart';
 import 'package:solab/features/home/services/session_mode.dart';
@@ -471,6 +472,60 @@ void main() {
       expect(entry.visibleInProject('ws-a', isolated: true), isTrue);
       expect(entry.visibleInProject('ws-b', isolated: true), isFalse);
     });
+
+    test('stageProfile 入队档案写请求；老 JSON 无 kind 时按记忆处理', () async {
+      await IsolatedPendingMemories.stageProfile(
+        workspaceId: 'ws-a',
+        key: 'preferred_name',
+        value: 'Alex',
+      );
+      await IsolatedPendingMemories.stageProfile(
+        workspaceId: 'ws-a',
+        key: 'location',
+        value: '',
+      );
+      expect(await IsolatedPendingMemories.count('ws-a'), 2);
+      expect(await IsolatedPendingMemories.count('ws-b'), 0);
+
+      final items = await IsolatedPendingMemories.list('ws-a');
+      final byKey = {for (final e in items) e.profileKey: e};
+      expect(byKey['preferred_name']!.kind, IsolatedPendingKind.profile);
+      expect(byKey['preferred_name']!.profileValue, 'Alex');
+      expect(byKey['preferred_name']!.clearsProfileField, isFalse);
+      expect(byKey['location']!.clearsProfileField, isTrue);
+
+      // 同一队列、同一出队/清理口径：removeForWorkspace 连档案条目一起清
+      // （按 workspaceId 删，不依赖条目 id；id 本身仍是毫秒级时间戳，
+      // 同毫秒入队的两条可能撞 id——见审计 m1，不在本项修复范围）。
+      expect(await IsolatedPendingMemories.removeForWorkspace('ws-a'), 2);
+      expect(await IsolatedPendingMemories.count('ws-a'), 0);
+
+      final single = await IsolatedPendingMemories.stageProfile(
+        workspaceId: 'ws-a',
+        key: 'timezone',
+        value: 'Asia/Riyadh',
+      );
+      expect(await IsolatedPendingMemories.remove(single.id), isTrue);
+      expect(await IsolatedPendingMemories.count('ws-a'), 0);
+
+      // 老条目（无 kind/profile 字段）反序列化后仍是记忆条目。
+      final legacyJson = IsolatedPendingMemory(
+        id: 'pending_old',
+        workspaceId: 'ws-a',
+        assistantId: 'asst',
+        type: 'identity',
+        content: '老条目',
+        scope: 'assistant',
+        createdAt: 1,
+        legacy: true,
+      ).toJson()
+        ..remove('kind')
+        ..remove('profileKey')
+        ..remove('profileValue');
+      final parsed = IsolatedPendingMemory.fromJson(legacyJson);
+      expect(parsed.kind, IsolatedPendingKind.memory);
+      expect(parsed.profileKey, isNull);
+    });
   });
 
   group('全清（wipe）', () {
@@ -684,6 +739,119 @@ void main() {
       expect(provider.byId(Workspace.defaultId), isNotNull);
       await provider.delete(Workspace.defaultId);
       expect(provider.byId(Workspace.defaultId), isNotNull);
+    });
+  });
+
+  group('MCP 面默认工作区作用域（审计 M2）', () {
+    late AppDatabase database;
+    late Directory appDataDir;
+    late Directory defaultRoot;
+    late WorkspaceProvider provider;
+    late WorkspaceProvider? Function()? savedProviderResolver;
+    late Future<String?> Function({String? workspaceRoot})?
+    savedWorkRootResolver;
+    late String? savedActiveId;
+
+    setUp(() async {
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      SharedPreferences.setMockInitialValues({});
+      appDataDir = await Directory.systemTemp.createTemp('kelivo_iso_mcp_');
+      defaultRoot = await Directory.systemTemp.createTemp('kelivo_mcp_def_');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async => appDataDir.path,
+          );
+      database = AppDatabase(NativeDatabase.memory());
+      provider = WorkspaceProvider(
+        store: ExtensionEntityStore(database),
+      );
+      await provider.loaded;
+      savedProviderResolver = WorkspaceToolsService.workspaceProviderResolver;
+      savedWorkRootResolver =
+          WorkspaceToolsService.effectiveWorkRootResolver;
+      savedActiveId = ProjectScope.activeId;
+      WorkspaceToolsService.workspaceProviderResolver = null;
+      WorkspaceToolsService.effectiveWorkRootResolver = null;
+    });
+
+    tearDown(() async {
+      WorkspaceToolsService.workspaceProviderResolver = savedProviderResolver;
+      WorkspaceToolsService.effectiveWorkRootResolver = savedWorkRootResolver;
+      ProjectScope.activeId = savedActiveId;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            null,
+          );
+      await database.close();
+    });
+
+    test('默认工作区有根：解析出根、id 为 null、永不隔离', () async {
+      final def = provider.byId(Workspace.defaultId)!;
+      await provider.update(def.copyWith(hostPath: defaultRoot.path));
+      final project = await WorkspaceToolsService.resolveDefaultProject(
+        workspaceProvider: provider,
+      );
+      // 默认工作区不参与记忆隔离（id 传 null，与端内口径相同）；模型层恒为
+      // 非隔离，所以 MCP 面的门禁读到它恒放行——这是 M2 方向不成立的直接证据。
+      expect(project.id, isNull);
+      expect(project.root, defaultRoot.path);
+      expect(project.isolated, isFalse);
+      ProjectScope.run(project.id, project.root, () {
+        expect(ProjectScope.currentId, isNull);
+        expect(ProjectScope.currentRoot, defaultRoot.path);
+        expect(ProjectScope.currentIsolated, isFalse);
+        expect(
+          IsolatedWorkspaceGate.check('file', {
+            'path': '/anywhere/else.apk',
+          }),
+          isNull,
+        );
+      }, force: true, isolated: project.isolated);
+    });
+
+    test('默认工作区未设根：根为 null，不落应用私有目录', () async {
+      expect(provider.byId(Workspace.defaultId)!.needsRoot, isTrue);
+      final project = await WorkspaceToolsService.resolveDefaultProject(
+        workspaceProvider: provider,
+      );
+      expect(project, (id: null, root: null, isolated: false));
+    });
+
+    test('解析器未注入：按无工作区处理', () async {
+      final project =
+          await WorkspaceToolsService.resolveDefaultProjectFromResolvers();
+      expect(project, (id: null, root: null, isolated: false));
+    });
+
+    test('记忆不再串到上一个端内会话的项目', () async {
+      final def = provider.byId(Workspace.defaultId)!;
+      await provider.update(def.copyWith(hostPath: defaultRoot.path));
+      // 模拟：用户最后一次端内生成在隔离工作区 ws-x，进程级活动项目残留。
+      ProjectScope.activeId = 'ws-x';
+      // zone 外（修复前的 MCP 行为）：一般记忆会被打标到 ws-x。
+      expect(
+        MemoryRepository.withProjectTag(
+          type: MemoryType.identity,
+          extraJson: null,
+        ),
+        <String, dynamic>{'projectId': 'ws-x'},
+      );
+      // zone 内（修复后的 MCP 行为）：id 为 null，记忆按全局处理，不打标。
+      final project = await WorkspaceToolsService.resolveDefaultProject(
+        workspaceProvider: provider,
+      );
+      ProjectScope.run(project.id, project.root, () {
+        expect(ProjectScope.currentId, isNull);
+        expect(
+          MemoryRepository.withProjectTag(
+            type: MemoryType.identity,
+            extraJson: null,
+          ),
+          isNull,
+        );
+      }, force: true, isolated: project.isolated);
     });
   });
 

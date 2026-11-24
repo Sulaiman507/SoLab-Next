@@ -20017,6 +20017,24 @@ abstract class AppLocalizations {
   /// **'Approval failed: {error}'**
   String isolatedPendingApproveFailed(String error);
 
+  /// No description provided for @isolatedPendingProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile field'**
+  String get isolatedPendingProfile;
+
+  /// No description provided for @isolatedPendingProfileSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} = {value}'**
+  String isolatedPendingProfileSet(String key, String value);
+
+  /// No description provided for @isolatedPendingProfileClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear {key}'**
+  String isolatedPendingProfileClear(String key);
+
   /// Note shown in the delete confirmation for an isolated workspace: deletion wipes all records tied to it.
   ///
   /// In en, this message translates to:

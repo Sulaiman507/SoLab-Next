@@ -3968,6 +3968,26 @@
       }
     }
   },
+  "isolatedPendingProfile": "حقل الملف الشخصي",
+  "isolatedPendingProfileSet": "{key} = {value}",
+  "@isolatedPendingProfileSet": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedPendingProfileClear": "مسح {key}",
+  "@isolatedPendingProfileClear": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
   "isolatedWorkspaceDeleteNote": "حذف مساحة العمل المعزولة هذه يمسح كل ما يرتبط بها: مجلدها، وسجلات البناء، وذاكرة التعديلات، والذكريات بانتظار الموافقة، والمهام والأهداف. الذكريات التي وافقت عليها في هذه المساحة تُحذف أيضًا ولا يمكن الاحتفاظ بها.",
   "@isolatedWorkspaceDeleteNote": {
     "description": "Note shown in the delete confirmation for an isolated workspace: deletion wipes all records tied to it."
