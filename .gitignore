@@ -88,6 +88,15 @@ android/.kotlin/
 # يزامن منه، فبدون assets/ يفقد الـ APK ملف الأنماط ad_patterns_default.json
 # وحمولة DPatch وملفات Blutter/Rizin — لذلك تُتتبَّع assets/ كاملة هنا.
 /android/app/src/main/jniLibs/
+# 例外 SoLab Next：arm64-v8a 的 Rizin/Blutter 等 55 个 .so 需入库，云端构建的 APK
+# 才能真正使用 so_analyze（否则 Rizin 后端缺失、反汇编退回 pseudo-fallback）。
+# proot 四件套仍由 tool/fetch_proot.sh 在构建时获取，不入库。
+!/android/app/src/main/jniLibs/
+!/android/app/src/main/jniLibs/arm64-v8a/*.so
+android/app/src/main/jniLibs/arm64-v8a/libproot_exec.so
+android/app/src/main/jniLibs/arm64-v8a/libproot_loader.so
+android/app/src/main/jniLibs/arm64-v8a/libtalloc.so
+android/app/src/main/jniLibs/arm64-v8a/libandroid-shmem.so
 !/android/app/src/main/assets/
 !/android/app/src/main/assets/**
 /android/app/src/main/libs/
