@@ -5611,8 +5611,6 @@
   "assistantEditLocalToolPlanProbesTitle": "探针建议",
   "assistantEditLocalToolRequestConfirmationSubtitle": "高风险/目标不明/证据冲突时进入等待确认",
   "assistantEditLocalToolRequestConfirmationTitle": "请求用户确认",
-  "assistantEditLocalToolRouteTaskSubtitle": "工具/技能/记忆决策",
-  "assistantEditLocalToolRouteTaskTitle": "任务路由",
   "assistantEditLocalToolRunTaskCommandSubtitle": "B 类固定链程序化探针（FIELD_STATE_LOCATE）",
   "assistantEditLocalToolRunTaskCommandTitle": "Task Command 执行器",
   "assistantEditLocalToolRunWorkflowSubtitle": "运行一条已保存的工作流（AI 生成/HTTP/文本编排）",

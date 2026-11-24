@@ -5635,8 +5635,6 @@
   "assistantEditLocalToolPlanProbesTitle": "探針建議",
   "assistantEditLocalToolRequestConfirmationSubtitle": "高風險/目標不明/證據衝突時進入等待確認",
   "assistantEditLocalToolRequestConfirmationTitle": "請求用戶確認",
-  "assistantEditLocalToolRouteTaskSubtitle": "工具/技能/記憶決策",
-  "assistantEditLocalToolRouteTaskTitle": "任務路由",
   "assistantEditLocalToolRunTaskCommandSubtitle": "B 類固定鏈程序化探針（FIELD_STATE_LOCATE）",
   "assistantEditLocalToolRunTaskCommandTitle": "Task Command 執行器",
   "assistantEditLocalToolRunWorkflowSubtitle": "運行一條已保存的工作流（AI 生成/HTTP/文本編排）",

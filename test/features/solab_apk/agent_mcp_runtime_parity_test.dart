@@ -62,8 +62,9 @@ void main() {
         LocalToolNames.apkNoteRead,
       }),
     );
-    // 分区红线：Agent 独有的上下文/技能扩展（route_task
-    // modeCapabilities.agentContextTools）与 UI 交互工具不出 MCP 面。
+    // 分区红线：Agent 独有的上下文/技能扩展与 UI 交互工具不出 MCP 面。
+    // （2026-11-24 v111：路由层删除后，路由工具的 agentContextTools
+    // 随之消失；分区本身仍由以下断言锁定。）
     expect(mcpTools, isNot(contains(LocalToolNames.askUser)));
     expect(mcpTools, isNot(contains(LocalToolNames.agentRuntimeGuide)));
     expect(mcpTools, isNot(contains(LocalToolNames.apkSkill)));

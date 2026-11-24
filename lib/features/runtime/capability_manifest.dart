@@ -45,7 +45,6 @@ class CapabilityManifest {
   static const control = <String>{
     LocalToolNames.taskStatus,
     LocalToolNames.taskUpdate,
-    LocalToolNames.routeTask,
     LocalToolNames.evidenceQuery,
     LocalToolNames.artifactRead,
     LocalToolNames.requestConfirmation,

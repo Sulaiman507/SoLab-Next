@@ -531,7 +531,7 @@ class SubAgentToolHandler {
       SubAgentDomain.any => 'general',
     };
     // 域标签拼成「reverse-engineering domain」这种整词：既有单测断的就是这个词
-    // （原中文词「逆向域」，单测需同步更新）。
+    // （原中文词「逆向域」，单测已同步更新，2026-11-24 v111）。
     final defLabel = '$defDomain domain';
     final curLabel = '$curDomain domain';
     return <String, dynamic>{

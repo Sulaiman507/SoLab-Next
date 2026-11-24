@@ -434,10 +434,10 @@ class SessionModePolicy {
   final SessionMode mode;
   final String goal;
 
-  /// 用户用「边界」按钮显式设定的 APK 执行边界（null = 未设定，走关键字
-  /// 路由的 executionModeFor 兜底）。قراءة = analyzeOnly（只读分析），
-  /// تعديل = modify（允许变更）。按钮一旦设定就压过关键字判定，且模式
-  /// 切换（/plan /goal /build）不得把它悄悄改回去。
+  /// 用户用「边界」按钮显式设定的 APK 执行边界（null = 未设定，默认 modify）。
+  /// قراءة = analyzeOnly（只读分析），تعديل = modify（允许变更）。
+  /// 按钮一旦设定就压过关键字判定，且模式切换（/plan /goal /build）
+  /// 不得把它悄悄改回去。
   final ApkExecutionMode? boundary;
 
   /// 生效边界：显式设定优先，否则默认 modify（与此前行为一致）。

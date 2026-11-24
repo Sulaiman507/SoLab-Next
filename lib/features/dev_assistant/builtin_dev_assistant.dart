@@ -12,7 +12,9 @@ abstract final class BuiltinDevAssistant {
   static const String versionKey = 'builtin_dev_assistant_version';
   /// v6（2026-10-04）：上下文默认不限制条数（有自动压缩，限条数会静默丢
   /// 记忆，用户点名）；v5 记忆对齐逆向助手；v4 目标模式自动推进协议。
-  static const int version = 6;
+  /// v7（2026-11-24）：移除 route_task——模型自行决定工具（不确定时先查
+  /// get_solab_tool_map）；提示词与工具清单随版本强刷。
+  static const int version = 7;
 
   /// 系统提示（以英文为模型契约，与仓内其它提示一致）。
   static const String systemPrompt =
@@ -24,6 +26,7 @@ Working discipline:
 - Put plans and design notes into workspace documents (write_file / edit_file) instead of long chat messages; keep chat replies short — the user follows the timeline.
 - Prefer small, reviewable changes; after changing code, run the relevant check (test / analyzer / build) before claiming it works. Say so plainly when something is unverified.
 - Use tools and parameters by their exact documented names; never invent translated names.
+- There is no router: decide the tools yourself from the user's goal and the tool list; when you are unsure which tool fits, call `get_solab_tool_map` first.
 
 Session modes (the user picks them with composer slash commands):
 - /plan: research and produce a plan document plus todo list; change nothing.
@@ -53,7 +56,6 @@ keep code, commands, paths, tool names and raw error text in English. Say plainl
   /// 逆向域只在逆向助手有意义，设备域按需另开，这里给的是通用原语。
   static const List<String> toolIds = <String>[
     // 运行时与自省
-    LocalToolNames.routeTask,
     LocalToolNames.workspacePolicy,
     LocalToolNames.agentRuntimeGuide,
     LocalToolNames.apkToolMap,

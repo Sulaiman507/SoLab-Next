@@ -15079,13 +15079,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Request User Confirmation';
 
   @override
-  String get assistantEditLocalToolRouteTaskSubtitle =>
-      'Tool / skill / memory decisions';
-
-  @override
-  String get assistantEditLocalToolRouteTaskTitle => 'Task Router';
-
-  @override
   String get assistantEditLocalToolRunTaskCommandSubtitle =>
       'Class-B fixed-chain programmatic probes (FIELD_STATE_LOCATE)';
 

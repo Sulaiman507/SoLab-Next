@@ -4684,8 +4684,6 @@
   "assistantEditLocalToolPlanProbesTitle": "اقتراحات المجسّات",
   "assistantEditLocalToolRequestConfirmationSubtitle": "انتظار التأكيد عند المخاطر العالية أو الهدف غير الواضح أو الأدلة المتعارضة",
   "assistantEditLocalToolRequestConfirmationTitle": "طلب تأكيد المستخدم",
-  "assistantEditLocalToolRouteTaskSubtitle": "قرارات الأدوات والمهارات والذاكرة",
-  "assistantEditLocalToolRouteTaskTitle": "موجه المهام",
   "assistantEditLocalToolRunTaskCommandSubtitle": "مجسّات برمجية لسلاسل ثابتة من الفئة B ‏(FIELD_STATE_LOCATE)",
   "assistantEditLocalToolRunTaskCommandTitle": "مُنفّذ أوامر المهام",
   "assistantEditLocalToolRunWorkflowSubtitle": "تشغيل سير عمل محفوظ (مُولَّد بالذكاء الاصطناعي / HTTP / تنسيق نصي)",

@@ -662,7 +662,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.apkSkill,
         'description':
-            'Load the full text of a built-in SoLab APK skill only when route_task marks its activeBuiltInSkills as insufficient for the next action (see the skillInstruction field in the route payload). Active skill summaries are already effective and must not be reread.',
+            'Load the full text of a built-in SoLab APK skill only when the active skill summaries are insufficient for the next action. Active skill summaries are already effective and must not be reread.',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -683,7 +683,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.apkKnowledge,
         'description':
-            'Retrieve the small set of active APK world-book entries relevant to the routed task. Call route_task first, then pass that route\'s knowledgeTopics. This is the APK Agent\'s knowledge manual; do not rely on automatic keyword prompt injection.',
+            'Retrieve the small set of active APK world-book entries relevant to the task. Pass the knowledge topics for the task. This is the APK Agent\'s knowledge manual; do not rely on automatic keyword prompt injection.',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -691,7 +691,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'type': 'array',
               'items': {'type': 'string'},
               'description':
-                  'knowledgeTopics returned by route_task, optionally refined with verified report facts. Copy the topics exactly as route_task returned them; do not translate them (they are lookup keys, and translated keys miss).',
+                  'knowledgeTopics for the task, optionally refined with verified report facts. Copy the topics exactly; do not translate them (they are lookup keys, and translated keys miss).',
             },
             'maxEntries': {
               'type': 'integer',
@@ -719,7 +719,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             'topics': {
               'type': 'array',
               'items': {'type': 'string'},
-              'description': 'knowledgeTopics returned by route_task.',
+              'description': 'knowledgeTopics for the task.',
             },
             'maxEntries': {'type': 'integer', 'minimum': 1, 'maximum': 5},
           },
@@ -2975,36 +2975,9 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       },
     });
   }
-  if (assistant.localToolIds.contains(LocalToolNames.routeTask)) {
-    tools.add(const {
-      'type': 'function',
-      'function': {
-        'name': LocalToolNames.routeTask,
-        'description':
-            'Evidence-route advisor, not a pipeline runner. It returns independently usable DEX, Flutter, native, resource and artifact probes with conflict-resolution rules; recommended/preferred tools are candidates, never mandatory steps. Call route_task first unless the goal already contains an exact locator (qualifiedId, VA, or file path), in which case verify it directly. After analyze_apk_workspace finishes, re-call route_task with the goal naming the analyzed APK (package name, file name, or workdir path). After it returns, pick the next tool by discriminating power — do not follow the order mechanically. The result includes a trackMenu of all available tracks plus a keyword suggestion: judge the suggestion against the goal yourself and re-call with track=<exact track name> when another track fits better.',
-        'parameters': {
-          'type': 'object',
-          'properties': {
-            'goal': {
-              'type': 'string',
-              'description': 'The user request in their own words.',
-            },
-            'track': {
-              'type': 'string',
-              'description':
-                  'Optional exact track name from the trackMenu returned by a previous route_task call. Pass it only when the suggested tracks do not fit the goal; the router then follows that track instead of the keyword suggestion. An unknown name falls back to the keyword suggestion and is reported back as trackUnknown.',
-            },
-          },
-          'required': ['goal'],
-        },
-      },
-    });
-  }
   // 运行时控制面（§7.4 核心控制）：schema 直接取运行时自己的 defs，
   // **单一来源**，不在工具面再抄第二份（抄一份就必然漂移：声明与分派）。
-  // route_task 已在上方单独声明（它另有专门 handler 与检查点语义），跳过。
   for (final def in RuntimeTools.defs) {
-    if (def.name == LocalToolNames.routeTask) continue;
     if (!assistant.localToolIds.contains(def.name)) continue;
     tools.add(<String, dynamic>{
       'type': 'function',

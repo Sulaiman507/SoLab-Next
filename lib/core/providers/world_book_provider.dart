@@ -649,14 +649,10 @@ class WorldBookProvider with ChangeNotifier {
 
       if (version < 22) {
         const previousContents = <String, String>{
-          'apk_mod_entry_tool_map':
-              '本轮只声明与当前任务相关且已启用的本地工具；外接工具按需加载。先 route_task；复用有效报告。DEX 单线索用 dex_search；类名、字段名、方法名、字符串、数值、指令序列中有多类证据时用 method_by_features 一次取同一方法交集，再走 class_outline → smali_read → dex_xref；字段读写用 dex_xref(target=dex_field:...)。修改只使用当前声明的写工具。用户已授权精确修改时，优先 dryRun=true+applyAfterPreview=true 一次完成；需要判断的纯预览必须原样调用 applyArguments。直接 DEX 补丁后只需 apk_sign；只有编辑过解码目录、资源或 Manifest 时才 apk_rebuild。',
           'apk_mod_entry_preview_and_memory':
               '写操作必须先预览。精确目标已获授权时用 dryRun=true+applyAfterPreview=true，同一次调用先预览再写入；warning 或无变更不会自动执行。纯 dryRun 返回完整 applyArguments，原样调用即可，禁止靠模型重组参数。previewToken 有效期 30 分钟，写入失败仍可用原 token 重试；写入成功后，基于旧 APK 的全部预览自动失效，后续必须使用 nextInputPath。用户反馈安装结果后调用 record_apk_patch_verification。',
         };
         const replacements = <String, String>{
-          'apk_mod_entry_tool_map':
-              '本轮只声明与当前任务相关且已启用的本地工具；外接工具按需加载。先 route_task，复用有效报告。DEX 单线索用 dex_search；多类证据用 method_by_features 在同一方法取交集，再走 class_outline → smali_read → dex_xref；字段读写用 dex_xref(target=dex_field:...)。工具参数和写操作契约以当前工具 schema 为准。',
           'apk_mod_entry_preview_and_memory':
               '写操作契约、预览参数与确认语义以当前写工具 schema 为准。用户反馈安装结果后调用 record_apk_patch_verification。',
         };
@@ -702,30 +698,8 @@ class WorldBookProvider with ChangeNotifier {
         currentBook = currentBook.copyWith(entries: entries);
       }
 
-      if (version < 24) {
-        const previousContent =
-            '本轮只声明与当前任务相关且已启用的本地工具；外接工具按需加载。先 route_task，复用有效报告。DEX 单线索用 dex_search；多类证据用 method_by_features 在同一方法取交集，再走 class_outline → smali_read → dex_xref；字段读写用 dex_xref(target=dex_field:...)。工具参数和写操作契约以当前工具 schema 为准。';
-        final replacement = book.entries.firstWhere(
-          (entry) => entry.id == 'apk_mod_entry_tool_map',
-        );
-        final entries = currentBook.entries
-            .map(
-              (entry) =>
-                  entry.id == replacement.id && entry.content == previousContent
-                  ? entry.copyWith(content: replacement.content)
-                  : entry,
-            )
-            .toList(growable: false);
-        if (entries != currentBook.entries) {
-          await _store.update(currentBook.copyWith(entries: entries));
-          currentBook = currentBook.copyWith(entries: entries);
-        }
-      }
-
       if (version < 25) {
         const previousContents = <String, String>{
-          'apk_mod_entry_tool_map':
-              '本轮只声明与当前任务相关且已启用的本地工具；外接工具按需加载。先 route_task，复用有效报告。用户只需给目标和已有线索；DEX 默认调用 dex_search(auto)，由工具自由组合类、方法、字段、字符串、数字和指令证据，严格交集失败时自行拆分换路并排序。候选不是结果：继续执行 nextActions 或任选等价工具核验真实代码、调用处和返回语义，直到得到可修改、可回读的结论；不要要求用户选择定位方式。字段读写可直接用 dex_xref(target=dex_field:...)。工具参数和写操作契约以当前 schema 为准。',
           'apk_mod_entry_preview_and_memory':
               '写操作契约、预览参数与确认语义以当前写工具 schema 为准。用户反馈安装结果后调用 record_apk_patch_verification。',
         };
@@ -835,7 +809,33 @@ class WorldBookProvider with ChangeNotifier {
         if (renamedToAssistantName) await loadAll();
       }
 
-      await preferences.setInt(_apkModSeedVersionKey, 30);
+      // v31：路由层移除——工具选择改由模型自决；工具地图条目与种子同步
+      // （旧版含路由调用的历史正文一并刷掉），只覆盖 name/content，
+      // 保留用户对 enabled/priority 的开关与排序（同步机制同 v29）。
+      if (version < 31) {
+        final seedEntry = book.entries.firstWhere(
+          (entry) => entry.id == 'apk_mod_entry_tool_map',
+        );
+        final entries = currentBook.entries
+            .map(
+              (entry) =>
+                  entry.id == seedEntry.id &&
+                          (entry.name != seedEntry.name ||
+                              entry.content != seedEntry.content)
+                      ? entry.copyWith(
+                          name: seedEntry.name,
+                          content: seedEntry.content,
+                        )
+                      : entry,
+            )
+            .toList(growable: false);
+        if (entries != currentBook.entries) {
+          await _store.update(currentBook.copyWith(entries: entries));
+          currentBook = currentBook.copyWith(entries: entries);
+        }
+      }
+
+      await preferences.setInt(_apkModSeedVersionKey, 31);
       await loadAll();
     } catch (e) {
       debugPrint('Failed to seed SoLab world book: $e');
@@ -1211,7 +1211,7 @@ class WorldBookProvider with ChangeNotifier {
             '怎么精简',
           ],
           content:
-              'Declare only enabled local tools relevant to the current task; external tools load on demand. Read the injected apk_resume_state first: after an interruption resume from activeArtifact, latestSoArtifact, recentToolCheckpoints and pendingChanges; a fresh report with resumableLineage=true remains the current chain baseline — never re-run full analysis. Never borrow artifact notes from other conversations. The user only supplies the goal and existing leads; DEX defaults to dex_search(auto), letting the tool combine and split class/method/field/string/number/instruction evidence and rank results. Candidates are not results: keep verifying real code, call sites and return semantics until the conclusion is patchable and re-readable. Tool arguments and write contracts follow the current schema.',
+              'Declare only enabled local tools relevant to the current task; external tools load on demand. Read the injected apk_resume_state first: after an interruption resume from activeArtifact, latestSoArtifact, recentToolCheckpoints and pendingChanges; a fresh report with resumableLineage=true remains the current chain baseline — never re-run full analysis. Never borrow artifact notes from other conversations. The user only supplies the goal and existing leads; there is no router and no track to follow: decide the tools yourself from the goal and the tool list; when unsure which tool fits, call get_solab_tool_map first. DEX defaults to dex_search(auto), letting the tool combine and split class/method/field/string/number/instruction evidence and rank results. Candidates are not results: keep verifying real code, call sites and return semantics until the conclusion is patchable and re-readable. Tool arguments and write contracts follow the current schema.',
         ),
         WorldBookEntry(
           id: 'apk_mod_entry_workspace_output',

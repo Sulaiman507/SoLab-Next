@@ -86,7 +86,6 @@ abstract final class LocalToolNames {
   /// 子代理派发（一个工具 + agent 参数，见 docs/设计-斜杠命令与子代理.md）。
   static const subagent = 'subagent';
   static const file = 'file';
-  static const routeTask = 'route_task';
 
   // ---- 运行时控制面（§7.4 核心控制；由 features/chat/runtime_tools.dart 分发）----
   // 这些工具不改 APK，只改任务状态或读运行时数据。发布到 **Agent 面**；
@@ -104,7 +103,7 @@ abstract final class LocalToolNames {
   static const workspaceCleanup = 'workspace_cleanup';
   static const requestConfirmation = 'request_confirmation';
 
-  /// 运行时控制面的发布名全集（不含 route_task：它有自己的专用 schema/处理器）。
+  /// 运行时控制面的发布名全集。
   static const runtimeControl = <String>[
     taskStatus,
     taskUpdate,
@@ -210,7 +209,6 @@ abstract final class LocalToolNames {
     subagent,
     runWorkflow,
     file,
-    routeTask,
     ...runtimeControl,
   ];
 }

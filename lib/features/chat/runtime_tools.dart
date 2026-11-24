@@ -1,6 +1,6 @@
 /// 运行时控制类工具（§7.4 核心控制）。
 ///
-/// 这些工具不改 APK，只改**任务状态**：查状态、推进阶段、记路线、查证据、
+/// 这些工具不改 APK，只改**任务状态**：查状态、推进阶段、查证据、
 /// 读产物、提计划、跑 Dry Run、清理工作区、收交付。
 ///
 /// 关键约束：模型调用它们**不等于**状态会变。状态推进一律走
@@ -65,24 +65,6 @@ class RuntimeTools {
           'reason': {'type': 'string', 'description': 'Basis for advancing'},
         },
         'required': ['next', 'reason'],
-      },
-    ),
-    ToolDef(
-      name: 'route_task',
-      description:
-          'Record this analysis route choice (dex/native/flutter) and the reason. The route is the current hypothesis,'
-          'not a permanent conclusion; call again after changing routes.',
-      parameters: {
-        'type': 'object',
-        'properties': {
-          'routes': {
-            'type': 'array',
-            'description': 'Routes ordered by priority; each element is {name, reason}',
-            'items': {'type': 'object'},
-          },
-          'nextAction': {'type': 'string', 'description': 'Next action'},
-        },
-        'required': ['routes'],
       },
     ),
     ToolDef(
@@ -276,8 +258,6 @@ class RuntimeTools {
               .toToolText();
         case 'task_update':
           return (await _taskUpdate(task, args, runtime)).toToolText();
-        case 'route_task':
-          return (await _routeTask(task, args, runtime)).toToolText();
         case 'evidence_query':
           return (await _evidenceQuery(task, args, runtime)).toToolText();
         case 'artifact_read':
@@ -420,33 +400,6 @@ class RuntimeTools {
         ],
       );
     }
-  }
-
-  static Future<ToolEnvelope> _routeTask(
-    Task task,
-    Map<String, dynamic> args,
-    TaskRuntime runtime,
-  ) async {
-    final routes = (args['routes'] as List? ?? const [])
-        .whereType<Map>()
-        .map((m) => Map<String, Object?>.from(m))
-        .toList();
-    if (routes.isEmpty) {
-      return _fail('route_task', 'BAD_ARGS', 'routes must not be empty');
-    }
-    await runtime.store.appendEvent(
-      TaskEventFactory.route(
-        taskId: task.id,
-        phase: task.phase.id,
-        routes: routes,
-        nextAction: args['nextAction']?.toString() ?? '',
-      ),
-    );
-    return ToolEnvelope.success(
-      tool: 'route_task',
-      summary: 'Recorded ${routes.length} routes',
-      data: {'routes': routes},
-    );
   }
 
   static Future<ToolEnvelope> _evidenceQuery(
@@ -1635,16 +1588,6 @@ class TaskEventFactory {
     payload: payload,
     createdAt: DateTime.now().millisecondsSinceEpoch,
   );
-
-  static TaskEvent route({
-    required String taskId,
-    required String phase,
-    required List<Map<String, Object?>> routes,
-    required String nextAction,
-  }) => _base(taskId, 'task.routed', phase, {
-    'routes': routes,
-    'nextAction': nextAction,
-  });
 
   static TaskEvent patchPlan({
     required String taskId,

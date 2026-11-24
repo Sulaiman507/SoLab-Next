@@ -13,8 +13,6 @@ import 'package:solab/features/home/services/local_tools_service.dart';
 import 'package:solab/features/chat/runtime_tools.dart';
 import 'package:solab/features/home/services/session_mode.dart';
 import 'package:solab/features/home/services/subagent_registry.dart';
-import 'package:solab/features/home/services/task_router.dart';
-import 'package:solab/features/home/services/tool_router.dart';
 import 'package:solab/features/runtime/artifact_store.dart';
 import 'package:solab/features/runtime/models/task.dart';
 import 'package:solab/features/runtime/models/task_event.dart';
@@ -23,64 +21,19 @@ import 'package:solab/features/runtime/task_runtime.dart';
 import 'package:solab/features/runtime/task_session.dart';
 import 'package:solab/features/runtime/task_store.dart';
 import 'package:solab/features/solab_apk/services/apk_agent_policy.dart';
-import 'package:solab/features/solab_apk/services/apk_task_router.dart';
 import 'package:solab/features/solab_apk/services/apk_workspace_binding_service.dart';
 
-/// 2026-11-24 审计前三项修复的回归用例（C1/C2/C3/M1/M2/M3/C5/C6/M6/M7/M16）。
+/// 2026-11-24 审计修复的回归用例（C1/C2/C3/M1/M2/M3/C5/C6/M6/M7/M16）。
 ///
-/// - Fix 1：阿拉伯语目标必须走到 APK 轨道 + 修改模式；纯问答不再把模型推向 shell。
+/// 2026-11-24（v111）：路由工具与轨道层已整体删除，本文件里经由路由断言
+/// 的部分随功能一并删除；只保留边界层、证据门、交付与运行时等现存行为的断言。
+///
+/// - Fix 1：随路由层整体删除（阿拉伯语关键词路由、任务延续判定均无存活 API）。
 /// - Fix 2：变更授权只有一把尺子——只读边界拦住 file / apk_note_write / 安装
 ///   与签名命令；计划模式的文档豁免只在边界未设只读时生效。
 /// - Fix 3：分析门按「分析事实」放行（读类工具也算）；交付清单认台账；
 ///   Verified 只认工程 + 行为双通过；卡住的推进如实回给模型。
 void main() {
-  group('Fix 1：阿拉伯语目标路由', () {
-    test('احذف الإعلانات → Ad handling + modify', () {
-      final result = ApkTaskRouter.route('احذف الإعلانات من التطبيق');
-      final tracks = List<Map<String, dynamic>>.from(result['tracks'] as List);
-      expect(
-        tracks.map((track) => track['name']),
-        contains('Ad handling'),
-      );
-      expect(result['executionMode'], 'modify');
-    });
-
-    test('أزل تحقق pairip → Signature & verification', () {
-      final result = ApkTaskRouter.route('أزل تحقق pairip');
-      final tracks = List<Map<String, dynamic>>.from(result['tracks'] as List);
-      expect(
-        tracks.map((track) => track['name']),
-        contains('Signature & verification'),
-      );
-    });
-
-    test('TaskRouter：阿拉伯语去广告目标走到 solab_apk', () {
-      final r = TaskRouter.route('احذف الإعلانات من التطبيق');
-      expect(r['intent'], 'solab_apk');
-      expect(
-        (r['recommendedTools'] as List),
-        contains('patch_apk_dex_methods'),
-      );
-    });
-
-    test('TaskRouter：阿拉伯语纯问答不再建议 shell', () {
-      final r = TaskRouter.route('ما هو الذكاء الاصطناعي؟');
-      expect(r['intent'], 'chat');
-      final nextActions = (r['nextActions'] as List).join('\n');
-      // 旧文案是命令式「Proceed with … shell」；新文案只在禁止句里提到 shell。
-      expect(nextActions, isNot(contains('Proceed with')));
-      expect(nextActions, isNot(contains('use shell')));
-      expect(nextActions, contains('Ask the user'));
-      expect(nextActions, contains('do not proceed with shell commands'));
-    });
-
-    test('ToolRouter：阿拉伯语继续算作任务延续', () {
-      expect(ToolRouter.isApkTaskContinuation('أكمل'), isTrue);
-      expect(ToolRouter.isApkTaskContinuation('كملها'), isTrue);
-      expect(ToolRouter.isApkTaskContinuation('تابع'), isTrue);
-    });
-  });
-
   group('Fix 2：变更授权一把尺子', () {
     test('只读边界拦住 file 与 apk_note_write', () {
       const policy = SessionModePolicy(
@@ -306,7 +259,7 @@ void main() {
     });
   });
 
-  group('Fix 4：其余审计项（C4/C7/M1-MCP/M4-已删/M5/M8/M15/M16 + 次要项）', () {
+  group('Fix 4：其余审计项（C4/C7/M1-MCP/M4-已删/M8/M16 + 次要项；M5/M15 随路由删除）', () {
     setUp(() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
     });
@@ -363,49 +316,10 @@ void main() {
       expect(BuiltinDevAssistant.systemPromptCore, isNot(contains('简体中文')));
     });
 
-    test('M5：轨道名归一化 + 未知轨道如实回 report', () {
-      final normalized = ApkTaskRouter.route(
-        'احذف الإعلانات',
-        track: '  Ad   Handling ',
-      );
-      final tracks = List<Map<String, dynamic>>.from(normalized['tracks'] as List);
-      expect(tracks, hasLength(1));
-      expect(tracks.single['name'], 'Ad handling');
-      expect(normalized['trackSelection'], 'model');
-
-      final unknown = ApkTaskRouter.route('احذف الإعلانات', track: 'No Such Track');
-      expect(unknown['trackUnknown'], 'No Such Track');
-      expect(unknown['trackSelection'], 'suggested');
-
-      // TaskRouter 不再丢 trackUnknown（与 trackMenu 旧 bug 同一模式）。
-      final viaTaskRouter = TaskRouter.route(
-        'احذف الإعلانات',
-        track: 'No Such Track',
-      );
-      expect(viaTaskRouter['trackUnknown'], 'No Such Track');
-    });
-
-    test('M15：边界文案出现在 SO 路由上，不只 APK 路由', () {
-      final readOnly = TaskRouter.route(
-        '分析 so 的加密函数交叉引用',
-        boundaryOverride: ApkExecutionMode.analyzeOnly,
-      );
-      expect(readOnly['intent'], 'so_analysis');
-      expect(
-        readOnly['allowedBoundary'] as String,
-        contains('READ-ONLY'),
-      );
-      final modify = TaskRouter.route(
-        '分析 so 的加密函数交叉引用',
-        boundaryOverride: ApkExecutionMode.modify,
-      );
-      expect(
-        modify['allowedBoundary'] as String,
-        contains('modifications the user explicitly requested'),
-      );
-      final noOverride = TaskRouter.route('分析 so 的加密函数交叉引用');
-      expect(noOverride.containsKey('allowedBoundary'), isFalse);
-    });
+    // 2026-11-24（v111）：M5（轨道名归一化 + 未知轨道回报）与 M15
+    // （边界文案出现在各路由上）随路由层整体删除——两者都只能经由路由
+    // 载荷断言，无现存 API 可改写。边界本身的硬限制仍由 Fix 2 组与
+    // session_mode_boundary_test 覆盖。
 
     test('M8：子代理默认超时 10 分钟，且 schema 暴露 timeoutMs/maxSteps', () {
       expect(SubAgentDefinition.defaultTimeoutMs, 600000);
@@ -478,42 +392,9 @@ void main() {
       }
     });
 
-    test('次要项：菜单被滤空时给原因并撤掉选菜单的提示', () async {
-      final raw = await LocalToolsService.tryHandleToolCall(
-        LocalToolNames.routeTask,
-        <String, dynamic>{'goal': 'احذف الإعلانات من التطبيق'},
-        Assistant(
-          id: 'empty-menu-test',
-          name: 'Empty Menu Test',
-          localToolIds: const <String>[LocalToolNames.routeTask],
-        ),
-        conversationId: 'empty-menu-test',
-      );
-      expect(raw, isNotNull);
-      final payload = jsonDecode(raw!) as Map<String, dynamic>;
-      expect(payload['trackMenu'], isEmpty);
-      expect(payload['trackMenuEmptyReason'], contains('boundary/mode'));
-      expect(payload.containsKey('trackChoiceNote'), isFalse);
-    });
-
-    test('次要项：专项审查名与轨道定义不漂移', () {
-      final route = TaskRouter.route(
-        '分析 APK 的加解密、VPN 和虚拟机检测、截屏录屏、公告弹窗更新、登录和脱壳',
-      );
-      final audits = route['featureAudits'] as List<dynamic>;
-      final menu = route['trackMenu'] as List<dynamic>;
-      final menuNames = <String>{
-        for (final entry in menu) (entry as Map)['name'].toString(),
-      };
-      expect(audits, isNotEmpty);
-      for (final audit in audits) {
-        expect(
-          menuNames,
-          contains(audit['name']),
-          reason: '专项审查 ${audit['name']} 必须在轨道菜单里有同名轨道',
-        );
-      }
-    });
+    // 2026-11-24（v111）：「菜单被滤空时给原因」与「专项审查名与轨道定义
+    // 不漂移」两项随路由层整体删除（断言对象轨道菜单 / 选择提示 /
+    // 专项审查已不存在）。
 
     test('次要项：启动预载恢复已存边界 + 清除回自动', () async {
       final prefs = await SharedPreferences.getInstance();

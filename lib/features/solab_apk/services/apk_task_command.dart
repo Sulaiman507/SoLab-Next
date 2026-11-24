@@ -7,7 +7,7 @@ import '../../../core/services/local_tools/local_tool_names.dart';
 /// 「程序负责调度，LLM 负责判断」：对用户消息里的**明确单动作**（A 类），
 /// 由纯规则（零 LLM）解析出 Task Command——首轮唯一业务工具 + 固定参数 +
 /// 系统注入指令——LLM 只负责发出该次调用并如实转述结果，不再自拟
-/// route_task → report → notes → memory → tool_map 准备链。
+/// report → notes → memory → tool_map 准备链。
 ///
 /// 边界：
 /// - 只接 A 类；命中不了返回 null，完全走原路径（C 类行为不回退）。
@@ -99,7 +99,7 @@ class ApkTaskCommandDispatcher {
           },
           extra: 'This command is a fixed class-B chain: in one call the program completes FIELD_USAGE → '
               'WRITE_FIELD first → METHOD_BODY (authoritative writer smali) → caller summary,'
-              'Do not split into multiple probe calls, and do not call route_task first.\n'
+              'Do not split into multiple probe calls.\n'
               'On ok: judge only from evidence and llmJudgment'
               '(supports / refutes / needs verification) + primary locator + uncertainties; report status Located.\n'
               'On failureReason=NO_WRITER: report honestly "readers only, no writer",'
@@ -118,7 +118,7 @@ class ApkTaskCommandDispatcher {
           extra: 'This command is a fixed class-B chain: in one call the program completes keyword expansion → '
               'DexKit field-name/string dual probes → candidate-class aggregation → class_outline field'
               'enumeration → modifiability scoring, producing fieldCandidates[]. Do not split into multiple probe'
-              'calls, and do not call route_task first.\n'
+              'calls.\n'
               'On non-empty fieldCandidates: summarize the top 3-5 by score/form'
               '(fieldLocator + form + scoring basis), ask the user to confirm the target, then use '
               'FIELD_STATE_LOCATE to dig deeper; do not modify any field this round.\n'
@@ -359,7 +359,7 @@ class ApkTaskCommandDispatcher {
           'This round\'s user message was pre-routed by the program into Task Command $command'
           '(Direct Command 2.0, class-A explicit single action).\n'
           'Call tool $tool directly in the first round, passing the arguments as-is: ${jsonEncode(args)}\n'
-          'No route_task / get_current_apk_report / apk_note_read / '
+          'No get_current_apk_report / apk_note_read / '
           'get_apk_patch_memory / get_solab_tool_map or any other preparation round;'
           'do not call ask_user_input_v0 to ask how to proceed.\n'
           '$extra\n'

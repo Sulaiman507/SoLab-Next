@@ -88,8 +88,8 @@ void main() {
     'queues MCP tool calls and exposes their result through task status',
     () async {
       final queued = await _call(port, 'tools/call', <String, dynamic>{
-        'name': 'route_task',
-        'arguments': <String, dynamic>{'goal': '分析 APK', 'async': true},
+        'name': 'get_solab_tool_map',
+        'arguments': <String, dynamic>{'tool': 'dex_search', 'async': true},
       });
       final queuedText = _toolText(queued);
       final queuedEnvelope = jsonDecode(queuedText) as Map<String, dynamic>;
@@ -117,7 +117,7 @@ void main() {
       expect(task?['phase'], 'finished');
       expect(task?['progressPercent'], 100);
       expect(task?['elapsedMs'], isA<int>());
-      expect(task?['result'], contains('recommendedTools'));
+      expect(task?['result'], contains('dex_search'));
     },
   );
 
@@ -437,7 +437,7 @@ void main() {
       'protocolVersion': '2025-06-18',
     });
 
-    for (final tool in <String>['route_task', 'file', 'so_analyze']) {
+    for (final tool in <String>['dex_search', 'file', 'so_analyze']) {
       final response = await _call(port, 'tools/call', <String, dynamic>{
         'name': 'get_solab_tool_map',
         'arguments': <String, dynamic>{'tool': tool},
@@ -447,7 +447,7 @@ void main() {
 
     final repeated = await _call(port, 'tools/call', <String, dynamic>{
       'name': 'get_solab_tool_map',
-      'arguments': const <String, dynamic>{'tool': 'route_task'},
+      'arguments': const <String, dynamic>{'tool': 'dex_search'},
     });
     final envelope = jsonDecode(_toolText(repeated)) as Map<String, dynamic>;
 
@@ -486,7 +486,7 @@ void main() {
     }, sessionId: a);
 
     // A 建立自己的重复基线（同一参数调 3 次不同 tool 名，凑满窗口）
-    for (final tool in <String>['route_task', 'file', 'so_analyze']) {
+    for (final tool in <String>['dex_search', 'file', 'so_analyze']) {
       final r = await _call(port, 'tools/call', <String, dynamic>{
         'name': 'get_solab_tool_map',
         'arguments': <String, dynamic>{'tool': tool},
@@ -502,7 +502,7 @@ void main() {
     // A 重复首次调用的参数：应作为一次新观测正常执行。
     final repeatedA = await _call(port, 'tools/call', <String, dynamic>{
       'name': 'get_solab_tool_map',
-      'arguments': const <String, dynamic>{'tool': 'route_task'},
+      'arguments': const <String, dynamic>{'tool': 'dex_search'},
     }, sessionId: a);
     final replayEnvelope =
         jsonDecode(_toolText(repeatedA)) as Map<String, dynamic>;

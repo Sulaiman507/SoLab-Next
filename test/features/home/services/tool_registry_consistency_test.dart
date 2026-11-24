@@ -70,7 +70,7 @@ void main() {
     LocalToolNames.goalUpdate,
     LocalToolNames.subagent,
     LocalToolNames.file,
-    LocalToolNames.routeTask,
+    // 2026-11-24（v111）：路由工具已随路由层删除，不再登记。
     // 第 72 项：运行时控制面 11 个工具已接到 Agent 面（MCP 面刻意不发布）。
     ...LocalToolNames.runtimeControl,
   ];

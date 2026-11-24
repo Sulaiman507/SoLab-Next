@@ -24,10 +24,12 @@ void main() {
   });
 
   test('所有阶段不受调用次数限制，模型实际可见的文本量仍受限', () {
+    // 2026-11-24（v111）：原先用路由工具当任意读工具探针；路由删除后
+    // 改用同为 startup 阶段的 apkProjectInfo，断言的守卫行为不变。
     final guard = ApkAnalysisGuard()..begin('去广告');
     for (var i = 0; i < 12; i++) {
       expect(
-        guard.before(LocalToolNames.routeTask, {'goal': '去广告'}).allowed,
+        guard.before(LocalToolNames.apkProjectInfo, const {}).allowed,
         isTrue,
       );
     }
@@ -41,16 +43,16 @@ void main() {
       );
     }
     expect(
-      guard.before(LocalToolNames.routeTask, {'goal': '去广告'}).allowed,
+      guard.before(LocalToolNames.apkProjectInfo, const {}).allowed,
       isFalse,
     );
     expect(guard.before(LocalToolNames.apkPatchDex, const {}).allowed, isTrue);
   });
 
-  test('相同目标重复 route 不会重置分析状态', () {
+  test('相同目标重复 begin 不会重置分析状态', () {
     final guard = ApkAnalysisGuard()..begin('去广告');
     expect(
-      guard.before(LocalToolNames.routeTask, {'goal': '去广告'}).allowed,
+      guard.before(LocalToolNames.apkProjectInfo, const {}).allowed,
       isTrue,
     );
     guard.begin('去广告');
@@ -85,7 +87,7 @@ void main() {
 
   test('工作区分析后决策报告回读不受次数限制', () {
     final guard = ApkAnalysisGuard()..begin('去广告');
-    expect(guard.before(LocalToolNames.routeTask, const {}).allowed, isTrue);
+    expect(guard.before(LocalToolNames.apkProjectInfo, const {}).allowed, isTrue);
     expect(
       guard.before(LocalToolNames.apkProjectInfo, const {}).allowed,
       isTrue,

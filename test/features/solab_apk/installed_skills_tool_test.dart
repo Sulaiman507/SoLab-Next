@@ -57,38 +57,8 @@ void main() {
     },
   );
 
-  test(
-    'route task automatically activates a relevant installed Skill',
-    () async {
-      await provider.save(
-        const AgentSkill(
-          id: 'vip-route',
-          name: 'VIP 定位 Skill',
-          topics: ['VIP'],
-          content: '先检查会员等级字段的真实读取处。',
-        ),
-      );
-      const assistant = Assistant(
-        id: 'builtin-apk-mod',
-        name: 'APK Mod',
-        localToolIds: [
-          LocalToolNames.routeTask,
-          LocalToolNames.installedSkills,
-        ],
-      );
-
-      final raw = await LocalToolsService.tryHandleToolCall(
-        LocalToolNames.routeTask,
-        const {'goal': '分析会员等级逻辑'},
-        assistant,
-        agentSkillProvider: provider,
-      );
-      final payload = jsonDecode(raw!) as Map<String, dynamic>;
-      final active = payload['activeInstalledSkills'] as List;
-
-      expect(active, hasLength(1));
-      expect((active.single as Map)['id'], 'vip-route');
-      expect(payload['installedSkillInstruction'], contains('已在本轮生效'));
-    },
-  );
+  // 2026-11-24（v111）：「路由自动激活已装 Skill」随路由工具删除——
+  // 该断言只存在于路由载荷（activeInstalledSkills /
+  // installedSkillInstruction），无现存 API 可改写；已装 Skill 本身的
+  // 检索断言见上。
 }

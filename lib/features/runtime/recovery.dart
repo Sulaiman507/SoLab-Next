@@ -309,8 +309,8 @@ class RecoveryEngine {
       case FailurePattern.noEvidenceOnRoute:
         return RecoveryPlan(
           pattern: pattern,
-          strategy: 'The current route has no new evidence; re-route first, then look at other entries',
-          nextActions: const ['route_task', 'plan_probes'],
+          strategy: 'The current approach has no new evidence; check the tool map and plan different probes, then look at other entries',
+          nextActions: const ['get_solab_tool_map', 'plan_probes'],
           stayOnRoute: false,
           lesson: 'If one route finds nothing, switch routes; do not keep searching the same route',
         );
@@ -518,7 +518,10 @@ class RecoveryEngine {
     'scan_signature_check': 'run_task_command',
     'sign_apk': 'apk_sign',
     'collect_delivery': 'export_apk_report',
-    'plan_probes': 'route_task',
+    // 路由层已移除：plan_probes 在 MCP 面无等价工具，改指 get_solab_tool_map
+    //（查工具清单再从已声明入口中选探测手段；直接删项会使 faceName 回落到
+    // 原名 plan_probes——该名在 MCP 面不存在，模型会调一个不存在的工具）。
+    'plan_probes': 'get_solab_tool_map',
     'dex_outline': 'class_outline',
   };
 

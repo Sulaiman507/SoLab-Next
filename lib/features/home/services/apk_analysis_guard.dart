@@ -91,9 +91,11 @@ class ApkAnalysisGuard {
   String _apkFingerprint = '';
   String _reportFreshness = 'missing';
   // F-51（2026-10-04）：epoch = begin() 真正重置的次数（同 goal 幂等跳过不增）。
-  // callsUsed/tokenUsedEst 是「自最近一次 route_task 重置」的**回合累计**，
+  // callsUsed/tokenUsedEst 是「自 begin() 开启本回合以来」的**回合累计**，
   // 相邻两次读数 2→1 曾被当成故障——那是 epoch 切换。快照带 epoch/resetAt，
   // 调用方就能判断「读数属于哪个回合」。totalToolCalls 跨 epoch 永续单调。
+  // 回合起点（路由层移除后）：首次 analyze_apk_workspace 调用（见 before()），
+  // 以 fileName 为任务标识；同名重复分析不重置，换 APK 即开新回合。
   int _epoch = 0;
   DateTime? _resetAt;
   int _totalToolCalls = 0;
@@ -140,7 +142,23 @@ class ApkAnalysisGuard {
     _reportFreshness = 'missing';
   }
 
+  /// analyze_apk_workspace 的任务标识：工作目录内的 APK 文件名。fileName
+  /// 省略时（分析当前 APK）退回空串——此时无法靠文件名区分新任务，回合仅
+  /// 在首轮（_startedAt == null）开启；预算上限仍按旧回合累计，宁可不重置
+  /// 也不误删状态，模型触顶后走用户授权续期（grantBudget）。
+  static String _entryGoal(Map<String, dynamic> args) =>
+      (args['fileName'] ?? args['path'] ?? args['apkPath'] ?? '').toString();
+
   ApkAnalysisGuardDecision before(String name, Map<String, dynamic> args) {
+    // 路由层已移除：回合起点改为首次 analyze_apk_workspace 调用。它是每轮
+    // APK 分析的入口工具（成功调用即置 _workspaceAnalyzed），且 fileName 是
+    // 稳定的每任务标识；begin() 对同一标识幂等，任务内重复分析不会清状态，
+    // 换 APK（fileName 不同）即开新回合。重置必须在预算记账之前，故放在
+    // before() 而非 record()（record() 跑在结果返回后，首个定位/验证调用
+    // 已被 before() 记到旧回合账上）。
+    if (name == LocalToolNames.apkAnalyzeWorkspace) {
+      begin(_entryGoal(args));
+    }
     if (_startedAt == null) begin(jsonEncode(args));
     final action = args['action']?.toString();
     final blutterAction = args['blutterAction']?.toString();
@@ -477,7 +495,7 @@ class ApkAnalysisGuard {
     'budget': {
       'enabled': true,
       // F-51（2026-10-04）：epoch/resetAt 钉死「读数属于哪个回合」——
-      // callsUsed/tokenUsedEst 是自最近一次 route_task 重置的回合累计，
+      // callsUsed/tokenUsedEst 是自 begin() 开启本回合以来的回合累计，
       // 相邻读数 2→1 是 epoch 切换不是故障；totalToolCalls 跨回合单调。
       'epoch': _epoch,
       if (_resetAt != null) 'resetAt': _resetAt!.toIso8601String(),
@@ -785,8 +803,7 @@ class ApkAnalysisGuard {
   }
 
   ApkAnalysisPhase? _phaseFor(String name, Map<String, dynamic> args) {
-    if (name == LocalToolNames.routeTask ||
-        name == LocalToolNames.apkProjectInfo ||
+    if (name == LocalToolNames.apkProjectInfo ||
         (name == LocalToolNames.apkReport && args['section'] == 'decision')) {
       return ApkAnalysisPhase.startup;
     }
@@ -905,8 +922,8 @@ class ApkAnalysisGuard {
     return tracks;
   }
 
-  /// 词边界规则见 [containsAnyKeyword]（T4.2：与两个任务路由器共用一份
-  /// 实现，避免裸子串把 'isvip'、'apk' 之类的短词命中到无关文本上）。
+  /// 词边界规则见 [containsAnyKeyword]（T4.2：避免裸子串把 'isvip'、'apk'
+  /// 之类的短词命中到无关文本上）。
   static bool _containsTerms(String text, List<String> terms) =>
       containsAnyKeyword(text, terms);
 

@@ -518,7 +518,8 @@ IconData? localToolIconFor(String name, Map<String, dynamic> args) {
       return Lucide.BadgeInfo;
     case LocalToolNames.runTaskCommand:
       return Lucide.Workflow;
-    case LocalToolNames.routeTask:
+    // 旧历史渲染：route_task 已移除，字符串字面量仅用于显示旧会话中的调用。
+    case 'route_task':
       return Lucide.Signpost;
     case LocalToolNames.apkPatchMemory:
     case LocalToolNames.apkSavePatchMemory:

@@ -58,7 +58,7 @@ void main() {
   group('第 67 项：派发开关', () {
     test('策略段承诺的工具在闲聊轮也真实挂载（真机实测回归 2026-09-29）', () {
       // 实测缺陷：开发助手普通轮（非 apk_task）模型收到的工具面只有 Tier0
-      // 基础设施（route_task/memory/…），subagent/todo_write/todo_read/file
+      // 基础设施（memory/…），subagent/todo_write/todo_read/file
       // 一个都没有——但能力策略段照助手配置承诺了可派发。模型于是向用户
       // 「空头承诺派子代理」。
       //

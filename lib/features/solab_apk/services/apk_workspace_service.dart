@@ -151,7 +151,7 @@ class ApkWorkspaceService {
   }
 
   /// readReport 进程内缓存：报告 JSON 可达数百 KB~MB，一次任务内多处重复
-  /// 全量读盘+解码（project_info / route_task / 记忆保存 / 笔记…每次补丁
+  /// 全量读盘+解码（project_info / 记忆保存 / 笔记…每次补丁
   /// 流程触发 2-4 次）。按 (路径|大小|mtime) 失效，saveReport/clearReport
   /// 写时主动失效；返回浅拷贝防止调用方突变污染缓存。
   static Map<String, dynamic>? _reportCache;

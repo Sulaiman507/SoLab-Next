@@ -6951,8 +6951,6 @@
   "assistantEditLocalToolPlanProbesTitle": "Probe Suggestions",
   "assistantEditLocalToolRequestConfirmationSubtitle": "Wait for confirmation on high risk / unclear goal / conflicting evidence",
   "assistantEditLocalToolRequestConfirmationTitle": "Request User Confirmation",
-  "assistantEditLocalToolRouteTaskSubtitle": "Tool / skill / memory decisions",
-  "assistantEditLocalToolRouteTaskTitle": "Task Router",
   "assistantEditLocalToolRunTaskCommandSubtitle": "Class-B fixed-chain programmatic probes (FIELD_STATE_LOCATE)",
   "assistantEditLocalToolRunTaskCommandTitle": "Task Command Runner",
   "assistantEditLocalToolRunWorkflowSubtitle": "Run a saved workflow (AI-generated / HTTP / text orchestration)",

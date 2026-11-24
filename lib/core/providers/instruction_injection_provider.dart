@@ -32,17 +32,8 @@ class InstructionInjectionProvider with ChangeNotifier {
         '修改操作铁律：先用当前报告和最窄定位工具闭合证据，再执行唯一必要改点。除非用户要求跳过去签或 APK 工作台设为不开启，首次业务写入前必须用独立的 signature_bypass 工具对未改原包单独执行；用户指定模式时严格使用，未指定时跟随 APK 工作台设置。dpatch 和 original_apk 都必须使用返回的 outputPath 作为后续唯一输入，禁止直接修改原包或在已修改包上重复注入。用户已明确要求修改当前 APK 即视为授权；支持时一次调用 dryRun=true+applyAfterPreview=true，warning、无变更或目标不符会自动阻断。纯 dryRun 只允许一次，随后原样调用 applyArguments；写入失败沿用原 token，写入成功立即切换 nextInputPath。直接 DEX/SO 写回后签名，只有解码目录、资源或 Manifest 改动才重建。',
   };
 
-  /// V8 种子文本（V9 迁移的匹配基准之一）。
-  static const String _apkModSeedV8AskFirstPrompt =
-      '执行纪律：先精读用户原话并 route_task，只加载本轮相关工具、知识和 Skill；长报告只读摘要、目标分区和一次必要分页，禁止把 500 条结果从头读完。调用前核对当前 tools/list 与参数定义；工具没出现就查可用工具列表或改走已声明入口，禁止编造工具名、参数或路径。同一源 APK 只用一个以 App 名称命名的工作区，返回的 outputPath/nextInputPath 原样传递。目标明确直接执行；只在目标不明、方案实质分歧、预览不符或缺少决定性线索时一次问全。';
-  static const String _apkModSeedV8ModificationPrompt =
-      '修改操作铁律：先用当前报告和最窄定位工具闭合证据，再执行唯一必要改点。分析、去签、修改、构建和签名均可单独调用；除非用户要求跳过去签或 APK 工作台设为不开启，首次业务写入前必须用独立 signature_bypass 工具：用户指定 mode 时严格使用，未指定时跟随 APK 工作台设置。dpatch 和 original_apk 返回的 outputPath 是后续唯一输入，禁止直接修改原包；工具参数、预览和确认语义以当前写工具 schema 为准。直接 DEX/SO 写回后签名，只有解码目录、资源或 Manifest 改动才重建。';
-
-  /// 历史构建发布过、但未进入种子映射表的变体（V9 迁移同样要命中，
-  /// 否则老安装的注入文本永远对不上、升不了级）。
-  static const String _apkModSeedLegacyModificationPrompt =
-      '修改操作铁律：先用当前报告和最窄定位工具闭合证据，再执行唯一必要改点。签名兼容注入必须在业务修改之前完成，产物作为后续唯一输入；工具参数、预览和确认语义以当前写工具 schema 为准。直接 DEX/SO 写回后签名，只有解码目录、资源或 Manifest 改动才重建。';
-
+  /// V9 迁移的匹配基准：历史种子正文的前缀（完整旧正文含已删除的路由
+  /// 调用，不再全文保留；前缀足以区分历史种子与用户改写，见 v9 块）。
   final BusinessPreferences preferences;
   final InstructionInjectionStore _store;
   List<InstructionInjection> _items = const <InstructionInjection>[];
@@ -263,6 +254,9 @@ class InstructionInjectionProvider with ChangeNotifier {
   /// 版本 key 6：补充工具可用性、按需读取、统一路径和依赖/资源引用纪律；
   /// 只同步未被用户修改过的 v5 种子正文。
   /// 版本 key 7：签名兼容注入固定为原始 APK 的首次写操作，只执行一次。
+  /// 版本 key 9：历史种子正文按前缀同步（V8 中文纪律句前缀）。
+  /// 版本 key 10：路由层移除——两条种子纪律按旧英文正文前缀同步为新
+  /// 种子（模型自行决定工具；不确定时先查 get_solab_tool_map）。
   Future<void> ensureApkModSeed() async {
     try {
       final version = preferences.getInt(_apkModSeedVersionKey) ?? 0;
@@ -421,28 +415,58 @@ class InstructionInjectionProvider with ChangeNotifier {
 
       if (version < 9) {
         final seeds = {for (final item in _apkModSeedItems()) item.id: item};
-        const previousByid = <String, List<String>>{
+        // 历史种子正文的前缀匹配：V8/历史变体以中文纪律句开头，当前种子
+        // 已是英文正文，不会误命中；只同步未被用户改写过前缀的条目。
+        const previousPrefixesById = <String, List<String>>{
           'apk_mod_injection_ask_first': <String>[
-            _apkModSeedV8AskFirstPrompt,
+            '执行纪律：先精读用户原话并',
           ],
           'apk_mod_injection_modification_discipline': <String>[
-            _apkModSeedV8ModificationPrompt,
-            _apkModSeedLegacyModificationPrompt,
+            '修改操作铁律：先用当前报告和最窄定位工具闭合证据，再执行唯一必要改点。',
           ],
         };
         var changed = false;
         for (final item in _items) {
           final seed = seeds[item.id];
-          final previous = previousByid[item.id];
+          final prefixes = previousPrefixesById[item.id];
           if (seed == null ||
-              previous == null ||
-              !previous.contains(item.prompt)) {
+              prefixes == null ||
+              !prefixes.any(item.prompt.startsWith)) {
             continue;
           }
           await _store.update(item.copyWith(prompt: seed.prompt));
           changed = true;
         }
         await preferences.setInt(_apkModSeedVersionKey, 9);
+        if (changed) await loadAll();
+      }
+
+      // v10：路由层移除——两条种子纪律的旧英文正文按前缀同步为新种子
+      // （模型自行决定工具；不确定时先查 get_solab_tool_map）。前缀取到
+      // 新旧正文分岔处为止，只命中旧正文，不动用户改写过的条目。
+      if (version < 10) {
+        final seeds = {for (final item in _apkModSeedItems()) item.id: item};
+        const previousPrefixesById = <String, List<String>>{
+          'apk_mod_injection_modification_discipline': <String>[
+            'Modification discipline: analysis, signature bypass, signing, building, and cleanup can each be called alone; a standalone call executes directly without reading reports, notes, or patch memory and without',
+          ],
+          'apk_mod_injection_ask_first': <String>[
+            'Execution discipline: when a user instruction clearly maps to a single tool operation (e.g. signature bypass, signing, analysis, rebuild, modification, including a named mode or aliases like "the third one/DPatch"), call that tool directly in the first round with parameters from the injected resume state; then chain the follow-ups per the tool schema (sign a signature-bypass artifact immediately) and report the status at the end. This path does not read reports, notes, patch memory, or the tool map, and does not call',
+          ],
+        };
+        var changed = false;
+        for (final item in _items) {
+          final seed = seeds[item.id];
+          final prefixes = previousPrefixesById[item.id];
+          if (seed == null ||
+              prefixes == null ||
+              !prefixes.any(item.prompt.startsWith)) {
+            continue;
+          }
+          await _store.update(item.copyWith(prompt: seed.prompt));
+          changed = true;
+        }
+        await preferences.setInt(_apkModSeedVersionKey, 10);
         if (changed) await loadAll();
       }
     } catch (e) {
@@ -458,7 +482,7 @@ class InstructionInjectionProvider with ChangeNotifier {
         title: 'Modification Discipline',
         group: group,
         prompt:
-            'Modification discipline: analysis, signature bypass, signing, building, and cleanup can each be called alone; a standalone call executes directly without reading reports, notes, or patch memory and without calling route_task. For a business modification, first close the evidence with the current report and the narrowest locating tools, then apply only the single necessary change; unless the user asks to skip signature bypass or the APK workbench is set to off, the first business write must use the standalone signature_bypass tool: use the user-specified mode strictly, or follow the APK workbench setting when unspecified. The outputPath returned by dpatch and original_apk is the only input for subsequent steps; never modify the original package directly. Tool parameters, preview, and confirmation semantics follow the current write-tool schema. Sign right after a direct DEX/SO write-back; only rebuild when the decoded directory, resources, or Manifest changed.',
+            'Modification discipline: analysis, signature bypass, signing, building, and cleanup can each be called alone; a standalone call executes directly without reading reports, notes, or patch memory. For a business modification, first close the evidence with the current report and the narrowest locating tools, then apply only the single necessary change; unless the user asks to skip signature bypass or the APK workbench is set to off, the first business write must use the standalone signature_bypass tool: use the user-specified mode strictly, or follow the APK workbench setting when unspecified. The outputPath returned by dpatch and original_apk is the only input for subsequent steps; never modify the original package directly. Tool parameters, preview, and confirmation semantics follow the current write-tool schema. Sign right after a direct DEX/SO write-back; only rebuild when the decoded directory, resources, or Manifest changed.',
       ),
       InstructionInjection(
         id: 'apk_mod_injection_reference_analysis',
@@ -472,7 +496,7 @@ class InstructionInjectionProvider with ChangeNotifier {
         title: 'Execution Discipline',
         group: group,
         prompt:
-            'Execution discipline: when a user instruction clearly maps to a single tool operation (e.g. signature bypass, signing, analysis, rebuild, modification, including a named mode or aliases like "the third one/DPatch"), call that tool directly in the first round with parameters from the injected resume state; then chain the follow-ups per the tool schema (sign a signature-bypass artifact immediately) and report the status at the end. This path does not read reports, notes, patch memory, or the tool map, and does not call route_task; only when the operation has multiple modes and the user did not specify one, ask once and only about the mode. route_task is only for multi-step, cross-layer, or unclear-goal tasks. Read long reports only as summary, target sections, and one necessary page; never read 500 results from start to finish. Before calling, check the current tools/list and parameter definitions; if a tool is absent, check the available tool list or take a declared entry instead; never invent tool names, parameters, or paths. Use a single workspace named after the app for one source APK, and pass the returned outputPath/nextInputPath through unchanged. When the goal is unclear, approaches substantially disagree, a preview mismatches, or decisive clues are missing, ask everything at once.',
+            'Execution discipline: when a user instruction clearly maps to a single tool operation (e.g. signature bypass, signing, analysis, rebuild, modification, including a named mode or aliases like "the third one/DPatch"), call that tool directly in the first round with parameters from the injected resume state; then chain the follow-ups per the tool schema (sign a signature-bypass artifact immediately) and report the status at the end. This path does not read reports, notes, patch memory, or the tool map; only when the operation has multiple modes and the user did not specify one, ask once and only about the mode. For multi-step, cross-layer, or unclear-goal tasks, decide the tools yourself from the goal and the tool list; when unsure which tool fits, call get_solab_tool_map first. Read long reports only as summary, target sections, and one necessary page; never read 500 results from start to finish. Before calling, check the current tools/list and parameter definitions; if a tool is absent, check the available tool list or take a declared entry instead; never invent tool names, parameters, or paths. Use a single workspace named after the app for one source APK, and pass the returned outputPath/nextInputPath through unchanged. When the goal is unclear, approaches substantially disagree, a preview mismatches, or decisive clues are missing, ask everything at once.',
       ),
     ];
   }

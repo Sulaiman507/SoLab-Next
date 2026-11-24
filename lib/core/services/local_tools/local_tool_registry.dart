@@ -469,13 +469,6 @@ abstract final class LocalToolRegistry {
       tiers: {LocalToolTier.tier0},
       tracks: {flutterVip, dexNative, soAnalysis, fileOps},
     ),
-    LocalToolSpec(
-      name: LocalToolNames.routeTask,
-      title: 'Task Router',
-      subtitle: 'Tool / skill / memory decisions',
-      tiers: {LocalToolTier.tier0},
-      readOnly: true,
-    ),
     // ---- 运行时控制面（§7.4）：查状态、问用户、读产物、看证据 ----
     LocalToolSpec(
       name: LocalToolNames.taskStatus,
@@ -821,11 +814,6 @@ abstract final class LocalToolRegistry {
           return (
             title: l10n.assistantEditLocalToolFileTitle,
             subtitle: l10n.assistantEditLocalToolFileSubtitle,
-          );
-        case LocalToolNames.routeTask:
-          return (
-            title: l10n.assistantEditLocalToolRouteTaskTitle,
-            subtitle: l10n.assistantEditLocalToolRouteTaskSubtitle,
           );
         case LocalToolNames.taskStatus:
           return (

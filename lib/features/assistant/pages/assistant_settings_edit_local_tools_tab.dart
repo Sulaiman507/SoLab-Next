@@ -228,8 +228,6 @@ class _LocalToolsTab extends StatelessWidget {
         return Lucide.Cpu;
       case LocalToolNames.file:
         return Lucide.Files;
-      case LocalToolNames.routeTask:
-        return Lucide.Workflow;
       default:
         return Lucide.Wrench;
     }

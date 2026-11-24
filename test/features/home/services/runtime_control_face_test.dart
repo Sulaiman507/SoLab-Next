@@ -35,7 +35,7 @@ void main() {
   final full = Assistant(
     id: 'runtime-face',
     name: 'runtime',
-    localToolIds: [...LocalToolNames.runtimeControl, LocalToolNames.routeTask],
+    localToolIds: [...LocalToolNames.runtimeControl],
   );
 
   List<Map<String, dynamic>> definitionsOf(Assistant assistant) =>
@@ -51,7 +51,6 @@ void main() {
   test('工具面：11 个控制工具都发布，未挂载的助手一个都看不到', () {
     final names = publishedNames(full);
     expect(names, containsAll(LocalToolNames.runtimeControl));
-    expect(names, contains(LocalToolNames.routeTask));
 
     final off = publishedNames(const Assistant(id: 'plain', name: 'plain'));
     expect(off, isNot(contains(LocalToolNames.taskStatus)));
@@ -65,7 +64,11 @@ void main() {
     );
   });
 
-  test('工具面：schema 与 RuntimeTools.defs 单一来源，route_task 不重复发布', () {
+  // 2026-11-24（v111）：路由工具已删除——原先路由工具走既有专用
+  // handler/spec 发布、其余 11 个由 RuntimeTools.defs 单一来源生成的
+  // 区分已不存在；本组如今直接断言全部控制工具都由 RuntimeTools.defs
+  // 单一来源生成。
+  test('工具面：schema 与 RuntimeTools.defs 单一来源', () {
     final definitions = definitionsOf(full);
     final byName = <String, Map>{
       for (final entry in definitions)
@@ -74,9 +77,6 @@ void main() {
     };
     for (final def in RuntimeTools.defs) {
       expect(byName, contains(def.name), reason: def.name);
-      // route_task 走既有专用 handler/spec 发布（描述以注册表为准，比运行时
-      // def 更完整），其余 11 个由 RuntimeTools.defs 单一来源生成。
-      if (def.name == LocalToolNames.routeTask) continue;
       expect(
         byName[def.name]!['description'],
         def.description,
@@ -88,16 +88,6 @@ void main() {
         reason: def.name,
       );
     }
-    expect(
-      definitions
-          .where(
-            (entry) =>
-                ((entry['function'] as Map)['name']) ==
-                LocalToolNames.routeTask,
-          )
-          .length,
-      1,
-    );
   });
 
   test('执行期：分派真的到达 RuntimeTools（无任务时 NO_TASK 信封）', () async {
@@ -188,7 +178,7 @@ void main() {
     expect(only, isNot(contains('`patch_plan`')));
     expect(only, isNot(contains('`verify_apk`')));
     expect(only, isNot(contains('`workspace_cleanup`')));
-    expect(only, isNot(contains('`route_task`')));
+    // 2026-11-24（v111）：路由工具已删除，策略段不再点名它。
 
     final none = AgentCapabilityPolicy.hintFor(
       const Assistant(id: 'runtime-none', name: 'none'),

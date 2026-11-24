@@ -243,25 +243,27 @@ void main() {
     final prompts = {for (final item in provider.items) item.id: item.prompt};
     expect(
       prompts['apk_mod_injection_modification_discipline'],
-      contains('outputPath 是后续唯一输入'),
+      contains('is the only input for subsequent steps'),
     );
     expect(
       prompts['apk_mod_injection_modification_discipline'],
-      contains('单独调用直接执行'),
+      contains('a standalone call executes directly'),
     );
     expect(
       prompts['apk_mod_injection_reference_analysis'],
       contains('DT_NEEDED'),
     );
-    expect(prompts['apk_mod_injection_ask_first'], contains('500 条结果'));
     expect(
       prompts['apk_mod_injection_ask_first'],
-      contains('第一轮直接调用该工具'),
+      contains('never read 500 results from start to finish'),
     );
     expect(
       prompts['apk_mod_injection_ask_first'],
-      isNot(contains('并 route_task')),
+      contains('call that tool directly in the first round'),
     );
+    // 2026-11-24（v111）：旧断言「新种子不再提路由工具」随路由工具删除而
+    // 撤掉——新种子改为目标明确时第一轮直接调工具（上一条断言已锁定），
+    // 且此处不能再点名已删工具。
     await session.close();
 
     final reopened = await fixture.open();
@@ -283,8 +285,12 @@ void main() {
     addTearDown(fixture.dispose);
     final session = await fixture.open();
     final injections = InstructionInjectionStore(session.preferences);
-    // 手机端真实出现过的两条旧文本：V8 执行纪律（强制 route_task）与一段
+    // 手机端真实出现过的两条旧文本：V8 执行纪律（强制经路由工具分流）与一段
     // 从未进入种子映射表的历史修改铁律变体（孤儿文本，此前永远不会升级）。
+    // 2026-11-24（v111）注意：以下 V8 原文的开头前缀必须逐字保留——V9 迁移
+    // 按前缀匹配（'执行纪律：先精读用户原话并'），前缀内改动任一字都会让
+    // 迁移认不出老用户存量文本；前缀之后的内容不影响匹配。这是历史存量
+    // 数据，不是现存路由引用。另：v10 迁移随后把版本写到 10。
     await injections.save(const <InstructionInjection>[
       InstructionInjection(
         id: 'apk_mod_injection_ask_first',
@@ -315,17 +321,17 @@ void main() {
     final prompts = {for (final item in provider.items) item.id: item.prompt};
     expect(
       prompts['apk_mod_injection_ask_first'],
-      contains('第一轮直接调用该工具'),
+      contains('call that tool directly in the first round'),
     );
     expect(
       prompts['apk_mod_injection_modification_discipline'],
-      contains('单独调用直接执行'),
+      contains('a standalone call executes directly'),
     );
     expect(
       session.preferences.getInt(
         'apk_mod_knowledge_seed_version_instruction_injection',
       ),
-      9,
+      10,
     );
     await session.close();
   });

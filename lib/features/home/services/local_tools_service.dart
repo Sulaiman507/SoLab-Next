@@ -51,7 +51,6 @@ import '../../solab_apk/services/apk_rule_service.dart';
 import '../../solab_apk/services/apk_structural_service.dart';
 import '../../solab_apk/services/apk_task_chain_service.dart';
 import '../../solab_apk/services/apk_toolchain_service.dart';
-import 'task_router.dart';
 import 'tool_session_state.dart';
 import '../../solab_apk/services/apk_workspace_service.dart';
 import '../../solab_apk/services/value_calc_service.dart';
@@ -152,7 +151,6 @@ class LocalToolsService {
 
   static String? _lastSyncedSoWorkDir;
   static const _apkCheckpointTools = <String>{
-    LocalToolNames.routeTask,
     LocalToolNames.apkAnalyzeWorkspace,
     LocalToolNames.apkArchive,
     LocalToolNames.apkExportReport,
@@ -453,13 +451,11 @@ class LocalToolsService {
     LocalToolNames.runWorkflow: (args, context) =>
         _workflowHandler.handle(args, conversationId: _subAgentScope(context)),
     LocalToolNames.file: (args, context) => _handleFileUnified(args),
-    LocalToolNames.routeTask: _handleRouteTask,
     // 运行时控制面（§7.4 核心控制）：模型可见名 → RuntimeTools.handle。
     // 执行点在 wrapOrRun 之内，任务已按 scopeKey 绑定好；状态推进一律经
     // TaskRuntime.advance 的进入条件校验，模型改不动状态（§13.4）。
     for (final name in RuntimeTools.names)
-      if (name != LocalToolNames.routeTask)
-        name: (args, context) => RuntimeTools.handle(
+      name: (args, context) => RuntimeTools.handle(
           name,
           args,
           session: RuntimeBridge.instance.session,
@@ -584,9 +580,8 @@ class LocalToolsService {
   /// MCP 面可调用名单（互斥双模分区，2026-09-13 收口）。
   ///
   /// 设计契约：**agent 模式与 MCP 模式互斥，同一时间只用一种**；MCP 是
-  /// 纯工具执行面，Agent 独有的上下文/技能扩展不对外暴露——被剔除的四
-  /// 个正是 route_task `modeCapabilities.agentContextTools` 建模的扩展
-  /// （缺席时 route_task 已优雅降级为 mode=mcp，不推荐、不引用）：
+  /// 纯工具执行面，Agent 独有的上下文/技能扩展不对外暴露——被剔除的四个
+  /// 是 Agent 侧的上下文/技能扩展（只在 Agent 面声明，不发到 MCP 面）：
   /// - get_agent_runtime_guide：报告注入/记忆等 Agent 侧管线状态；
   /// - get_solab_skill / get_apk_knowledge / get_installed_skills：
   ///   Agent 按需技能与知识扩展。

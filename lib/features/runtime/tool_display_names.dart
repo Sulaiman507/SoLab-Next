@@ -18,7 +18,8 @@ const Map<String, String> _labels = <String, String>{
   LocalToolNames.apkExportReport: '导出报告',
   LocalToolNames.apkProjectInfo: '当前 APK 项目',
   LocalToolNames.apkListWorkspace: '列出工作区 APK',
-  LocalToolNames.routeTask: '路由任务',
+  // 旧历史渲染：route_task 已移除，字符串字面量仅用于显示旧会话中的调用。
+  'route_task': '路由任务',
   LocalToolNames.runTaskCommand: '执行任务命令',
   LocalToolNames.workspacePolicy: '读工作区策略',
   // 分析 / 定位

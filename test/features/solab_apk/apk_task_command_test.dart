@@ -64,7 +64,7 @@ void main() {
         const {'activeApk': '/w/app_成品.apk'},
       )!;
       expect(m.args['install'], true);
-      expect(m.directive, contains('系统确认页'));
+      expect(m.directive, contains('system confirmation page'));
       expect(m.directive, contains('Verified'));
       // 名词'安装包'句式不被安装意图劫持。
       expect(
@@ -182,7 +182,9 @@ void main() {
 
     test('指令包含禁止准备轮与状态口径约束', () {
       final m = ApkTaskCommandDispatcher.resolve('给当前apk签名', resume)!;
-      expect(m.directive, contains('route_task'));
+      // 2026-11-24（v111）：指令里原先点名的路由工具已随路由层删除；
+      // 禁止准备轮与状态口径约束仍由以下断言锁定。
+      expect(m.directive, contains('preparation round'));
       expect(m.directive, contains('Signed'));
     });
   });
@@ -199,7 +201,7 @@ void main() {
       expect(m.args['field'], 'isVip');
       expect(m.args['className'], 'UserInfoBean');
       expect(m.args['apkPath'], '/w/app.apk');
-      expect(m.directive, contains('B 类固定链'));
+      expect(m.directive, contains('fixed class-B chain'));
       expect(m.directive, contains('Located'));
     });
 
@@ -347,7 +349,7 @@ void main() {
         );
         expect(v['verdict'], 'WARN');
         expect(v['failureReason'], 'LINEAGE_UNTRACKED');
-        expect(v['claimableStatus'], contains('来源需人工确认'));
+        expect(v['claimableStatus'], contains('origin needs manual confirmation'));
       });
 
       test('install SUCCESS → claimable 升级为 Verified（R9 设备侧证据）', () {
@@ -377,7 +379,7 @@ void main() {
           },
         );
         expect(v['verdict'], 'PASS');
-        expect(v['claimableStatus'], contains('Verified（'));
+        expect(v['claimableStatus'], contains('Verified ('));
         expect((v['checks']['deviceInstall'] as Map)['pass'], true);
       });
 
@@ -400,8 +402,8 @@ void main() {
         expect(device['pass'], false);
         expect(device['failureReason'], 'INSTALL_CONFLICT_SIGNATURE_OR_VERSION');
         expect(v['claimableStatus'], contains('Signed'));
-        expect(v['claimableStatus'], contains('安装未完成'));
-        expect(v['claimableStatus'], isNot(contains('Verified（')));
+        expect(v['claimableStatus'], contains('installation not finished'));
+        expect(v['claimableStatus'], isNot(contains('Verified (')));
       });
     });
   });
@@ -428,7 +430,7 @@ void main() {
       expect(m.tool, LocalToolNames.runTaskCommand);
       expect(m.args['semantic'], '哪些字段可能控制会员');
       expect(m.args['apkPath'], '/w/app.apk');
-      expect(m.directive, contains('禁止直接修改'));
+      expect(m.directive, contains('do not modify any field this round'));
     });
 
     test('无「字段」语义词不误命中（FIELD_STATE_LOCATE/否决行为不变）', () {
@@ -666,7 +668,7 @@ void main() {
       ]);
       expect(verdict['verdict'], 'SIGNATURE_READ_ONLY');
       expect(verdict['needsSignatureBypass'], false);
-      expect(verdict['reason'], contains('三方平台 SDK'));
+      expect(verdict['reason'], contains('third-party platform SDKs'));
     });
 
     test('_summarizeSignatureVerdict：应用级 gate 压过三方 SDK → 仍 confirmed（B8）', () {

@@ -79,7 +79,8 @@ ToolStepFamily toolStepFamilyOf(String name, Map<String, dynamic> args) {
     case LocalToolNames.planProbes:
     case LocalToolNames.verifyApk:
     case LocalToolNames.runTaskCommand:
-    case LocalToolNames.routeTask:
+    // 旧历史渲染：route_task 已移除，字符串字面量仅用于显示旧会话中的调用。
+    case 'route_task':
       return ToolStepFamily.task;
     case LocalToolNames.goalGet:
     case LocalToolNames.goalCreate:

@@ -846,7 +846,7 @@ class ApkTaskChainService {
               'method, first dryRun with patch_apk_dex_methods voidMethods/sdkPackages,'
               'or remove components via patch_apk_manifest; direct modification inside this chain is forbidden this round.'
           : 'The fixed chain found no confirmable init candidate. Report as it is; retry with the vendor parameter specifying'
-              'the SDK package name, or switch to route_task for free exploration.',
+              'the SDK package name, or explore freely with get_solab_tool_map and dex_search.',
     };
   }
 

@@ -238,7 +238,7 @@ class McpToolService extends ChangeNotifier {
               toolName: toolName,
               errorMessage:
                   'External MCP server unavailable (${s.name}): ${error.toString().split('\n').first}. '
-                  'This capability is available locally — use the local tools (so_*/analyze_*/file_*/route_task) instead, or check the server connection.',
+                  'This capability is available locally — use the local tools (so_*/analyze_*/file_*) instead, or check the server connection.',
             ),
           );
         }

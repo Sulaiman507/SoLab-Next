@@ -485,9 +485,6 @@ class ToolHandlerService {
                 'Use the previous result directly, or change the parameters and analysis path; do not repeat the same call.',
           );
         }
-        if (name == LocalToolNames.routeTask) {
-          subAgentAnalysisGuard.begin((args['goal'] ?? '').toString());
-        }
         final budget = subAgentAnalysisGuard.before(name, args);
         if (!budget.allowed) {
           return _toolError(
@@ -869,10 +866,7 @@ $prompt''';
         }
 
         // SoLab：APK 分析预算守卫（任务级，见 docs/上游对接进度.md §12.5-A）。
-        // `route_task` 开新目标时重置预算与阶段；非 APK 工具 `before()` 直接放行。
-        if (name == LocalToolNames.routeTask) {
-          solabApkGuard.begin((args['goal'] ?? '').toString());
-        }
+        // 非 APK 工具 `before()` 直接放行。
         final solabBudget = solabApkGuard.before(name, args);
         if (!solabBudget.allowed) {
           return apkGuardBlockEnvelope(

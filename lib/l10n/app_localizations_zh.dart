@@ -14356,12 +14356,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assistantEditLocalToolRequestConfirmationTitle => '请求用户确认';
 
   @override
-  String get assistantEditLocalToolRouteTaskSubtitle => '工具/技能/记忆决策';
-
-  @override
-  String get assistantEditLocalToolRouteTaskTitle => '任务路由';
-
-  @override
   String get assistantEditLocalToolRunTaskCommandSubtitle =>
       'B 类固定链程序化探针（FIELD_STATE_LOCATE）';
 
@@ -29858,12 +29852,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get assistantEditLocalToolRequestConfirmationTitle => '请求用户确认';
-
-  @override
-  String get assistantEditLocalToolRouteTaskSubtitle => '工具/技能/记忆决策';
-
-  @override
-  String get assistantEditLocalToolRouteTaskTitle => '任务路由';
 
   @override
   String get assistantEditLocalToolRunTaskCommandSubtitle =>
@@ -45441,12 +45429,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get assistantEditLocalToolRequestConfirmationTitle => '請求用戶確認';
-
-  @override
-  String get assistantEditLocalToolRouteTaskSubtitle => '工具/技能/記憶決策';
-
-  @override
-  String get assistantEditLocalToolRouteTaskTitle => '任務路由';
 
   @override
   String get assistantEditLocalToolRunTaskCommandSubtitle =>

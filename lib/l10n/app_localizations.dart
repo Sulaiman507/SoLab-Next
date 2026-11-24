@@ -26756,18 +26756,6 @@ abstract class AppLocalizations {
   /// **'Request User Confirmation'**
   String get assistantEditLocalToolRequestConfirmationTitle;
 
-  /// No description provided for @assistantEditLocalToolRouteTaskSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Tool / skill / memory decisions'**
-  String get assistantEditLocalToolRouteTaskSubtitle;
-
-  /// No description provided for @assistantEditLocalToolRouteTaskTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Task Router'**
-  String get assistantEditLocalToolRouteTaskTitle;
-
   /// No description provided for @assistantEditLocalToolRunTaskCommandSubtitle.
   ///
   /// In en, this message translates to:

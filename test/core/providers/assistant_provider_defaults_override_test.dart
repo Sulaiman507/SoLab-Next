@@ -76,7 +76,6 @@ void main() {
     expect(
       apkMod.localToolIds,
       containsAll(const [
-        'route_task',
         'get_current_apk_report',
         'analyze_apk_workspace',
         'so_patch_into_apk',

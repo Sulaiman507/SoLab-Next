@@ -1,5 +1,6 @@
-/// 关键词命中判定——T4.2 的收敛点：三个路由器（ApkTaskRouter / TaskRouter /
+/// 关键词命中判定——T4.2 的收敛点：原三个调用方（ApkTaskRouter / TaskRouter /
 /// ApkAnalysisGuard）此前各写一份，语义已经漂移（有的裸 `contains`，有的带边界）。
+/// 路由器已移除，现仅 ApkAnalysisGuard 使用本文件。
 ///
 /// 规则：**短 ASCII 词**（长度 ≤ 3，且只含小写字母或数字）必须按词边界命中。
 /// 裸子串匹配会把 `so`/`apk`/`vip` 命中到 `also`、`flapkapk`、`viptools`

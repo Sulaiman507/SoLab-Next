@@ -56,7 +56,6 @@ void main() {
         LocalToolNames.classOutline,
         LocalToolNames.smaliRead,
         LocalToolNames.soAnalyze,
-        LocalToolNames.routeTask,
       ],
     );
     final descriptions =
@@ -68,7 +67,8 @@ void main() {
             .join('\n');
 
     expect(descriptions, contains('independently callable'));
-    expect(descriptions, contains('never mandatory'));
+    // 2026-11-24（v111）：'never mandatory' 是已删路由工具描述里的措辞，
+    // 现存逆向工具描述中已无此句；独立起步仍由上下两条断言锁定。
     expect(descriptions, contains('no fixed prerequisite chain'));
   });
 

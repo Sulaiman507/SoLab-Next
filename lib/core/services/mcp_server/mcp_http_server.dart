@@ -220,7 +220,7 @@ class McpHttpServer extends ChangeNotifier {
   /// - ask_user_input_v0 / text_to_speech——依赖 App 内弹窗与 TTS 回调；
   /// - get_agent_runtime_guide / get_solab_skill / get_apk_knowledge /
   ///   get_installed_skills——Agent 独有的上下文与技能扩展
-  ///   （route_task modeCapabilities.agentContextTools，MCP 缺席时优雅降级）。
+  ///   （MCP 缺席时优雅降级）。
   /// MCP initialize 标准指令：注入外部 agent 系统提示，教它入口链路与
   /// 分层判定（尤其 Blutter：外部 agent 不懂何时该走 Dart 层）。
   /// 使用英文短文本：避免外部网页端/客户端对 UTF-8 中文错误解码显示乱码。
@@ -1021,7 +1021,6 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   /// schema 里）与流程入口。其余工具描述截断，全量按需从
   /// get_solab_tool_map 读取（与 App 内 Schema 懒加载同思路）。
   static const Set<String> _schemaKeepFullIds = <String>{
-    LocalToolNames.routeTask,
     LocalToolNames.apkPatchDex,
     LocalToolNames.apkSignatureBypass,
     LocalToolNames.apkPatchManifest,

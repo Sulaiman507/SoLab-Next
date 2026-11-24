@@ -19,8 +19,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   /// 开发助手的工具集（与 BuiltinDevAssistant.toolIds 同源）。
+  /// 2026-11-24（v111）：路由工具已删除，不再列入。
   const devTools = <String>{
-    LocalToolNames.routeTask,
     LocalToolNames.workspacePolicy,
     LocalToolNames.file,
     LocalToolNames.todoWrite,
@@ -193,7 +193,7 @@ void main() {
       expect(json['merged'], contains('复核'));
       expect(
         prompts.last,
-        allOf(contains('团队总目标'), contains('结论 1')),
+        allOf(contains('Team goal:'), contains('结论 1')),
         reason: '下游成员要能看到上游结论（简化 mailbox）',
       );
     });
@@ -250,7 +250,7 @@ void main() {
       expect(
         outcome.warnings.join('\n'),
         allOf(
-          contains('用户已中止这次专家团运行'),
+          contains('The user aborted this expert-team run'),
           contains('复核'),
         ),
       );
@@ -270,7 +270,7 @@ void main() {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       expect(decoded['ok'], isFalse);
       expect(decoded['error'], 'subagent_domain_mismatch');
-      expect('${decoded['message']}', contains('逆向域'));
+      expect('${decoded['message']}', contains('reverse-engineering domain'));
     });
 
     test('名单面双向隔离：逆向助手点开发域角色 / 开发助手点 apk-team 都拒绝', () async {
@@ -284,7 +284,7 @@ void main() {
       final decodedAgent = jsonDecode(byAgent) as Map<String, dynamic>;
       expect(decodedAgent['ok'], isFalse);
       expect(decodedAgent['error'], 'subagent_domain_mismatch');
-      expect('${decodedAgent['message']}', contains('开发'));
+      expect('${decodedAgent['message']}', contains('development domain'));
 
       // 开发助手（dev 域）点名逆向域预置团 apk-team。
       final byTeam = await handler.handle(

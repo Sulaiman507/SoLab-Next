@@ -72,7 +72,7 @@ abstract final class ToolArgumentGuard {
     _applyPathAliases(schema, args);
 
     // 必填缺失：发布契约里标了 required 就必须给（DEF-18 实测：dex_search
-    // 的 path、route_task 的 goal 标了 required 却能省略，契约与实现两套口径）。
+    // 的 path 标了 required 却能省略，契约与实现两套口径）。
     final required = schema['required'];
     if (required is List) {
       for (final raw in required) {

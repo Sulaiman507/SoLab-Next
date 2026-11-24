@@ -165,13 +165,6 @@ abstract final class AgentCapabilityPolicy {
         'unresolved conflicts.',
       );
     }
-    if (mounted.contains(LocalToolNames.routeTask)) {
-      lines.add(
-        'Record which route (dex/native/flutter) you are following, and why, '
-        'with `route_task`; a route is the current hypothesis, so re-record it '
-        'when it changes.',
-      );
-    }
     if (mounted.contains(LocalToolNames.evidenceQuery)) {
       lines.add(
         'Before stating a conclusion, check `evidence_query` to confirm the '

@@ -233,7 +233,7 @@ class SolabApkSkills {
         'requiredReportSections': ['summary', 'ads'],
         'steps': [
           'Read decision via get_current_apk_report first to confirm target scope and unpacking state (if packed, confirm unpacking first).',
-          'route_task returns candidate evidence routes, not a fixed call chain. With an existing qualifiedId, VA, field locator, string reference or reference artifact, start directly from the matching tool; read the world book, user skills or runtime guide only when new information could change the decision.',
+          'There is no router and no fixed call chain: decide the tools yourself from the goal and the tool list. With an existing qualifiedId, VA, field locator, string reference or reference artifact, start directly from the matching tool; when unsure which tool fits, call get_solab_tool_map first; read the world book, user skills or runtime guide only when new information could change the decision.',
           'Before calling, trust the current tools/list and tool schemas; if a tool is missing, check the available-tool entry or use a currently declared tool — never use stale tool names or guess parameters or paths.',
           'Use exactly one workspace named after the app for the same source APK; pass every outputPath, nextInputPath, qualifiedId, VA and previewToken downstream verbatim.',
           'Unless the user asks to skip it or the Workbench disables it, run the standalone signature_bypass tool on the unmodified original before the first business write: an explicit mode wins, otherwise follow the Workbench setting. Both dpatch and original_apk must continue from the returned outputPath; never modify the original directly; keep signatureBypass=false explicitly afterward. Never re-run or back-fill bypass on an already modified APK. If install crashes, keep the original, regenerate the artifact with another mode, and retest.',
@@ -474,7 +474,7 @@ class SolabApkSkills {
     if (payload['error'] == null) {
       payload['id'] = skill;
       payload['activation'] = {
-        'mode': 'task_router',
+        'mode': 'direct',
         'status': 'active',
         'trigger': activationHints[skill],
         'rules': activationRules[skill] ?? const <String>[],

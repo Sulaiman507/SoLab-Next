@@ -108,13 +108,13 @@ abstract final class TaskChainVerdicts {
       switch (verdict) {
         TaskChainVerdict.probeUnavailable => const <String>[
           'First confirm the environment and workspace are ready (analyze_apk_workspace / get_workspace_policy), then rerun this chain',
-          'If it still fails with a healthy environment, explore freely with route_task or search keywords directly with dex_search',
+          'If it still fails with a healthy environment, explore freely (decide the tools yourself from the goal; call get_solab_tool_map when unsure) or search keywords directly with dex_search',
           'Do not report a probe failure as "this semantic does not exist"',
         ],
         TaskChainVerdict.notApplicable => const <String>[
           'Add a more specific semantic description (including UI text / class-name fragments / switch names) and rerun this chain',
           'Confirm the currently bound APK is the target package (boundApk from get_apk_project_info)',
-          'Explore freely with route_task, or search on-screen text / keywords directly with dex_search',
+          'Explore freely (decide the tools yourself from the goal; call get_solab_tool_map when unsure), or search on-screen text / keywords directly with dex_search',
           'Do not claim the feature does not exist just because there are zero candidates, and do not invent fields',
         ],
         TaskChainVerdict.inconclusive => const <String>[

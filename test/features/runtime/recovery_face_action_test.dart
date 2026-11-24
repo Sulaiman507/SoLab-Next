@@ -139,7 +139,7 @@ void main() {
       'mcp_task_status',
     );
     expect(RecoveryEngine.faceName('artifact_read', mcp: true), 'file');
-    expect(RecoveryEngine.faceName('plan_probes', mcp: true), 'route_task');
+    expect(RecoveryEngine.faceName('plan_probes', mcp: true), 'get_solab_tool_map');
     expect(RecoveryEngine.faceName('request_confirmation', mcp: true), isNull);
     expect(RecoveryEngine.faceName('verify_apk', mcp: true), isNull);
     expect(RecoveryEngine.faceName('workspace_cleanup', mcp: true), isNull);

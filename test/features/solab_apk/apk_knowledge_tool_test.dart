@@ -124,7 +124,7 @@ void main() {
   });
 
   test(
-    'APK knowledge skips the entry already prefetched by route_task',
+    'APK knowledge skips the entry already prefetched in this conversation',
     () async {
       await provider.addBook(
         const WorldBook(
@@ -155,7 +155,7 @@ void main() {
         localToolIds: [LocalToolNames.apkKnowledge],
       );
       ToolSessionState.recordPrefetchedKnowledge(
-        'conversation:route-1',
+        'conversation:prefetch-1',
         '首条知识',
       );
 
@@ -167,7 +167,7 @@ void main() {
         },
         assistant,
         worldBookProvider: provider,
-        conversationId: 'route-1',
+        conversationId: 'prefetch-1',
       );
 
       final payload = jsonDecode(raw!) as Map<String, dynamic>;

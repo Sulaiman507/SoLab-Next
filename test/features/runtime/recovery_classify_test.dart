@@ -143,7 +143,7 @@ void main() {
       'so_analyze',
     ], mcp: true);
     expect(mcp, contains('mcp_task_status'));
-    expect(mcp, contains('route_task'));
+    expect(mcp, contains('get_solab_tool_map'));
     expect(mcp, contains('so_analyze'));
     expect(mcp, isNot(contains('request_confirmation')));
     expect(mcp, isNot(contains('task_status')));

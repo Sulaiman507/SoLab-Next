@@ -15044,13 +15044,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'طلب تأكيد المستخدم';
 
   @override
-  String get assistantEditLocalToolRouteTaskSubtitle =>
-      'قرارات الأدوات والمهارات والذاكرة';
-
-  @override
-  String get assistantEditLocalToolRouteTaskTitle => 'موجه المهام';
-
-  @override
   String get assistantEditLocalToolRunTaskCommandSubtitle =>
       'مجسّات برمجية لسلاسل ثابتة من الفئة B ‏(FIELD_STATE_LOCATE)';
 

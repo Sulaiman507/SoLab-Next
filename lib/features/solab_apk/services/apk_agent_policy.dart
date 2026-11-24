@@ -21,31 +21,6 @@ abstract final class ApkAgentPolicy {
     'apk_note_write',
   };
 
-  /// 2026-11-24 审计次要项（reportOnly）：本函数先判 modify 再判 report；
-  /// reportOnly 目前只是文本——唯一活效果是 allowedBoundary 里那句
-  /// 「只读事实并出报告」，边界层并不像按钮边界那样强制它。刻意如此：
-  /// 报告目标仍可读一切工具，限制只在措辞里；若将来要把它变成真模式，
-  /// 须像 boundary 一样接进 filterDefinitions/denyReason。
-  static ApkExecutionMode executionModeFor(String goal) {
-    final text = goal.trim().toLowerCase();
-    // 拉丁动词用词边界（2026-11-24：裸子串把 design/signal/assign 误判为
-    // sign、prefix 误判为 fix）；中文/阿拉伯语无词边界，走子串匹配。
-    if (RegExp(
-      r'修改|修复|打补丁|补丁|去广告|解锁|精简|删除|移除|替换|写入|回填|回编|重打包|重新打包|签名|构建|安装|\bpatch\b|\bmodify\b|\bfix\b|\brebuild\b|\bsign\b|'
-      r'احذف|حذف|أزل|إزالة|عدّل|تعديل|صلّح|إصلاح|وقّع|توقيع|ثبّت|تثبيت|فكك|تفكيك|ادمج|دمج|تجاوز|أعد بناء|بناء|ابنِ|ابن|ركّب|نفّذ|نفذ|استبدل|استبدال|أزل التحقق|إزالة التحقق',
-      caseSensitive: false,
-    ).hasMatch(text)) {
-      return ApkExecutionMode.modify;
-    }
-    if (RegExp(
-      r'报告|汇报|总结|report|summary|تقرير|ملخص|لخّص|اعرض',
-      caseSensitive: false,
-    ).hasMatch(text)) {
-      return ApkExecutionMode.reportOnly;
-    }
-    return ApkExecutionMode.analyzeOnly;
-  }
-
   /// Agent 与 MCP 共用的判断契约。两种模式必须原样注入这一段，避免证据
   /// 标准、反混淆策略和停止条件各写一份后逐渐漂移。
   ///

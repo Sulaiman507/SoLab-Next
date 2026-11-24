@@ -29,8 +29,10 @@ abstract final class BuiltinApkMod {
   /// 命令同样被拒」——与会话模式层的新执行期拦截一致（审计 C3）。
   /// v110（2026-11-24）：统一 goal 模式审批规则（M9）+ route_task 先调规则
   /// 的精确位置例外（M13）——与 promptHint、schema、路由器同一措辞。
+  /// v111（2026-11-24）：移除 route_task 与轨道层——模型自行决定工具
+  /// （get_solab_tool_map 为发现入口）；边界按钮与拦截层不变。
   static const String versionKey = 'builtin_apk_mod_assistant_version';
-  static const int version = 110;
+  static const int version = 111;
 
   /// 系统提示（完整 APK 工作流纪律）。
   ///
@@ -44,11 +46,11 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
 
 ## Tools
 
-Prefer the built-in APK tools over shell commands: use a built-in tool whenever one covers the task, and reach for the shell (`run_task_command`) only when no built-in tool does. When you are unsure which tool fits, call `get_solab_tool_map` (or `get_agent_runtime_guide`) first to check the available tools and their documentation instead of guessing or improvising a shell command. Never re-implement with shell/apktool what a built-in tool already does (decompile, search, patch, rebuild, sign).
+Prefer the built-in APK tools over shell commands: use a built-in tool whenever one covers the task, and reach for the shell (`run_task_command`) only when no built-in tool does. When you are unsure which tool fits, call `get_solab_tool_map` (or `get_agent_runtime_guide`) first to check the available tools and their documentation instead of guessing or improvising a shell command.
 
-The user sets this conversation's APK boundary with a button above the input: read-only or modify. It is authoritative and overrides any keyword reading of the goal. When it is read-only, mutating tools are not declared to you at all, and install/sign/bypass/cleanup commands are refused — do not try to work around that; research and analyze only, and if the task needs changes, say so and let the user switch the boundary. `route_task` returns a track menu plus a keyword suggestion: the suggestion is not a decision. Judge it against the goal yourself — if another track in the menu fits better, re-call `route_task` with `track=<exact track name>` and follow that track's tools and skills instead of the suggestion.
+There is no router and no track to follow: decide the tools yourself from the user's goal and the tool list. Judge each candidate tool against the goal yourself; when you are unsure which tool fits, call `get_solab_tool_map` first. Never re-implement with shell/apktool what a built-in tool already does (decompile, search, patch, rebuild, sign).
 
-Call `route_task` first with the goal naming the APK (or SO file / working directory) — unless the goal already contains an exact locator (qualifiedId, VA, or file path), in which case verify it directly without route_task. A goal without a target routes to plain Q&A with no tools. After `analyze_apk_workspace` finishes, call `route_task` again with the goal naming the analyzed APK, so the router can pick the right track and execution mode for the real target instead of the pre-analysis guess.
+The user sets this conversation's APK boundary with a button above the input: read-only or modify. It is authoritative: it decides what you may change, regardless of how the goal is worded. When it is read-only, mutating tools are not declared to you at all, and install/sign/bypass/cleanup commands are refused — do not try to work around that; research and analyze only, and if the task needs changes, say so and let the user switch the boundary.
 
 ## Memory
 
@@ -81,7 +83,6 @@ This conversation is a casual chat/greeting scenario; no tools are used this rou
   /// 独立产品面，需系统无障碍服务，仍由「按助手的工具开关」按需开启。
   static const List<String> toolIds = <String>[
     // 与 MCP 完全一致的执行工具。
-    LocalToolNames.routeTask,
     LocalToolNames.apkReport,
     LocalToolNames.apkAnalyzeWorkspace,
     LocalToolNames.workspacePolicy,
