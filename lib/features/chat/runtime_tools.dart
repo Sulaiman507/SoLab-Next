@@ -231,7 +231,7 @@ class RuntimeTools {
       parameters: {
         'type': 'object',
         'properties': {
-          'keepAnalysis': {'type': 'boolean', 'description': 'Keep analysis and evidence directories when diagnosing a failure'},
+          'keepAnalysis': {'type': 'boolean', 'description': 'Keep analysis and evidence directories (default true; pass false only to purge them when diagnosing is done)'},
         },
       },
     ),
@@ -260,7 +260,13 @@ class RuntimeTools {
     final runtime = session.runtime;
     final task = await session.taskFor(scopeKey);
     if (task == null) {
-      return _fail(name, 'NO_TASK', 'This conversation has no task yet. Set a working directory and pick an APK first.').toToolText();
+      return _fail(
+        name,
+        'NO_TASK',
+        // 2026-11-24 审计 M14：旧文案只说「先设定工作目录 واختر APK」 دون أن
+        // يقول من يفعل ذلك — ولا أداة تستطيع فعله. صرّح أن الإجراء على المستخدم.
+        'This conversation has no task yet. Ask the user to set a working directory and pick an APK on the APK workbench first — no tool can do this for you; do not proceed with shell commands until a target is named.',
+      ).toToolText();
     }
 
     try {
@@ -902,17 +908,28 @@ class RuntimeTools {
     );
 
     var advancedTo = '';
+    String? advanceNote;
+    // 2026-11-24 审计 M7：Verified 过去只认工程验证——行为未验证的包也被
+    // 标成「已验证」。只有工程 + 行为双通过才推进；否则如实说明缺什么。
+    // 行为观察由模型在 args['behavior'] 里提供（见上），或用户在设备上
+    // 确认后由 record_apk_patch_verification 登记。
+    final behaviorPassed = merged.behaviorStatus == CheckStatus.passed;
     if (merged.engineeringStatus == CheckStatus.passed &&
         task.status == TaskStatus.signed) {
-      try {
-        final t = await runtime.advance(
-          task.id,
-          TaskStatus.verified,
-          reason: 'Engineering verification fully passed',
-        );
-        advancedTo = t.status.label;
-      } on AdvanceRejection {
-        // 状态没到位就不推进，报告里如实体现
+      if (behaviorPassed) {
+        try {
+          final t = await runtime.advance(
+            task.id,
+            TaskStatus.verified,
+            reason: 'Engineering and behavior verification fully passed',
+          );
+          advancedTo = t.status.label;
+        } on AdvanceRejection {
+          // 状态没到位就不推进，报告里如实体现
+        }
+      } else {
+        advanceNote =
+            'Engineering verification passed, but behavior was not runtime-verified (status: ${merged.behaviorStatus.id}); task stays ${task.status.label} until the behavior is observed (verify_apk with behavior observations) or the user confirms it on-device.';
       }
     }
 
@@ -927,10 +944,15 @@ class RuntimeTools {
         'behavior': merged.behaviorStatus.id,
         'notVerified': merged.notVerified,
         if (advancedTo.isNotEmpty) 'status': advancedTo,
+        'statusAdvanced': advancedTo.isNotEmpty,
+        if (advanceNote != null) 'statusAdvanceNote': advanceNote,
       },
-      warnings: merged.notVerified.isEmpty
-          ? const []
-          : ['Unverified items: ${merged.notVerified.join(', ')}'],
+      warnings: [
+        ...merged.notVerified.isEmpty
+            ? const <String>[]
+            : ['Unverified items: ${merged.notVerified.join(', ')}'],
+        if (advanceNote != null) advanceNote,
+      ],
     );
   }
 
@@ -943,10 +965,42 @@ class RuntimeTools {
     const reportName = 'delivery-report.json';
     final outDir = Directory(p.join(task.workspacePath, 'output'));
     final items = <Map<String, Object?>>[];
+    // 2026-11-24 审计 C5：交付物不能只看 output/——改包/签名/构建的产物
+    // 登记在台账（artifacts.json）里，output/ 常常是空的，于是 Delivered
+    // 永远不可达。台账优先：存在性校验 + 现算 sha256；output/ 仍保留为
+    // 补充口径（shell / APKEditor 等旁路产物从未登记，也不能丢）。
+    final registered = await runtime.artifacts.list(task.id);
+    final seenPaths = <String>{};
+    var ledgerItemCount = 0;
+    for (final a in registered) {
+      if (a.kind != ArtifactKind.patchedApk &&
+          a.kind != ArtifactKind.signedApk &&
+          a.kind != ArtifactKind.builtApk) {
+        continue;
+      }
+      final file = File(a.path);
+      final origin = File(a.originPath);
+      final target = await file.exists()
+          ? file
+          : (await origin.exists() ? origin : null);
+      if (target == null) continue;
+      final bytes = await target.readAsBytes();
+      seenPaths.add(p.normalize(target.path));
+      items.add({
+        'name': p.basename(target.path),
+        'path': target.path,
+        'size': bytes.length,
+        'sha256': sha256.convert(bytes).toString(),
+        'kind': a.kind,
+        'ledgerId': a.id,
+      });
+      ledgerItemCount++;
+    }
     if (await outDir.exists()) {
       await for (final f in outDir.list(followLinks: false)) {
         if (f is! File) continue;
         if (p.basename(f.path) == reportName) continue; // 报告自己不算交付物
+        if (seenPaths.contains(p.normalize(f.path))) continue;
         final bytes = await f.readAsBytes();
         items.add({
           'name': p.basename(f.path),
@@ -976,7 +1030,6 @@ class RuntimeTools {
     )).where((c) => c.resolvedBy.isEmpty).toList();
     final patches = await _patchPlans(runtime, task.id);
 
-    final registered = await runtime.artifacts.list(task.id);
     // v8-D18（2026-10-04 真机）：原始源包——contract.inputApk 会随 makeActive
     // 链式前移（审计看到它漂到去签后的中间件）。台账里 kind=input_apk 的登记
     // 条目才是起源根，优先采用；两值都给出并标注口径。
@@ -1106,7 +1159,9 @@ class RuntimeTools {
           ? (registered.isEmpty
                 ? 'The delivery directory has no artifacts yet'
                 : 'Delivery directory is empty, but the ledger has ${registered.length} registered artifacts (see registeredArtifacts)')
-          : '${items.length} deliverables',
+          : ledgerItemCount > 0
+              ? '${items.length} deliverables ($ledgerItemCount from the artifact ledger)'
+              : '${items.length} deliverables',
       data: {
         'note': args['note']?.toString() ?? '',
         'sourceApk': sourceApk,
@@ -1122,6 +1177,7 @@ class RuntimeTools {
               'rootSource. To reference the device original, re-check with the device-side path of the same task.',
         'status': statusLabel,
         'artifacts': items,
+        'ledgerArtifactsCount': ledgerItemCount,
         // 登记过的产物（含类型与血缘）——成品是哪一步出来的，这里说得清。
         // F-13/F-16（v13 复测）：台账条目的主 path 过去一律是 runtime 工作区
         // 副本（设备根命名空间里不可达）。有设备原件映射（originPath）的条目把
@@ -1420,6 +1476,28 @@ class RuntimeTools {
       }
       if (best != null) return best.path;
     }
+    // 2026-11-24 审计 M7：output/build 为空时退到 builds 台账——签名/构建的
+    // 产物常落在工作目录（Device 侧），不在任务工作区里。只认「同一源包」
+    // （input/source/rootSource 等于任务源包）或「位于任务工作区内」的条目，
+    // 避免验错包。
+    try {
+      final builds = await ApkWorkspaceBindingService.readBuilds();
+      final input = task.contract.inputApk.trim();
+      for (final build in builds) {
+        final output = (build['output'] ?? '').toString().trim();
+        if (output.isEmpty || !output.toLowerCase().endsWith('.apk')) {
+          continue;
+        }
+        if (build['exists'] == false) continue;
+        if (!await File(output).exists()) continue;
+        final sources = <String>{
+          for (final key in const ['input', 'source', 'rootSource'])
+            (build[key] ?? '').toString().trim(),
+        };
+        if (input.isNotEmpty && sources.contains(input)) return output;
+        if (p.isWithin(task.workspacePath, output)) return output;
+      }
+    } catch (_) {}
     return null;
   }
 
@@ -1469,7 +1547,9 @@ class RuntimeTools {
     Map<String, dynamic> args,
     TaskRuntime runtime,
   ) async {
-    final keepAnalysis = args['keepAnalysis'] == true;
+    // 2026-11-24 审计 M16：默认保留分析/证据——verification.json 与 evidence
+    // 是事后诊断的唯一依据，缺省清理不应删它们；想清掉须显式传 false。
+    final keepAnalysis = args['keepAnalysis'] != false;
     final rec = await runtime.workspace.cleanup(
       task.id,
       now: DateTime.now().millisecondsSinceEpoch,

@@ -322,7 +322,7 @@ class RuntimeBridge {
         },
       );
       final latest = await runtime.get(task.id) ?? task;
-      await _advanceAfter(
+      final statusAdvance = await _advanceAfter(
         latest,
         tool,
         envelope.ok,
@@ -349,7 +349,7 @@ class RuntimeBridge {
         // 恢复建议，让模型看得见「下一步该做什么」。
         return _mergeNextActions(text, envelope);
       }
-      return _flattenPayload(envelope, text);
+      return _flattenPayload(envelope, text, statusAdvance: statusAdvance);
     } catch (_) {
       // handler 已跑过就返回它的结果，绝不再跑第二次；没跑过才裸跑一次。
       if (ran) return produced;
@@ -379,7 +379,10 @@ class RuntimeBridge {
   /// 计划与预览通过事件），再一格一格走。守卫不通过不算错误——只说明
   /// 还没到那一步。工具名归一统一走 [TaskSession.advanceTargetFor]，
   /// 避免两套映射各自漂移。
-  Future<void> _advanceAfter(
+  ///
+  /// 返回 null = 无推进或已到目标；否则返回卡住的位置与守卫原因
+  /// （2026-11-24 审计 M6：静默吞掉会让模型误以为状态已走）。
+  Future<Map<String, Object?>?> _advanceAfter(
     Task task,
     String tool,
     bool ok, {
@@ -387,7 +390,7 @@ class RuntimeBridge {
     ToolEnvelope? envelope,
     bool ran = true,
   }) async {
-    if (!ok || !ran) return;
+    if (!ok || !ran) return null;
     try {
       final data = envelope?.data ?? const <String, Object?>{};
 
@@ -407,8 +410,9 @@ class RuntimeBridge {
       }
 
       // 2) 状态推进（只认能一次证明的推进；守卫不通过不是错误）。
+      Map<String, Object?>? stall;
       final target = TaskSession.advanceTargetFor(tool);
-      if (target != null) await _advanceToward(task.id, target);
+      if (target != null) stall = await _advanceToward(task.id, target);
 
       // 3) 交付报告：签名成功即汇总（交付页的数据源）。除了 apk_sign，
       //    链式签名（如 so_patch_into_apk sign=true 产出 signedPath）同样
@@ -421,34 +425,54 @@ class RuntimeBridge {
           await RuntimeTools.writeDeliveryReport(cur, runtime);
         }
       }
+      return stall;
     } catch (_) {
       // 状态推进/报告生成失败不能影响工具结果本身。
+      return null;
     }
   }
 
   /// 逐格推进到 [target]：状态机禁止跳跃，中间格被守卫拒绝就停下。
-  Future<void> _advanceToward(String taskId, TaskStatus target) async {
+  ///
+  /// 2026-11-24 审计 M6：推进被拒过去静默吞掉——模型以为状态已走、实际
+  /// 还停在原地。返回 null = 已到目标（或无需推进）；否则返回卡住的位置
+  /// 与守卫原因，调用方把它并进工具回执，让模型看得见。
+  Future<Map<String, Object?>?> _advanceToward(
+    String taskId,
+    TaskStatus target,
+  ) async {
     final targetIndex = TaskStatus.linear.indexOf(target);
-    if (targetIndex < 0) return;
+    if (targetIndex < 0) return null;
     var cur = await runtime.get(taskId);
     while (cur != null) {
       final idx = cur.status.linearIndex;
-      if (idx < 0 || idx >= targetIndex) return;
-      if (idx + 1 >= TaskStatus.linear.length) return;
+      if (idx < 0 || idx >= targetIndex) return null;
+      if (idx + 1 >= TaskStatus.linear.length) return null;
       final next = TaskStatus.linear[idx + 1];
+      final curStatus = cur.status;
       try {
         cur = await runtime.advance(taskId, next, reason: 'Tool executed successfully; advancing state');
-      } on AdvanceRejection {
-        return; // 进入条件未满足：不是错误，只是还没到那一步
+      } on AdvanceRejection catch (e) {
+        return <String, Object?>{
+          'attempted': target.label,
+          'stoppedAt': curStatus.label,
+          'blockedAt': next.label,
+          'reason': e.reason,
+        };
       }
     }
+    return null;
   }
 
   /// 成功结果：把运行时载荷摊平回调用方原有的扁平形态。
   ///
   /// `normalize` 已把业务字段收进 [ToolEnvelope.data]，这里以它为底、
   /// 只补齐缺失的运行时附加键，绝不覆盖业务已有字段。
-  static String _flattenPayload(ToolEnvelope env, String raw) {
+  static String _flattenPayload(
+    ToolEnvelope env,
+    String raw, {
+    Map<String, Object?>? statusAdvance,
+  }) {
     // 非 JSON 对象（纯文本结果，如 web_search）保持原样，不加信封。
     if (!_isJsonObject(raw)) return raw;
     final base = <String, Object?>{...env.data};
@@ -475,6 +499,9 @@ class RuntimeBridge {
     }
     if (env.evidenceIds.isNotEmpty) {
       base.putIfAbsent('evidenceIds', () => env.evidenceIds);
+    }
+    if (statusAdvance != null) {
+      base.putIfAbsent('statusAdvance', () => statusAdvance);
     }
     if (env.invocationId.isNotEmpty) {
       base.putIfAbsent('runtimeInvocationId', () => env.invocationId);

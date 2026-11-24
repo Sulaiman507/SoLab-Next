@@ -148,7 +148,9 @@ void main() {
           isA<AdvanceRejection>().having(
             (e) => e.reason,
             'reason',
-            '尚未执行过基础分析',
+            // 2026-11-24：拒绝文案在中文扫荡后改为英文；审计 C6 又追加了
+            // 判据明细，旧中文断言恒不匹配，改按英文前缀断言。
+            startsWith('No basic analysis has run yet'),
           ),
         ),
       );
@@ -272,7 +274,12 @@ void main() {
       await expectLater(
         runtime.resume(task.id),
         throwsA(
-          isA<AdvanceRejection>().having((e) => e.reason, 'reason', '当前状态无需恢复'),
+          // 2026-11-24：文案在中文扫荡后改为英文，旧中文断言恒不匹配。
+          isA<AdvanceRejection>().having(
+            (e) => e.reason,
+            'reason',
+            'Current state needs no resume',
+          ),
         ),
       );
     });

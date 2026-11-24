@@ -348,11 +348,11 @@ class TaskSession {
   }
 
   /// `analyze_apk_workspace` / `apk_analyze` / `so_analyze` 等都算基础分析。
-  static bool _isAnalysisTool(String tool) {
-    final name = tool.trim().toLowerCase();
-    if (name.isEmpty) return false;
-    return name.startsWith('analyze') || name == 'so_analyze';
-  }
+  ///
+  /// 2026-11-24 审计 C6：与 task_runtime.isAnalysisToolName 同一口径——
+  /// 读类分析工具（dex_search / class_outline / smali_read / dex_xref /
+  /// string_scan / get_current_apk_report）同样算，改动须两边同步。
+  static bool _isAnalysisTool(String tool) => isAnalysisToolName(tool);
 
   /// 血缘回调是宿主注入的增强面：未注入或抛异常时退化为「按路径比较」。
   Future<bool> _sameLifecycleSafely(
@@ -599,6 +599,12 @@ class TaskSession {
     'analyzer_find_field_usage',
   };
 
+  // 注意（2026-11-24 审计 C6）：这里**不要**把读类工具（dex_search /
+  // class_outline / smali_read / dex_xref / string_scan /
+  // get_current_apk_report / so_analyze）加进来——它们在 _locatingTools
+  // 里已是「定位」档，而 advanceTargetFor 先查这里：加进来会把定位
+  // 降级成「已分析」。读类工具算「基础分析」只在入口守卫
+  // （task_runtime.isAnalysisToolName）里认，不在这里。
   static const _analyzeTools = <String>{
     'analyze_apk_workspace',
     'analyze_apk',

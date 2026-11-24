@@ -118,7 +118,8 @@ void main() {
     );
     expect(denied.ok, isFalse);
     expect(denied.errors.first.code, 'PERMISSION_DENIED');
-    expect(denied.errors.first.message, contains('安装'));
+    // 2026-11-24：拒绝文案在中文扫荡后改为英文，旧中文 '安装' 恒不匹配。
+    expect(denied.errors.first.message, contains('install'));
 
     // 同一条命令不带 install：只是验证链，不装到设备，授权不该拦。
     final notInstalling = await bridge.invoke(

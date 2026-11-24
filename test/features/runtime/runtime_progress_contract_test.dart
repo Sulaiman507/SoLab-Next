@@ -342,7 +342,8 @@ void main() {
         RuntimeTools.patchTargetOf(const {
           'classMethods': ['Lcom/a;->isVip()Z', 'Lcom/b;->isVip()Z'],
         }),
-        'Lcom/a;->isVip()Z、Lcom/b;->isVip()Z',
+        // 2026-11-24：拼接符在中文扫荡后由顿号改为逗号，旧中文断言恒不匹配。
+        'Lcom/a;->isVip()Z, Lcom/b;->isVip()Z',
       );
       // 超出两条写「等 N 处」。
       expect(
@@ -392,7 +393,8 @@ void main() {
       });
       expect(reason, contains('edit_asm'));
       expect(reason, contains('so_symbol:foo'));
-      expect(reason, contains('2 处改动'));
+      // 2026-11-24：文案在中文扫荡后改为英文，旧中文断言恒不匹配。
+      expect(reason, contains('2 changes'));
     });
   });
 }

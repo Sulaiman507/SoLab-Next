@@ -127,7 +127,10 @@ class GoalTurnOutcome {
 
 /// 变更类工具（单一来源，勿在别处再抄一份）：PLAN 下从工具面摘掉，
 /// GOAL 未设定目标前同样摘掉。基础集合复用 APK 侧已有的 mutationToolNames，
-/// 再补上 Frida 注入入口；文档/笔记/待办**不在**拦截名单里。
+/// 再补上 Frida 注入入口；文档/笔记也在变更名单里（2026-11-24 审计 C3：
+/// 此前 `..removeAll` 把 file/apk_note_write 摘出整个集合，读-only 边界下
+/// 写文件/写笔记一路放行）。计划模式的豁免见 [kPlanModeExemptToolNames]——
+/// 只在 plan 下、边界未设只读时生效。
 ///
 /// 一致性测试会断言这里每个名字都真实存在于 [LocalToolNames.all]，
 /// 工具改名后不同步就会红（Rikkahub-Next 的注释里也踩过同一个坑）。
@@ -137,11 +140,32 @@ final Set<String> kMutatingToolNames = <String>{
   // 第 72 项：运行时控制面里只有 workspace_cleanup 真删文件（中间产物），
   // 计划模式下不能给模型这把扫帚；其余控制工具只读状态/登记计划，不拦。
   LocalToolNames.workspaceCleanup,
-  // 用户 2026-09-28：建立文档、记笔记、维护待办在计划模式下也要能正常用，
-  // 所以把这些从"产物改动"里摘出去（产物类 = APK/补丁/签名/注入）。
   LocalToolNames.file,
   LocalToolNames.apkNoteWrite,
-}..removeAll(<String>{LocalToolNames.file, LocalToolNames.apkNoteWrite});
+};
+
+/// 计划模式豁免（用户 2026-09-28）：建立文档、记笔记、维护待办在计划模式
+/// 下也要能正常用（计划本身要写成文档）。豁免只在 plan 模式且边界未设只读
+/// 时生效；用户显式设定的只读边界是硬限制，优先于豁免。
+final Set<String> kPlanModeExemptToolNames = <String>{
+  LocalToolNames.file,
+  LocalToolNames.apkNoteWrite,
+};
+
+/// run_task_command 是否是变更调用：工具名本身不在变更名单里（它同时承载
+/// 读探针与写命令），是否变更取决于参数——SIGNATURE_BYPASS / SIGN_CURRENT_APK /
+/// CLEAN_WORKSPACE 任一命令，或附带 install=true（系统安装）。
+/// （2026-11-24 审计 C3：install 路径此前完全在边界之外。）
+bool _isMutatingTaskCommand(String toolName, Map<String, dynamic>? args) {
+  if (toolName != LocalToolNames.runTaskCommand || args == null) return false;
+  if (args['install'] == true) return true;
+  const mutatingCommands = <String>{
+    'SIGNATURE_BYPASS',
+    'SIGN_CURRENT_APK',
+    'CLEAN_WORKSPACE',
+  };
+  return mutatingCommands.contains((args['command'] ?? '').toString());
+}
 
 /// 会话模式的持久化与策略。
 ///
@@ -361,8 +385,9 @@ class SessionModeRuntime {
   /// 工具分发前的只读拦截：null = 放行。
   static Map<String, dynamic>? denyReason(
     String? conversationId,
-    String toolName,
-  ) => policyFor(conversationId).denyReason(toolName);
+    String toolName, [
+    Map<String, dynamic>? args,
+  ]) => policyFor(conversationId).denyReason(toolName, args);
 
   /// 某会话模式的系统提示片段（空串表示无需注入）。
   static String promptHintFor(String? conversationId) =>
@@ -407,16 +432,32 @@ class SessionModePolicy {
   bool get bypassesApproval => mode == SessionMode.goal;
 
   /// 执行期拦截：返回 null 表示放行，否则返回结构化拒绝（模型能据此自我纠正）。
-  Map<String, dynamic>? denyReason(String toolName) {
-    if (!kMutatingToolNames.contains(toolName)) return null;
+  ///
+  /// [args] 仅用于 run_task_command：它是「读探针 + 写命令」的二合一分发器，
+  /// 工具名本身不在变更名单里，是否变更取决于 command/install 参数。
+  Map<String, dynamic>? denyReason(String toolName, [Map<String, dynamic>? args]) {
+    final isTaskCommandMutation = _isMutatingTaskCommand(toolName, args);
+    if (!kMutatingToolNames.contains(toolName) && !isTaskCommandMutation) {
+      return null;
+    }
+    // 计划模式豁免（用户 2026-09-28）：建文档/记笔记在 plan 下可用——
+    // 但只在边界未设只读时；用户显式设定的只读边界是硬限制，优先于豁免。
+    if (mode == SessionMode.plan &&
+        effectiveBoundary == ApkExecutionMode.modify &&
+        kPlanModeExemptToolNames.contains(toolName)) {
+      return null;
+    }
     if (allowsMutation) return null;
+    final displayName = isTaskCommandMutation
+        ? '$toolName (command ${args?['command'] ?? '?'})'
+        : toolName;
     // 边界是用户显式设定的硬限制：优先于模式原因报错，让模型知道「谁」拦了它。
     if (effectiveBoundary != ApkExecutionMode.modify) {
       return {
         'ok': false,
         'error': 'boundary_readonly',
         'message':
-            'The user set this conversation\'s APK boundary to read-only: mutating tools like $toolName '
+            'The user set this conversation\'s APK boundary to read-only: mutating tools like $displayName '
             'are unavailable. Research and analyze only; do not try to work around the boundary. '
             'If the task needs changes, tell the user to switch the boundary to modify with the boundary button above the input.',
         'recoverable': true,
@@ -427,7 +468,7 @@ class SessionModePolicy {
         'ok': false,
         'error': 'plan_mode_readonly',
         'message':
-            'You are in /plan (plan mode): mutating tools like $toolName '
+            'You are in /plan (plan mode): mutating tools like $displayName '
             'are unavailable. Research and present a plan first; send /build '
             'to return to normal mode, or /goal <goal> to switch to goal mode '
             'before making changes.',
@@ -439,7 +480,7 @@ class SessionModePolicy {
         'message':
             'You are in /goal mode but no goal is set yet: set a goal first '
             'with /goal <goal>, or send /build to return to normal mode, '
-            'then you may call $toolName.',
+            'then you may call $displayName.',
         'recoverable': true,
       },
       _ => null,
@@ -452,10 +493,18 @@ class SessionModePolicy {
     List<Map<String, dynamic>> definitions,
   ) {
     if (allowsMutation) return definitions;
+    // 计划模式豁免与 denyReason 同步：plan 下、边界未设只读时保留 file /
+    // apk_note_write（计划本身要写成文档）；其余情况一律摘掉。
+    final planExempt =
+        mode == SessionMode.plan &&
+        effectiveBoundary == ApkExecutionMode.modify;
     return definitions
         .where((definition) {
           final fn = definition['function'];
           final name = fn is Map ? fn['name']?.toString() ?? '' : '';
+          if (planExempt && kPlanModeExemptToolNames.contains(name)) {
+            return true;
+          }
           return !kMutatingToolNames.contains(name);
         })
         .toList(growable: false);

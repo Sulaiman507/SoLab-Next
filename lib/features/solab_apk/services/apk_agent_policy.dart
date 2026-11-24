@@ -23,14 +23,17 @@ abstract final class ApkAgentPolicy {
 
   static ApkExecutionMode executionModeFor(String goal) {
     final text = goal.trim().toLowerCase();
+    // 拉丁动词用词边界（2026-11-24：裸子串把 design/signal/assign 误判为
+    // sign、prefix 误判为 fix）；中文/阿拉伯语无词边界，走子串匹配。
     if (RegExp(
-      r'修改|修复|打补丁|补丁|去广告|解锁|精简|删除|移除|替换|写入|回填|回编|重打包|重新打包|签名|构建|安装|patch|modify|fix|rebuild|sign',
+      r'修改|修复|打补丁|补丁|去广告|解锁|精简|删除|移除|替换|写入|回填|回编|重打包|重新打包|签名|构建|安装|\bpatch\b|\bmodify\b|\bfix\b|\brebuild\b|\bsign\b|'
+      r'احذف|حذف|أزل|إزالة|عدّل|تعديل|صلّح|إصلاح|وقّع|توقيع|ثبّت|تثبيت|فكك|تفكيك|ادمج|دمج|تجاوز|أعد بناء|بناء|ابنِ|ابن|ركّب|نفّذ|نفذ|استبدل|استبدال|أزل التحقق|إزالة التحقق',
       caseSensitive: false,
     ).hasMatch(text)) {
       return ApkExecutionMode.modify;
     }
     if (RegExp(
-      r'报告|汇报|总结|report|summary',
+      r'报告|汇报|总结|report|summary|تقرير|ملخص|لخّص|اعرض',
       caseSensitive: false,
     ).hasMatch(text)) {
       return ApkExecutionMode.reportOnly;

@@ -231,7 +231,9 @@ class ApkTaskCommandDispatcher {
   /// （patch 用词边界：避免否决 dpatch 本身。）
   static final RegExp _rejectRe = RegExp(
     r'找到|定位|修改|补丁|\bpatch\b|在哪|哪个|哪些|怎么|如何|为什么|什么|'
-    r'对比|区别|报告|建议|思路|方案|流程|步骤|教程|吗|呢|？|\?',
+    r'对比|区别|报告|建议|思路|方案|流程|步骤|教程|吗|呢|？|\?|'
+    // 阿拉伯语疑问/探讨词（2026-11-24 审计 C1）。
+    r'أين|كيف|لماذا|ماذا|ما هو|ما هي|هل|قارن|الفرق|تقرير|اقتراح|فكرة|خطة|خطوات|شرح',
     caseSensitive: false,
   );
 
@@ -241,7 +243,7 @@ class ApkTaskCommandDispatcher {
 
     // 0) B 类：明确目标 + 明确动作（字段状态定位）。先于 A 类否定词判定
     //    （'找到 X 的写入点' 含 '找到'）。缺字段或类目标时回落 C 类。
-    if (RegExp(r'写入点|写入方|谁写入|哪里写|在哪里写').hasMatch(t)) {
+    if (RegExp(r'写入点|写入方|谁写入|哪里写|在哪里写|نقطة الكتابة|من يكتب|أين يكتب|موضع الكتابة').hasMatch(t)) {
       final qid = RegExp(
         r'L[\w/$-]+;->[\w$<>]+:[\w/$;\[]+',
       ).firstMatch(t)?.group(0);
@@ -282,61 +284,61 @@ class ApkTaskCommandDispatcher {
     // 0b) B 类（FIELD_CANDIDATE_MINE）：语义字段候选挖掘。用户不指定具体
     //     字段名、只给语义（「哪些字段可能控制会员」）——先于 _rejectRe
     //     判定（'哪些' 在此语义下属挖掘触发词而非一票否决项）。
-    if (RegExp(r'字段').hasMatch(t) &&
-        RegExp(r'候选|挖掘|哪些|可能|相关|定位|找|识别').hasMatch(t)) {
+    if (RegExp(r'字段|حقل|حقول').hasMatch(t) &&
+        RegExp(r'候选|挖掘|哪些|可能|相关|定位|找|识别|مرشح|استخرج|محتمل|ذات صلة|حدد|ابحث|تعرف').hasMatch(t)) {
       return _Hit('FIELD_CANDIDATE_MINE', semantic: t);
     }
 
     if (_rejectRe.hasMatch(t)) return null;
     // 1) 产物验证（VERIFY_ARTIFACT 固定链）。先于签名判定：'验证签名'
     //    含 '签名'，但意图是检查而非重签。文本含安装意图时附带设备侧安装。
-    if (RegExp(r'验证|校验|检查|验签').hasMatch(t) &&
-        RegExp(r'产物|成品|签名|安装包|apk', caseSensitive: false).hasMatch(t)) {
+    if (RegExp(r'验证|校验|检查|验签|تحقق|افحص|تأكد').hasMatch(t) &&
+        RegExp(r'产物|成品|签名|安装包|apk|منتج|مخرجات|توقيع|حزمة', caseSensitive: false).hasMatch(t)) {
       return _Hit(
         'VERIFY_ARTIFACT',
-        install: RegExp(r'安装|装上|装进去').hasMatch(t),
+        install: RegExp(r'安装|装上|装进去|ثبّت|ركّب').hasMatch(t),
       );
     }
     // 2) 去签（先于签名：'去签名' 含 '签名'）。
-    if (RegExp(r'去签|过签|dpatch', caseSensitive: false).hasMatch(t)) {
+    if (RegExp(r'去签|过签|dpatch|أزل التوقيع|إزالة التوقيع|تجاوز التوقيع|تجاوز التحقق', caseSensitive: false).hasMatch(t)) {
       String? mode;
       if (RegExp(r'dpatch|dp\s?签', caseSensitive: false).hasMatch(t)) {
         mode = 'dpatch';
-      } else if (t.contains('原包')) {
+      } else if (t.contains('原包') || t.contains('الأصلي') || t.contains('الأصلية')) {
         mode = 'original_apk';
-      } else if (t.contains('普通')) {
+      } else if (t.contains('普通') || t.contains('عادي')) {
         mode = 'normal';
       }
       return _Hit('SIGNATURE_BYPASS', mode: mode);
     }
     // 2) 签名。
-    if (RegExp(r'签名|签一下|签个名').hasMatch(t)) {
+    if (RegExp(r'签名|签一下|签个名|وقّع|وقّعها|توقيع').hasMatch(t)) {
       return _Hit('SIGN_CURRENT_APK');
     }
     // 3) SO 单次分析（先于整包分析：文本含 .so 指向）。
     final so =
         RegExp(r'[A-Za-z0-9_\-+.]+\.so\b', caseSensitive: false).firstMatch(t);
-    if (so != null && RegExp(r'分析|解析|看一下|看看').hasMatch(t)) {
+    if (so != null && RegExp(r'分析|解析|看一下|看看|حلّل|افحص|اعرض').hasMatch(t)) {
       return _Hit('SO_ANALYZE_ONCE', soPath: so.group(0));
     }
     // 4) 清理工作目录 / 产物。
-    if (RegExp(r'清理|清空').hasMatch(t) &&
-        RegExp(r'目录|工作区|产物|缓存|中间包').hasMatch(t)) {
+    if (RegExp(r'清理|清空|نظّف|امسح').hasMatch(t) &&
+        RegExp(r'目录|工作区|产物|缓存|中间包|مجلد|مساحة العمل|مخرجات|ذاكرة مؤقتة|ملفات وسيطة').hasMatch(t)) {
       return _Hit(
         'CLEAN_WORKSPACE',
-        aggressive: RegExp(r'彻底|深度|全部').hasMatch(t),
+        aggressive: RegExp(r'彻底|深度|全部|تماماً|بعمق|الكل').hasMatch(t),
       );
     }
     // 4b) 安装意图（VERIFY_ARTIFACT + install=true：先三项检查再系统安装，
     //     安装由用户在系统确认页人工同意）。排除名词'安装包'所在的分析/
     //     清理/去签句式。
-    if (RegExp(r'安装|装上|装进去').hasMatch(t) &&
-        !RegExp(r'卸载|清理|清空|分析|定位|找到|去签|签名|校验|验证').hasMatch(t)) {
+    if (RegExp(r'安装|装上|装进去|ثبّت|ركّب').hasMatch(t) &&
+        !RegExp(r'卸载|清理|清空|分析|定位|找到|去签|签名|校验|验证|إلغاء التثبيت|تنظيف|تحليل|تحديد|إزالة التوقيع|توقيع|تحقق').hasMatch(t)) {
       return _Hit('VERIFY_ARTIFACT', install: true);
     }
     // 5) 整包分析（需显式对象词，避免 '分析一下' 这类模糊句误命中）。
-    if (RegExp(r'分析').hasMatch(t) &&
-        RegExp(r'apk|安装包|当前|工作区|重新', caseSensitive: false).hasMatch(t)) {
+    if (RegExp(r'分析|حلّل').hasMatch(t) &&
+        RegExp(r'apk|安装包|当前|工作区|重新|حزمة|الحالي|مساحة العمل|أعد', caseSensitive: false).hasMatch(t)) {
       return _Hit('ANALYZE_CURRENT_APK');
     }
     return null;

@@ -45,14 +45,15 @@ void main() {
       expect(policy.denyReason(LocalToolNames.todoWrite), isNull);
       // 用户 2026-09-29：要确保真的会生成计划——提示段必须带产出规格
       // （分步、落成文档、todo 登记、声明未执行），不是一句"出个计划"的空约束。
+      // 2026-11-24：提示段在中文扫荡后改为英文，旧中文断言恒不匹配。
       expect(
         policy.promptHint,
         allOf(
-          contains('分步'),
+          contains('step by step'),
           contains('file'),
           contains('plans/'),
           contains('todo_write'),
-          contains('尚未执行'),
+          contains('not yet executed'),
         ),
       );
     });
@@ -90,7 +91,11 @@ void main() {
       expect(set.promptHint, contains('把登录页改好'));
       // 用户 2026-09-29 定性：目标是自主推进的方向，不是必须逐条达成的
       // 验收条件——提示段按这个口径写，防退化回合同腔。
-      expect(set.promptHint, allOf(contains('方向'), contains('不是必须')));
+      // 2026-11-24：提示段在中文扫荡后改为英文，旧中文断言恒不匹配。
+      expect(
+        set.promptHint,
+        allOf(contains('direction'), contains('not an acceptance checklist')),
+      );
     });
   });
 
@@ -343,7 +348,8 @@ void main() {
         <String, dynamic>{},
         conversationId: 'conv-3',
       );
-      expect(other, contains('（当前没有任务）'));
+      // 2026-11-24：渲染文案在中文扫荡后改为英文，旧中文断言恒不匹配。
+      expect(other, contains('(No tasks yet)'));
     });
 
     test('缺会话上下文与非法入参都给结构化错误', () async {
@@ -365,7 +371,8 @@ void main() {
     });
 
     test('渲染格式', () {
-      expect(renderTodoList(const <TodoItem>[]), '（当前没有任务）');
+      // 2026-11-24：渲染文案在中文扫荡后改为英文，旧中文断言恒不匹配。
+      expect(renderTodoList(const <TodoItem>[]), '(No tasks yet)');
       expect(
         renderTodoList(const <TodoItem>[
           TodoItem(text: 'a', status: TodoStatus.done),

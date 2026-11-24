@@ -143,7 +143,8 @@ void main() {
         conversationId: 'c3',
       ));
       expect(third.ok, isFalse);
-      expect(third.error, contains('上限'));
+      // 2026-11-24：文案在中文扫荡后改为英文，旧中文断言恒不匹配。
+      expect(third.error, contains('limit'));
       gate.complete();
       await first;
       await second;

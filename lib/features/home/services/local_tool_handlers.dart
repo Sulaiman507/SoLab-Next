@@ -189,6 +189,27 @@ Future<String> _handleRouteTask(
     }
   }
   final availableTools = context.assistant.localToolIds.toSet();
+  // 会话模式感知（2026-11-24 审计 M2）：route() 本身不知道 /plan 与 /goal——
+  // plan 下承诺 modify 会让模型尝试后撞 plan_mode_readonly；goal 未设目标
+  // 同理。直接在这里把执行模式与边界文案改写为只读等价态。
+  final policy = SessionModeRuntime.policyFor(context.conversationId);
+  final isPlanMode = policy.mode == SessionMode.plan;
+  final isGoalWithoutGoal =
+      policy.mode == SessionMode.goal && policy.goal.trim().isEmpty;
+  if (isPlanMode || isGoalWithoutGoal) {
+    route['executionMode'] = 'analyzeOnly';
+    route['allowedBoundary'] = isPlanMode
+        ? 'You are in /plan (plan mode): only research and analyze; mutating tools are unavailable. Research and present a plan first; send /build to return to normal mode, or /goal <goal> to switch to goal mode before making changes.'
+        : 'You are in /goal mode but no goal is set yet: set a goal first with /goal <goal>, or send /build to return to normal mode; mutating tools are unavailable until then.';
+  }
+  // 同一把尺子（2026-11-24 审计 M3）：推荐/证据/菜单此前只按静态面过滤，
+  // 不按生效边界过滤——只读或 plan 下仍列出 patch/sign 等工具。生效面 =
+  // 静态面减去变更类工具（边界/模式不允许时）。
+  final effectiveTools = policy.allowsMutation
+      ? availableTools
+      : availableTools
+            .where((tool) => !kMutatingToolNames.contains(tool))
+            .toSet();
   final agentContextTools = <String, bool>{
     LocalToolNames.agentRuntimeGuide: availableTools.contains(
       LocalToolNames.agentRuntimeGuide,
@@ -205,7 +226,7 @@ Future<String> _handleRouteTask(
   if (recommended is List) {
     route['recommendedTools'] = recommended
         .map((tool) => tool.toString())
-        .where(availableTools.contains)
+        .where(effectiveTools.contains)
         .toList(growable: false);
   }
   // 第 60 项：同一把尺子必须也用到 evidenceRoutes[].tools。此前只有
@@ -226,7 +247,7 @@ Future<String> _handleRouteTask(
                 if (evidence['tools'] is List)
                   'tools': <String>[
                     for (final tool in evidence['tools'] as List)
-                      if (_routeToolCallable(tool.toString(), availableTools))
+                      if (_routeToolCallable(tool.toString(), effectiveTools))
                         tool.toString(),
                   ],
               }
@@ -250,7 +271,7 @@ Future<String> _handleRouteTask(
       final keptTools = menuTools is List
           ? menuTools
               .map((tool) => tool.toString())
-              .where((tool) => _routeToolCallable(tool, availableTools))
+              .where((tool) => _routeToolCallable(tool, effectiveTools))
               .toList(growable: false)
           : const <String>[];
       if (keptTools.isEmpty) continue;
@@ -260,6 +281,25 @@ Future<String> _handleRouteTask(
       });
     }
     route['trackMenu'] = filteredMenu;
+  }
+  // 建议轨道同样按生效面过滤（审计 M3 的同类问题）：轨道名下的 preferredTools
+  // 此前原样照抄，模型可能按建议去点调不动的工具。
+  final tracks = route['tracks'];
+  if (tracks is List) {
+    route['tracks'] = <dynamic>[
+      for (final track in tracks)
+        track is Map
+            ? <String, dynamic>{
+                ...Map<String, dynamic>.from(track),
+                if (track['preferredTools'] is List)
+                  'preferredTools': <String>[
+                    for (final tool in track['preferredTools'] as List)
+                      if (_routeToolCallable(tool.toString(), effectiveTools))
+                        tool.toString(),
+                  ],
+              }
+            : track,
+    ];
   }
   route['modeCapabilities'] = {
     'mode': agentContextTools.values.any((available) => available)
@@ -395,19 +435,30 @@ Future<String> _handleRouteTask(
       LocalToolNames.smaliRead,
       LocalToolNames.dexSearch,
     ].any(availableTools.contains);
+    // 2026-11-24 审计 C2/M14：旧 nextActions كان يأمر النموذج صراحةً
+    // «shell to run commands» كلما فرغت التوصيات — ومنه جاء ارتجال جلسة
+    // 03:11. لا يُذكر الـ shell هنا أبداً؛ الإجراء التالي الوحيد في مسار
+    // المحادثة هو سؤال المستخدم عن الهدف ثم إعادة التوجيه باسمه.
+    final isChatRoute = route['intent'] == 'chat';
     route['recommendationEmptyReason'] = <String, dynamic>{
       'reason': 'no_recommendation_callable_in_this_face',
-      'message':
-          'The tools this track needs are not callable in the current assistant tool surface, so recommendedTools is empty —'
-          'this is not "no route", it is "the route cannot be driven from your side".',
-      'availableToolCount': availableTools.length,
+      'message': isChatRoute
+          ? 'No APK, SO, or working-directory target was named, so no tools were recommended. Ask the user which target to work on instead of improvising.'
+          : 'The tools this track needs are not callable in the current assistant tool surface, so recommendedTools is empty —'
+              'this is not "no route", it is "the route cannot be driven from your side".',
+      'availableToolCount': effectiveTools.length,
       'nextActions': <String>[
-        'For APK reverse-engineering ability: switch to the "Reverse Assistant" (its tool surface includes the apk_reverse domain), then call route_task',
-        'Proceed with the tools you have: file to collect evidence / shell to run commands / get_workspace_policy to see the boundaries, then re-check the conclusion',
-        if (hasReverseFace)
-          'The current surface already includes the reverse domain: write the goal as a concrete action (e.g. "locate the membership check and give a patch plan")'
-        else
-          'Write the goal as a concrete action (locate / verify / produce); only then will routing hit a track this surface can execute',
+        if (isChatRoute) ...[
+          'Ask the user (ask_user_input_v0) which APK, SO file, or working directory to work on; do not proceed with shell commands until a target is named.',
+          'Re-call route_task with a goal naming the APK (or SO file / working directory) once the user answers.',
+        ] else ...[
+          'For APK reverse-engineering ability: switch to the "Reverse Assistant" (its tool surface includes the apk_reverse domain), then call route_task',
+          if (hasReverseFace)
+            'The current surface already includes the reverse domain: write the goal as a concrete action (e.g. "locate the membership check and give a patch plan")'
+          else
+            'Write the goal as a concrete action (locate / verify / produce); only then will routing hit a track this surface can execute',
+          'Use only the tools declared to you in this conversation; do not improvise with shell commands for work a built-in tool covers.',
+        ],
       ],
     };
   }
@@ -802,7 +853,11 @@ String _summarizeToolDescription(Object? raw) {
   return base.length <= 80 ? base : '${base.substring(0, 80)}…';
 }
 
-String _handleApkToolMap(Assistant assistant, Map<String, dynamic> args) {
+String _handleApkToolMap(
+  Assistant assistant,
+  Map<String, dynamic> args, {
+  String? conversationId,
+}) {
   final requestedRaw = args['tool']?.toString().trim();
   // 第 61 项：模型函数面声明的是发布名（analyzer_open），而 assistant.localToolIds
   // 存的是内部名（analyzer.open）。总表过去只按内部名判「是否启用」，于是
@@ -838,7 +893,18 @@ String _handleApkToolMap(Assistant assistant, Map<String, dynamic> args) {
   final enabledToolIds = assistant.localToolIds.toSet();
   final sortedEnabled = enabledToolIds.toList()..sort();
   final runtimeNames = _runtimeToolNames(args, assistant);
-  final declaredThisTurn = runtimeNames.intersection(enabledToolIds).toList()
+  // 2026-11-24 审计 M3：declaredThisTurn 此前直接取静态启用集——只读/plan
+  // 下变更类工具仍报 declaredNow:true，与本轮实际下发的工具面不符。
+  // 用生效策略过滤：与 filterDefinitions 同一把尺子。
+  final toolMapPolicy = SessionModeRuntime.policyFor(conversationId);
+  final declaredThisTurn = runtimeNames
+      .intersection(enabledToolIds)
+      .where(
+        (name) =>
+            toolMapPolicy.allowsMutation ||
+            !kMutatingToolNames.contains(name),
+      )
+      .toList()
     ..sort();
   // 缓存键必须含 **filter**（2026-09-21 复测 D6）：过去只有启用集 + 本轮声明 +
   // requestedTool，于是「先不带 filter 查一次全量」会把结果缓存住，之后任何

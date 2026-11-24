@@ -114,7 +114,9 @@ void main() {
     final errors = payload['errors'] as List?;
     expect(errors, isNotNull);
     expect((errors!.first as Map)['code'], 'NO_TASK');
-    expect(payload['summary'].toString(), contains('当前对话还没有任务'));
+    // 2026-11-24：NO_TASK 文案在中文扫荡后改为英文（审计 M14 又扩写了
+    // 责任归属），旧中文断言恒不匹配。
+    expect(payload['summary'].toString(), contains('has no task yet'));
   });
 
   test('模式闸：计划模式拒 workspace_cleanup，普通模式放行到运行时', () async {

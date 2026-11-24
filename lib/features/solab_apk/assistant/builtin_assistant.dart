@@ -22,11 +22,10 @@ abstract final class BuiltinApkMod {
   /// 默认开）——只随本助手注入，见 operator_conventions.dart。
   /// v106（2026-11-23）：提示词新增「Tools」段——内置工具优先于 shell；
   /// 不确定用哪个工具时先查 get_solab_tool_map。
-  /// v108（2026-11-24）：Tools 段新增「分析后重路由」——route_task 首次调用
-  /// 目标须点名 APK，否则落入纯问答且无工具；analyze_apk_workspace 完成后
-  /// 须以已分析的 APK 为目标再调一次 route_task。
+  /// v109（2026-11-24）：Tools 段边界句补「install/sign/bypass/cleanup
+  /// 命令同样被拒」——与会话模式层的新执行期拦截一致（审计 C3）。
   static const String versionKey = 'builtin_apk_mod_assistant_version';
-  static const int version = 108;
+  static const int version = 109;
 
   /// 系统提示（完整 APK 工作流纪律）。
   ///
@@ -42,7 +41,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
 
 Prefer the built-in APK tools over shell commands: use a built-in tool whenever one covers the task, and reach for the shell (`run_task_command`) only when no built-in tool does. When you are unsure which tool fits, call `get_solab_tool_map` (or `get_agent_runtime_guide`) first to check the available tools and their documentation instead of guessing or improvising a shell command. Never re-implement with shell/apktool what a built-in tool already does (decompile, search, patch, rebuild, sign).
 
-The user sets this conversation's APK boundary with a button above the input: read-only or modify. It is authoritative and overrides any keyword reading of the goal. When it is read-only, mutating tools are not declared to you at all — do not try to work around that; research and analyze only, and if the task needs changes, say so and let the user switch the boundary. `route_task` returns a track menu plus a keyword suggestion: the suggestion is not a decision. Judge it against the goal yourself — if another track in the menu fits better, re-call `route_task` with `track=<exact track name>` and follow that track's tools and skills instead of the suggestion.
+The user sets this conversation's APK boundary with a button above the input: read-only or modify. It is authoritative and overrides any keyword reading of the goal. When it is read-only, mutating tools are not declared to you at all, and install/sign/bypass/cleanup commands are refused — do not try to work around that; research and analyze only, and if the task needs changes, say so and let the user switch the boundary. `route_task` returns a track menu plus a keyword suggestion: the suggestion is not a decision. Judge it against the goal yourself — if another track in the menu fits better, re-call `route_task` with `track=<exact track name>` and follow that track's tools and skills instead of the suggestion.
 
 Call `route_task` first with the goal naming the APK (or SO file / working directory) — a goal without a target routes to plain Q&A with no tools. After `analyze_apk_workspace` finishes, call `route_task` again with the goal naming the analyzed APK, so the router can pick the right track and execution mode for the real target instead of the pre-analysis guess.
 

@@ -23,7 +23,6 @@ class TaskRouter {
     'manifest',
     'Permissions',
     'Crash',
-    'Crash',
     'Encryption',
     'Decryption',
     'vpn',
@@ -60,13 +59,50 @@ class TaskRouter {
       '更新',
       '登录',
       '脱壳',
-      '加固',];
+      '加固',
+      // 阿拉伯语关键词（2026-11-24 审计 C1）：与中英文并列。
+      'حزمة',
+      'تطبيق',
+      'تثبيت',
+      'إعلانات',
+      'عضوية',
+      'فتح',
+      'تصغير',
+      'توقيع',
+      'تفكيك',
+      'أذونات',
+      'تعطل',
+      'انهيار',
+      'تشفير',
+      'فك التشفير',
+      'محاكي',
+      'جهاز وهمي',
+      'لقطة شاشة',
+      'تسجيل الشاشة',
+      'إشعار',
+      'نافذة منبثقة',
+      'تحديث',
+      'تسجيل الدخول',
+      'فك التغليف',
+      'تحصين',
+      'تحقق',
+      'إزالة التحقق',
+      'هندسة عكسية',
+      'ملف so',
+      'فلاتر',
+      'مجلد العمل',
+      'إزالة الإعلانات',
+      'كشف',
+    ];
   static const _flutterKeywords = <String>[
     'flutter',
     'dart',
     'libapp',
     'libflutter',
     'blutter',
+    // 阿拉伯语关键词（2026-11-24 审计 C1）。
+    'فلاتر',
+    'دارت',
   ];
   static const _soKeywords = <String>[
     '.so',
@@ -81,7 +117,14 @@ class TaskRouter {
       'so文件',
       'so库',
       '动态库',
-      '交叉引用',];
+      '交叉引用',
+      // 阿拉伯语关键词（2026-11-24 审计 C1）。
+      'ملف so',
+      'مكتبة so',
+      'مكتبة ديناميكية',
+      'مرجع متقاطع',
+      'مراجع متقاطعة',
+    ];
   static const _fileKeywords = <String>[
     'File operations',
     'Working directory',
@@ -94,7 +137,15 @@ class TaskRouter {
       '工作目录',
       '压缩',
       '解压',
-      '导出',];
+      '导出',
+      // 阿拉伯语关键词（2026-11-24 审计 C1）。
+      'عمليات الملفات',
+      'مجلد العمل',
+      'ضغط',
+      'فك الضغط',
+      'تصدير',
+      'ملفات',
+    ];
   /// 模型自选轨道（track：trackMenu 里的精确轨道名）与用户边界
   /// （boundaryOverride：按钮设定时压过关键字判定）只透传给 APK 路由；
   /// 其它路由（SO/Flutter/文件/闲聊）不受影响。
@@ -128,6 +179,11 @@ class TaskRouter {
           '去广告',
           '修改',
           '等级',
+          // 阿拉伯语（2026-11-24 审计 C1）。
+          'عضوية',
+          'إعلانات',
+          'فتح',
+          'تعديل',
         ]);
     if (_containsAny(query, _flutterKeywords) && !flutterPlusBusiness) {
       return _flutterRoute(query);
@@ -375,6 +431,9 @@ class TaskRouter {
           'ads',
           '会员',
           '广告',
+          // 阿拉伯语（2026-11-24 审计 C1）。
+          'عضوية',
+          'إعلانات',
         ])
         ? const <String>['flutter_vip_unlock']
         : const <String>[],
@@ -431,7 +490,12 @@ class TaskRouter {
     
       '加密',
       '解密',
-      '签名校验',])) {
+      '签名校验',
+      // 阿拉伯语（2026-11-24 审计 C1）。
+      'تشفير',
+      'فك التشفير',
+      'التحقق من التوقيع',
+    ])) {
       audits.add(const <String, dynamic>{
         'name': 'Crypto implementation review',
         'dexTerms': ['cipher', 'encrypt', 'decrypt', 'aes', 'rsa', 'key', 'iv'],
@@ -455,7 +519,15 @@ class TaskRouter {
       '虚拟机',
       '设备检测',
       '截屏',
-      '录屏',])) {
+      '录屏',
+      // 阿拉伯语（2026-11-24 审计 C1）。
+      'وكيل',
+      'محاكي',
+      'جهاز وهمي',
+      'كشف الجهاز',
+      'لقطة شاشة',
+      'تسجيل الشاشة',
+    ])) {
       audits.add(const <String, dynamic>{
         'name': 'Environment & screen policy review',
         'dexTerms': [
@@ -486,7 +558,15 @@ class TaskRouter {
       '更新',
       '登录',
       '登录页',
-      '强制更新',])) {
+      '强制更新',
+      // 阿拉伯语（2026-11-24 审计 C1）。
+      'إشعار',
+      'نافذة منبثقة',
+      'تحديث',
+      'تسجيل الدخول',
+      'صفحة الدخول',
+      'تحديث إجباري',
+    ])) {
       audits.add(const <String, dynamic>{
         'name': 'UI & login flow review',
         'dexTerms': [
@@ -513,7 +593,12 @@ class TaskRouter {
     
       '脱壳',
       '加固',
-      '壳',])) {
+      '壳',
+      // 阿拉伯语（2026-11-24 审计 C1）。
+      'فك التغليف',
+      'تحصين',
+      'تغليف',
+    ])) {
       audits.add(const <String, dynamic>{
         'name': 'Hardening & runtime payload review',
         'dexTerms': [
@@ -537,6 +622,12 @@ class TaskRouter {
     'requiredSkills': const <String>[],
     'workflow': const <String>[],
     'hint': hint,
+    // 2026-11-24 审计 M14：闲聊路由此前是死胡同——只给提示，不给下一步。
+    // 明确告诉模型：先问用户 عن الهدف، ولا يرتجل بأوامر shell قبل تسمية هدف.
+    'nextActions': const <String>[
+      'Ask the user (ask_user_input_v0) which APK, SO file, or working directory to work on; do not proceed with shell commands until a target is named.',
+      'Re-call route_task with a goal naming the APK (or SO file / working directory) once the user answers.',
+    ],
   };
 
   /// 词边界规则见 [containsAnyKeyword]（T4.2：此前这里是裸 `contains`，

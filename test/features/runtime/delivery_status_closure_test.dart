@@ -12,6 +12,7 @@ import 'package:solab/features/runtime/task_runtime.dart';
 import 'package:solab/features/runtime/task_session.dart';
 import 'package:solab/features/runtime/task_store.dart';
 import 'package:solab/features/runtime/verification.dart';
+import 'package:solab/l10n/app_localizations_en.dart';
 
 /// 交付收口回归（2026-09-30 审计发现）。
 ///
@@ -118,7 +119,9 @@ void main() {
 
       final after = await runtime.get(task.id);
       expect(after!.status, TaskStatus.delivered);
-      expect(after.status.displayName, '已交付');
+      // 2026-11-24：displayName 在中文扫荡后改为方法（需传 l10n），旧断言
+      // 直接拿方法撕裂（tear-off）与 '已交付' 比较，恒失败。
+      expect(after.status.displayName(AppLocalizationsEn()), 'Delivered');
 
       final added =
           (await runtime.store.loadEvents(task.id)).sublist(before.length);
@@ -154,9 +157,10 @@ void main() {
       expect(data['status'], 'Verified');
       // v8-D16：目录为空时 warning 前缀固定；台账有登记产物时文案会追加
       // 「但台账已登记 N 个产物」（两个来源不再互相矛盾），故按前缀断言。
+      // 2026-11-24：文案在中文扫荡后改为英文，旧中文前缀恒不匹配。
       expect(
         (json['warnings'] as List).map((w) => w.toString()),
-        anyElement(startsWith('交付目录为空')),
+        anyElement(startsWith('Delivery directory is empty')),
       );
       final after = await runtime.get(task.id);
       expect(after!.status, TaskStatus.verified, reason: '没有成品不能算已交付');

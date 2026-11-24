@@ -354,8 +354,13 @@ class LocalToolsService {
       context.chatService,
       context.memoryRepository,
     ),
-    LocalToolNames.apkToolMap: (args, context) =>
-        Future<String?>.value(_handleApkToolMap(context.assistant, args)),
+    LocalToolNames.apkToolMap: (args, context) => Future<String?>.value(
+      _handleApkToolMap(
+        context.assistant,
+        args,
+        conversationId: context.conversationId,
+      ),
+    ),
     LocalToolNames.apkPatchMemory: (args, context) => _handleApkPatchMemory(
       args,
       context.chatService,
@@ -692,7 +697,7 @@ class LocalToolsService {
     // 会话模式（输入框斜杠命令 /plan /goal）在**唯一咽喉**处拦变更类工具：
     // PLAN 直接只读拒绝，GOAL 未设目标前拒绝。工具面那侧已把这些工具摘掉，
     // 这里是执行期的第二道（MCP 面与直连都过这条）。
-    final modeDenial = SessionModeRuntime.denyReason(conversationId, name);
+    final modeDenial = SessionModeRuntime.denyReason(conversationId, name, args);
     if (modeDenial != null) {
       return jsonEncode(modeDenial);
     }

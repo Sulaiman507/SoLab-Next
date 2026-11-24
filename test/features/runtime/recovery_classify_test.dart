@@ -40,13 +40,14 @@ void main() {
 
   test('恢复方案给出可执行动作，而不是「原因不明」', () {
     final memory = RecoveryEngine.plan(FailurePattern.memoryPressure);
-    expect(memory.strategy, contains('重试'));
-    expect(memory.strategy, contains('重启'));
+    // 2026-11-24：恢复文案在中文扫荡后改为英文，旧中文断言恒不匹配。
+    expect(memory.strategy, contains('retry'));
+    expect(memory.strategy, contains('restart'));
     expect(memory.nextActions, isNotEmpty);
     expect(memory.strategy, isNot(contains('原因不明')));
 
     final oversize = RecoveryEngine.plan(FailurePattern.inputTooLarge);
-    expect(oversize.strategy, contains('粒度'));
+    expect(oversize.strategy, contains('granularity'));
     expect(oversize.strategy, contains('so_patch_into_apk'));
     expect(oversize.lesson, isNotEmpty);
   });
@@ -121,7 +122,8 @@ void main() {
         'path': '/storage/emulated/0/Ai/app.apk',
       },
     );
-    expect(plan.strategy, contains('真实'));
+    // 2026-11-24：恢复文案在中文扫荡后改为英文，旧中文断言恒不匹配。
+    expect(plan.strategy, contains('real qualifiedId'));
     expect(plan.nextActions, contains('dex_xref'));
     expect(plan.nextActions, contains('dex_search'));
     expect(plan.arguments['dex_search']?['keywords'], isNotEmpty);

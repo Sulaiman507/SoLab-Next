@@ -40,6 +40,32 @@ class AdvanceRejection implements Exception {
   String toString() => 'Cannot advance state from ${from.label} to ${to.label}: $reason';
 }
 
+/// 基础分析工具（单一口径，勿在别处再抄一份）：名字即判据。`analyze*` /
+/// `so_analyze` / `analyzer.*` 是分析入口；`dex_search` / `class_outline` /
+/// `smali_read` / `dex_xref` / `string_scan` / `get_current_apk_report` 是
+/// 读类分析工具——模型用它们逐类读通 verifyIntegrity 链路时，同样完成了
+/// 基础分析（2026-11-24 审计 C6：旧判据只认工具名前缀，读工具跑完仍被
+/// 「No basic analysis has run yet」误拒——导出 #1 的任务就卡在 Prepared）。
+/// 与 [TaskSession._isAnalysisTool] 是同一口径的两面，改动须同步。
+const kAnalysisToolPrefixes = <String>['analyze', 'analyzer'];
+const kAnalysisToolNames = <String>{
+  'so_analyze',
+  'dex_search',
+  'class_outline',
+  'smali_read',
+  'dex_xref',
+  'string_scan',
+  'get_current_apk_report',
+};
+
+/// 工具名是否算基础分析（与 task_session 的 _isAnalysisTool 同一口径）。
+bool isAnalysisToolName(String tool) {
+  final name = tool.trim().toLowerCase();
+  if (name.isEmpty) return false;
+  if (kAnalysisToolNames.contains(name)) return true;
+  return kAnalysisToolPrefixes.any(name.startsWith);
+}
+
 class TaskRuntime {
   TaskRuntime({
     TaskStore? store,
@@ -212,15 +238,18 @@ class TaskRuntime {
         // v7 D7/F-06：与 task_session._isAnalysisTool 同一口径——so_analyze 与
         // analyzer.* 也是分析入口（旧判据只认 'analyze*' 前缀，用 so_analyze 做的
         // 分析在这里查不到 → task_update(analyzed) 被误拒）。
+        // 2026-11-24 审计 C6：读类分析工具同样算基础分析——模型用 dex_search /
+        // class_outline / smali_read / dex_xref / string_scan / get_current_apk_report
+        // 逐类读通链路时，任务不能再卡在 Prepared。
         final ran = events.any((e) {
           if (e.type != TaskEventType.toolCalled) return false;
-          final tool = (e.payload['tool']?.toString() ?? '').trim().toLowerCase();
+          final tool = (e.payload['tool']?.toString() ?? '').trim();
           if (tool.isEmpty) return false;
-          return tool.startsWith('analyze') ||
-              tool == 'so_analyze' ||
-              tool.startsWith('analyzer');
+          return isAnalysisToolName(tool);
         });
-        return ran ? null : 'No basic analysis has run yet';
+        return ran
+            ? null
+            : 'No basic analysis has run yet (task ${task.id}): no analyze*/so_analyze/analyzer.*/dex_search/class_outline/smali_read/dex_xref/string_scan/get_current_apk_report tool call was recorded. Run an analysis tool first (e.g. analyze_apk_workspace or dex_search), then advance.';
 
       case TaskStatus.located:
         // 定位的硬门槛：至少一条 Observed 以上、且没有未决冲突（§11.3 / §11.4）。

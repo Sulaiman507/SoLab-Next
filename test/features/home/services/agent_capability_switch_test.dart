@@ -102,7 +102,8 @@ void main() {
     expect(denied['capability'], 'todo');
     expect(denied['recoverable'], isTrue);
     expect(denied['nextActions'], isNotEmpty);
-    expect('${denied['message']}', contains('待办清单'));
+    // 2026-11-24：能力名在中文扫荡后改为英文，旧中文断言恒不匹配。
+    expect('${denied['message']}', contains('Todo list'));
 
     final okRaw = await LocalToolsService.tryHandleToolCall(
       LocalToolNames.todoWrite,
@@ -143,7 +144,8 @@ void main() {
     final denied = jsonDecode(deniedRaw!) as Map<String, dynamic>;
     expect(denied['error'], 'capability_disabled');
     expect(denied['capability'], 'skills');
-    expect('${denied['message']}', contains('技能调用'));
+    // 2026-11-24：能力名在中文扫荡后改为英文，旧中文断言恒不匹配。
+    expect('${denied['message']}', contains('Skill invocation'));
 
     final okRaw = await LocalToolsService.tryHandleToolCall(
       LocalToolNames.installedSkills,
@@ -296,7 +298,11 @@ void main() {
     expect(AgentCapabilityPolicy.mapKeyFor(AgentCapability.verify), 'verify');
     expect(AgentCapabilityPolicy.usesMapKey(AgentCapability.todo), isTrue);
     expect(AgentCapabilityPolicy.usesMapKey(AgentCapability.teams), isFalse);
-    expect(AgentCapabilityPolicy.labelFor(AgentCapability.verify), '独立复核');
+    // 2026-11-24：标签在中文扫荡后改为英文，旧中文断言恒不匹配。
+    expect(
+      AgentCapabilityPolicy.labelFor(AgentCapability.verify),
+      'Independent verification',
+    );
 
     const on = Assistant(
       id: 'cap-deny',
