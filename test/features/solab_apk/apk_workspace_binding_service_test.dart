@@ -221,7 +221,11 @@ void main() {
     final noise = File(
       '${directory.path}${Platform.pathSeparator}SoLab${Platform.pathSeparator}cache.bin',
     );
-    for (final file in [source, patched, signed, noise]) {
+    // M1：与中间包同目录的用户笔记——旧 clean() 会整目录递归删掉它。
+    final tempNote = File(
+      '${directory.path}${Platform.pathSeparator}temp${Platform.pathSeparator}notes.txt',
+    );
+    for (final file in [source, patched, signed, noise, tempNote]) {
       await file.parent.create(recursive: true);
       await file.writeAsBytes([0x50]);
     }
@@ -244,10 +248,108 @@ void main() {
     expect(await source.exists(), isTrue);
     expect(await signed.exists(), isTrue);
     expect(await patched.exists(), isFalse);
-    expect(await noise.exists(), isFalse);
+    // M1（2026-11-24 审计）：无台账归属的用户文件一律不动——旧断言
+    // （noise 被删）锁的是「不在 kept 里就删」的旧语义，已随修复失效。
+    expect(await noise.exists(), isTrue, reason: '无归属的用户文件不得删');
+    expect(await tempNote.exists(), isTrue, reason: '中间包同目录的用户笔记不得删');
     final builds = await ApkWorkspaceBindingService.readBuilds();
     expect(builds, hasLength(1));
     expect(builds.single['output'], signed.path);
+  });
+
+  test('verified success cleanup never deletes another app bare APK or user files', () async {
+    // M1：根级布局 + 护栏只认目录——第二个 App 的原包以裸文件
+    // other_v2.apk（名字还像生成型 _v2）躺在工作目录根下；旧 clean()
+    // 会在第一个 App 验证成功时把它连同用户笔记一起删掉。
+    final directory = await Directory.systemTemp.createTemp('solab_m1_root_');
+    addTearDown(() async {
+      if (await directory.exists()) await directory.delete(recursive: true);
+    });
+    final sep = Platform.pathSeparator;
+    String pathOf(String name) => '${directory.path}$sep$name';
+    final originalA = File(pathOf('origA.apk'));
+    final intermediateA = File(pathOf('midA_dexpatch.apk'));
+    final signedA = File(pathOf('finalA_signed.apk'));
+    final otherOriginal = File(pathOf('other_v2.apk'));
+    final note = File(pathOf('notes.txt'));
+    for (final file in [originalA, intermediateA, signedA, otherOriginal]) {
+      await file.writeAsBytes([0x50]);
+    }
+    await note.writeAsString('user note');
+    SharedPreferences.setMockInitialValues({
+      ApkWorkspaceBindingService.workDirKey: directory.path,
+    });
+    await ApkWorkspaceBindingService.recordPatchArtifact(
+      source: originalA.path,
+      output: intermediateA.path,
+      operation: 'patch_apk_dex_methods',
+    );
+    await ApkWorkspaceBindingService.recordSignedBuild(
+      source: intermediateA.path,
+      output: signedA.path,
+    );
+
+    final result =
+        await ApkWorkspaceBindingService.cleanupAfterVerifiedSuccess();
+
+    expect(result['ok'], isTrue, reason: '$result');
+    expect(await intermediateA.exists(), isFalse, reason: '本链中间包应清');
+    expect(await originalA.exists(), isTrue, reason: '原包保留');
+    expect(await signedA.exists(), isTrue, reason: '成品保留');
+    expect(await otherOriginal.exists(), isTrue,
+        reason: '别的 App 的原包（裸文件、零台账归属）不得删');
+    expect(await note.exists(), isTrue, reason: '用户文件不得删');
+    expect(
+      (result['skippedUnownedGenerated'] as List?) ?? const [],
+      containsAll([otherOriginal.path, note.path]),
+      reason: '无归属文件应在返回值里登记为故意跳过',
+    );
+  });
+
+  test('verified success cleanup keeps keep=true intermediates', () async {
+    // M2：用户明确 pin 住的中间包，验证后清理也不得删。
+    final directory = await Directory.systemTemp.createTemp('solab_m2_keep_');
+    addTearDown(() async {
+      if (await directory.exists()) await directory.delete(recursive: true);
+    });
+    final sep = Platform.pathSeparator;
+    String pathOf(String name) => '${directory.path}$sep$name';
+    final original = File(pathOf('orig.apk'));
+    final intermediate = File(pathOf('mid_dexpatch.apk'));
+    final signed = File(pathOf('final_signed.apk'));
+    for (final file in [original, intermediate, signed]) {
+      await file.writeAsBytes([0x50]);
+    }
+    SharedPreferences.setMockInitialValues({
+      ApkWorkspaceBindingService.workDirKey: directory.path,
+    });
+    await ApkWorkspaceBindingService.recordPatchArtifact(
+      source: original.path,
+      output: intermediate.path,
+      operation: 'patch_apk_dex_methods',
+    );
+    expect(
+      await ApkWorkspaceBindingService.setBuildKeep(intermediate.path, true),
+      1,
+    );
+    await ApkWorkspaceBindingService.recordSignedBuild(
+      source: intermediate.path,
+      output: signed.path,
+    );
+
+    final result =
+        await ApkWorkspaceBindingService.cleanupAfterVerifiedSuccess();
+
+    expect(result['ok'], isTrue, reason: '$result');
+    expect(await intermediate.exists(), isTrue, reason: 'keep=true 不得删');
+    expect(await original.exists(), isTrue);
+    expect(await signed.exists(), isTrue);
+    final builds = await ApkWorkspaceBindingService.readBuilds();
+    expect(
+      builds.any((b) => b['output'] == intermediate.path),
+      isTrue,
+      reason: '被保留产物的台账条目也应保留',
+    );
   });
 
   test(
@@ -669,6 +771,48 @@ void main() {
       SharedPreferences.setMockInitialValues({
         ApkWorkspaceBindingService.workDirKey: directory.path,
       });
+      // M5：删除必须有台账血缘背书。直接种台账链（原包→中间包→结构包→
+      // 旧成品→本次成品），active 故意不指本次成品（与 F-03 跨链口径一致），
+      // 于是本次成品的直接输入不进 keeps，三件中间产物都按链祖先删；
+      // 空台账的情形另见 M5 单测（一个也不删）。
+      await ApkWorkspaceBindingService.replaceBuilds([
+        {
+          'output': signed.path,
+          'input': oldSigned.path,
+          'source': original.path,
+          'rootSource': original.path,
+          'kind': 'build',
+          'signed': true,
+          'timestamp': 4,
+        },
+        {
+          'output': oldSigned.path,
+          'input': structural.path,
+          'source': original.path,
+          'rootSource': original.path,
+          'kind': 'build',
+          'signed': true,
+          'timestamp': 3,
+        },
+        {
+          'output': structural.path,
+          'input': intermediate.path,
+          'source': original.path,
+          'rootSource': original.path,
+          'kind': 'patch',
+          'signed': false,
+          'timestamp': 2,
+        },
+        {
+          'output': intermediate.path,
+          'input': original.path,
+          'source': original.path,
+          'rootSource': original.path,
+          'kind': 'patch',
+          'signed': false,
+          'timestamp': 1,
+        },
+      ]);
       // 登记链：rootSource=原包，上一版本签名产物就是本次的“中间包”
       await ApkWorkspaceBindingService.cleanupIntermediateArtifacts(
         outputPath: signed.path,
@@ -682,6 +826,126 @@ void main() {
       expect(await signed.exists(), isTrue, reason: '当前成品必须保留');
       expect(await analysisDir.exists(), isTrue, reason: '分析目录保留等确认后清理');
       expect(await note.exists(), isTrue, reason: '非生成文件不动');
+    });
+
+    test('台账为空时一级清理一个也不删（M5 fail-closed）', () async {
+      // M5：新装/清数据后台账为空，签名后也不得按生成型命名删文件——
+      // 用户自建的 app_v2.apk 同样匹配 _v\d+，零台账证据时不得动它。
+      final directory = await Directory.systemTemp.createTemp(
+        'kelivo_auto_clean_empty_ledger_',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final sep = Platform.pathSeparator;
+      String pathOf(String name) => '${directory.path}$sep$name';
+      final original = File(pathOf('原始.apk'));
+      final userFile = File(pathOf('app_v2.apk'));
+      final intermediate = File(pathOf('app_dexpatch.apk'));
+      final signed = File(pathOf('最终_signed.apk'));
+      for (final file in [original, userFile, intermediate, signed]) {
+        await file.writeAsBytes([0x50, 0x4b, 0x03, 0x04]);
+      }
+      SharedPreferences.setMockInitialValues({
+        ApkWorkspaceBindingService.workDirKey: directory.path,
+      });
+      // 故意不登记任何台账条目。
+
+      final deleted =
+          await ApkWorkspaceBindingService.cleanupIntermediateArtifacts(
+            outputPath: signed.path,
+          );
+
+      expect(deleted, isEmpty, reason: '空台账不得按名删任何文件');
+      expect(await userFile.exists(), isTrue, reason: '用户自建文件不得删');
+      expect(await intermediate.exists(), isTrue,
+          reason: '名字像中间包但零台账证据，也不得删');
+      expect(await original.exists(), isTrue);
+      expect(await signed.exists(), isTrue);
+    });
+
+    test('一级清理保留 keep=true 的链中间包、仍删同链其余中间包（M2）', () async {
+      // M2：两条链并行（F-03 口径），A 链是本次签名链，B 链是 active 链；
+      // A 链中间包 a_v1 被用户 pin 住，a_v2 不 pin。
+      final directory = await Directory.systemTemp.createTemp(
+        'kelivo_auto_clean_keep_',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final sep = Platform.pathSeparator;
+      String pathOf(String name) => '${directory.path}$sep$name';
+      final original = File(pathOf('原始.apk'));
+      final chainAv1 = File(pathOf('app_A_v1.apk'));
+      final chainAv2 = File(pathOf('app_A_v2.apk'));
+      final chainAOut = File(pathOf('app_A_signed.apk'));
+      final chainBv1 = File(pathOf('app_B_v1.apk'));
+      final chainBOut = File(pathOf('app_B_signed.apk'));
+      for (final file in [original, chainAv1, chainAv2, chainAOut, chainBv1, chainBOut]) {
+        await file.writeAsBytes([0x50, 0x4b, 0x03, 0x04]);
+      }
+      SharedPreferences.setMockInitialValues({
+        ApkWorkspaceBindingService.workDirKey: directory.path,
+      });
+      await ApkWorkspaceBindingService.replaceBuilds([
+        {
+          'output': chainAOut.path,
+          'input': chainAv2.path,
+          'source': original.path,
+          'rootSource': original.path,
+          'kind': 'build',
+          'signed': true,
+          'timestamp': 5,
+        },
+        {
+          'output': chainAv2.path,
+          'input': chainAv1.path,
+          'source': original.path,
+          'rootSource': original.path,
+          'kind': 'patch',
+          'signed': false,
+          'timestamp': 4,
+        },
+        {
+          'output': chainAv1.path,
+          'input': original.path,
+          'source': original.path,
+          'rootSource': original.path,
+          'kind': 'patch',
+          'signed': false,
+          'timestamp': 3,
+        },
+        {
+          'output': chainBOut.path,
+          'input': chainBv1.path,
+          'source': original.path,
+          'rootSource': original.path,
+          'kind': 'build',
+          'signed': true,
+          'timestamp': 2,
+        },
+        {
+          'output': chainBv1.path,
+          'input': original.path,
+          'source': original.path,
+          'rootSource': original.path,
+          'kind': 'patch',
+          'signed': false,
+          'timestamp': 1,
+        },
+      ]);
+      await ApkWorkspaceBindingService.setActiveApkPath(chainBOut.path);
+      expect(
+        await ApkWorkspaceBindingService.setBuildKeep(chainAv1.path, true),
+        1,
+      );
+
+      await ApkWorkspaceBindingService.cleanupIntermediateArtifacts(
+        outputPath: chainAOut.path,
+      );
+
+      expect(await chainAv1.exists(), isTrue, reason: 'keep=true 不得删');
+      expect(await chainAv2.exists(), isFalse, reason: '同链未 pin 的中间包应清');
+      expect(await chainBv1.exists(), isTrue, reason: '另一条链的中间包保留');
+      expect(await chainBOut.exists(), isTrue, reason: '另一条链的成品保留');
+      expect(await chainAOut.exists(), isTrue, reason: '本次成品保留');
+      expect(await original.exists(), isTrue, reason: '原包保留');
     });
 
     test('并行双链：签名链的自动清理不许删另一条链的中间包（报告 F-03）', () async {
@@ -788,9 +1052,16 @@ void main() {
       SharedPreferences.setMockInitialValues({
         ApkWorkspaceBindingService.workDirKey: directory.path,
       });
-      // 登记原包→成品的签名链（cleanup 依赖 finalBuild 与 rootSource 解析原包）
-      await ApkWorkspaceBindingService.recordSignedBuild(
+      // 登记原包→中间包→成品的签名链（cleanup 依赖 finalBuild 与 rootSource
+      // 解析原包）。中间包必须进台账：M1 修复后，无台账归属的文件一律不删，
+      // 不登记它就测不到“中间包被清”。
+      await ApkWorkspaceBindingService.recordPatchArtifact(
         source: original.path,
+        output: intermediate.path,
+        operation: 'patch_apk_dex_methods',
+      );
+      await ApkWorkspaceBindingService.recordSignedBuild(
+        source: intermediate.path,
         output: signed.path,
       );
       await ApkWorkspaceBindingService.setActiveApkPath(signed.path);

@@ -3,6 +3,7 @@ package zhou.solab.tools
 import com.android.apksig.ApkVerifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import java.math.BigInteger
@@ -94,6 +95,25 @@ class ApkSignToolTest {
                 assertTrue("v2/v3 验签必须通过", r.isVerified)
                 assertTrue("v2 方案启用", r.isVerifiedUsingV2Scheme)
                 assertTrue("v3 方案启用", r.isVerifiedUsingV3Scheme)
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun signApkWithKeyRejectsOutputEqualToInput() {
+        // M3（2026-11-24 审计）：输出等于输入时必须拒绝，否则签名原地覆盖、
+        // 毁掉唯一副本（与 deleteZipEntries 同一口径）。
+        val dir = kotlin.io.path.createTempDirectory("apksig-equal-test").toFile()
+        try {
+            val input = makeMinimalApk(dir)
+            val (key, cert) = generateSelfSignedKey()
+            try {
+                SolabApkBuildTool.signApkWithKey(input, input, key, cert, minSdk = 26, v1Enabled = false)
+                fail("输出等于输入时必须拒绝签名")
+            } catch (e: IllegalArgumentException) {
+                // 预期：M3 输出不得等于输入
             }
         } finally {
             dir.deleteRecursively()

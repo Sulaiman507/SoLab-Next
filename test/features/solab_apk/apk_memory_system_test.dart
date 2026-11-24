@@ -9,6 +9,7 @@ import 'package:solab/core/database/business_repository.dart';
 import 'package:solab/core/models/memory_entry.dart';
 import 'package:solab/core/services/memory/memory_block_builder.dart';
 import 'package:solab/core/services/memory/memory_repository.dart';
+import 'package:solab/core/services/workspace/project_scope.dart';
 import 'package:solab/features/solab_apk/services/apk_patch_memory_service.dart';
 import 'package:solab/features/solab_apk/services/apk_patch_note_service.dart';
 import 'package:solab/features/solab_apk/services/apk_memory_distill_service.dart';
@@ -1235,6 +1236,209 @@ void main() {
       expect(decoded['matchedMemories'], isEmpty);
       expect(decoded['crossAppMethodology'], isNull,
           reason: 'vipBucket 不同 = 任务形态不同，不该当方法论命中');
+    });
+  });
+
+  group('隔离工作区记忆定界（2026-11-24 审计 M1/M4）', () {
+    MemoryEntry patchEntry({
+      required String id,
+      required String workspaceId,
+      required Map<String, dynamic> fingerprint,
+      required String outcome,
+      required String solution,
+      required DateTime createdAt,
+    }) {
+      return MemoryEntry(
+        id: id,
+        scope: MemoryScope.assistant,
+        assistantId: 'builtin-apk-mod',
+        type: MemoryType.apkPatch,
+        content: solution,
+        source: MemorySource.tool,
+        extraJson: {
+          'title': 't-$id',
+          'fingerprint': fingerprint,
+          'fingerprintKey':
+              ApkPatchMemoryService.fingerprintKey(fingerprint),
+          'workspaceId': workspaceId,
+          'outcome': outcome,
+          'timestamp': createdAt.millisecondsSinceEpoch,
+        },
+        createdAt: createdAt,
+        updatedAt: createdAt,
+      );
+    }
+
+    Map<String, dynamic> demoFp({String version = ''}) => {
+      'appId': 'com.demo',
+      'vendors': const ['pangle'],
+      'shell': const <String>[],
+      'engine': 'native',
+      if (version.isNotEmpty) 'versionName': version,
+    };
+
+    Map<String, dynamic> otherFp() => {
+      'appId': 'com.other',
+      'vendors': const ['other-v'],
+      'shell': const <String>[],
+      'engine': 'native',
+    };
+
+    test('M1：upsertVerification 合并重删只删本工作区条目', () async {
+      // 另一工作区的旧条目排在前面：未修复时 scoped 下标会错指到它。
+      await repo.writeAll([
+        patchEntry(
+          id: 'a-foreign',
+          workspaceId: 'ws-b',
+          fingerprint: otherFp(),
+          outcome: 'verified_success',
+          solution: 'foreign-solution',
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+        patchEntry(
+          id: 'm-dup1',
+          workspaceId: 'ws-a',
+          fingerprint: demoFp(),
+          outcome: 'verified_success',
+          solution: 's1',
+          createdAt: DateTime.utc(2026, 1, 2),
+        ),
+        patchEntry(
+          id: 'm-dup2',
+          workspaceId: 'ws-a',
+          fingerprint: demoFp(),
+          outcome: 'unverified',
+          solution: 's2',
+          createdAt: DateTime.utc(2026, 1, 3),
+        ),
+      ]);
+      // 先决条件：读回顺序就是种子顺序，否则下标错位的前提不成立。
+      expect(
+        (await repo.readByType(MemoryType.apkPatch))
+            .map((e) => e.id)
+            .toList(),
+        ['a-foreign', 'm-dup1', 'm-dup2'],
+      );
+
+      await ProjectScope.run('ws-a', '/ws/a', () async {
+        await ApkPatchMemoryService.upsertVerification(
+          repo: repo,
+          fingerprint: demoFp(),
+          outcome: 'verified_success',
+          title: 't',
+          solution: 's-new',
+          operation: 'op',
+        );
+      }, isolated: true);
+
+      final all = await repo.readByType(MemoryType.apkPatch);
+      expect(all.map((e) => e.id).toSet(), {'a-foreign', 'm-dup1'});
+      final foreign = all.firstWhere((e) => e.id == 'a-foreign');
+      expect(foreign.content, 'foreign-solution');
+      final merged = all.firstWhere((e) => e.id == 'm-dup1');
+      expect(merged.content, contains('s1'));
+      expect(merged.content, contains('s2'));
+      expect(merged.content, contains('s-new'));
+      expect(
+        merged.createdAt.millisecondsSinceEpoch,
+        DateTime.utc(2026, 1, 2).millisecondsSinceEpoch,
+        reason: '合并条目保留本工作区首条的 createdAt，不取其它工作区条目的',
+      );
+    });
+
+    test('M1：版本归档分支同样只删本工作区重删、归档时间取本工作区条目', () async {
+      await repo.writeAll([
+        patchEntry(
+          id: 'a-foreign',
+          workspaceId: 'ws-b',
+          fingerprint: otherFp(),
+          outcome: 'verified_success',
+          solution: 'foreign-solution',
+          createdAt: DateTime.utc(2026, 1, 1),
+        ),
+        patchEntry(
+          id: 'm-dup1',
+          workspaceId: 'ws-a',
+          fingerprint: demoFp(version: '1.0'),
+          outcome: 'verified_success',
+          solution: 's1',
+          createdAt: DateTime.utc(2026, 1, 2),
+        ),
+        patchEntry(
+          id: 'm-dup2',
+          workspaceId: 'ws-a',
+          fingerprint: demoFp(version: '1.0'),
+          outcome: 'unverified',
+          solution: 's2',
+          createdAt: DateTime.utc(2026, 1, 3),
+        ),
+      ]);
+
+      await ProjectScope.run('ws-a', '/ws/a', () async {
+        await ApkPatchMemoryService.upsertVerification(
+          repo: repo,
+          fingerprint: demoFp(version: '2.0'),
+          outcome: 'verified_success',
+          title: 't2',
+          solution: 's-new',
+          operation: 'op',
+          versionName: '2.0',
+        );
+      }, isolated: true);
+
+      final all = await repo.readByType(MemoryType.apkPatch);
+      expect(all, hasLength(3), reason: 'foreign + 归档旧条 + 新 active 条');
+      final foreign = all.firstWhere((e) => e.id == 'a-foreign');
+      expect(foreign.content, 'foreign-solution');
+      final archived = all.firstWhere((e) => e.id == 'm-dup1');
+      expect(archived.status, MemoryStatus.archived);
+      expect(
+        archived.createdAt.millisecondsSinceEpoch,
+        DateTime.utc(2026, 1, 2).millisecondsSinceEpoch,
+        reason: '归档条目保留本工作区首条的 createdAt，不取其它工作区条目的',
+      );
+      final fresh = all.singleWhere(
+        (e) => e.id != 'a-foreign' && e.id != 'm-dup1',
+      );
+      expect(fresh.status, MemoryStatus.active);
+      expect(fresh.content, 's-new');
+    });
+
+    test('M4：remove/readAll 只作用于本工作区笔记', () async {
+      await ProjectScope.run('ws-a', '/ws/a', () async {
+        await ApkPatchNoteService.write(
+          repo,
+          'apk-a',
+          'loc-a',
+          summary: 'ws-a 笔记',
+        );
+      }, isolated: true);
+      await ProjectScope.run('ws-b', '/ws/b', () async {
+        await ApkPatchNoteService.write(
+          repo,
+          'apk-a',
+          'loc-b',
+          summary: 'ws-b 笔记',
+        );
+      }, isolated: true);
+
+      final inA = await ProjectScope.run('ws-a', '/ws/a', () async {
+        return ApkPatchNoteService.readAll(repo);
+      }, isolated: true);
+      expect(inA['apk-a']?.map((n) => n['locator']).toList(), ['loc-a']);
+
+      await ProjectScope.run('ws-a', '/ws/a', () async {
+        await ApkPatchNoteService.remove(repo, 'apk-a', 'loc-a');
+      }, isolated: true);
+
+      final inB = await ProjectScope.run('ws-b', '/ws/b', () async {
+        return ApkPatchNoteService.read(repo, 'apk-a');
+      }, isolated: true);
+      expect(inB.map((n) => n['locator']).toList(), ['loc-b']);
+      final inBAll = await ProjectScope.run('ws-b', '/ws/b', () async {
+        return ApkPatchNoteService.readAll(repo);
+      }, isolated: true);
+      expect(inBAll['apk-a']?.map((n) => n['locator']).toList(), ['loc-b']);
     });
   });
 }

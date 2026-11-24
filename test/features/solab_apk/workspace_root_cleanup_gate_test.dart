@@ -105,6 +105,11 @@ void main() {
         (result['skippedUnownedGenerated'] as List?)?.cast<String>() ??
             const <String>[];
     expect(skipped, contains(userFile.path));
-    expect(skipped, contains(foreignFinal.path));
+    // 别的 App 的签名成品不在 skipped 里：它是台账有归属的签名成品
+    // （signed == true），按 M16 口径进 kept、不是“无归属跳过”——
+    // 旧断言在 M16（2026-11-24，每条链的签名成品都进 kept）落地后即已
+    // 过时（旧代码同样失败，已在副本上验证）；“成品留存”本身由上面的
+    // exists 断言锁死。
+    expect(skipped, isNot(contains(foreignFinal.path)));
   });
 }

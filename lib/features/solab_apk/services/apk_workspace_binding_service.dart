@@ -563,7 +563,7 @@ class ApkWorkspaceBindingService {
       });
     }
     builds.removeWhere((entry) => entry['output'] == output);
-    builds.insert(0, {
+    builds.insert(0, _stampNewBuildWorkspaceId({
       'output': output,
       'input': source,
       'source': rootSource,
@@ -581,7 +581,7 @@ class ApkWorkspaceBindingService {
       if (operation.startsWith('signature_compatibility_'))
         'chainRole': 'signature_compatibility_base',
       'timestamp': now,
-    });
+    }));
 
     final autoCleaned = <String>[];
     if (inputArtifact != null &&
@@ -793,6 +793,13 @@ class ApkWorkspaceBindingService {
       final output = (build['output'] ?? '').toString().trim();
       if (output.isNotEmpty) kept.add(normalized(output));
     }
+    // M2（2026-11-24 审计）：keep=true 的产物（用户明确要求保留）一律进 kept，
+    // 两个清理口径都不得删它——此前 kept 只认 active/原包/签名成品。
+    for (final build in builds) {
+      if (build['keep'] != true) continue;
+      final output = (build['output'] ?? '').toString().trim();
+      if (output.isNotEmpty) kept.add(normalized(output));
+    }
 
     // D5（2026-09-21 自检）：清理必须按"产物"分层，不能按"会话"一把梭。
     // 旧实现把工作目录根下除「原包 + 当前成品」外的一切都删掉，于是
@@ -869,16 +876,58 @@ class ApkWorkspaceBindingService {
     //     → 多 App 统一根：只删根级生成型中间包**文件**，目录一律不动
     //     （递归删目录正是 P0 越界删数的形态：一次验证成功删掉别的 App 整棵
     //     工作区与 inbox，不可恢复）；
-    //   - 否则是纯根级布局：保持历史语义（根下除原包/成品/可复用层外全清）。
+    //   - 否则是纯根级布局：只删本链台账拥有的中间产物（见下 clean），
+    //     不再「根下除原包/成品/可复用层外全清」——M1 审计：全清会删掉
+    //     用户文件与别的 App 的 APK。
     final bool rootFallback = scopes.isEmpty;
     final bool multiAppRoot =
         rootFallback && await _hasSiblingAppWorkspaces(rootPath);
     if (rootFallback) scopes.add(rootPath);
 
+    // M1（2026-11-24 审计）：只删**本链台账拥有的未签名中间产物**。
+    // 沿 output→input/source/rootSource 从当前成品回溯，得到本次验证
+    // 的产物链；链外的台账产物（别的 App、别的并行链）一律不动——
+    // 此前 ledgerIntermediates 是全局的，别的 App 的未签名中间包也会
+    // 被连带删掉。keep=true 的条目同样排除（见上 M2）。
+    final byOutput = <String, Map<String, dynamic>>{
+      for (final build in builds)
+        if ((build['output'] ?? '').toString().trim().isNotEmpty)
+          normalized((build['output'] ?? '').toString().trim()): build,
+    };
+    final chainPaths = <String>{};
+    var frontier = <String>[normalized(active)];
+    while (frontier.isNotEmpty) {
+      final next = <String>[];
+      for (final path in frontier) {
+        if (!chainPaths.add(path)) continue;
+        final build = byOutput[path];
+        if (build == null) continue;
+        for (final key in const ['source', 'input', 'rootSource']) {
+          final value = (build[key] ?? '').toString();
+          if (value.isNotEmpty) next.add(normalized(value));
+        }
+      }
+      frontier = next;
+    }
+    final ledgerIntermediates = <String>{
+      for (final build in builds)
+        if (build['signed'] != true &&
+            build['keep'] != true &&
+            (build['output'] ?? '').toString().trim().isNotEmpty &&
+            chainPaths.contains(
+              normalized((build['output'] ?? '').toString().trim()),
+            ))
+          normalized((build['output'] ?? '').toString().trim()),
+    };
+    final skippedUnowned = <String>[];
+
     Future<void> clean(FileSystemEntity entity) async {
       final path = normalized(entity.path);
       if (kept.contains(path)) return;
-      if (entity is Directory && kept.any((keep) => p.isWithin(path, keep))) {
+      if (entity is Directory) {
+        // M1：目录永不整目录删除——目录里可能装着用户文件（笔记、smali
+        // 编辑、别的 App 的工作区）。只递归进去删台账拥有的中间产物；
+        // 删完变空目录才删空目录本身。
         await for (final child in entity.list().handleError((_) {})) {
           await clean(child);
         }
@@ -890,12 +939,14 @@ class ApkWorkspaceBindingService {
         } catch (_) {}
         return;
       }
+      // 文件：只删本链台账拥有的未签名中间产物；无归属的一律不动，
+      // 只在返回值里登记，让调用方/用户自己判断。
+      if (!ledgerIntermediates.contains(path)) {
+        skippedUnowned.add(entity.path);
+        return;
+      }
       try {
-        if (entity is Directory) {
-          await entity.delete(recursive: true);
-        } else {
-          await entity.delete();
-        }
+        await entity.delete();
         deleted.add(entity.path);
       } catch (_) {
         failed.add(entity.path);
@@ -905,15 +956,8 @@ class ApkWorkspaceBindingService {
     // 多 App 统一根下，根级文件不能只凭命名正则就删：用户自己放进统一根的
     // xxx_signed.apk 同样匹配生成型命名，会被当成中间包物理删掉（不可恢复）。
     // 双条件收窄为「命名像中间包（isGeneratedArtifactName）+ 台账证明了它是
-    // SoLab 的未签名中间产物（signed != true 的记录 output）」；签名成品
+    // 本链的未签名中间产物（ledgerIntermediates）」；签名成品
     // （signed == true，任一 App 的交付物）永不在根级按名删除。
-    final ledgerIntermediates = <String>{
-      for (final build in builds)
-        if (build['signed'] != true &&
-            (build['output'] ?? '').toString().trim().isNotEmpty)
-          normalized((build['output'] ?? '').toString().trim()),
-    };
-    final skippedUnowned = <String>[];
 
     for (final scope in scopes) {
       final workspace = Directory(scope);
@@ -1121,6 +1165,13 @@ class ApkWorkspaceBindingService {
         if (value.isNotEmpty) keeps.add(p.normalize(p.absolute(value)));
       }
     }
+    // M2（2026-11-24 审计）：keep=true 的产物（用户明确要求保留）一律进 keeps，
+    // 不得在签名后的一级清理里被删——此前 keeps 只认成品/原包/链指针。
+    for (final build in builds) {
+      if (build['keep'] != true) continue;
+      final output = (build['output'] ?? '').toString().trim();
+      if (output.isNotEmpty) keeps.add(p.normalize(p.absolute(output)));
+    }
     // 只删**本链祖先**上的生成型中间包（2026-10-03 报告 F-03：此前按文件名
     // 无差别删，同源的并行链路（如去签链 vs SO 写回链）会互相清掉对方的产物）。
     // 沿产物索引 output→input 递归收集当前链的祖先集合。
@@ -1156,11 +1207,13 @@ class ApkWorkspaceBindingService {
       final path = p.normalize(p.absolute(entry.path));
       if (keeps.contains(path)) continue;
       if (!isGeneratedArtifactName(entry.uri.pathSegments.last)) continue;
-      // 有链信息时只删本链祖先集合里的文件（沿 output→input 递归得到的中间包
+      // 只删本链祖先集合里的文件（沿 output→input 递归得到的中间包
       // 路径）；索引里没有记载的生成型文件（其它链路/其它 App 的）保留。
-      // 索引完全为空（例如手工产物、老数据）时退回旧的文件名判定——否则清理
-      // 会静默失效（既有用例锁的就是这条兜底）。
-      if (byOutput.isNotEmpty && !ancestors.contains(path)) continue;
+      // M5（2026-11-24 审计）：索引为空时**一个也不删**（fail-closed）——
+      // 此前空台账退回纯文件名判定，用户自建的 app_v2.apk 这类文件会被
+      // 按名误删，且零台账证据证明它是 SoLab 产物。祖先集合只含 outputPath
+      // 及其链指针（都在 keeps 里），所以空台账下本循环天然删不到任何文件。
+      if (!ancestors.contains(path)) continue;
       try {
         await entry.delete();
         deleted.add(entry.path);
@@ -1687,12 +1740,12 @@ class ApkWorkspaceBindingService {
     for (final build in builds) {
       final output = build['output']?.toString() ?? '';
       if (copy && (output == source || p.isWithin(source, output))) {
-        additions.add({
+        additions.add(_stampNewBuildWorkspaceId({
           ...build,
           'output': rewrite(output),
           'input': output,
           'timestamp': DateTime.now().millisecondsSinceEpoch,
-        });
+        }));
       } else if (!copy) {
         for (final key in const ['output', 'input', 'source', 'rootSource']) {
           final value = build[key]?.toString() ?? '';
@@ -1957,7 +2010,7 @@ class ApkWorkspaceBindingService {
 
   static Future<void> _appendBuild(Map<String, dynamic> entry) async {
     final builds = await readBuilds();
-    builds.insert(0, entry);
+    builds.insert(0, _stampNewBuildWorkspaceId(entry));
     if (builds.length > 50) {
       builds.removeRange(50, builds.length);
     }
@@ -2130,20 +2183,23 @@ class ApkWorkspaceBindingService {
     final persisted = [
       // scope 戳统一在唯一写出口补齐：新条目记当前作用域，已有条目
       // （含迁移的 legacy）保留原戳——resume 兜底接管按它过滤。
-      // workspaceId 同理（用户 2026-11-24「隔离工作区」）：新条目记当前
-      // 工作区；已有条目保留原戳；默认工作区 zone 里 id 为 null → 不打标。
+      // workspaceId 不在这里补（M4，用户 2026-11-24「隔离工作区」）：
+      // 写出口对全表做 `??=` 会把全部未打标旧条目认领进当前工作区——
+      // 旧条目随即在其余隔离工作区不可见、又可被本工作区全清删掉。
+      // 新条目只在创建点打标（[_stampNewBuildWorkspaceId]：_appendBuild /
+      // _recordPatchArtifactLocked / _reconcileMovedPathLocked 的 copy
+      // 分支）；写回旧条目一律保留原戳，未打标的保持全局；默认工作区
+      // zone 里 id 为 null → 不打标。
       for (final build in _deduplicateBuilds(builds))
-        _stampWorkspaceId(
-          Map<String, dynamic>.from(build)
-            ..['scope'] ??= currentScopeId ?? 'global'
-            ..remove('exists')
-            ..remove('state')
-            ..remove('eligibleAsNextInput')
-            // 注解字段随 _annotateBuilds 每次重算，落盘前剥离防陈账。
-            ..remove('nextInputHint')
-            ..remove('inputMissing')
-            ..remove('replayHint'),
-        ),
+        Map<String, dynamic>.from(build)
+          ..['scope'] ??= currentScopeId ?? 'global'
+          ..remove('exists')
+          ..remove('state')
+          ..remove('eligibleAsNextInput')
+          // 注解字段随 _annotateBuilds 每次重算，落盘前剥离防陈账。
+          ..remove('nextInputHint')
+          ..remove('inputMissing')
+          ..remove('replayHint'),
     ];
     final raw = jsonEncode(persisted);
     await prefs.setString(storageKey, raw);
@@ -2152,10 +2208,17 @@ class ApkWorkspaceBindingService {
     _cachedBuilds = persisted;
   }
 
-  /// 隔离工作区（用户 2026-11-24）：唯一写出口补工作区戳。已有戳保留；
-  /// 未打标条目在当前工作区是隔离工作区时会被打上该工作区（与 scope 戳
-  /// 既有行为一致——读改写回写会「认领」旧条目；新建条目始终正确打标）。
-  static Map<String, dynamic> _stampWorkspaceId(Map<String, dynamic> build) {
+  /// 隔离工作区（用户 2026-11-24）：只给**新建**台账条目补工作区戳。
+  ///
+  /// M4：唯一写出口 [_writeBuilds] 绝不补戳——它对全表做 `??=` 会把全部
+  /// 未打标旧条目认领进当前工作区（旧条目随即在其余隔离工作区不可见、
+  /// 又可被本工作区全清删掉）。本方法只在三个新建点调用（[_appendBuild] /
+  /// [_recordPatchArtifactLocked] / [_reconcileMovedPathLocked] 的 copy
+  /// 分支）：缺戳时记当前工作区，已有戳保留；默认工作区 zone 里 id 为
+  /// null → 不打标，条目保持全局。
+  static Map<String, dynamic> _stampNewBuildWorkspaceId(
+    Map<String, dynamic> build,
+  ) {
     final wsId = ProjectScope.currentId;
     if (wsId != null && wsId.isNotEmpty) {
       build['workspaceId'] ??= wsId;

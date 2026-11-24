@@ -4,6 +4,7 @@ import 'package:solab/core/database/business_preferences.dart';
 import 'package:solab/core/database/chat_database_repository.dart';
 import 'package:solab/core/models/memory_entry.dart';
 import 'package:solab/core/services/memory/memory_repository.dart';
+import 'package:solab/core/services/workspace/project_scope.dart';
 import 'package:solab/features/solab_apk/services/apk_failure_memory_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -230,6 +231,117 @@ void main() {
       ]);
       expect(await ApkFailureMemoryService.pruneNow(memoryRepository), 3);
       expect(await ApkFailureMemoryService.pruneNow(memoryRepository), 0);
+    });
+  });
+
+  group('隔离工作区裁剪定界（2026-11-24 审计 M2）', () {
+    MemoryEntry failureEntry({
+      required String id,
+      required String workspaceId,
+      required String command,
+      required DateTime updatedAt,
+    }) {
+      return MemoryEntry(
+        id: id,
+        scope: MemoryScope.assistant,
+        assistantId: 'builtin-apk-mod',
+        type: MemoryType.apkFailure,
+        content: command,
+        source: MemorySource.tool,
+        extraJson: {
+          'dedupKey': 'same.apk\u001f$command\u001fR\u001f',
+          'apkKey': 'same.apk',
+          'workspaceId': workspaceId,
+          'command': command,
+          'failureReason': 'R',
+          'count': 1,
+          'timestamp': updatedAt.microsecondsSinceEpoch,
+        },
+        createdAt: updatedAt,
+        updatedAt: updatedAt,
+      );
+    }
+
+    test('同名 APK 在另一隔离工作区的失败记忆不被本工作区裁剪', () async {
+      await memoryRepository.writeAll([
+        for (var i = 0; i < 6; i++)
+          failureEntry(
+            id: 'b$i',
+            workspaceId: 'ws-b',
+            command: 'B$i',
+            updatedAt: DateTime.utc(2026, 1, 1 + i),
+          ),
+      ]);
+      await ProjectScope.run('ws-a', '/ws/a', () async {
+        for (var i = 0; i < 6; i++) {
+          await ApkFailureMemoryService.recordFailure(
+            memoryRepository,
+            command: 'A$i',
+            apkPath: '/w/same.apk',
+            failureReason: 'R',
+            now: DateTime.utc(2026, 2, 1 + i),
+          );
+        }
+      }, isolated: true);
+
+      final all = await memoryRepository.readByType(MemoryType.apkFailure);
+      final inB = all
+          .where((e) => e.extraJson?['workspaceId'] == 'ws-b')
+          .toList();
+      expect(inB, hasLength(6), reason: 'ws-b 的 6 条全保留，不被 ws-a 的写入裁掉');
+      final inA = all
+          .where((e) => e.extraJson?['workspaceId'] == 'ws-a')
+          .toList();
+      expect(inA, hasLength(ApkFailureMemoryService.keepPerApp));
+      expect(
+        inA.map((e) => e.extraJson?['command']).toSet(),
+        {'A1', 'A2', 'A3', 'A4', 'A5'},
+        reason: 'ws-a 自己只留最近 5 条',
+      );
+    });
+
+    test('pruned 在隔离工作区下原样保留范围外条目；裁剪键含 workspaceId', () async {
+      final seeded = [
+        for (var i = 0; i < 8; i++)
+          failureEntry(
+            id: 'a$i',
+            workspaceId: 'ws-a',
+            command: 'A$i',
+            updatedAt: DateTime.utc(2026, 1, 1 + i),
+          ),
+        for (var i = 0; i < 6; i++)
+          failureEntry(
+            id: 'b$i',
+            workspaceId: 'ws-b',
+            command: 'B$i',
+            updatedAt: DateTime.utc(2026, 1, 1 + i),
+          ),
+      ];
+      final kept = await ProjectScope.run('ws-a', '/ws/a', () async {
+        return ApkFailureMemoryService.pruned(seeded);
+      }, isolated: true);
+      final failures = kept
+          .where((e) => e.type == MemoryType.apkFailure)
+          .toList();
+      expect(
+        failures.where((e) => e.extraJson?['workspaceId'] == 'ws-b'),
+        hasLength(6),
+        reason: '隔离下范围外条目不参与裁剪计数',
+      );
+      expect(
+        failures.where((e) => e.extraJson?['workspaceId'] == 'ws-a'),
+        hasLength(ApkFailureMemoryService.keepPerApp),
+      );
+      // 非隔离：两工作区各算各的预算，互不挤占。
+      final keptOpen = ApkFailureMemoryService.pruned(seeded);
+      expect(
+        keptOpen.where((e) => e.extraJson?['workspaceId'] == 'ws-a'),
+        hasLength(ApkFailureMemoryService.keepPerApp),
+      );
+      expect(
+        keptOpen.where((e) => e.extraJson?['workspaceId'] == 'ws-b'),
+        hasLength(ApkFailureMemoryService.keepPerApp),
+      );
     });
   });
 }

@@ -1120,7 +1120,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.apkRecordPatchVerification,
         'description':
-            'Commit the staged APK draft to long-term memory exactly once, only after the user explicitly reports the installed signed APK worked or failed. Tool success, byte verification, signing, or delivering the file is not user validation. A success automatically cleans the work directory and keeps exactly the original APK plus the final signed APK; failure keeps the diagnostic workspace. Runs outside the build ledger are degraded, not rejected: the conclusion is still recorded and the response carries degraded:true plus a warning listing exactly what could not be stored (pass artifactPath to keep the artifact fingerprint).',
+            'Commit the staged APK draft to long-term memory exactly once, only after the user explicitly reports the installed signed APK worked or failed. Tool success, byte verification, signing, or delivering the file is not user validation. A success records the conclusion but does NOT clean the work directory by itself: cleanup runs only when confirmCleanup=true, which you may pass only after the user explicitly agrees to delete the intermediate artifacts (ask via ask_user_input_v0 in Agent mode, or in text for MCP callers without a question tool). Without confirmCleanup the response carries cleanup.pendingUserConfirmation=true and nothing is deleted; after the user agrees, call this tool again with the same arguments plus confirmCleanup=true. Failure keeps the diagnostic workspace. Runs outside the build ledger are degraded, not rejected: the conclusion is still recorded and the response carries degraded:true plus a warning listing exactly what could not be stored (pass artifactPath to keep the artifact fingerprint).',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -1131,6 +1131,11 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             'summary': {
               'type': 'string',
               'description': 'Installed behavior and any regression observed.',
+            },
+            'confirmCleanup': {
+              'type': 'boolean',
+              'description':
+                  'Default false. Only set true after the user explicitly agrees to delete the intermediate artifacts (keeping only the original APK and the final signed APK). Never set true on the model\'s own assertion that the user agreed: ask the user first via ask_user_input_v0 (Agent mode) or in text (MCP callers without a question tool), then re-call with the same arguments plus confirmCleanup=true.',
             },
             'pitfall': {
               'type': 'string',
@@ -1165,7 +1170,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.apkCleanupBuilds,
         'description':
-            'Reclaim workspace junk after a task chain: default scope deletes regenerable caches and stale outputs; aggressive=true restores the indexed clean baseline. Always dryRun first, then confirm=true with the previewToken. Pass keep=[paths] for anything the user asked to preserve (written into the build index keep flag, honoured by all later cleanups) and release=[paths] to drop that protection. After the user confirms the installed final APK works, verified cleanup runs automatically and keeps only the original APK and final signed artifact.',
+            'Reclaim workspace junk after a task chain: default scope deletes regenerable caches and stale outputs; aggressive=true restores the indexed clean baseline. Always dryRun first, then confirm=true with the previewToken. Pass keep=[paths] for anything the user asked to preserve (written into the build index keep flag, honoured by all later cleanups) and release=[paths] to drop that protection. After the user confirms the installed final APK works, verified cleanup runs only after the user also confirms cleanup (confirmCleanup=true on record_apk_patch_verification) and keeps only the original APK and final signed artifact.',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -1546,7 +1551,8 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             },
             'outputApk': {
               'type': 'string',
-              'description': 'Output path (default <stem>_成品.apk).',
+              'description':
+                  'Output path (default <stem>_成品.apk). Must differ from the input APK path: if the input itself is a *_成品.apk in the workdir root the default output would equal the input, and the call is refused with output_equals_input — pass a different outputApk.',
             },
             'minSdk': {
               'type': 'integer',

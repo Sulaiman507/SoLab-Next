@@ -113,6 +113,10 @@ abstract final class ApkFailureMemoryService {
 
   /// 每 APP 只保留最近 [keepPerApp] 条失败记忆；其它类型原样返回。
   ///
+  /// 裁剪键是 (workspaceId, apkKey)：同名 APK 在不同工作区的失败记忆各算
+  /// 各的预算，互不挤占（隔离工作区 M2）。隔离工作区下范围外的条目原样
+  /// 保留、不参与裁剪计数；非隔离工作区不过滤（旧行为不变）。
+  ///
   /// 纯函数（不改仓库），供写入路径与「清理」入口共用。
   static List<MemoryEntry> pruned(
     List<MemoryEntry> all, {
@@ -120,12 +124,22 @@ abstract final class ApkFailureMemoryService {
   }) {
     final byApp = <String, List<MemoryEntry>>{};
     final kept = <MemoryEntry>[];
+    final isolated = ProjectScope.currentIsolated;
+    final currentId = ProjectScope.currentId;
     for (final e in all) {
       if (e.type != MemoryType.apkFailure) {
         kept.add(e);
         continue;
       }
-      final key = (e.extraJson?['apkKey'] ?? '').toString();
+      // 隔离工作区：范围外的失败记忆原样保留，不参与本工作区的裁剪。
+      if (isolated && !e.visibleInProject(currentId)) {
+        kept.add(e);
+        continue;
+      }
+      final workspaceId =
+          (e.extraJson?['workspaceId'] as String?)?.trim() ?? '';
+      final apkKey = (e.extraJson?['apkKey'] ?? '').toString();
+      final key = '$workspaceId\u001f$apkKey';
       byApp.putIfAbsent(key, () => <MemoryEntry>[]).add(e);
     }
     for (final list in byApp.values) {

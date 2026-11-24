@@ -275,7 +275,7 @@ class SolabApkSkills {
           'On crash, check signature state (v1/v2), packer state, and whether removed components are still referenced.',
           'Classify conclusions into: effective, ineffective (possible server-side check), and regression risk.',
           'When the user reports the signed package effective or not, immediately call record_apk_patch_verification with the outcome and minimal verification result; not-installed, dryRun and successful tool returns are never recorded as verified.',
-          'After the user confirms a valid install, record_apk_patch_verification saves long-term memory then auto-cleans the work directory, keeping only the original and the final signed artifact; on an invalid report, keep the scene for further fixes.',
+          'After the user confirms a valid install, record_apk_patch_verification saves long-term memory; work-directory cleanup needs a separate user confirmation — ask the user via ask_user_input_v0 whether the intermediate artifacts may be deleted, then call record_apk_patch_verification again with confirmCleanup=true. Until the user agrees, the intermediates are kept; on an invalid report, keep the scene for further fixes.',
         ],
         'output': ['Verification items', 'Result', 'Regression risk', 'Next step'],
       },

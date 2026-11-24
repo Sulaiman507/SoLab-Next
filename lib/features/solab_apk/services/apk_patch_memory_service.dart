@@ -397,11 +397,15 @@ class ApkPatchMemoryService {
         'title': m.title,
         'fingerprint': m.fingerprint,
         'fingerprintKey': fingerprintKey(m.fingerprint),
-        // 隔离工作区（用户 2026-11-24）：写记忆时按当前工作区打标；已带标的
+        // 隔离工作区 M4（用户 2026-11-24）：只按记忆自带的 workspaceId 打标，
+        // 绝不回退到当前工作区——否则重序列化一条未打标旧记忆（合并/归档/
+        // 蒸馏写回）就会把它「认领」进当前隔离工作区（旧条目随即在其余
+        // 工作区不可见、又可被本工作区全清删掉）。新记忆由创建点显式带标
+        // （[upsertVerification] 的新建分支 / [add] 的新建分支）；已带标的
         // 条目（蒸馏合并等）保留原标。默认工作区 zone 里 id 为 null → 不打标，
         // 仍按全局处理（用户 2026-10-03 的记忆口径）。
-        if ((m.workspaceId ?? ProjectScope.currentId) != null)
-          'workspaceId': m.workspaceId ?? ProjectScope.currentId,
+        if ((m.workspaceId ?? '').trim().isNotEmpty)
+          'workspaceId': m.workspaceId,
         'outcome': m.outcome,
         'operation': m.operation,
         if (m.pitfall.isNotEmpty) 'pitfall': m.pitfall,
@@ -535,6 +539,9 @@ class ApkPatchMemoryService {
 
       apk.removeWhere((e) => e.id == memory.id);
       final fpKey = fingerprintKey(memory.fingerprint);
+      // M4：是否并入了已有的同指纹条目——并入时合并结果继承被并入条目
+      // 的原标，不因本次写入被认领；只有真正新建时才在创建点打标。
+      var mergedIntoExisting = false;
       if (fpKey.isNotEmpty) {
         final matches = apk.where((e) {
           final old = _fromEntry(e);
@@ -542,6 +549,7 @@ class ApkPatchMemoryService {
               _fingerprintKeyOfEntry(e) == fpKey;
         }).toList();
         if (matches.isNotEmpty) {
+          mergedIntoExisting = true;
           matches.sort((a, b) => a.createdAt.compareTo(b.createdAt));
           final stable = _fromEntry(matches.first);
           var merged = stable;
@@ -570,11 +578,23 @@ class ApkPatchMemoryService {
                 _outcomeRank(merged.outcome) <= _outcomeRank(memory.outcome)
                 ? merged.outcome
                 : memory.outcome,
+            // M4：合并结果继承被合并条目的原标（被合并条目未打标时沿用
+            // 新记忆自带的标、否则保持全局）；绝不让一次合并把一条旧记忆
+            // 认领进当前工作区。
+            workspaceId: stable.workspaceId ?? memory.workspaceId,
           );
           for (final duplicate in matches.skip(1)) {
             await repo.deleteOne(duplicate.id);
           }
         }
+      }
+
+      if (!mergedIntoExisting) {
+        // M4：真正新建的记忆在创建点打标（未带标时记当前工作区）；
+        // 默认工作区 zone 里 id 为 null → 不打标，保持全局。
+        memory = memory.copyWith(
+          workspaceId: memory.workspaceId ?? ProjectScope.currentId,
+        );
       }
 
       final entry = _toEntry(memory);
@@ -664,10 +684,12 @@ class ApkPatchMemoryService {
           if (isNewVersionForVerifiedApp) {
             final archivedOld = _toEntry(
               old.copyWith(outcome: 'archived_${old.outcome}'),
-              now: apk[idx].createdAt,
+              now: scoped[idx].$1.createdAt,
             ).copyWith(status: MemoryStatus.archived);
             await repo.upsertOne(archivedOld);
             // 旧条目归档后不再参与本轮合并：新开条目
+            // M4：新记忆在创建点显式带标（当前工作区；默认 zone 里为 null
+            // → 全局），_toEntry 不再回退到当前工作区。
             final entry = _toEntry(
               ApkPatchMemory(
                 id: MemoryEntry.newId(),
@@ -680,6 +702,7 @@ class ApkPatchMemoryService {
                 pitfall: pitfall,
                 targets: targets,
                 artifacts: artifacts,
+                workspaceId: ProjectScope.currentId,
               ),
             ).copyWith(
               extraJson: {
@@ -695,6 +718,7 @@ class ApkPatchMemoryService {
                     pitfall: pitfall,
                     targets: targets,
                     artifacts: artifacts,
+                    workspaceId: ProjectScope.currentId,
                   ),
                 ).extraJson,
                 'versionName': newVersion,
@@ -702,7 +726,7 @@ class ApkPatchMemoryService {
             );
             await repo.upsertOne(entry);
             for (final duplicateIndex in duplicateIndexes) {
-              await repo.deleteOne(apk[duplicateIndex].id);
+              await repo.deleteOne(scoped[duplicateIndex].$1.id);
             }
             return;
           }
@@ -731,8 +755,11 @@ class ApkPatchMemoryService {
               ...targets,
             ].map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList(),
             artifacts: mergeArtifacts(mergedArtifacts, artifacts),
+            // M4：合并结果继承被合并条目的原标（旧条目未打标时保持全局），
+            // 不因本次验证写回被认领进当前工作区。
+            workspaceId: old.workspaceId,
           );
-          final updated = _toEntry(merged, now: apk[idx].createdAt);
+          final updated = _toEntry(merged, now: scoped[idx].$1.createdAt);
           if (newVersion.isNotEmpty) {
             await repo.upsertOne(
               updated.copyWith(
@@ -746,11 +773,12 @@ class ApkPatchMemoryService {
             await repo.upsertOne(updated);
           }
           for (final duplicateIndex in duplicateIndexes) {
-            await repo.deleteOne(apk[duplicateIndex].id);
+            await repo.deleteOne(scoped[duplicateIndex].$1.id);
           }
           return;
         }
       }
+      // M4：新记忆在创建点显式带标（当前工作区；默认 zone 里为 null → 全局）。
       final entry = _toEntry(
         ApkPatchMemory(
           id: MemoryEntry.newId(),
@@ -767,6 +795,7 @@ class ApkPatchMemoryService {
           pitfall: pitfall,
           targets: targets,
           artifacts: artifacts,
+          workspaceId: ProjectScope.currentId,
         ),
       );
       await repo.upsertOne(entry);

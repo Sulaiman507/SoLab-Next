@@ -218,6 +218,210 @@ void main() {
       expect(remaining, hasLength(1));
       expect(remaining.single['workspaceId'], 'ws-b');
     });
+
+    test('M4 台账：隔离工作区写回不认领未打标旧条目', () async {
+      // 旧全局条目：未打标。
+      await ApkWorkspaceBindingService.replaceBuilds(<Map<String, dynamic>>[
+        {'output': '/legacy/old.apk', 'kind': 'build', 'timestamp': 1},
+      ]);
+      // 在隔离工作区 A 里登记两条新产物：每次写回都重序列化全表。
+      await ProjectScope.run('ws-a', '/ws/a', () async {
+        await ApkWorkspaceBindingService.recordSignedBuild(
+          source: 'a.apk',
+          output: '/ws/a/out-a.apk',
+        );
+      }, isolated: true);
+      await ProjectScope.run('ws-a', '/ws/a', () async {
+        await ApkWorkspaceBindingService.recordPatchArtifact(
+          source: '/ws/a/out-a.apk',
+          output: '/ws/a/out-a-patched.apk',
+          operation: 'op_test',
+        );
+      }, isolated: true);
+
+      final builds = await ApkWorkspaceBindingService.readBuilds();
+      expect(builds, hasLength(3));
+      final legacy = builds.firstWhere(
+        (b) => b['output'] == '/legacy/old.apk',
+      );
+      expect(
+        legacy['workspaceId'],
+        isNull,
+        reason: '写回不得把未打标旧条目认领进 ws-a',
+      );
+      final fresh = builds.where((b) => b['output'] != '/legacy/old.apk');
+      expect(
+        fresh.map((b) => b['workspaceId']).toSet(),
+        {'ws-a'},
+        reason: '新建条目仍按当前工作区打标',
+      );
+
+      // 全清 ws-a 只删新条目，旧全局条目不动。
+      final deleted =
+          await ApkWorkspaceBindingService.deleteBuildsForWorkspace('ws-a');
+      expect(deleted, 2);
+      final remaining = await ApkWorkspaceBindingService.readBuilds();
+      expect(remaining, hasLength(1));
+      expect(remaining.single['output'], '/legacy/old.apk');
+      expect(remaining.single['workspaceId'], isNull);
+    });
+
+    test('M4 补丁记忆：新记忆在隔离工作区打标，旧全局记忆不被认领', () async {
+      final repo = MemoryRepository(harness.preferences);
+      // 注意：新条目必须用另一个 appId——同 appId 会被 upsertVerification
+      // 的同应用收敛当成同一条合并/删重（与 M4 无关的既有行为）。
+      Map<String, dynamic> fp(String vendor, {String appId = 'com.demo'}) =>
+          <String, dynamic>{
+            'appId': appId,
+            'vendors': <String>[vendor],
+            'shell': <String>[],
+            'engine': 'dex',
+          };
+      // 未打标旧记忆（全局）：extraJson 里没有 workspaceId。
+      await repo.writeAll([
+        MemoryEntry(
+          id: 'm-legacy',
+          scope: MemoryScope.assistant,
+          assistantId: 'builtin-apk-mod',
+          type: MemoryType.apkPatch,
+          content: 'old-solution',
+          source: MemorySource.tool,
+          extraJson: <String, dynamic>{
+            'title': 't-legacy',
+            'fingerprint': fp('v-legacy'),
+            'fingerprintKey':
+                ApkPatchMemoryService.fingerprintKey(fp('v-legacy')),
+            'outcome': 'unverified',
+            'timestamp': 1,
+          },
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+      ]);
+
+      // 在隔离工作区 A 里写一条新指纹的验证记忆：旧条目在 A 内不可见，
+      // 不参与合并；新条目必须打标 ws-a，旧条目保持未打标。
+      await ProjectScope.run('ws-a', '/ws/a', () async {
+        await ApkPatchMemoryService.upsertVerification(
+          repo: repo,
+          fingerprint: fp('v-new', appId: 'com.other'),
+          outcome: 'verified_success',
+          title: 't-new',
+          solution: 'new-solution',
+          operation: 'op',
+        );
+      }, isolated: true);
+
+      var all = await repo.readByType(MemoryType.apkPatch);
+      expect(all, hasLength(2));
+      final fresh = all.singleWhere((e) => e.id != 'm-legacy');
+      expect(
+        fresh.extraJson?['workspaceId'],
+        'ws-a',
+        reason: '新建记忆仍按当前工作区打标',
+      );
+      final legacy = all.singleWhere((e) => e.id == 'm-legacy');
+      expect(
+        legacy.extraJson?['workspaceId'],
+        isNull,
+        reason: '无关写回不得把未打标旧记忆认领进 ws-a',
+      );
+
+      // 在非隔离工作区 B 里对旧指纹做验证写回：合并重序列化旧条目，
+      // 仍不得把它认领进 ws-b（保持全局）。
+      await ProjectScope.run('ws-b', '/ws/b', () async {
+        await ApkPatchMemoryService.upsertVerification(
+          repo: repo,
+          fingerprint: fp('v-legacy'),
+          outcome: 'verified_success',
+          title: 't-legacy-new',
+          solution: 'merged-solution',
+          operation: 'op',
+        );
+      });
+
+      all = await repo.readByType(MemoryType.apkPatch);
+      expect(all, hasLength(2));
+      final merged = all.singleWhere((e) => e.id == 'm-legacy');
+      expect(merged.content, contains('old-solution'));
+      expect(merged.content, contains('merged-solution'));
+      expect(
+        merged.extraJson?['workspaceId'],
+        isNull,
+        reason: '合并写回不得把未打标旧记忆认领进当前工作区',
+      );
+
+      // 全清 ws-a 只删新条目，旧全局记忆不动。
+      final deleted =
+          await ApkPatchMemoryService.deleteForWorkspace(repo, 'ws-a');
+      expect(deleted, 1);
+      expect(
+        (await repo.readByType(MemoryType.apkPatch))
+            .map((e) => e.id)
+            .toList(),
+        ['m-legacy'],
+      );
+    });
+
+    test('M4 add()：隔离工作区合并未打标旧记忆不认领', () async {
+      final repo = MemoryRepository(harness.preferences);
+      final legacyFp = <String, dynamic>{
+        'appId': 'com.demo',
+        'vendors': <String>['v-legacy'],
+        'shell': <String>[],
+        'engine': 'dex',
+      };
+      await repo.writeAll([
+        MemoryEntry(
+          id: 'm-legacy',
+          scope: MemoryScope.assistant,
+          assistantId: 'builtin-apk-mod',
+          type: MemoryType.apkPatch,
+          content: 'old-solution',
+          source: MemorySource.tool,
+          extraJson: <String, dynamic>{
+            'title': 't-legacy',
+            'fingerprint': legacyFp,
+            'fingerprintKey':
+                ApkPatchMemoryService.fingerprintKey(legacyFp),
+            'outcome': 'unverified',
+            'timestamp': 1,
+          },
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+      ]);
+
+      // add() 不按工作区过滤匹配：同指纹的旧全局条目会被合并重序列化。
+      await ProjectScope.run('ws-a', '/ws/a', () async {
+        await ApkPatchMemoryService.add(
+          repo,
+          ApkPatchMemory(
+            id: 'm-incoming',
+            fingerprint: legacyFp,
+            title: 't-incoming',
+            solution: 'incoming-solution',
+            timestamp: 2,
+          ),
+        );
+      }, isolated: true);
+
+      final all = await repo.readByType(MemoryType.apkPatch);
+      expect(all, hasLength(1));
+      final merged = all.single;
+      expect(merged.id, 'm-legacy');
+      expect(merged.content, contains('old-solution'));
+      expect(merged.content, contains('incoming-solution'));
+      expect(
+        merged.extraJson?['workspaceId'],
+        isNull,
+        reason: '合并写回不得把未打标旧记忆认领进 ws-a',
+      );
+      final deleted =
+          await ApkPatchMemoryService.deleteForWorkspace(repo, 'ws-a');
+      expect(deleted, 0);
+      expect((await repo.readByType(MemoryType.apkPatch)), hasLength(1));
+    });
   });
 
   group('审批队列（approve / reject）', () {

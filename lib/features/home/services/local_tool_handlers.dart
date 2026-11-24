@@ -777,6 +777,11 @@ Future<String> _handleApkRecordPatchVerification(
       'message': 'outcome must be success or failure, and summary is required.',
     });
   }
+  // M4（2026-11-24 审计 + 用户 2026-11-24 决定）：验证成功本身不触发清理；
+  // 删中间包是破坏性操作，必须用户另行确认。confirmCleanup=true 只能在
+  // 用户明确同意清理之后传（Agent 面先走 ask_user_input_v0 问用户），
+  // 模型自己不得断言用户同意了。默认 false：只登记验证结论，清理挂起。
+  final confirmCleanup = args['confirmCleanup'] == true;
   final report = await _readPatchMemoryReport();
   final activePath = await ApkWorkspaceBindingService.activeApkPath();
   final builds = await ApkWorkspaceBindingService.readBuilds();
@@ -798,6 +803,17 @@ Future<String> _handleApkRecordPatchVerification(
       artifact['kind'] == 'build' &&
       artifact['signed'] == true &&
       artifact['pendingMemoryStatus'] == 'awaiting_user_verification';
+  // M4：用户确认清理后的第二次调用——第一次调用已把结论写成 committed，
+  // artifactReady 因此为 false，但清理资格仍在（同一签名成品 + 已验证成功）。
+  // 没有这一支，确认后重调会走降级分支、永远清不掉。
+  final alreadyVerifiedSuccess =
+      artifact != null &&
+      artifact['kind'] == 'build' &&
+      artifact['signed'] == true &&
+      artifact['pendingMemoryStatus'] == 'committed_after_user_verification' &&
+      artifact['verification'] == 'success';
+  // 降级判定：首次登记走台账为正常；已验证成功的重调（只为确认清理）不是降级。
+  final verificationDegraded = !artifactReady && !alreadyVerifiedSuccess;
   // 成品文件档案：验证通过时把产物的内容指纹（sha256）连同验证结论一起
   // 沉淀到 patch memory——后续会话拿到这个文件时按指纹反查即可识别
   // 「这是已验证的成品/基线」，不必从原始包重做。
@@ -833,7 +849,8 @@ Future<String> _handleApkRecordPatchVerification(
   // 可信锚点 = 台账里的签名成品，或调用方显式点名的文件；否则 outputPath
   // 只是「最近碰过的包」，可以登记实机验证（按 path/sha 反查，不会误命中
   // 别的产物），但绝不写进记忆的产物档案。
-  final anchorTrusted = explicitArtifact.isNotEmpty || artifactReady;
+  final anchorTrusted =
+      explicitArtifact.isNotEmpty || artifactReady || alreadyVerifiedSuccess;
   String outputSha256 = '';
   int outputSize = 0;
   if (outputPath.isNotEmpty && File(outputPath).existsSync()) {
@@ -946,7 +963,8 @@ Future<String> _handleApkRecordPatchVerification(
     );
   }
   Map<String, dynamic>? cleanup;
-  if (artifact != null && artifactReady) {
+  var cleanupPendingConfirmation = false;
+  if (artifact != null && (artifactReady || alreadyVerifiedSuccess)) {
     artifact['verification'] = outcome;
     // 证据等级：本链路的结论来自用户口述转述（agent 读 args.outcome 写入），
     // 无机器级安装/启动校验——必须显式标 user_reported，防止未来被当作
@@ -961,23 +979,35 @@ Future<String> _handleApkRecordPatchVerification(
     artifact['pendingMemoryStatus'] = 'committed_after_user_verification';
     await ApkWorkspaceBindingService.replaceBuilds(builds);
     if (outcome == 'success') {
-      cleanup = await ApkWorkspaceBindingService.cleanupAfterVerifiedSuccess();
-      ToolSessionState.lastBuiltSoPath = null;
-      ToolSessionState.lastBuiltSoApkPath = null;
-      ToolSessionState.lastBuiltSoEntry = null;
+      if (confirmCleanup) {
+        cleanup = await ApkWorkspaceBindingService.cleanupAfterVerifiedSuccess();
+        ToolSessionState.lastBuiltSoPath = null;
+        ToolSessionState.lastBuiltSoApkPath = null;
+        ToolSessionState.lastBuiltSoEntry = null;
+      } else {
+        // M4：结论已登记，清理挂起——不删任何文件，等用户确认后再调一次
+        // （同参数 + confirmCleanup=true）。模型不得自己把这一步补上。
+        cleanupPendingConfirmation = true;
+        cleanup = {
+          'ok': false,
+          'pendingUserConfirmation': true,
+          'message':
+              'Cleanup is pending user confirmation: the verification conclusion has been recorded, but no intermediate artifacts were deleted. Ask the user (ask_user_input_v0 in Agent mode, or in text for MCP callers without a question tool) whether the intermediate artifacts may be deleted, keeping only the original package and the final signed artifact; only after the user agrees, call record_apk_patch_verification again with the same arguments plus confirmCleanup=true.',
+        };
+      }
     }
   }
   // 降级/降级子情形的如实回报（2026-09-15 审核修复）：此前正文写死「已写入
   // 长期记忆、但没有产物指纹」，而代码实际可能写了指纹、也可能因指纹退化
   // 根本没写记忆——正文与行为矛盾。现在按实际发生的组合逐项说明。
   final degradedNotes = <String>[
-    if (!artifactReady) 'This modification did not go through the ledger flow (missing build record or pre-saved draft)',
+    if (verificationDegraded) 'This modification did not go through the ledger flow (missing build record or pre-saved draft)',
     if (!anchorTrusted && outputPath.isNotEmpty)
       'The artifact fingerprint anchor is unreliable (no artifactPath was passed; fell back to the most recently touched APK); no artifact record was registered',
     if (fingerprintDegenerate) 'The missing analysis report degraded the app fingerprint; no long-term memory was written this time',
     if (outputPath.isEmpty || !File(outputPath).existsSync())
       'No finished artifact file to register (artifactPath was not passed and there is no ledger artifact); no on-device verification was recorded',
-    if (!artifactReady) 'Next time, use the full apk_sign + pre-saved draft chain to get merging and automatic cleanup',
+    if (verificationDegraded) 'Next time, use the full apk_sign + pre-saved draft chain to get merging and cleanup after user confirmation',
   ];
   final memoryNote = fingerprintDegenerate
       ? 'Fingerprint degraded; no long-term memory written'
@@ -991,17 +1021,19 @@ Future<String> _handleApkRecordPatchVerification(
     'verificationSource': 'user_reported',
     'memoryWritten': !fingerprintDegenerate,
     'artifactRecorded': anchorTrusted && outputSha256.isNotEmpty,
-    if (!artifactReady) ...{
+    if (verificationDegraded) ...{
       'degraded': true,
       if (degradedNotes.isNotEmpty) 'warning': '${degradedNotes.join('；')}。',
     },
     // 消息与 cleanup 结果一致：清理失败就不说“已自动清理”（Agent 曾因
-    // 正文与字段矛盾多花一轮手动删除）。
-    'message': !artifactReady
-        ? 'The user\'s install-verification conclusion has been recorded (degraded: no ledger flow, so no ledger backfill or automatic cleanup; $memoryNote).'
+    // 正文与字段矛盾多花一轮手动删除）；清理挂起时也不说“已清理”。
+    'message': cleanupPendingConfirmation
+        ? 'The user\'s install-verification conclusion has been written to long-term memory; work-directory cleanup is pending user confirmation (see the cleanup field) — ask the user whether the intermediate artifacts may be deleted, then call record_apk_patch_verification again with confirmCleanup=true after the user agrees. Nothing was deleted.'
+        : verificationDegraded
+        ? 'The user\'s install-verification conclusion has been recorded (degraded: no ledger flow, so no ledger backfill or cleanup; $memoryNote).'
         : outcome == 'success'
         ? (cleanup == null || cleanup['ok'] == true
-              ? 'The user\'s install-verification conclusion has been written to long-term memory; the work directory was cleaned automatically, keeping only the original package and the final artifact.'
+              ? 'The user\'s install-verification conclusion has been written to long-term memory; the work directory was cleaned, keeping only the original package and the final artifact.'
               : 'The user\'s install-verification conclusion has been written to long-term memory; work-directory cleanup did not finish (see the cleanup field) — please check the leftover intermediate artifacts.')
         : 'The user\'s install-verification conclusion has been written to long-term memory; the work directory was not cleaned, keeping the scene for further fixes.',
     if (cleanup != null) 'cleanup': cleanup,
@@ -5094,6 +5126,21 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
       }
       outputApk = joined;
     }
+  }
+  // M3（2026-11-24 审计）：输出路径不得等于输入 APK 路径。默认输出是
+  // <stem>_成品.apk：输入本身就是 *_成品.apk 时默认输出与输入同路径，
+  // 签名会原地覆盖、毁掉唯一副本；显式 outputApk 等于输入同样拒绝。
+  // 与 deleteZipEntries 同一口径（SolabChannel.kt：输出等于源路径即抛错）。
+  if (p.normalize(p.absolute(outputApk)) == p.normalize(p.absolute(path))) {
+    return jsonEncode({
+      'ok': false,
+      'error': 'output_equals_input',
+      'message':
+          'Output path must differ from the input APK path ($path): signing would overwrite the only copy of the input. Pass a different outputApk.',
+      'recoverable': true,
+      'inputApk': path,
+      'outputApk': outputApk,
+    });
   }
   await Directory(p.dirname(outputApk)).create(recursive: true);
   // D11（2026-09-21 自检）：覆盖对比必须在**写入前**取旧指纹。旧实现把这次读取

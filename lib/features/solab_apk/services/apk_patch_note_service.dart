@@ -200,6 +200,9 @@ class ApkPatchNoteService {
     final result = <String, List<Map<String, dynamic>>>{};
     for (final e in all) {
       if (e.type != MemoryType.apkNote) continue;
+      // 隔离工作区（用户 2026-11-24）：管理页只列本工作区的笔记；其它
+      // 工作区的笔记不可见。非隔离工作区不过滤（旧行为不变）。
+      if (!e.visibleInProject(ProjectScope.currentId)) continue;
       for (final note in _notesFromEntry(e)) {
         final apkId = (note['apkId'] ?? '').toString();
         result.putIfAbsent(apkId, () => <Map<String, dynamic>>[]).add(note);
@@ -226,7 +229,10 @@ class ApkPatchNoteService {
       final kept = <MemoryEntry>[];
       for (final e in all) {
         if (e.type != MemoryType.apkNote ||
-            (e.extraJson?['apkId'] ?? '').toString() != apkId) {
+            (e.extraJson?['apkId'] ?? '').toString() != apkId ||
+            // 隔离工作区（用户 2026-11-24）：只删本工作区的笔记；其它工作区
+            // 同 APK 的笔记原样保留。非隔离工作区不过滤（旧行为不变）。
+            !e.visibleInProject(ProjectScope.currentId)) {
           kept.add(e);
           continue;
         }

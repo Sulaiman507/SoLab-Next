@@ -82,6 +82,11 @@ object SolabApkBuildTool {
                 .resolve("${input.nameWithoutExtension}-signed.apk")
                 .absolutePath
         }
+        // M3（2026-11-24 审计）：输出路径不得等于输入 APK 路径，否则签名会原地
+        // 覆盖、毁掉唯一副本。与 deleteZipEntries 同一口径（输出等于源路径即拒）。
+        if (File(output).absoluteFile == input.absoluteFile) {
+            return err("INVALID_ARGUMENT", "输出路径不能等于输入 APK 路径", "outputApk", output)
+        }
         return runCatching {
             val (key, cert) = obtainSigner(context)
             val multiplexed = ApkZipCache.shared.withZip(input) {
@@ -127,6 +132,9 @@ object SolabApkBuildTool {
         v2Enabled: Boolean = true,
         v3Enabled: Boolean = true,
     ) {
+        // M3（2026-11-24 审计）：输出不得等于输入（原地覆盖会毁掉唯一副本）；
+        // apkSign 入口已拦，这里是直接调用者的第二道防线。
+        require(input.absoluteFile != output.absoluteFile) { "输出路径不能等于输入 APK 路径" }
         val signerConfig = ApkSigner.SignerConfig.Builder("NIEHE", key, listOf(cert)).build()
         ApkSigner.Builder(listOf(signerConfig))
             .setInputApk(input)
