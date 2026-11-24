@@ -14098,6 +14098,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apkBoundaryModify => 'Modify';
 
   @override
+  String get apkBoundaryAuto => 'Auto';
+
+  @override
   String get workspaceCardNoDirectory =>
       'No working directory set · tap here to pick one';
 

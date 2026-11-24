@@ -281,6 +281,13 @@ Future<String> _handleRouteTask(
       });
     }
     route['trackMenu'] = filteredMenu;
+    // 2026-11-24 审计次要项：菜单被滤空时给原因并撤掉选菜单的提示——
+    // 此前 trackChoiceNote 仍说「从菜单里选」，而菜单已是 []。
+    if (filteredMenu.isEmpty && trackMenu.isNotEmpty) {
+      route['trackMenuEmptyReason'] =
+          'Every track was removed because none of its tools are callable under the current boundary/mode; do not pick from the empty menu — ask the user for a target, or for the boundary to be switched to modify.';
+      route.remove('trackChoiceNote');
+    }
   }
   // 建议轨道同样按生效面过滤（审计 M3 的同类问题）：轨道名下的 preferredTools
   // 此前原样照抄，模型可能按建议去点调不动的工具。
@@ -2687,7 +2694,7 @@ Future<String> _handleApkPatchMemory(
       'error': 'no_apk_selected',
       'message':
           'There is no APK report right now; pick and analyze one on the workbench first;'
-          'to identify a package of unknown origin, use lookupArtifactPath to look it up by file fingerprint.',
+          'to identify a package of unknown origin, re-call `get_apk_patch_memory` with `lookupArtifactPath=<path>` to look it up by file fingerprint.',
     });
   }
   final vendors = await ApkRuleService(repository).vendorsForReport(report);
@@ -4659,9 +4666,10 @@ String _withPreviewFlow(
     payload.remove('autoApplyBlocked');
     payload['nextStep'] = switch (errorCode) {
       'INPUT_TOO_LARGE' =>
-        'Input size exceeded the execution budget (see message); the task was not run. Retry later'
-            '(the budget relaxes automatically once other tasks free memory), or use a smaller action granularity'
-            '(e.g. jadx with dexName per dex, or dex_search instead of a whole-package scan).',
+        // 2026-11-24 审计 M12：旧文案「等别的任务释放内存预算就放宽」是错的——
+        // 预算受 512MB 堆顶限制（重建约 25MiB），空堆也不放宽；等再久也不会通过。
+        'Input size exceeded the execution budget (see message); the task was not run. Freeing memory will NOT raise the budget — it is capped by the 512MB heap (about 25 MiB for rebuilds) — so do not wait and retry as-is; use a smaller action granularity'
+            '(e.g. jadx with dexName per dex, or dex_search instead of a whole-package scan), or pass allowOversize:true once (real OOM risk: the process may be killed mid-rebuild).',
       'MEM_PRESSURED' || 'NATIVE_PRESSURED' || 'JVM_OOM' =>
         'Service process memory pressure ($errorCode, see message); the task was not run. Retry later'
             '(wait for other tasks to free memory), or restart the app to clear the heap and retry.',

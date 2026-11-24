@@ -426,6 +426,9 @@ class RecoveryEngine {
               'use dex_search instead of whole-package scans, and so_patch_into_apk for SO backfill;'
               'only run the whole package with an explicit one-time allowOversize',
           lesson: 'When over budget, reduce granularity first; retrying as-is will not change the budget',
+          // 2026-11-24 审计 M12：此前无 nextActions（默认 []） بينما الأنماط
+          // الشقيقة تسمّي أدوات — وسياسة القرار تقول أعد nextActions كما هي.
+          nextActions: const ['dex_search', 'so_patch_into_apk'],
         );
 
       case FailurePattern.targetMissing:

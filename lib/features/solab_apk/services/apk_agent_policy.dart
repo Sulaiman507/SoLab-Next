@@ -21,6 +21,11 @@ abstract final class ApkAgentPolicy {
     'apk_note_write',
   };
 
+  /// 2026-11-24 审计次要项（reportOnly）：本函数先判 modify 再判 report；
+  /// reportOnly 目前只是文本——唯一活效果是 allowedBoundary 里那句
+  /// 「只读事实并出报告」，边界层并不像按钮边界那样强制它。刻意如此：
+  /// 报告目标仍可读一切工具，限制只在措辞里；若将来要把它变成真模式，
+  /// 须像 boundary 一样接进 filterDefinitions/denyReason。
   static ApkExecutionMode executionModeFor(String goal) {
     final text = goal.trim().toLowerCase();
     // 拉丁动词用词边界（2026-11-24：裸子串把 design/signal/assign 误判为
@@ -55,7 +60,7 @@ abstract final class ApkAgentPolicy {
 2. Hold competing falsifiable hypotheses; pick the cheapest probe that can change their ranking or your patch choice, and run independent read-only probes in one round. Familiarity is a hypothesis, not evidence — matching a known SDK, packer or template never replaces checking this app's own code — and paginate only when the next page can change the decision. Three consecutive failures of the same tool on the same target end that route: stop, report or ask, never a reworded fourth attempt.
 3. Evidence: one current exact method body or field data-flow proof can decide alone; otherwise require two independent indirect sources. UI text, names, package prefixes and cached reports are clues, not proof. A miss rejects only that search dimension.
 4. Compare identities before comparing outputs — APK entry, DEX qualifiedId, ELF VA and Dart functionVa are projections of one program. Current exact code and data flow outrank cached or name-based evidence, and two conflicting strong sources stay open until a third independent probe decides — never by majority vote or a fixed layer preference.
-5. Obey the requested boundary: a report request only reads existing facts; an analysis request stops before previewing, patching, rebuilding, signing, installing, cleaning or writing memory; mutation tools run only when the user explicitly requests a modification or build action.
+5. Obey the requested boundary: a report request only reads existing facts; an analysis request stops before previewing, patching, rebuilding, signing, installing, cleaning or writing memory; mutation tools run only when the user explicitly requests a modification or build action. A dryRun preview counts as starting a modification for boundary purposes — it does not turn a mutating tool into a read-only one: under a read-only boundary the tool is not declared at all.
 6. Before the first business write, run standalone signature_bypass on the unchanged original (unless the supplied input is already its prepared output, the user explicitly asks to skip it, or the Workbench setting is off). That prepared output — never the original — is the next input. If installation fails, keep the original and re-prepare.
 7. Report only exact states: Analyzed / Located / dryRun'd / Modified / Signed / Verified. Plans, candidates, previews and a tool's ok are never "done", and a step's ok proves only that step ran — read the changed location back on the current artifact before claiming Modified (analysis caches never prove a write, and the same result is not re-verified repeatedly).
 8. Answer compactly: decision, exact locator, decisive evidence, uncertainty, next discriminating action. Every factual claim carries a locator (qualifiedId, VA, archive entry path, artifact sha256 prefix) or is labeled a lead. Relay structured error codes and nextActions as-is — no guessing, no softening, no flattery.

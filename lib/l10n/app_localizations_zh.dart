@@ -13450,6 +13450,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apkBoundaryModify => '修改';
 
   @override
+  String get apkBoundaryAuto => '自动';
+
+  @override
   String get workspaceCardNoDirectory => '未设置工作目录 · 点这里选一个';
 
   @override
@@ -28949,6 +28952,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get apkBoundaryModify => '修改';
+
+  @override
+  String get apkBoundaryAuto => '自动';
 
   @override
   String get workspaceCardNoDirectory => '未设置工作目录 · 点这里选一个';
@@ -44529,6 +44535,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get apkBoundaryModify => '修改';
+
+  @override
+  String get apkBoundaryAuto => '自動';
 
   @override
   String get workspaceCardNoDirectory => '未設定工作目錄 · 點這裡選一個';

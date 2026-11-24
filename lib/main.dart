@@ -257,6 +257,11 @@ Future<void> main() async {
         final enabled = prefs.getBool('flutter_log_enabled_v1') ?? false;
         await FlutterLogger.setEnabled(enabled);
       } catch (_) {}
+      // 2026-11-24 审计次要项：启动时预载会话模式/目标/边界——后台调用在
+      // 输入条 ensureLoaded 之前也不再看到默认 build/modify。
+      try {
+        await SessionModeStore().preloadIntoRuntime();
+      } catch (_) {}
       // Trim Flutter global image cache to reduce memory pressure from large images
       try {
         PaintingBinding.instance.imageCache.maximumSize = 200;

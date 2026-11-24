@@ -92,19 +92,15 @@ void main() {
       reason: 'LocalToolNames 有工具缺 UI 元数据',
     );
 
-    // ToolRouter 分层集合：引用的名字必须都在注册表内（改名失联即报）。
+    // ToolRouter 名称集合：引用的名字必须都在注册表内（改名失联即报）。
     // memory_* / get_tool_result / analyzer.* 属于独立注册表，不计入本名单。
+    // 2026-11-24 审计 M4：ToolExpansion 及 tier0/1/2/3 分层集合已删除
+    // （死代码）——此处只钉仍在用的 core/device/workspace 三组集合。
     final tierNames =
         <String>{
-              ...ToolRouter.tier0Names,
-              ...ToolRouter.tier1Names,
-              ...ToolRouter.tier3Names,
-              ...ToolRouter.modifyToolNames,
               ...ToolRouter.coreNames,
               ...ToolRouter.deviceNames,
               ...ToolRouter.workspaceNames,
-              for (final tierTools in ToolRouter.tier2ByTrack.values)
-                ...tierTools,
             }
             .where((name) => !name.startsWith('analyzer.'))
             .where((name) => !name.startsWith('memory_'))

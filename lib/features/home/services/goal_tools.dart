@@ -63,8 +63,13 @@ class GoalTools {
     return _encode(<String, dynamic>{
       ...await _snapshot(conversationId),
       'created': true,
+      // 2026-11-24 审计次要项（create_goal 自切模式）：不加确认门——
+      // schema 已限定「只用于用户真正想自主推进的目标」，模式横幅也会
+      // 立即显示；但模式切换必须让用户在对话里看见，所以这里要求模型
+      // 在回复中明说。子代理 todo 与主代理共用同一会话清单的问题另案：
+      // 需要按子代理隔离的清单设计，不是一行修补，本轮暂缓。
       'note':
-          'Entered goal mode: tools are no longer approved one by one. Advance toward the goal on your own and report evidence.',
+          'Entered goal mode: tools are no longer approved one by one. Advance toward the goal on your own and report evidence. Tell the user in your reply that goal mode is now on and artifact changes (patch, rebuild, sign, signature bypass) will run without per-step approval; shell, external MCP tools, and delete operations still ask for confirmation.',
     });
   }
 

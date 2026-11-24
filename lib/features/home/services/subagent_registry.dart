@@ -116,7 +116,10 @@ class SubAgentDefinition {
   });
 
   static const int defaultMaxSteps = 64;
-  static const int defaultTimeoutMs = 120000;
+  // 2026-11-24 审计 M8：120 秒对机内 APK 工作太短——TCG 仿真下一个
+  // apktool/jadx 步骤就要数分钟；默认提至 10 分钟（上限 30 分钟由
+  // SubAgentToolHandler 钳制；模型也可经 schema 传 timeoutMs 覆盖）。
+  static const int defaultTimeoutMs = 600000;
 
   final String id;
   final String name;
@@ -411,6 +414,11 @@ class SubAgentRegistry {
     '逆向分析员': 'analyst',
     '补丁执行者': 'patcher',
     '改包复核员': 'verifier',
+    // 2026-11-24 审计 C4：الأسماء المعروضة القديمة في مخطط subagent
+    // (قبل تصحيح الكتالوج) — تقبل كبدائل حتى لا ينكسر نموذج تعلّمها.
+    'reverse analyst': 'analyst',
+    'patch executor': 'patcher',
+    'repack reviewer': 'verifier',
   };
 
   Future<SubAgentDefinition?> bySlug(String slug) async {

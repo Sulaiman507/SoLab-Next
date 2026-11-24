@@ -14061,6 +14061,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get apkBoundaryModify => 'تعديل';
 
   @override
+  String get apkBoundaryAuto => 'تلقائي';
+
+  @override
   String get workspaceCardNoDirectory =>
       'لم يتم تعيين مجلد عمل · اضغط هنا لاختيار واحد';
 

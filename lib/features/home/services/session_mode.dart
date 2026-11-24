@@ -253,6 +253,33 @@ class SessionModeStore {
     await prefs.setString(_goalsKey, jsonEncode(map));
   }
 
+  /// 启动时把所有已持久化的会话模式/目标/边界一次性读进进程内表。
+  ///
+  /// 2026-11-24 审计次要项（边界恢复时序）：此前只有输入条的 ensureLoaded
+  /// 在进会话时才装载；后台/子代理/MCP 在此之前发的调用看到的是默认
+  /// build/modify——已设的「只读」边界短暂失效。启动预载后 policyFor 在
+  /// 任何调用前已有正确值；ensureLoaded 仍按原样重载（无害）。
+  Future<void> preloadIntoRuntime() async {
+    final prefs = await _open();
+    final modes = _decodeMap(prefs.getString(prefsKey));
+    final goals = _decodeMap(prefs.getString(_goalsKey));
+    final boundaries = _decodeMap(prefs.getString(apkBoundaryKey));
+    final ids = <String>{...modes.keys, ...goals.keys, ...boundaries.keys};
+    for (final id in ids) {
+      final mode = SessionMode.fromWire(modes[id]?.toString());
+      final goal = goals[id]?.toString().trim() ?? '';
+      ApkExecutionMode? boundary;
+      final raw = boundaries[id]?.toString().trim() ?? '';
+      for (final value in ApkExecutionMode.values) {
+        if (value.name == raw) boundary = value;
+      }
+      SessionModeRuntime.apply(
+        id,
+        SessionModePolicy(mode: mode, goal: goal, boundary: boundary),
+      );
+    }
+  }
+
   /// 会话删除时清掉「模式 + 目标 + 边界」三条记录。
   ///
   /// 历史（已修，勿回退）：这两处 prefs 只写不清 —— 会话删掉后
@@ -397,6 +424,13 @@ class SessionModeRuntime {
 class SessionModePolicy {
   const SessionModePolicy({required this.mode, this.goal = '', this.boundary});
 
+  /// 边界文案单一来源（2026-11-24 审计 M15）：promptHint 与各路由共用
+  /// 同一文本，避免路由说一套、提示说一套。
+  static const String readOnlyBoundaryText =
+      'The user set this conversation\'s APK boundary to READ-ONLY: research and analyze only — mutating tools (patch, rebuild, sign, signature bypass, memory writes) are not declared to you. Do not try to work around the boundary; if the task needs changes, say so and let the user switch the boundary to modify with the boundary button above the input.';
+  static const String modifyBoundaryText =
+      'You may perform the modifications the user explicitly requested, based on evidence, and produce artifacts.';
+
   final SessionMode mode;
   final String goal;
 
@@ -516,6 +550,8 @@ class SessionModePolicy {
   /// 落点，而不是一句"出个计划"的空约束）；goal 模式的目标是用户私下交给
   /// 模型的方向，不是必须逐条达成的验收条件。
   String get promptHint {
+    // 2026-11-24 审计 M10：只读与否决定 goal 基底版本，须在 switch 之前算出。
+    final readOnly = effectiveBoundary != ApkExecutionMode.modify;
     final base = switch (mode) {
     SessionMode.build =>
       // 自启用契约（用户 2026-10-03：参考项目里模型能自己开目标模式）：
@@ -523,7 +559,11 @@ class SessionModePolicy {
       'If the user gives you a **large goal that needs several autonomous rounds** '
           '(not a question answerable in one or two turns), you may output '
           '`${GoalLoopProtocol.enable} <goal>` on **its own line** in your reply: '
-          'the system will switch this session to goal mode (no approvals) and '
+          // 2026-11-24 审计 M9：审批规则与系统提示/M10 同一措辞——制品变更
+          // 免逐项审批，shell/MCP 外部工具/删除仍须用户确认。
+          'the system will switch this session to goal mode (artifact changes '
+          'run without per-step approval there; shell, external MCP tools, and '
+          'delete operations still go to the user for confirmation) and '
           'keep advancing automatically until you declare it done. '
           'Otherwise do not output that marker; just answer normally.',
     SessionMode.plan =>
@@ -547,15 +587,44 @@ class SessionModePolicy {
                 'set yet: ask the user to confirm the goal first, or prompt them '
                 'to set one with /goal <goal>; do not change anything before the '
                 'goal is set.'
-          : 'You are in goal mode. The user gave you this goal: $goal — it is the '
+          : readOnly
+              // 2026-11-24 审计 M10：只读边界下的 goal 用只读版基底（仅研究），
+              // 不再把「change, and verify」基底与只读附言拼在同一注入里。
+              ? 'You are in goal mode with a READ-ONLY boundary set by the user. '
+                  'The user gave you this goal: $goal — it is the direction for '
+                  'you to pursue autonomously, not an acceptance checklist to '
+                  'tick off one by one: research and gather evidence around it; '
+                  'when ambiguous, decide by the goal without asking step by step; '
+                  'if you find a better path or the goal itself does not hold, '
+                  'state your judgment first, then report it. Do not change '
+                  'anything: mutating tools (patch, rebuild, sign, signature '
+                  'bypass) are not declared to you, and install/sign/bypass/'
+                  'cleanup commands are refused. If the task needs changes, say '
+                  'so and let the user switch the boundary to modify with the '
+                  'boundary button above the input.\n'
+                  'Auto-advance protocol: after each round the system will '
+                  '**automatically** let you keep going (do not ask the user '
+                  '"shall I continue?"). At the end, output a marker on **the last '
+                  'line alone**: '
+                  '① goal done → `${GoalLoopProtocol.done}` (a conclusion/evidence '
+                  'line may follow); '
+                  '② blocked by external conditions and cannot proceed on your own '
+                  '→ `${GoalLoopProtocol.stuck}` + reason. '
+                  'Do not output a marker while still making progress. Do not fake '
+                  'completion to stop early — faking it is worse than running a few '
+                  'more rounds.'
+              : 'You are in goal mode. The user gave you this goal: $goal — it is the '
                 'direction for you to pursue autonomously, not an acceptance '
                 'checklist to tick off one by one: research, change, and verify '
                 'around it; when ambiguous, decide by the goal without asking '
                 'step by step; if you find a better path or the goal itself does '
-                'not hold, state your judgment first, then act. External MCP '
-                'tools, shell, and delete operations will still go to the user '
-                'for confirmation — that is the last gate left to the user; wait '
-                'for the confirmation result, do not retry or try to bypass it.\n'
+                // 2026-11-24 审计 M9：审批规则与系统提示同一措辞。
+                'not hold, state your judgment first, then act. Artifact changes '
+                '(patch, rebuild, sign, signature bypass) run without per-step '
+                'approval; shell, external MCP tools, and delete operations still '
+                'go to the user for confirmation — that is the last gate left to '
+                'the user; wait for the confirmation result, do not retry or try '
+                'to bypass it.\n'
                 'Auto-advance protocol: after each round the system will '
                 '**automatically** let you keep going (do not ask the user '
                 '"shall I continue?"). At the end, output a marker on **the last '
@@ -570,6 +639,8 @@ class SessionModePolicy {
   };
     // 边界是用户亲手设定的硬限制：每轮都明确告诉模型，变相绕过不被允许。
     if (effectiveBoundary == ApkExecutionMode.modify) return base;
-    return '$base\nThe user set this conversation\'s APK boundary to READ-ONLY: research and analyze only — mutating tools (patch, rebuild, sign, signature bypass, memory writes) are not declared to you. Do not try to work around the boundary; if the task needs changes, say so and let the user switch the boundary to modify with the boundary button above the input.';
+    // 2026-11-24 审计 M10：goal 只读版已自带只读基底，不再重复附加。
+    if (mode == SessionMode.goal && goal.trim().isNotEmpty) return base;
+    return '$base\n$readOnlyBoundaryText';
   }
 }

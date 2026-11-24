@@ -25106,6 +25106,12 @@ abstract class AppLocalizations {
   /// **'Modify'**
   String get apkBoundaryModify;
 
+  /// No description provided for @apkBoundaryAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get apkBoundaryAuto;
+
   /// No description provided for @workspaceCardNoDirectory.
   ///
   /// In en, this message translates to:

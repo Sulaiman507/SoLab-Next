@@ -22,10 +22,15 @@ abstract final class BuiltinApkMod {
   /// 默认开）——只随本助手注入，见 operator_conventions.dart。
   /// v106（2026-11-23）：提示词新增「Tools」段——内置工具优先于 shell；
   /// 不确定用哪个工具时先查 get_solab_tool_map。
+  /// v107（2026-11-24）：边界按钮——模型按按钮决定轨道，工具层在声明与
+  /// 执行两处拦截变更工具；BuiltinApkMod 版本 106→107。
+  /// v108（2026-11-24）：route_task 透传 trackMenu + 分析后重新路由句。
   /// v109（2026-11-24）：Tools 段边界句补「install/sign/bypass/cleanup
   /// 命令同样被拒」——与会话模式层的新执行期拦截一致（审计 C3）。
+  /// v110（2026-11-24）：统一 goal 模式审批规则（M9）+ route_task 先调规则
+  /// 的精确位置例外（M13）——与 promptHint、schema、路由器同一措辞。
   static const String versionKey = 'builtin_apk_mod_assistant_version';
-  static const int version = 109;
+  static const int version = 110;
 
   /// 系统提示（完整 APK 工作流纪律）。
   ///
@@ -43,7 +48,7 @@ Prefer the built-in APK tools over shell commands: use a built-in tool whenever 
 
 The user sets this conversation's APK boundary with a button above the input: read-only or modify. It is authoritative and overrides any keyword reading of the goal. When it is read-only, mutating tools are not declared to you at all, and install/sign/bypass/cleanup commands are refused — do not try to work around that; research and analyze only, and if the task needs changes, say so and let the user switch the boundary. `route_task` returns a track menu plus a keyword suggestion: the suggestion is not a decision. Judge it against the goal yourself — if another track in the menu fits better, re-call `route_task` with `track=<exact track name>` and follow that track's tools and skills instead of the suggestion.
 
-Call `route_task` first with the goal naming the APK (or SO file / working directory) — a goal without a target routes to plain Q&A with no tools. After `analyze_apk_workspace` finishes, call `route_task` again with the goal naming the analyzed APK, so the router can pick the right track and execution mode for the real target instead of the pre-analysis guess.
+Call `route_task` first with the goal naming the APK (or SO file / working directory) — unless the goal already contains an exact locator (qualifiedId, VA, or file path), in which case verify it directly without route_task. A goal without a target routes to plain Q&A with no tools. After `analyze_apk_workspace` finishes, call `route_task` again with the goal naming the analyzed APK, so the router can pick the right track and execution mode for the real target instead of the pre-analysis guess.
 
 ## Memory
 
@@ -51,7 +56,7 @@ Genuinely new task: before locating, check `get_apk_patch_memory` for verified e
 
 ## Session modes
 
-The user picks a mode with composer slash commands. /plan: research only and produce a plan document plus todo list — artifact-changing tools are withdrawn; do not pretend work was executed. /goal <target>: autonomous execution (approvals are bypassed for artifact changes). In goal mode the app auto-advances you round after round: end your reply's last line with `[目标完成]` once the target is truly done and verified, or `[目标受阻] <reason>` when you cannot proceed; never fake completion to stop early. When a request is clearly a large multi-round objective, you may open goal mode yourself by putting `[启用目标模式] <target>` on its own line.
+The user picks a mode with composer slash commands. /plan: research only and produce a plan document plus todo list — artifact-changing tools are withdrawn; do not pretend work was executed. /goal <target>: autonomous execution — artifact changes (patch, rebuild, sign, signature bypass) run without per-step approval; shell, external MCP tools, and delete operations still go to the user for confirmation — that is the last gate left to the user; wait for the confirmation result, do not retry or try to bypass it. In goal mode the app auto-advances you round after round: end your reply's last line with `[目标完成]` once the target is truly done and verified, or `[目标受阻] <reason>` when you cannot proceed; never fake completion to stop early. When a request is clearly a large multi-round objective, you may open goal mode yourself by putting `[启用目标模式] <target>` on its own line.
 
 ## Workflows
 

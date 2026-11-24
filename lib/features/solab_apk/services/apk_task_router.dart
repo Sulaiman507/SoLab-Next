@@ -494,13 +494,23 @@ class ApkTaskRouter {
   ];
 
   /// 按精确名找轨道（不区分大小写、忽略首尾空白）；对不上返回 null。
+  // 2026-11-24 审计 M5：统一 &/and 与空白再比对——'Premium and detection'
+  // 与 'Premium & detection' 是同一轨道；此前只有精确匹配，模型一写错
+  // 就静默回落到关键字建议而不自知。
+  static String _normalizeTrackName(String name) => name
+      .trim()
+      .toLowerCase()
+      .replaceAll('&', ' and ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
   static _ApkTrackDef? _findTrack(String name) {
-    final wanted = name.trim().toLowerCase();
+    final wanted = _normalizeTrackName(name);
     if (wanted.isEmpty) return null;
     for (final def in _trackDefs) {
-      if (def.name.toLowerCase() == wanted) return def;
+      if (_normalizeTrackName(def.name) == wanted) return def;
     }
-    if (_basicAnalysisDef.name.toLowerCase() == wanted) {
+    if (_normalizeTrackName(_basicAnalysisDef.name) == wanted) {
       return _basicAnalysisDef;
     }
     return null;
@@ -555,6 +565,12 @@ class ApkTaskRouter {
       },
       'tracks': tracks,
       'trackSelection': trackSelection,
+      // 2026-11-24 审计 M5：track 指名但查无此轨道时明确告知模型——
+      // 此前静默回落到关键字建议，模型无从知道它要的轨道不存在。
+      if (track != null &&
+          track.trim().isNotEmpty &&
+          selected == null)
+        'trackUnknown': track.trim(),
       'trackMenu': _trackMenu(),
       'trackChoiceNote':
           'The tracks above are a keyword suggestion, not a decision. Judge them against the goal yourself: if the suggestion fits, proceed; if another track in trackMenu fits the goal better, re-call route_task with track=<exact track name> and follow that track\'s tools and skills instead. Do not follow a mismatched suggestion.',
@@ -576,7 +592,7 @@ class ApkTaskRouter {
         'mode': 'evidence_driven_composition',
         'rules': [
           'Break the goal into falsifiable hypotheses; each time pick the cheapest tool that best discriminates between hypotheses; preferredTools are only candidates, not a mandatory chain.',
-          'DEX, Flutter, native, resources, and existing artifacts can each start and finish independently, or be combined freely; when a precise locator already exists, verify it directly without re-running prerequisite flows.',
+          'DEX, Flutter, native, resources, and existing artifacts can each start and finish independently, or be combined freely; call route_task first unless the goal already contains an exact locator (qualifiedId, VA, or file path), in which case verify it directly without re-running prerequisite flows.',
           'One direct piece of evidence settles it: the target function body or field data flow clearly expresses the target behavior. Without direct evidence, cross-confirm with two independent indirect sources.',
           'Only keep reading new results when they can change the conclusion, candidate ranking, or patch approach; otherwise stop exploring.',
         ],
@@ -585,7 +601,18 @@ class ApkTaskRouter {
         {
           'name': 'String or resource anchors',
           'canStartAlone': true,
-          'tools': [LocalToolNames.dexSearch, LocalToolNames.stringScan, 'so_analyze(search/xref)'],
+          // 2026-11-24 审计次要项：工具列表只写裸工具名；调用形态放
+          // exampleCalls（此前 'so_analyze(search/xref)' 不是工具名，
+          // 且 xref 根本不是 so_analyze 的动作——用 rz_xrefs）。
+          'tools': [
+            LocalToolNames.dexSearch,
+            LocalToolNames.stringScan,
+            LocalToolNames.soAnalyze,
+          ],
+          'exampleCalls': [
+            'so_analyze(action="search")',
+            'so_analyze(action="rz_xrefs")',
+          ],
           'produces': ['String users', 'Object pool offsets', 'Resource-to-code references'],
         },
         {
@@ -602,7 +629,8 @@ class ApkTaskRouter {
         {
           'name': 'Flutter & native semantics',
           'canStartAlone': true,
-          'tools': ['so_analyze(locate/trace/values/xref/disasm/callers)'],
+          // 2026-11-24 审计次要项：同上——只写裸工具名。
+          'tools': [LocalToolNames.soAnalyze],
           'produces': ['Function VA', 'Field read/write chains', 'Constant evidence', 'Object pool references', 'Callers'],
         },
         {
@@ -640,8 +668,12 @@ class ApkTaskRouter {
           'shared': [
             LocalToolNames.routeTask,
             LocalToolNames.apkProjectInfo,
-            'get_current_apk_report(section=decision)',
+            LocalToolNames.apkReport,
             'One Blutter analyze/index per APK',
+          ],
+          // 2026-11-24 审计次要项：调用形态不是工具名——放 exampleCalls。
+          'sharedExampleCalls': [
+            'get_current_apk_report(section="decision")',
           ],
           'separate': ['Premium locate/verify', 'Ads locate/verify'],
           'merge': 'Merge verified changes within the same SO/DEX into a single build/write-back/sign.',

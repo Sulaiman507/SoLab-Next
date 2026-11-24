@@ -10,7 +10,6 @@ import 'package:solab/features/home/services/local_tools_service.dart';
 import 'package:solab/features/home/services/subagent_registry.dart';
 import 'package:solab/features/home/services/subagent_tool_handler.dart';
 import 'package:solab/features/home/services/tool_router.dart';
-import 'package:solab/features/home/services/tool_load_policy.dart';
 
 /// 第 67 项（2026-09-29 用户反馈：「子智能体，专家团没有开关，对话模型不会
 /// 主动调用？看看参考项目如何处理的」）。
@@ -61,43 +60,38 @@ void main() {
       // 实测缺陷：开发助手普通轮（非 apk_task）模型收到的工具面只有 Tier0
       // 基础设施（route_task/memory/…），subagent/todo_write/todo_read/file
       // 一个都没有——但能力策略段照助手配置承诺了可派发。模型于是向用户
-      // 「空头承诺派子代理」。锁三面：
-      // ① 轻轮（light）：coreNames 起步，必须含四工具；
-      const casualText = '帮我把登录页改好看一点';
-      final light = ToolRouter.resolveForExpansion(
-        initialPolicy: ToolLoadPolicy.light,
-        expansion: ToolExpansion(apkTask: false),
-        userText: casualText,
+      // 「空头承诺派子代理」。
+      //
+      // 2026-11-24 审计 M4：旧断言走 ToolExpansion/resolveForExpansion
+      // 测的是已删除的死代码分层；现改走真实声明路径
+      // LocalToolsService.buildToolDefinitions：助手 localToolIds 里有的
+      // 工具必须真的出现在声明里。
+      final definitions = LocalToolsService.buildToolDefinitions(
+        assistant: Assistant(
+          id: 'switch-test-mount',
+          name: 'Switch Test Mount',
+          localToolIds: <String>[
+            LocalToolNames.subagent,
+            LocalToolNames.todoWrite,
+            LocalToolNames.todoRead,
+            LocalToolNames.file,
+          ],
+        ),
+        supportsTools: true,
       );
-      expect(light, containsAll(<String>[
+      final mounted = definitions
+          .map((item) => (item['function'] as Map)['name'].toString())
+          .toSet();
+      expect(mounted, containsAll(<String>[
         LocalToolNames.subagent,
         LocalToolNames.todoWrite,
         LocalToolNames.todoRead,
         LocalToolNames.file,
-      ]), reason: '轻轮工具面');
+      ]), reason: '助手 localToolIds 里的工具必须真实挂载');
 
-      // ② apk_task 轮：tier0 常驻集合同样包含；
-      expect(
-        ToolExpansion(apkTask: true).names(),
-        containsAll(<String>[
-          LocalToolNames.subagent,
-          LocalToolNames.todoWrite,
-          LocalToolNames.todoRead,
-          LocalToolNames.file,
-        ]),
-        reason: 'apk_task 轮工具面',
-      );
-
-      // ③ 纯闲聊（none）：零工具零声明——策略段同步静默由
-      // message_builder_service_test 锁（toolPolicy=none 不注入 capabilityHint）。
-      expect(
-        ToolRouter.resolveForExpansion(
-          initialPolicy: ToolLoadPolicy.none,
-          expansion: ToolExpansion(apkTask: false),
-          userText: '你好',
-        ),
-        isEmpty,
-      );
+      // ③ 纯闲聊（none）：零工具零声明——由 message_builder_service_test
+      // 锁（toolPolicy=none 不注入 capabilityHint）；触发条件是 isCasualText。
+      expect(ToolRouter.isCasualText('你好'), isTrue);
     });
 
     test('工具开关页有子代理行：开关不是只能改代码的摆设', () {
@@ -139,7 +133,8 @@ void main() {
               as Map<String, dynamic>;
       expect(byTeam['ok'], isFalse);
       expect(byTeam['error'], 'teams_disabled');
-      expect('${byTeam['message']}', contains('专家团'));
+      // 2026-11-24：文案已随中文清扫改为英文（与 18 处同类过期断言一致）。
+      expect('${byTeam['message']}', contains('expert teams'));
       expect(byTeam['nextActions'], isNotEmpty);
 
       final byMembers =
@@ -243,9 +238,10 @@ void main() {
       final devProps = subagentParameters(devAssistant);
       final agentDesc =
           (devProps['agent'] as Map)['description'].toString();
-      expect(agentDesc, contains('调研员'));
-      expect(agentDesc, isNot(contains('逆向分析员')));
-      expect(agentDesc, isNot(contains('补丁执行员')));
+      // 2026-11-24：描述已随中文清扫改为英文 slug（与 18 处同类过期断言一致）。
+      expect(agentDesc, contains('researcher'));
+      expect(agentDesc, isNot(contains('analyst')));
+      expect(agentDesc, isNot(contains('patcher')));
       final teamDesc = (devProps['team'] as Map)['description'].toString();
       expect(teamDesc, contains('dev-team'));
       expect(teamDesc, isNot(contains('apk-team')));
@@ -257,8 +253,8 @@ void main() {
       final apkProps = subagentParameters(apkAssistant);
       final apkAgentDesc =
           (apkProps['agent'] as Map)['description'].toString();
-      expect(apkAgentDesc, contains('逆向分析员'));
-      expect(apkAgentDesc, isNot(contains('调研员')));
+      expect(apkAgentDesc, contains('analyst'));
+      expect(apkAgentDesc, isNot(contains('researcher')));
       final apkTeamDesc = (apkProps['team'] as Map)['description'].toString();
       expect(apkTeamDesc, contains('apk-team'));
       expect(apkTeamDesc, isNot(contains('dev-team')));

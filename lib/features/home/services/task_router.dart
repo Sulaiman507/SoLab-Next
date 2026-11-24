@@ -2,6 +2,7 @@ import '../../../core/services/local_tools/local_tool_names.dart';
 import '../../../utils/keyword_match.dart';
 import '../../solab_apk/services/apk_agent_policy.dart';
 import '../../solab_apk/services/apk_task_router.dart';
+import 'session_mode.dart';
 
 /// 为 Agent 返回当前可用工具、知识和 Skill 的最小任务计划。
 class TaskRouter {
@@ -146,20 +147,45 @@ class TaskRouter {
       'تصدير',
       'ملفات',
     ];
+  /// 2026-11-24 审计 M15：边界此前只透传给 APK 路由，SO/Flutter/文件/
+  /// 闲聊路由里的工具会被 filterDefinitions 静默摘掉而无解释——所有路由
+  /// 都附上同一份边界文案（与 promptHint 同源 SessionModePolicy）；
+  /// APK 路由自带的更细文案优先保留，不覆盖。
+  static Map<String, dynamic> _withBoundary(
+    Map<String, dynamic> payload,
+    ApkExecutionMode? boundaryOverride,
+  ) {
+    if (boundaryOverride == null) return payload;
+    if (payload.containsKey('allowedBoundary')) return payload;
+    return {
+      ...payload,
+      'allowedBoundary': boundaryOverride == ApkExecutionMode.modify
+          ? SessionModePolicy.modifyBoundaryText
+          : SessionModePolicy.readOnlyBoundaryText,
+    };
+  }
+
   /// 模型自选轨道（track：trackMenu 里的精确轨道名）与用户边界
   /// （boundaryOverride：按钮设定时压过关键字判定）只透传给 APK 路由；
-  /// 其它路由（SO/Flutter/文件/闲聊）不受影响。
+  /// 边界文案则附到所有路由（M15），其它路由不受 track 影响。
   static Map<String, dynamic> route(
     String goal, {
     String? track,
     ApkExecutionMode? boundaryOverride,
   }) {
     final query = goal.trim();
-    if (query.isEmpty) return _chatRoute('Please state the target to work on.');
+    if (query.isEmpty) {
+      return _withBoundary(
+        _chatRoute('Please state the target to work on.'),
+        boundaryOverride,
+      );
+    }
     // 特指词优先：SO/Flutter 专属词（交叉引用/xref/.so/libapp/blutter）先于泛
     // APK 词（加密/脱壳/加固 等）判定——'分析 so 的加密函数交叉引用' 含 apk
     // 泛词'加密'，但用户意图显然是 SO 分析，不应落入 _apkRoute。
-    if (_containsAny(query, _soKeywords)) return _soRoute();
+    if (_containsAny(query, _soKeywords)) {
+      return _withBoundary(_soRoute(), boundaryOverride);
+    }
     // Flutter 前置仅对纯 Flutter 分析；flutter+会员/修改（vip 解锁意图）走
     // _apkRoute（其内部补 flutter_vip_unlock + apk_change_plan 等完整 skills）。
     final flutterPlusBusiness = _containsAny(query, _flutterKeywords) &&
@@ -186,7 +212,7 @@ class TaskRouter {
           'تعديل',
         ]);
     if (_containsAny(query, _flutterKeywords) && !flutterPlusBusiness) {
-      return _flutterRoute(query);
+      return _withBoundary(_flutterRoute(query), boundaryOverride);
     }
     // 脱壳能力未接入：仅纯脱壳意图（脱壳为核心、无其他 APK 审查词如
     // 加解密/混淆/权限/签名）回 chat——「分析 APK 的加解密…和脱壳」是综合
@@ -221,7 +247,10 @@ class TaskRouter {
           '反编译',
         ]);
     if (unpackOnly) {
-      return _chatRoute('Unpacking is not available yet. This package can still be reviewed for hardening and runtime payloads (packer traits / SO loading), but do not claim it has been unpacked.');
+      return _withBoundary(
+        _chatRoute('Unpacking is not available yet. This package can still be reviewed for hardening and runtime payloads (packer traits / SO loading), but do not claim it has been unpacked.'),
+        boundaryOverride,
+      );
     }
     if (_containsAny(query, _apkKeywords)) {
       return _apkRoute(
@@ -231,8 +260,13 @@ class TaskRouter {
         boundaryOverride: boundaryOverride,
       );
     }
-    if (_containsAny(query, _fileKeywords)) return _fileRoute();
-    return _chatRoute('Pure Q&A loads no tools; route again once the user gives an APK, SO, or working-directory target.');
+    if (_containsAny(query, _fileKeywords)) {
+      return _withBoundary(_fileRoute(), boundaryOverride);
+    }
+    return _withBoundary(
+      _chatRoute('Pure Q&A loads no tools; route again once the user gives an APK, SO, or working-directory target.'),
+      boundaryOverride,
+    );
   }
 
   static Map<String, dynamic> _apkRoute(
@@ -388,6 +422,12 @@ class TaskRouter {
       // 在此被构建后丢弃）。
       'trackMenu': routed['trackMenu'],
       'trackChoiceNote': routed['trackChoiceNote'],
+      // 2026-11-24 审计 M5：trackSelection 与 trackUnknown 同样透传——
+      // 此前 _apkRoute 丢弃هما（与菜单缺陷同一模式），模型无法知道
+      // 自己的选择被接受还是已回落到关键字建议。
+      'trackSelection': routed['trackSelection'],
+      if (routed['trackUnknown'] != null)
+        'trackUnknown': routed['trackUnknown'],
       'evidenceRoutes': routed['evidenceRoutes'],
       'antiObfuscationPolicy': routed['antiObfuscationPolicy'],
       'conflictPolicy': routed['conflictPolicy'],
@@ -404,7 +444,7 @@ class TaskRouter {
       },
       'memoryToCheck': const <String>[LocalToolNames.apkNoteRead],
       'workflow': const <String>[
-        'recommendedTools are independently combinable candidate probes, not an execution order. When a precise locator already exists, verify it directly.',
+        'recommendedTools are independently combinable candidate probes, not an execution order. Call route_task first unless the goal already contains an exact locator (qualifiedId, VA, or file path), in which case verify it directly.',
         'Only run analyze_apk_workspace when the report is missing and global context is genuinely needed; do not re-run it when local evidence already discriminates between hypotheses.',
         'Each time pick only one observation that can change the candidate ranking or patch approach; direct behavioral evidence can close the case, while weak clues need independent cross-confirmation.',
         'When the user has authorized a precise modification, supported write tools complete it in one call with dryRun=true+applyAfterPreview=true.',

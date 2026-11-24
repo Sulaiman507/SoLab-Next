@@ -6445,6 +6445,7 @@
   "apkBoundaryLabel": "Boundary",
   "apkBoundaryRead": "Read-only",
   "apkBoundaryModify": "Modify",
+  "apkBoundaryAuto": "Auto",
   "workspaceCardNoDirectory": "No working directory set · tap here to pick one",
   "workspaceNeedsAllFilesAccess": "All files access permission is required to pick a directory",
   "contextCompacting": "Compressing context…",

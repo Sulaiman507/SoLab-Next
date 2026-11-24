@@ -134,7 +134,8 @@ void main() {
       expect((requested['tools'] as List).single['declaredNow'], isFalse);
       // P0-1 执行层「已启用即放行」后，未声明≠会被拒：contract 直接告知
       // 可调用，不再提示 unknown_function。
-      expect(requested['contract'], contains('直接调用即可'));
+      // 2026-11-24：文案已随中文清扫改为英文（与 18 处同类过期断言一致）。
+      expect(requested['contract'], contains('call it directly'));
       // 完全未启用的工具仍然拒绝
       final disabled = jsonDecode(
         (await LocalToolsService.tryHandleToolCall(
@@ -765,7 +766,8 @@ void main() {
       expect(analyzeWait, isFalse);
       expect(payload['status'], 'running');
       expect(payload['waitDetached'], isTrue);
-      expect(payload['hint'], contains('同一 jobId'));
+      // 2026-11-24：文案已随中文清扫改为英文（与 18 处同类过期断言一致）。
+      expect(payload['hint'], contains('same jobId'));
     });
 
     test(
@@ -1691,7 +1693,8 @@ void main() {
         final result = jsonDecode(raw!) as Map<String, dynamic>;
         expect(result['action'], 'move', reason: '必须回显调用方写的动作：$result');
         expect(result['normalizedTo'], 'rename');
-        expect('${result['normalizationNote']}', contains('同一实现'));
+        // 2026-11-24：文案已随中文清扫改为英文（与 18 处同类过期断言一致）。
+        expect('${result['normalizationNote']}', contains('same implementation'));
       });
 
       test('D18 退役动作在执行前就被拦下并给替代路径', () async {

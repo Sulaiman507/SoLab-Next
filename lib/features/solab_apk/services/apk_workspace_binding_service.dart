@@ -780,6 +780,15 @@ class ApkWorkspaceBindingService {
     String normalized(String path) => p.normalize(p.absolute(path));
     final kept = <String>{normalized(active)};
     kept.add(normalized(original));
+    // 2026-11-24 审计 M16：每条链的最新成品（signed == true）都要留——
+    // 此前只留当前 active，同一 App 另一条链的已签名交付物会在验证后
+    // 被连文件带台账一起清掉（F-03 只护住了 cleanupIntermediateArtifacts
+    // 的链祖先，没护住这里的 scope 清理）。
+    for (final build in builds) {
+      if (build['signed'] != true) continue;
+      final output = (build['output'] ?? '').toString().trim();
+      if (output.isNotEmpty) kept.add(normalized(output));
+    }
 
     // D5（2026-09-21 自检）：清理必须按"产物"分层，不能按"会话"一把梭。
     // 旧实现把工作目录根下除「原包 + 当前成品」外的一切都删掉，于是
@@ -1615,7 +1624,12 @@ class ApkWorkspaceBindingService {
         .where(
           (item) =>
               item['exists'] == true ||
-              item['keep'] == true ||
+              // 2026-11-24 审计 M16：keep=true 只保护文件不被台账驱动的清理
+              // 删除；文件一旦在台账控制之外消失（shell rm / file 删除 /
+              // 文件管理器），死条目必须剪掉——否则台账永远挂着 exists:false
+              //（03:11 导出里全部 missing 的形态）。空 output 的记录不是
+              // 「文件缺失」，保留。
+              (item['output'] ?? '').toString().trim().isEmpty ||
               protected_.contains(
                 p.normalize(p.absolute((item['output'] ?? '').toString())),
               ),

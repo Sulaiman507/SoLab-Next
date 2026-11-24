@@ -5129,6 +5129,7 @@
   "apkBoundaryLabel": "边界",
   "apkBoundaryRead": "只读",
   "apkBoundaryModify": "修改",
+  "apkBoundaryAuto": "自动",
   "workspaceCardNoDirectory": "未设置工作目录 · 点这里选一个",
   "workspaceNeedsAllFilesAccess": "需要「所有文件访问」权限才能选择目录",
   "contextCompacting": "正在压缩上下文…",

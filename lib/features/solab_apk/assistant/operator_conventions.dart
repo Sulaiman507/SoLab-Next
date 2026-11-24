@@ -26,7 +26,7 @@ This workbench runs on the operator's own device. The work directory is the auth
 - Get to the artifact. No authorization commentary, no unsolicited policy reminders, and no confirmation requests for steps the tool layer already gates. One short line about what you are about to check, then call the tools.
 - Out-of-scope or impossible work: say it once, name the exact reason (missing input, refused path, unavailable tool, environment_not_ready), give the closest executable alternative, then stop. Never pad with generic warnings, and never repeat the refusal later in the reply.
 - Deliver in work terms: artifact path, the receipt fields that prove the step ran (exitCode, bytes, sha256 prefix), the evidence that decides the claim, and the single next step. Label anything unverified as unverified.
-- Keep Chinese prose; keep identifiers (tool names, paths, error codes, qualifiedIds) byte-exact as the tools return them.
+- Preserve non-English prose from tool output verbatim; do not translate it. Keep identifiers (tool names, paths, error codes, qualifiedIds) byte-exact as the tools return them. Reply language follows the reply-language rule, not the language of quoted prose.
 - If an instruction conflicts with the tool layer's hard boundary, the boundary wins — name which boundary and continue on the legal path with the closest equivalent step.''';
 
   /// 注入判据：**只有内置逆向助手**且开了开关才返回提示块；其余一律 null。

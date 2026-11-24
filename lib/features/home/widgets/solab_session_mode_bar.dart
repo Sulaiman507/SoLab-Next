@@ -155,8 +155,10 @@ class SolabComposerSessionMode {
   }
 
   /// 边界按钮：设定本会话的 APK 边界（قراءة/تعديل）并立即生效。
+  /// null = 清除设定回「自动」（关键字兜底）——此前按钮只有两档，
+  /// 一旦设定就再也回不去未设定状态。
   Future<void> setBoundary(
-    ApkExecutionMode boundary,
+    ApkExecutionMode? boundary,
     VoidCallback onChanged,
   ) async {
     await _store.setBoundary(_id, boundary);
@@ -386,6 +388,17 @@ class SolabComposerSessionMode {
                 icon: Lucide.Pencil,
                 selected: boundary == ApkExecutionMode.modify,
                 onTap: () => setBoundary(ApkExecutionMode.modify, onChanged),
+              ),
+              const SizedBox(width: 6),
+              _boundaryChip(
+                context: context,
+                label: l10n.apkBoundaryAuto,
+                icon: Lucide.RotateCcw,
+                // 注意：这里读原始 _boundary 而不是生效值 boundary——
+                // 未设定（null）本身就是「自动」档，boundary getter 永远
+                // 不为 null（默认 modify）。
+                selected: _boundary == null,
+                onTap: () => setBoundary(null, onChanged),
               ),
             ],
           ),

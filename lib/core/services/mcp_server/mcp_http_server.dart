@@ -25,6 +25,7 @@ import '../../services/local_tools/tool_error_policy.dart';
 import 'tool_argument_guard.dart';
 import '../../services/memory/memory_repository.dart';
 import '../../services/workspace/workspace_tools_service.dart';
+import '../../../features/home/services/session_mode.dart';
 import '../../../features/solab_apk/assistant/operator_conventions.dart';
 
 /// 把本机作为 MCP Server 对外暴露，局域网内的 AI 客户端
@@ -1193,11 +1194,22 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       debugPrint('[McpHttpServer] workspace tool family unavailable: $e');
     }
     final tools = <dynamic>[];
+    // 2026-11-24 审计 M1（MCP 面）：发布列表此前不过 filterDefinitions，
+    // 执行面 tryHandleToolCall 又不带 conversationId 而恒放行——MCP
+    // 客户端能改包而用户以为对话是只读。现与执行面共用同一策略源
+    // （MCP 宿主会话 'mcp-host'）：边界一旦设定，声明与执行同时收紧。
+    // 注意 _publishedSchemaCache 会冻结首次构建的列表；今天没有任何入口
+    // 能改 mcp-host 的边界，若将来加了服务端开关，改边界时必须同时清掉
+    // 该缓存，否则声明与执行会再次脱节。
+    final mcpPolicy = SessionModeRuntime.policyFor(
+      WorkspaceToolsService.mcpHostConversationId,
+    );
+    final visibleDefinitions = mcpPolicy.filterDefinitions(definitions);
     // 按发布名去重：analyzer 四工具的声明在 buildLocalToolSchemas 里已经追加过
     // 一次，这里再 addAll 同一 builder 会得到重复条目（tools/list 曾返回 51 个
     // 而白名单只有 46 个，目录计数校验因此恒挂）。同名只保留首次出现的定义。
     final emitted = <String>{};
-    for (final def in definitions) {
+    for (final def in visibleDefinitions) {
       final rawFunction = (def['function'] as Map?)?.cast<String, dynamic>();
       if (rawFunction == null) continue;
       final internalName = rawFunction['name'].toString();
@@ -1784,6 +1796,10 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       worldBookProvider: _worldBookGetter?.call(),
       agentSkillProvider: _agentSkillGetter?.call(),
       instructionInjectionProvider: _instructionInjectionGetter?.call(),
+      // 2026-11-24 审计 M1（MCP 面）：此前不传 conversationId，执行期
+      // denyReason 走默认 build/modify 而恒放行——与 _toolsList 的声明
+      // 过滤共用 MCP 宿主会话策略（见上），声明与执行同一口径。
+      conversationId: WorkspaceToolsService.mcpHostConversationId,
       analyzerContextKey: analyzerContextKey,
     );
     if (output == null) return null;

@@ -662,7 +662,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.apkSkill,
         'description':
-            'Load the full text of a built-in SoLab APK skill only when route_task marks its active summary as insufficient for the next action. Active summaries are already effective and must not be reread.',
+            'Load the full text of a built-in SoLab APK skill only when route_task marks its activeBuiltInSkills as insufficient for the next action (see the skillInstruction field in the route payload). Active skill summaries are already effective and must not be reread.',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -691,7 +691,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'type': 'array',
               'items': {'type': 'string'},
               'description':
-                  'knowledgeTopics returned by route_task, optionally refined with verified report facts.',
+                  'knowledgeTopics returned by route_task, optionally refined with verified report facts. Copy the topics exactly as route_task returned them; do not translate them (they are lookup keys, and translated keys miss).',
             },
             'maxEntries': {
               'type': 'integer',
@@ -860,21 +860,9 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'description':
                   'Shorten splash-screen ad countdowns: in classes whose type contains "splash", track CONST values written to registers; when Handler.postDelayed / sendEmptyMessageDelayed / sendMessageDelayed / CountDownTimer.<init> is hit with delay >= 1000ms, zero out the delay constant so the countdown ends immediately and the app enters the main UI. The dryRun preview returns splashCountdownTargets — same detection source as apply, so listed methods are exactly what will be shortened; the applied count comes back as splashCountdown.',
             },
-            'signatureBypass': {
-              'type': 'boolean',
-              'default': false,
-              'description':
-                  'DEPRECATED (F-41): use the dedicated signature_bypass tool as the first write against the unchanged original APK; mixing signature work into a patch call is no longer the supported path. Kept only for backward compatibility — if set, run it alone against the unchanged original (no business patch in the same call), then pass the returned nextInputPath to later modifications with signatureBypass=false.',
-            },
-            'signatureBypassMode': {
-              'type': 'string',
-              // F-41（2026-10-04）：枚举补 'dpatch'——执行层（SolabChannel 校验集）
-              // 与 retry 提示一直是三模式，schema 独缺导致走旧路径的 agent 静默
-              // 拿不到 dpatch（保留原包签名只注入独立 payload 的最后手段）。
-              'enum': ['normal', 'original_apk', 'dpatch'],
-              'description':
-                  'Signature compatibility mode. normal by default. original_apk: whole-APK verification fallback with embedded-original I/O redirection plus ZIP data multiplexing. dpatch: keep the original APK signature intact and inject a standalone payload — the last resort for signature-verified apps; prefer the dedicated signature_bypass tool. Only relevant when signatureBypass=true.',
-            },
+            // 2026-11-24 审计次要项：signatureBypass/signatureBypassMode
+            // 已废弃（F-41）——从 schema 移除，模型走专用 signature_bypass
+            // 工具；执行层仍兼容老 MCP 客户端直接传参。
             'originalApkPath': {
               'type': 'string',
               'description':
@@ -887,7 +875,11 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             },
             ...apkPathParameter,
             ...allowOversizeParameter,
-            'dryRun': {'type': 'boolean'},
+            'dryRun': {
+              'type': 'boolean',
+              'description':
+                  'Preview only: report what would change without writing anything. A dryRun preview counts as starting a modification for boundary purposes — it does not make this a read-only tool; under a read-only boundary the tool is not declared at all.',
+            },
             'applyAfterPreview': {
               'type': 'boolean',
               'description':
@@ -923,7 +915,11 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             },
             ...apkPathParameter,
             ...allowOversizeParameter,
-            'dryRun': {'type': 'boolean'},
+            'dryRun': {
+              'type': 'boolean',
+              'description':
+                  'Preview only: report what would change without writing anything. A dryRun preview counts as starting a modification for boundary purposes — it does not make this a read-only tool; under a read-only boundary the tool is not declared at all.',
+            },
             'applyAfterPreview': {
               'type': 'boolean',
               'description':
@@ -1010,7 +1006,11 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
                   'Set boolean attributes on the <application> element, e.g. {"debuggable": false} or {"allowBackup": false}. Only rewrites attributes that already exist (pure byte edit, no string-pool rebuild); attributes that are absent are reported in skippedFlags, never added. Cannot add a new attribute.',
             },
             ...apkPathParameter,
-            'dryRun': {'type': 'boolean'},
+            'dryRun': {
+              'type': 'boolean',
+              'description':
+                  'Preview only: report what would change without writing anything. A dryRun preview counts as starting a modification for boundary purposes — it does not make this a read-only tool; under a read-only boundary the tool is not declared at all.',
+            },
             'applyAfterPreview': {
               'type': 'boolean',
               'description':
@@ -1174,7 +1174,11 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'description':
                   'Also restore the clean baseline: remove everything in the work dir except signed builds, indexed source APKs, and the active modification target (Blutter results and jadx exports are deleted too — they will be rebuilt on demand). Default false.',
             },
-            'dryRun': {'type': 'boolean'},
+            'dryRun': {
+              'type': 'boolean',
+              'description':
+                  'Preview only: report what would change without writing anything. A dryRun preview counts as starting a modification for boundary purposes — it does not make this a read-only tool; under a read-only boundary the tool is not declared at all.',
+            },
             'confirm': {'type': 'boolean'},
             'previewToken': {'type': 'string'},
             'keep': {
@@ -1486,7 +1490,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.jadxDecompile,
         'description':
-            'Decompile an APK/DEX/JAR to Java. For action=class, copy both className and dexName from class_outline: only that dex is extracted and loaded. Without dexName, a large APK may scan dex files one by one. Use action=list with a small limit only to discover names; action=save is for a confirmed export need and may be slow.',
+            'Decompile an APK/DEX/JAR to Java. For action=class, copy both className and dexName from class_outline: only that dex is extracted and loaded. Without dexName, a large APK may scan dex files one by one. Use action=list with a small limit only to discover names; action=save is for a confirmed export need and may be slow. Input budget: large inputs are refused (INPUT_TOO_LARGE, capped by the 512MB heap) — for big APKs always use action=class with dexName instead of action=save.',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -1569,7 +1573,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.apkRebuild,
         'description':
-            'Full APK decode/build/merge/refactor via APKEditor (pure Java). action=decode splits an APK into an editable dir (resources + optional smali); action=build recompiles that dir into a full APK; action=merge combines split bundles (xapk/apks/apkm) into one APK; action=refactor restores obfuscated resource names. Sign the output with apk_sign before installing.',
+            'Full APK decode/build/merge/refactor via APKEditor (pure Java). action=decode splits an APK into an editable dir (resources + optional smali); action=build recompiles that dir into a full APK; action=merge combines split bundles (xapk/apks/apkm) into one APK; action=refactor restores obfuscated resource names. Sign the output with apk_sign before installing. Input budget: large inputs are refused (INPUT_TOO_LARGE, capped by the 512MB heap, about 25 MiB for rebuilds) — freeing memory will not raise it; for big APKs patch per-dex or use so_patch_into_apk, or pass allowOversize:true once (real OOM risk).',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -1970,10 +1974,40 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
     final agentCatalog = switch (domain) {
       SubAgentDomain.dev =>
         'general, researcher, implementer, reviewer (dev domain)',
+      // 2026-11-24 审计 C4：目录必须写 الـ slugs الحقيقية التي يقبلها
+      // السجل (analyst/patcher/verifier)؛ الأسماء المعروضة بين قوسين فقط.
+      // الأسماء القديمة (reverse analyst…) كانت تُرفض وقت التشغيل
+      // بـ unknown_subagent رغم أن المخطط نفسه أعلنها.
       SubAgentDomain.apk =>
-        'general, reverse analyst, patch executor, repack reviewer (apk domain)',
+        'general, analyst (reverse analyst), patcher (patch executor), verifier (repack reviewer) (apk domain)',
       SubAgentDomain.any =>
-        'general, researcher, implementer, reviewer (dev domain), reverse analyst, patch executor, repack reviewer (apk domain)',
+        'general, researcher, implementer, reviewer (dev domain), analyst (reverse analyst), patcher (patch executor), verifier (repack reviewer) (apk domain)',
+    };
+    // 2026-11-24 审计 C4：قائمة الـ slugs المقبولة لهذا النطاق — تُستخدم
+    // كـ enum لمعامل agent حتى لا يجتاز اسم مخترع التحقق من المخطط
+    // ويفشل فقط وقت التشغيل.
+    final agentSlugs = switch (domain) {
+      SubAgentDomain.dev => <String>[
+        'general',
+        'researcher',
+        'implementer',
+        'reviewer',
+      ],
+      SubAgentDomain.apk => <String>[
+        'general',
+        'analyst',
+        'patcher',
+        'verifier',
+      ],
+      SubAgentDomain.any => <String>[
+        'general',
+        'researcher',
+        'implementer',
+        'reviewer',
+        'analyst',
+        'patcher',
+        'verifier',
+      ],
     };
     final teamCatalog = switch (domain) {
       SubAgentDomain.dev => 'dev-team (research -> implement -> review)',
@@ -1995,6 +2029,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'type': 'string',
               'description':
                   'Subagent slug for a single job. Built-ins visible to this assistant: $agentCatalog. Omit for `general`.',
+              'enum': agentSlugs,
             },
             'task': {
               'type': 'string',
@@ -2023,6 +2058,19 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'description':
                   'Short label shown while this instance runs, to tell parallel instances apart.',
             },
+            // 2026-11-24 审计 M8：此前 schema 不暴露这两个上限，模型无法
+            // 调高、只能等 120 秒超时才知道。APK 机内工作（TCG 下 apktool/
+            // jadx）常需数分钟——长任务请主动传大值。
+            'timeoutMs': {
+              'type': 'integer',
+              'description':
+                  'Overall deadline in milliseconds for this subagent (default 600000 = 10 min; max 1800000 = 30 min). APK work on-device (apktool/jadx under TCG emulation) routinely takes minutes — pass a larger value for real APK jobs instead of letting it time out.',
+            },
+            'maxSteps': {
+              'type': 'integer',
+              'description':
+                  'Max agent steps for this subagent (default 64; max 200). Raise it together with timeoutMs for long APK jobs.',
+            },
             if (teamsEnabled)
               'team': {
                 'type': 'string',
@@ -2044,6 +2092,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
                     'agent': {
                       'type': 'string',
                       'description': 'Subagent slug to run for this member.',
+                      'enum': agentSlugs,
                     },
                     'task': {
                       'type': 'string',
@@ -2237,7 +2286,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             ...apkPathParameter,
             'dryRun': {
               'type': 'boolean',
-              'description': 'true = preview only. Always preview first.',
+              'description': 'true = preview only. Always preview first. A dryRun preview counts as starting a modification for boundary purposes — it does not make this a read-only tool; under a read-only boundary the tool is not declared at all.',
             },
             'applyAfterPreview': {
               'type': 'boolean',
@@ -2381,7 +2430,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             'dryRun': {
               'type': 'boolean',
               'description':
-                  'Mutating actions: true=preview only (default); false=apply after user approval.',
+                  'Mutating actions: true=preview only (default); false=apply after user approval. A dryRun preview counts as starting a modification for boundary purposes — it does not make this a read-only tool; under a read-only boundary the tool is not declared at all.',
             },
             'applyAfterPreview': {
               'type': 'boolean',
@@ -2901,7 +2950,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             'dryRun': {
               'type': 'boolean',
               'description':
-                  'true to preview write/delete/copy/rename/zip/replace/mkdir (default true). mkdir is included: dryRun=true returns wouldCreate=true and touches nothing, so pass dryRun=false to actually create the directory.',
+                  'true to preview write/delete/copy/rename/zip/replace/mkdir (default true). mkdir is included: dryRun=true returns wouldCreate=true and touches nothing, so pass dryRun=false to actually create the directory. A dryRun preview counts as starting a modification for boundary purposes — it does not make this a read-only tool; under a read-only boundary the tool is not declared at all.',
             },
             'recursive': {
               'type': 'boolean',
@@ -2932,7 +2981,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.routeTask,
         'description':
-            'Evidence-route advisor, not a pipeline runner. It returns independently usable DEX, Flutter, native, resource and artifact probes with conflict-resolution rules; recommended/preferred tools are candidates, never mandatory steps. With an exact locator you may skip route_task and verify directly. After it returns, pick the next tool by discriminating power — do not follow the order mechanically. The result includes a trackMenu of all available tracks plus a keyword suggestion: judge the suggestion against the goal yourself and re-call with track=<exact track name> when another track fits better.',
+            'Evidence-route advisor, not a pipeline runner. It returns independently usable DEX, Flutter, native, resource and artifact probes with conflict-resolution rules; recommended/preferred tools are candidates, never mandatory steps. Call route_task first unless the goal already contains an exact locator (qualifiedId, VA, or file path), in which case verify it directly. After analyze_apk_workspace finishes, re-call route_task with the goal naming the analyzed APK (package name, file name, or workdir path). After it returns, pick the next tool by discriminating power — do not follow the order mechanically. The result includes a trackMenu of all available tracks plus a keyword suggestion: judge the suggestion against the goal yourself and re-call with track=<exact track name> when another track fits better.',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -2943,7 +2992,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             'track': {
               'type': 'string',
               'description':
-                  'Optional exact track name from the trackMenu returned by a previous route_task call. Pass it only when the suggested tracks do not fit the goal; the router then follows that track instead of the keyword suggestion. An unknown name falls back to the keyword suggestion.',
+                  'Optional exact track name from the trackMenu returned by a previous route_task call. Pass it only when the suggested tracks do not fit the goal; the router then follows that track instead of the keyword suggestion. An unknown name falls back to the keyword suggestion and is reported back as trackUnknown.',
             },
           },
           'required': ['goal'],

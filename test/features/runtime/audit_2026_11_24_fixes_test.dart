@@ -5,8 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:solab/core/models/assistant.dart';
+import 'package:solab/core/services/workspace/workspace_tools_service.dart';
+import 'package:solab/features/dev_assistant/builtin_dev_assistant.dart';
+import 'package:solab/features/home/services/goal_tools.dart';
+import 'package:solab/features/home/services/local_tools_service.dart';
 import 'package:solab/features/chat/runtime_tools.dart';
 import 'package:solab/features/home/services/session_mode.dart';
+import 'package:solab/features/home/services/subagent_registry.dart';
 import 'package:solab/features/home/services/task_router.dart';
 import 'package:solab/features/home/services/tool_router.dart';
 import 'package:solab/features/runtime/artifact_store.dart';
@@ -18,6 +24,7 @@ import 'package:solab/features/runtime/task_session.dart';
 import 'package:solab/features/runtime/task_store.dart';
 import 'package:solab/features/solab_apk/services/apk_agent_policy.dart';
 import 'package:solab/features/solab_apk/services/apk_task_router.dart';
+import 'package:solab/features/solab_apk/services/apk_workspace_binding_service.dart';
 
 /// 2026-11-24 审计前三项修复的回归用例（C1/C2/C3/M1/M2/M3/C5/C6/M6/M7/M16）。
 ///
@@ -296,6 +303,269 @@ void main() {
         statusAdvance['reason'] as String,
         contains('No basic analysis has run yet'),
       );
+    });
+  });
+
+  group('Fix 4：其余审计项（C4/C7/M1-MCP/M4-已删/M5/M8/M15/M16 + 次要项）', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+    });
+
+    Map<String, dynamic> definitionsFor(
+      Assistant assistant, {
+      bool supportsTools = true,
+    }) {
+      final definitions = LocalToolsService.buildToolDefinitions(
+        assistant: assistant,
+        supportsTools: supportsTools,
+      );
+      return <String, dynamic>{
+        for (final item in definitions)
+          ((item['function'] as Map)['name'] as String): item['function'] as Map,
+      };
+    }
+
+    test('C4：subagent schema 用真 slug，不再出现展示名', () {
+      final functions = definitionsFor(
+        Assistant(
+          id: 'c4-test',
+          name: 'C4 Test',
+          localToolIds: const <String>[LocalToolNames.subagent],
+          subagentTeamsEnabled: true,
+        ),
+      );
+      final subagentFn = functions[LocalToolNames.subagent]!;
+      final props =
+          (subagentFn['parameters'] as Map)['properties'] as Map<String, dynamic>;
+      final agentEnum = (props['agent'] as Map)['enum'] as List;
+      expect(agentEnum, containsAll(<String>['analyst', 'patcher', 'verifier']));
+      expect(agentEnum, isNot(contains('reverse analyst')));
+      expect(agentEnum, isNot(contains('patch executor')));
+      expect(agentEnum, isNot(contains('repack reviewer')));
+      final members = props['members'] as Map;
+      final memberAgent =
+          ((members['items'] as Map)['properties'] as Map)['agent'] as Map;
+      expect(
+        memberAgent['enum'] as List,
+        containsAll(<String>['analyst', 'patcher', 'verifier']),
+      );
+      // 旧展示名仍被接受为别名——学过旧名字的模型不断链。
+      expect(SubAgentRegistry.legacySlugAliases['reverse analyst'], 'analyst');
+      expect(SubAgentRegistry.legacySlugAliases['patch executor'], 'patcher');
+      expect(SubAgentRegistry.legacySlugAliases['repack reviewer'], 'verifier');
+    });
+
+    test('C7：开发助手不再要求简体中文回复', () {
+      expect(
+        BuiltinDevAssistant.systemPromptCore,
+        contains('the language the user is using'),
+      );
+      expect(BuiltinDevAssistant.systemPromptCore, isNot(contains('简体中文')));
+    });
+
+    test('M5：轨道名归一化 + 未知轨道如实回 report', () {
+      final normalized = ApkTaskRouter.route(
+        'احذف الإعلانات',
+        track: '  Ad   Handling ',
+      );
+      final tracks = List<Map<String, dynamic>>.from(normalized['tracks'] as List);
+      expect(tracks, hasLength(1));
+      expect(tracks.single['name'], 'Ad handling');
+      expect(normalized['trackSelection'], 'model');
+
+      final unknown = ApkTaskRouter.route('احذف الإعلانات', track: 'No Such Track');
+      expect(unknown['trackUnknown'], 'No Such Track');
+      expect(unknown['trackSelection'], 'suggested');
+
+      // TaskRouter 不再丢 trackUnknown（与 trackMenu 旧 bug 同一模式）。
+      final viaTaskRouter = TaskRouter.route(
+        'احذف الإعلانات',
+        track: 'No Such Track',
+      );
+      expect(viaTaskRouter['trackUnknown'], 'No Such Track');
+    });
+
+    test('M15：边界文案出现在 SO 路由上，不只 APK 路由', () {
+      final readOnly = TaskRouter.route(
+        '分析 so 的加密函数交叉引用',
+        boundaryOverride: ApkExecutionMode.analyzeOnly,
+      );
+      expect(readOnly['intent'], 'so_analysis');
+      expect(
+        readOnly['allowedBoundary'] as String,
+        contains('READ-ONLY'),
+      );
+      final modify = TaskRouter.route(
+        '分析 so 的加密函数交叉引用',
+        boundaryOverride: ApkExecutionMode.modify,
+      );
+      expect(
+        modify['allowedBoundary'] as String,
+        contains('modifications the user explicitly requested'),
+      );
+      final noOverride = TaskRouter.route('分析 so 的加密函数交叉引用');
+      expect(noOverride.containsKey('allowedBoundary'), isFalse);
+    });
+
+    test('M8：子代理默认超时 10 分钟，且 schema 暴露 timeoutMs/maxSteps', () {
+      expect(SubAgentDefinition.defaultTimeoutMs, 600000);
+      final functions = definitionsFor(
+        Assistant(
+          id: 'm8-test',
+          name: 'M8 Test',
+          localToolIds: const <String>[LocalToolNames.subagent],
+          subagentTeamsEnabled: true,
+        ),
+      );
+      final props =
+          ((functions[LocalToolNames.subagent]!['parameters'] as Map)['properties']
+              as Map<String, dynamic>);
+      expect(props.containsKey('timeoutMs'), isTrue);
+      expect(props.containsKey('maxSteps'), isTrue);
+    });
+
+    test('M1-MCP：mcp-host 走同一套边界策略源', () async {
+      expect(WorkspaceToolsService.mcpHostConversationId, 'mcp-host');
+      SessionModeRuntime.setBoundary(
+        'mcp-host',
+        ApkExecutionMode.analyzeOnly,
+      );
+      try {
+        final policy = SessionModeRuntime.policyFor('mcp-host');
+        expect(policy.boundary, ApkExecutionMode.analyzeOnly);
+        final kept = policy.filterDefinitions(<Map<String, dynamic>>[
+          {
+            'function': {'name': 'dex_search'},
+          },
+          {
+            'function': {'name': 'patch_apk_dex_methods'},
+          },
+        ]);
+        expect(
+          kept.map((item) => (item['function'] as Map)['name']),
+          contains('dex_search'),
+        );
+        expect(
+          kept.map((item) => (item['function'] as Map)['name']),
+          isNot(contains('patch_apk_dex_methods')),
+        );
+      } finally {
+        SessionModeRuntime.reset('mcp-host');
+      }
+    });
+
+    test('M16：keep=true 的死条目也会被剪掉（文件已在台账外消失）', () async {
+      final temp = await Directory.systemTemp.createTemp('audit_m16_');
+      try {
+        final missing = p.join(temp.path, 'gone.apk');
+        await ApkWorkspaceBindingService.replaceBuilds(<Map<String, dynamic>>[
+          {
+            'output': missing,
+            'keep': true,
+            'signed': true,
+            'source': 'orig.apk',
+          },
+        ]);
+        final pruned =
+            await ApkWorkspaceBindingService.pruneMissingArtifacts();
+        expect(pruned['builds'], 1);
+        final builds = await ApkWorkspaceBindingService.readBuilds();
+        expect(builds, isEmpty);
+      } finally {
+        try {
+          await temp.delete(recursive: true);
+        } catch (_) {}
+      }
+    });
+
+    test('次要项：菜单被滤空时给原因并撤掉选菜单的提示', () async {
+      final raw = await LocalToolsService.tryHandleToolCall(
+        LocalToolNames.routeTask,
+        <String, dynamic>{'goal': 'احذف الإعلانات من التطبيق'},
+        Assistant(
+          id: 'empty-menu-test',
+          name: 'Empty Menu Test',
+          localToolIds: const <String>[LocalToolNames.routeTask],
+        ),
+        conversationId: 'empty-menu-test',
+      );
+      expect(raw, isNotNull);
+      final payload = jsonDecode(raw!) as Map<String, dynamic>;
+      expect(payload['trackMenu'], isEmpty);
+      expect(payload['trackMenuEmptyReason'], contains('boundary/mode'));
+      expect(payload.containsKey('trackChoiceNote'), isFalse);
+    });
+
+    test('次要项：专项审查名与轨道定义不漂移', () {
+      final route = TaskRouter.route(
+        '分析 APK 的加解密、VPN 和虚拟机检测、截屏录屏、公告弹窗更新、登录和脱壳',
+      );
+      final audits = route['featureAudits'] as List<dynamic>;
+      final menu = route['trackMenu'] as List<dynamic>;
+      final menuNames = <String>{
+        for (final entry in menu) (entry as Map)['name'].toString(),
+      };
+      expect(audits, isNotEmpty);
+      for (final audit in audits) {
+        expect(
+          menuNames,
+          contains(audit['name']),
+          reason: '专项审查 ${audit['name']} 必须在轨道菜单里有同名轨道',
+        );
+      }
+    });
+
+    test('次要项：启动预载恢复已存边界 + 清除回自动', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        SessionModeStore.apkBoundaryKey,
+        jsonEncode(<String, String>{'conv-preload': 'analyzeOnly'}),
+      );
+      await SessionModeStore().preloadIntoRuntime();
+      try {
+        expect(
+          SessionModeRuntime.boundaryFor('conv-preload'),
+          ApkExecutionMode.analyzeOnly,
+        );
+        await SessionModeStore().setBoundary('conv-preload', null);
+        expect(
+          await SessionModeStore().boundaryOf('conv-preload'),
+          isNull,
+        );
+      } finally {
+        SessionModeRuntime.reset('conv-preload');
+        await prefs.remove(SessionModeStore.apkBoundaryKey);
+      }
+    });
+
+    test('次要项：dryRun 描述说清它仍算一次修改', () {
+      final functions = definitionsFor(
+        Assistant(
+          id: 'dryrun-test',
+          name: 'DryRun Test',
+          localToolIds: const <String>[LocalToolNames.apkPatchDex],
+        ),
+      );
+      final props =
+          ((functions[LocalToolNames.apkPatchDex]!['parameters'] as Map)['properties']
+              as Map<String, dynamic>);
+      expect(
+        (props['dryRun'] as Map)['description'] as String,
+        contains('counts as starting a modification'),
+      );
+    });
+
+    test('次要项：create_goal 让模型在回复里明说模式切换', () async {
+      final raw = await GoalTools().handle(
+        LocalToolNames.goalCreate,
+        <String, dynamic>{'objective': 'أزل تحقق pairip من التطبيق'},
+        conversationId: 'goal-surface-1',
+      );
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      expect(json['created'], isTrue);
+      expect(json['note'] as String, contains('Tell the user'));
+      expect(json['note'] as String, contains('without per-step approval'));
+      SessionModeRuntime.reset('goal-surface-1');
     });
   });
 }

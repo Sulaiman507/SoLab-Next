@@ -307,7 +307,7 @@ void main() {
     );
     expect(
       result['warning']?.toString(),
-      contains('没有调用任何工具'),
+      contains('called no tools'),
       reason: '用户 2026-09-30 报的核心形态就是「说 OK 但没干活」：'
           'ok:true 之外必须给出可分辨的信号：$result',
     );
