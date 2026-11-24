@@ -1,0 +1,302 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+/// 密钥后端抽象：生产用 flutter_secure_storage，测试用内存实现。
+/// 抽象出来是因为 secure storage 是平台通道，单元测试里无法直接用。
+abstract class SecretsBackend {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+/// 生产后端：Android 上用 EncryptedSharedPreferences（API 23+）。
+///
+/// 平台通道缺失时（单元测试、未注册插件的环境）回退到进程内内存存储：
+/// 真机上插件一定存在，不会走到这里；回退只是为了让不注入后端也能跑，
+/// 密钥在这种环境下本来就只活在进程里。
+final class FlutterSecureStorageSecretsBackend implements SecretsBackend {
+  FlutterSecureStorageSecretsBackend({FlutterSecureStorage? storage})
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+          );
+
+  final FlutterSecureStorage _storage;
+  final Map<String, String> _memoryFallback = <String, String>{};
+  bool _fallbackActive = false;
+
+  Future<T> _withFallback<T>(
+    Future<T> Function() run,
+    T Function() fallback,
+  ) async {
+    if (_fallbackActive) return fallback();
+    try {
+      return await run();
+    } on MissingPluginException {
+      _fallbackActive = true;
+      return fallback();
+    }
+  }
+
+  @override
+  Future<String?> read(String key) =>
+      _withFallback(() => _storage.read(key: key), () => _memoryFallback[key]);
+
+  @override
+  Future<void> write(String key, String value) => _withFallback(
+    () => _storage.write(key: key, value: value),
+    () => _memoryFallback[key] = value,
+  );
+
+  @override
+  Future<void> delete(String key) => _withFallback(
+    () => _storage.delete(key: key),
+    () => _memoryFallback.remove(key),
+  );
+}
+
+/// 仅测试用：内存后端，与平台通道无关。
+final class InMemorySecretsBackend implements SecretsBackend {
+  final Map<String, String> values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    values.remove(key);
+  }
+}
+
+/// 一个厂家名下的全部密钥槽位。空字符串表示「没有密钥」。
+final class ProviderSecrets {
+  const ProviderSecrets({
+    this.apiKey = '',
+    this.serviceAccountJson,
+    this.proxyPassword,
+    this.apiKeysJson,
+    this.oauthJson,
+  });
+
+  final String apiKey;
+  final String? serviceAccountJson;
+  final String? proxyPassword;
+
+  /// 多密钥列表的 JSON 编码（每个元素的 `key` 字段即一条密钥）。
+  final String? apiKeysJson;
+
+  /// OAuth 凭据的 JSON 编码（含 accessToken / refreshToken）。
+  final String? oauthJson;
+
+  bool get isEmpty =>
+      apiKey.isEmpty &&
+      (serviceAccountJson == null || serviceAccountJson!.isEmpty) &&
+      (proxyPassword == null || proxyPassword!.isEmpty) &&
+      (apiKeysJson == null || apiKeysJson!.isEmpty) &&
+      (oauthJson == null || oauthJson!.isEmpty);
+}
+
+/// 密钥在 secure storage 里的键名 + 备份脱敏的纯函数。
+///
+/// 注意：备份脱敏必须是纯函数（只处理已解码的 JSON），不能依赖
+/// SettingsProvider——备份管线（BackupPortability / BusinessSettingsRouter）
+/// 在数据库层跑，不能反向依赖 provider 层。
+final class ProviderSecretsStore {
+  ProviderSecretsStore({SecretsBackend? backend})
+    : _backend = backend ?? FlutterSecureStorageSecretsBackend();
+
+  final SecretsBackend _backend;
+
+  /// MCP 服务端 token 在 secure storage 里的键。
+  static const String mcpTokenKey = 'mcp_server_token';
+
+  /// 全局代理密码在 secure storage 里的键。
+  static const String globalProxyPasswordKey = 'global_proxy_password';
+
+  /// 备份里必须整键删掉的偏好键（设备级密钥，不随备份走）。
+  static const Set<String> secretPreferenceKeys = {
+    'mcp_server_token_v2',
+    'global_proxy_password_v1',
+  };
+
+  static String _slotKey(String providerId, String field) {
+    // 厂家 id 由用户输入，不能直接拼进键名（可能含空格/斜杠等）。
+    final encoded = base64Url.encode(utf8.encode(providerId));
+    return 'provider_secret_${encoded}_$field';
+  }
+
+  static String providerSecretKey(String providerId, String field) =>
+      _slotKey(providerId, field);
+
+  Future<ProviderSecrets> readProviderSecrets(String providerId) async {
+    final apiKey =
+        await _backend.read(_slotKey(providerId, 'apiKey')) ?? '';
+    final serviceAccountJson = await _backend.read(
+      _slotKey(providerId, 'serviceAccountJson'),
+    );
+    final proxyPassword = await _backend.read(
+      _slotKey(providerId, 'proxyPassword'),
+    );
+    final apiKeysJson = await _backend.read(_slotKey(providerId, 'apiKeys'));
+    final oauthJson = await _backend.read(_slotKey(providerId, 'oauth'));
+    return ProviderSecrets(
+      apiKey: apiKey,
+      serviceAccountJson: serviceAccountJson,
+      proxyPassword: proxyPassword,
+      apiKeysJson: apiKeysJson,
+      oauthJson: oauthJson,
+    );
+  }
+
+  /// 写回非空密钥；空槽位保持原值不动（不删除）。
+  ///
+  /// 「清空密钥」必须走 [deleteProviderSecrets] 或 [saveProviderSecrets]
+  /// 的 `clearEmpty: true`，由调用方在确认是用户显式保存时才传——
+  /// 备份恢复/合并等被动写入绝不能因为新配置里密钥为空就把现存密钥删掉。
+  Future<void> saveProviderSecrets(
+    String providerId,
+    ProviderSecrets secrets, {
+    bool clearEmpty = false,
+  }) async {
+    await _writeSlot(
+      _slotKey(providerId, 'apiKey'),
+      secrets.apiKey,
+      clearEmpty: clearEmpty,
+    );
+    await _writeSlot(
+      _slotKey(providerId, 'serviceAccountJson'),
+      secrets.serviceAccountJson,
+      clearEmpty: clearEmpty,
+    );
+    await _writeSlot(
+      _slotKey(providerId, 'proxyPassword'),
+      secrets.proxyPassword,
+      clearEmpty: clearEmpty,
+    );
+    await _writeSlot(
+      _slotKey(providerId, 'apiKeys'),
+      secrets.apiKeysJson,
+      clearEmpty: clearEmpty,
+    );
+    await _writeSlot(
+      _slotKey(providerId, 'oauth'),
+      secrets.oauthJson,
+      clearEmpty: clearEmpty,
+    );
+  }
+
+  Future<void> _writeSlot(
+    String key,
+    String? value, {
+    required bool clearEmpty,
+  }) async {
+    if (value == null || value.isEmpty) {
+      if (clearEmpty) await _backend.delete(key);
+      return;
+    }
+    await _backend.write(key, value);
+  }
+
+  /// 厂家被删除时删掉它名下的全部密钥。
+  Future<void> deleteProviderSecrets(String providerId) async {
+    for (final field in const [
+      'apiKey',
+      'serviceAccountJson',
+      'proxyPassword',
+      'apiKeys',
+      'oauth',
+    ]) {
+      await _backend.delete(_slotKey(providerId, field));
+    }
+  }
+
+  Future<String> readMcpToken() async =>
+      await _backend.read(mcpTokenKey) ?? '';
+
+  Future<void> writeMcpToken(String token) async {
+    if (token.isEmpty) {
+      await _backend.delete(mcpTokenKey);
+      return;
+    }
+    await _backend.write(mcpTokenKey, token);
+  }
+
+  Future<String> readGlobalProxyPassword() async =>
+      await _backend.read(globalProxyPasswordKey) ?? '';
+
+  Future<void> writeGlobalProxyPassword(String password) async {
+    if (password.isEmpty) {
+      await _backend.delete(globalProxyPasswordKey);
+      return;
+    }
+    await _backend.write(globalProxyPasswordKey, password);
+  }
+
+  // ===== 备份脱敏（纯函数）=====
+
+  /// 一条厂家配置 JSON 里的密钥字段名。
+  static const Set<String> providerSecretFields = {
+    'apiKey',
+    'serviceAccountJson',
+    'proxyPassword',
+    'oauthCredentials',
+  };
+
+  /// 删掉一条厂家配置里的全部密钥，保留其余字段（供备份导出用）。
+  /// 多密钥列表保留条目本身，只清空每条的 `key`。
+  static Map<String, dynamic> scrubProviderConfigJson(
+    Map<String, dynamic> json,
+  ) {
+    final scrubbed = Map<String, dynamic>.from(json);
+    for (final field in providerSecretFields) {
+      scrubbed.remove(field);
+    }
+    final apiKeys = scrubbed['apiKeys'];
+    if (apiKeys is List) {
+      scrubbed['apiKeys'] = [
+        for (final entry in apiKeys)
+          if (entry is Map)
+            Map<String, dynamic>.from(entry)..remove('key')
+          else
+            entry,
+      ];
+    }
+    return scrubbed;
+  }
+
+  /// 一条厂家配置 JSON 里是否还含任何密钥（备份断言用）。
+  static bool providerConfigJsonHasSecrets(Map<String, dynamic> json) {
+    for (final field in providerSecretFields) {
+      final value = json[field];
+      if (value is String && value.isNotEmpty) return true;
+      if (value is Map && value.isNotEmpty) return true;
+    }
+    final apiKeys = json['apiKeys'];
+    if (apiKeys is List) {
+      for (final entry in apiKeys) {
+        if (entry is Map) {
+          final key = entry['key'];
+          if (key is String && key.isNotEmpty) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// 删掉一个服务列表（ASR / TTS / 搜索服务）每条里的 `apiKey`。
+  /// 这些服务配置同样含可计费密钥，不能随备份走。
+  static List<Map<String, dynamic>> scrubServiceListApiKeys(
+    List<Map<String, dynamic>> services,
+  ) => [
+    for (final service in services)
+      Map<String, dynamic>.from(service)..remove('apiKey'),
+  ];
+}

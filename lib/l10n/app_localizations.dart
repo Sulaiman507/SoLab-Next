@@ -3846,6 +3846,18 @@ abstract class AppLocalizations {
   /// **'Export to File'**
   String get backupPageExportToFile;
 
+  /// No description provided for @backupExportSecretsWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup contains no secrets'**
+  String get backupExportSecretsWarningTitle;
+
+  /// No description provided for @backupExportSecretsWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup does not include API keys, access tokens, or passwords. You will need to re-enter them after restoring. Keep the backup file in a safe place and do not share it with others.'**
+  String get backupExportSecretsWarning;
+
   /// No description provided for @backupPageExportToFileSubtitle.
   ///
   /// In en, this message translates to:
@@ -9267,6 +9279,30 @@ abstract class AppLocalizations {
   /// **'Copy or share via QR code.'**
   String get shareProviderSheetDescription;
 
+  /// No description provided for @shareProviderSheetApiKeyWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This share code contains your live API key or login credentials. Anyone who gets it can use your account and spend your balance. Share it only with people and devices you trust.'**
+  String get shareProviderSheetApiKeyWarning;
+
+  /// No description provided for @shareProviderSheetIncludeApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Include API key'**
+  String get shareProviderSheetIncludeApiKey;
+
+  /// No description provided for @shareProviderSheetWithoutApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Without API key'**
+  String get shareProviderSheetWithoutApiKey;
+
+  /// No description provided for @shareProviderSheetNoKeyIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'No API key included — the receiver will need to enter their own key.'**
+  String get shareProviderSheetNoKeyIncluded;
+
   /// No description provided for @shareProviderSheetCopiedMessage.
   ///
   /// In en, this message translates to:
@@ -9308,6 +9344,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'API Base URL'**
   String get providerDetailPageApiBaseUrlLabel;
+
+  /// No description provided for @providerBaseUrlInsecureError.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL must use https, or http on localhost only. Otherwise your API key would be sent unencrypted.'**
+  String get providerBaseUrlInsecureError;
 
   /// No description provided for @providerDetailPageModelsTitle.
   ///
@@ -27667,6 +27709,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connect in three steps'**
   String get mcpGuideThreeSteps;
+
+  /// No description provided for @mcpHostBoundaryModify.
+  ///
+  /// In en, this message translates to:
+  /// **'Modify'**
+  String get mcpHostBoundaryModify;
+
+  /// No description provided for @mcpHostBoundaryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'“Read-only” hides mutation tools (patch, rebuild, sign, signature bypass) from MCP clients and blocks their execution; “Modify” allows them, as today. The change applies immediately and is kept after restart.'**
+  String get mcpHostBoundaryNote;
+
+  /// No description provided for @mcpHostBoundaryRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only'**
+  String get mcpHostBoundaryRead;
+
+  /// No description provided for @mcpHostBoundaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP client modification boundary'**
+  String get mcpHostBoundaryTitle;
 
   /// No description provided for @mcpHostEnableLabel.
   ///

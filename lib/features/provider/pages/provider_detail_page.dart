@@ -22,6 +22,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/services/logging/flutter_logger.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../core/services/api/provider_base_url.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../shared/widgets/model_tag_wrap.dart';
 import '../../../shared/widgets/ios_checkbox.dart';
@@ -60,6 +61,9 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
   final _nameCtrl = TextEditingController();
   final _keyCtrl = TextEditingController();
   final _baseCtrl = TextEditingController();
+  // 当前 baseUrl 不合规时在输入框下方显示的错误文案；合规时为 null。
+  // _save 是每次按键自动保存，不用 snackbar，避免每敲一个字符弹一次。
+  String? _baseUrlError;
   final _pathCtrl = TextEditingController();
   // Google Vertex AI extras
   final _locationCtrl = TextEditingController();
@@ -1321,6 +1325,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             ).baseUrl,
             enabled: !isSolabInProvider(widget.keyName),
             onChanged: (_) => _save(),
+            errorText: _baseUrlError,
           ),
         ],
         if (_kind == ProviderKind.openai &&
@@ -1780,6 +1785,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     bool enabled = true,
     Widget? suffix,
     ValueChanged<String>? onChanged,
+    String? errorText,
   }) {
     final cs = Theme.of(context).colorScheme;
     return Column(
@@ -1828,6 +1834,16 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             suffixIcon: suffix,
           ),
         ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 12),
+            child: Text(
+              errorText,
+              style: TextStyle(fontSize: 12, color: cs.error),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -2252,13 +2268,24 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
         projectId = (obj['project_id'] as String?)?.trim() ?? '';
       } catch (_) {}
     }
+    // baseUrl 校验：空串保持原样（走默认地址）；不合规的不落盘，
+    // 只在输入框下方提示；合规的去掉 userinfo 后再保存。
+    final rawBase = _baseCtrl.text.trim();
+    final safeBase = rawBase.isEmpty ? '' : sanitizeProviderBaseUrl(rawBase);
+    final baseUrlError = rawBase.isEmpty || safeBase != null
+        ? null
+        : (AppLocalizations.of(context)?.providerBaseUrlInsecureError ??
+              'Base URL must use https, or http on localhost only.');
+    if (baseUrlError != _baseUrlError && mounted) {
+      setState(() => _baseUrlError = baseUrlError);
+    }
     final updated = old.copyWith(
       enabled: _enabled,
       name: _nameCtrl.text.trim().isEmpty
           ? widget.displayName
           : _nameCtrl.text.trim(),
       apiKey: _keyCtrl.text.trim(),
-      baseUrl: _baseCtrl.text.trim(),
+      baseUrl: safeBase ?? old.baseUrl,
       providerType: _kind, // Save the selected provider type
       chatPath: _kind == ProviderKind.openai
           ? _pathCtrl.text.trim()

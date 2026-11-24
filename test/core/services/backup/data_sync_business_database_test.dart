@@ -148,8 +148,9 @@ void main() {
         final providers =
             jsonDecode(settings['provider_configs_v1'] as String) as Map;
         expect(settings['providers_order_v1'], ['second', 'first']);
-        expect((providers['second'] as Map)['apiKey'], 'provider-secret');
-        expect((providers['second'] as Map)['proxyPassword'], 'proxy-secret');
+        // M4：备份不带密钥：厂家配置还在，只差重填密钥。
+        expect((providers['second'] as Map), isNot(contains('apiKey')));
+        expect((providers['second'] as Map), isNot(contains('proxyPassword')));
         expect(
           settings['backup_reminder_last_backup_at_v1'],
           '2026-07-18T12:30:00.000Z',
@@ -468,8 +469,9 @@ void main() {
           ).exportSettings();
           final providers =
               jsonDecode(restored['provider_configs_v1'] as String) as Map;
-          expect((providers['local'] as Map)['apiKey'], 'local-secret');
-          expect((providers['second'] as Map)['apiKey'], 'merged-secret');
+          // M4：合并只合配置，不合密钥（备份里本来就没有）。
+          expect((providers['local'] as Map), isNot(contains('apiKey')));
+          expect((providers['second'] as Map), isNot(contains('apiKey')));
           expect(restored['local_only_portable_key_v1'], true);
           final chatCount = await targetDatabase
               .customSelect('SELECT COUNT(*) AS total FROM conversation_rows;')

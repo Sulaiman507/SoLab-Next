@@ -17,7 +17,7 @@ import 'package:solab/utils/mcp_structured_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
-import 'support/claude_test_api.dart' show ProxyHttpOverrides;
+import 'support/tls_proxy_mock.dart';
 import 'support/collect_generation.dart';
 
 ProviderConfig _config({
@@ -29,7 +29,7 @@ ProviderConfig _config({
 }) => ProviderConfig.defaultsFor('Vercel').copyWith(
   enabled: true,
   apiKey: 'test-key',
-  baseUrl: 'http://ai-gateway.vercel.sh/v1',
+  baseUrl: 'https://ai-gateway.vercel.sh/v1',
   providerType: kind,
   useResponseApi: responses,
   customBody: customBody,
@@ -50,7 +50,7 @@ Future<void> _withGateway(
   final bodies = <Map<String, dynamic>>[];
   final paths = <String>[];
   final auth = <String?>[];
-  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  final server = await bindTlsMockServer();
   try {
     server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
@@ -92,7 +92,7 @@ Future<void> _withGateway(
     await HttpOverrides.runZoned(
       () => run(bodies, paths, auth),
       createHttpClient: (context) =>
-          ProxyHttpOverrides(server.port).createHttpClient(context),
+          TlsMockHttpOverrides(server.port).createHttpClient(context),
     );
   } finally {
     await server.close(force: true);

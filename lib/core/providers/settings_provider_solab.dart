@@ -45,7 +45,9 @@ extension SolabMcpSettings on SettingsProvider {
       _preferences.getInt(_solabMcpPortKey) ?? _solabMcpDefaultPort;
 
   String get mcpServerToken =>
-      _preferences.getString(_solabMcpTokenKey) ?? '';
+      // M4：token 只活在 secure storage + 内存缓存里。缓存为空（加载未完成）
+      // 时回退到旧 prefs 值——迁移完成前它还在那里，迁移后已被删掉。
+      _mcpServerTokenCache ?? _preferences.getString(_solabMcpTokenKey) ?? '';
 
   /// MCP 客户端是否可使用「花本机模型额度」的工具（子代理 / AI 工作流）。
   /// 默认 **关闭**：MCP 面常被第三方工具连接，子代理走的是本机配置的模型
@@ -88,7 +90,8 @@ extension SolabMcpSettings on SettingsProvider {
     if (v && mcpServerToken.isEmpty && !_solabMcpAuthExplicitlyDisabled) {
       // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       notifyListeners();
-      await _preferences.setString(_solabMcpTokenKey, _solabGenerateMcpToken());
+      // M4：新 token 只进 secure storage（+ 内存缓存），不再写 prefs。
+      await _persistMcpToken(_solabGenerateMcpToken());
     }
   }
 
@@ -98,7 +101,8 @@ extension SolabMcpSettings on SettingsProvider {
     final next = v ? (current.isEmpty ? _solabGenerateMcpToken() : current) : '';
     await _preferences.setBool(_solabMcpAuthExplicitDisabledKey, !v);
     if (current == next) return;
-    await _preferences.setString(_solabMcpTokenKey, next);
+    // M4：token 只进 secure storage；关闭鉴权即删掉它。
+    await _persistMcpToken(next);
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     notifyListeners();
   }
@@ -112,7 +116,8 @@ extension SolabMcpSettings on SettingsProvider {
   }
 
   Future<void> regenerateMcpServerToken() async {
-    await _preferences.setString(_solabMcpTokenKey, _solabGenerateMcpToken());
+    // M4：新 token 只进 secure storage（+ 内存缓存），不再写 prefs。
+    await _persistMcpToken(_solabGenerateMcpToken());
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     notifyListeners();
   }
@@ -257,11 +262,7 @@ extension SolabProviderTombstone on SettingsProvider {
     );
     if (!_providerConfigs.containsKey(key)) {
       ensureProviderConfig(key, defaultName: key);
-      final configs = _providerConfigs.map((k, v) => MapEntry(k, v.toJson()));
-      await _preferences.setString(
-        SettingsProvider._providerConfigsKey,
-        jsonEncode(configs),
-      );
+      await _persistProviderConfigs();
     }
     final restoredOrder = List<String>.from(_providersOrder);
     if (!restoredOrder.contains(key)) restoredOrder.add(key);
@@ -304,11 +305,7 @@ extension SolabModelExclusions on SettingsProvider {
     }
     if (!changed) return;
     _providerConfigs[providerKey] = old.copyWith(modelOverrides: nextOverrides);
-    final configs = _providerConfigs.map((k, v) => MapEntry(k, v.toJson()));
-    await _preferences.setString(
-      SettingsProvider._providerConfigsKey,
-      jsonEncode(configs),
-    );
+    await _persistProviderConfigs();
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     notifyListeners();
   }

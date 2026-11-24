@@ -15,6 +15,7 @@ import '../../../../../utils/sandbox_path_resolver.dart';
 import '../../../model_spec/model_spec_resolver.dart';
 import '../../../model_spec/vendor_defaults.dart';
 import '../../builtin_tools.dart';
+import '../../provider_base_url.dart';
 import '../../chat_api_helpers.dart';
 import '../../native_input_attachments.dart';
 import '../../tool_result_content.dart';
@@ -32,9 +33,11 @@ import 'responses_api.dart';
 import 'responses_decoder.dart';
 
 Uri _openAICompatibleUrl(ProviderConfig config) {
-  final rawBase = config.baseUrl.endsWith('/')
-      ? config.baseUrl.substring(0, config.baseUrl.length - 1)
-      : config.baseUrl;
+  // 先校验并去掉 userinfo：不安全的 baseUrl 直接抛错，绝不发请求。
+  final safeBase = resolveProviderBaseUrl(config.baseUrl);
+  final rawBase = safeBase.endsWith('/')
+      ? safeBase.substring(0, safeBase.length - 1)
+      : safeBase;
   final baseUri = Uri.parse(rawBase);
   if (config.useResponseApi == true) {
     final normalizedPath = baseUri.path.replaceAll(RegExp(r'/$'), '');

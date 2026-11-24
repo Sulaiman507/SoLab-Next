@@ -2052,6 +2052,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backupPageExportToFile => 'تصدير إلى ملف';
 
   @override
+  String get backupExportSecretsWarningTitle =>
+      'النسخة الاحتياطية لا تتضمن الأسرار';
+
+  @override
+  String get backupExportSecretsWarning =>
+      'هذه النسخة الاحتياطية لا تتضمن مفاتيح API أو رموز الوصول أو كلمات المرور. ستحتاج إلى إعادة إدخالها بعد الاستعادة. احتفظ بملف النسخة الاحتياطية في مكان آمن ولا تشاركه مع الآخرين.';
+
+  @override
   String get backupPageExportToFileSubtitle => 'تصدير بيانات التطبيق إلى ملف';
 
   @override
@@ -5051,6 +5059,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shareProviderSheetDescription => 'انسخ أو شارك عبر رمز QR.';
 
   @override
+  String get shareProviderSheetApiKeyWarning =>
+      'رمز المشاركة هذا يحتوي على مفتاح API الحي أو بيانات تسجيل الدخول الخاصة بك. أي شخص يحصل عليه يستطيع استخدام حسابك وإنفاق رصيدك. شاركه فقط مع أشخاص وأجهزة تثق بها.';
+
+  @override
+  String get shareProviderSheetIncludeApiKey => 'تضمين مفتاح API';
+
+  @override
+  String get shareProviderSheetWithoutApiKey => 'بدون مفتاح API';
+
+  @override
+  String get shareProviderSheetNoKeyIncluded =>
+      'لا يتضمن مفتاح API — سيحتاج المستلم إلى إدخال مفتاحه الخاص.';
+
+  @override
   String get shareProviderSheetCopiedMessage => 'تم النسخ';
 
   @override
@@ -5070,6 +5092,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get providerDetailPageApiBaseUrlLabel => 'رابط API الأساسي';
+
+  @override
+  String get providerBaseUrlInsecureError =>
+      'يجب أن يستخدم رابط الأساس https، أو http على localhost فقط. وإلا فسيُرسَل مفتاح API الخاص بك دون تشفير.';
 
   @override
   String get providerDetailPageModelsTitle => 'النماذج';
@@ -15603,6 +15629,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mcpGuideThreeSteps => 'الاتصال في ثلاث خطوات';
+
+  @override
+  String get mcpHostBoundaryModify => 'تعديل';
+
+  @override
+  String get mcpHostBoundaryNote =>
+      '«قراءة فقط» تخفي أدوات التعديل (التصحيح وإعادة البناء والتوقيع وتجاوز التوقيع) عن عملاء MCP وتمنع تنفيذها؛ و«تعديل» يسمح بها كما هو اليوم. يسري التغيير فورًا ويُحفظ بعد إعادة التشغيل.';
+
+  @override
+  String get mcpHostBoundaryRead => 'قراءة فقط';
+
+  @override
+  String get mcpHostBoundaryTitle => 'حدّ التعديل لعملاء MCP';
 
   @override
   String get mcpHostEnableLabel => 'تفعيل خادم أدوات MCP';

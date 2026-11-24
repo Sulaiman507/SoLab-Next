@@ -6,17 +6,7 @@ import 'package:solab/core/services/api/chat_api_service.dart';
 import 'package:solab/core/services/api/provider_request_headers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _ProxyHttpOverrides extends HttpOverrides {
-  _ProxyHttpOverrides(this.port);
-  final int port;
-
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
-    client.findProxy = (_) => 'PROXY 127.0.0.1:$port';
-    return client;
-  }
-}
+import 'support/tls_proxy_mock.dart';
 
 ProviderConfig _config({
   String host = 'opencode.ai',
@@ -27,7 +17,7 @@ ProviderConfig _config({
   name: 'Custom',
   enabled: true,
   apiKey: 'test-key',
-  baseUrl: 'http://$host/zen/go/v1',
+  baseUrl: 'https://$host/zen/go/v1',
   providerType: kind,
   useResponseApi: responses,
 );
@@ -84,7 +74,7 @@ void main() {
       () async {
         final headers = <String?>[];
         final paths = <String>[];
-        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        final server = await bindTlsMockServer();
         addTearDown(() => server.close(force: true));
         server.listen((request) async {
           headers.add(request.headers.value('x-opencode-session'));
@@ -115,7 +105,7 @@ void main() {
             prompt: 'hello',
             conversationId: 'chat-a',
           );
-        }, createHttpClient: _ProxyHttpOverrides(server.port).createHttpClient);
+        }, createHttpClient: TlsMockHttpOverrides(server.port).createHttpClient);
         expect(headers.take(3), ['chat-a', 'chat-a', 'chat-b']);
         // 无会话 id 且不在作用域内：本 fork 不注入该头（宁缺勿瞎编一个假会话
         // id，见 api_session_scope_test）。上游在这里每次现编一个 UUID。

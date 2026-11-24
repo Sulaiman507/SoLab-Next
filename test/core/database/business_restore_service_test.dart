@@ -194,9 +194,11 @@ END;
 
       final exported = await service.exportSettings();
       expect(exported['providers_order_v1'], <String>['incoming', 'local']);
+      // M4：恢复的厂家配置不再带密钥（导入时 portable() 已剥掉，导出亦然），
+      // 密钥只活在 secure storage，恢复后需重填。
       expect(jsonDecode(exported['provider_configs_v1']! as String), {
-        'incoming': {'id': 'incoming', 'apiKey': 'secret'},
-        'local': {'id': 'local', 'apiKey': 'local'},
+        'incoming': {'id': 'incoming'},
+        'local': {'id': 'local'},
       });
       expect(exported['theme_mode_v1'], 'light');
     },

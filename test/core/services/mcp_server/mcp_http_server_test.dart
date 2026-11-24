@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:solab/core/services/mcp_server/mcp_http_server.dart';
 import 'package:solab/core/services/local_tools/local_tool_names.dart';
@@ -784,6 +785,50 @@ void main() {
       isNot('mcp_quota_tools_disabled'),
       reason: '开关打开后不应再被额度闸门拦下（后续失败不算闸门问题）',
     );
+  });
+
+  // 2026-11-24 审计 M1 修复：mcp-host 边界开关真的改得动 tools/list，
+  // 且改边界会清掉已发布 schema 缓存（声明与参数预校验不再按旧边界走）。
+  test('mcp-host boundary switch changes tools/list and clears the published schema cache', () async {
+    SharedPreferences.setMockInitialValues({});
+    Future<Set<String>> listToolNames() async {
+      final response = await _call(port, 'tools/list', const <String, dynamic>{});
+      final result = response['result'] as Map<String, dynamic>;
+      final tools = result['tools'] as List<dynamic>;
+      return tools
+          .map((tool) => (tool as Map<String, dynamic>)['name'] as String)
+          .toSet();
+    }
+
+    try {
+      // 默认 modify：变更类工具在目录里。
+      expect(server.mcpHostBoundary, ApkExecutionMode.modify);
+      var names = await listToolNames();
+      expect(names, contains('patch_apk_dex_methods'));
+      expect(names, contains('dex_search'));
+
+      // 先走一次 tools/call 建起已发布 schema 缓存，再切只读。
+      await _call(port, 'tools/call', <String, dynamic>{
+        'name': 'missing_tool',
+        'arguments': const <String, dynamic>{},
+      });
+      expect(server.debugHasPublishedSchemaCache, isTrue);
+
+      await server.setMcpHostBoundary(ApkExecutionMode.analyzeOnly);
+      expect(server.debugHasPublishedSchemaCache, isFalse);
+      expect(server.mcpHostBoundary, ApkExecutionMode.analyzeOnly);
+      names = await listToolNames();
+      expect(names, isNot(contains('patch_apk_dex_methods')));
+      expect(names, isNot(contains('apk_sign')));
+      expect(names, contains('dex_search'));
+
+      // 切回 modify：目录恢复。
+      await server.setMcpHostBoundary(ApkExecutionMode.modify);
+      names = await listToolNames();
+      expect(names, contains('patch_apk_dex_methods'));
+    } finally {
+      await server.setMcpHostBoundary(ApkExecutionMode.modify);
+    }
   });
 }
 

@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/android_background.dart';
 import '../../../core/services/mcp_server/mcp_http_server.dart';
+import '../../../features/home/services/session_mode.dart';
+import '../../../features/solab_apk/services/apk_agent_policy.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/form_sheet.dart';
@@ -448,6 +450,58 @@ class McpHostModePage extends StatelessWidget {
                 IosSectionFooter(
                   text: l10n.mcpQuotaToolsNote,
                 ),
+                // 2026-11-24 审计 M1 修复：mcp-host 边界开关——此前策略恒为默认
+                // modify 且无处可改；现在这里是唯一入口，默认 تعديل（与今天一致）。
+                // 切换后立即生效（tools/list 与执行拦截同读运行时策略）并持久化，
+                // 重启后由启动预载恢复；读 SessionModeRuntime.revision 跟进变化。
+                ValueListenableBuilder<int>(
+                  valueListenable: SessionModeRuntime.revision,
+                  builder: (context, _, _) {
+                    final boundary = server.mcpHostBoundary;
+                    final readOnly = boundary != ApkExecutionMode.modify;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        IosSectionHeader(text: l10n.mcpHostBoundaryTitle),
+                        SectionCard(
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _McpBoundaryChip(
+                                    label: l10n.mcpHostBoundaryRead,
+                                    icon: Lucide.Eye,
+                                    selected: readOnly,
+                                    onTap: () => unawaited(
+                                      server.setMcpHostBoundary(
+                                        ApkExecutionMode.analyzeOnly,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _McpBoundaryChip(
+                                    label: l10n.mcpHostBoundaryModify,
+                                    icon: Lucide.Pencil,
+                                    selected: !readOnly,
+                                    onTap: () => unawaited(
+                                      server.setMcpHostBoundary(
+                                        ApkExecutionMode.modify,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        IosSectionFooter(text: l10n.mcpHostBoundaryNote),
+                      ],
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -501,6 +555,61 @@ class McpHostModePage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// MCP 边界选项片：选中态用主色填充描边，未选中态只描边（与输入框边界行同一样式）。
+class _McpBoundaryChip extends StatelessWidget {
+  const _McpBoundaryChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = selected
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected
+              ? theme.colorScheme.primary.withValues(alpha: 0.12)
+              : Colors.transparent,
+          border: Border.all(
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outline.withValues(alpha: 0.40),
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: color,
+                fontWeight: selected ? FontWeight.w600 : null,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

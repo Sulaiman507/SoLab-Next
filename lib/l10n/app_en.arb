@@ -670,11 +670,11 @@
   "assistantSettingsDeleteDialogConfirm": "Delete",
   "assistantSettingsAtLeastOneAssistantRequired": "At least one assistant is required",
   "mcpAssistantSheetTitle": "MCP Servers",
-  "mcpSessionRowLabel": "Session MCP servers",
-  "mcpSessionTitle": "Session MCP servers",
-  "mcpSessionHint": "Pick MCP servers for this conversation only. When nothing is picked the conversation follows the assistant MCP enabled list.",
-  "mcpSessionFollowAssistant": "Follow assistant settings",
-  "mcpSessionEmpty": "No connected MCP servers. Connect one in Settings first.",
+"mcpSessionRowLabel": "Session MCP servers",
+"mcpSessionTitle": "Session MCP servers",
+"mcpSessionHint": "Pick MCP servers for this conversation only. When nothing is picked the conversation follows the assistant MCP enabled list.",
+"mcpSessionFollowAssistant": "Follow assistant settings",
+"mcpSessionEmpty": "No connected MCP servers. Connect one in Settings first.",
   "mcpAssistantSheetSubtitle": "Servers enabled for this assistant",
   "mcpAssistantSheetSelectAll": "Select All",
   "mcpAssistantSheetClearAll": "Clear",
@@ -907,6 +907,8 @@
     }
   },
   "backupPageExportToFile": "Export to File",
+  "backupExportSecretsWarningTitle": "Backup contains no secrets",
+  "backupExportSecretsWarning": "This backup does not include API keys, access tokens, or passwords. You will need to re-enter them after restoring. Keep the backup file in a safe place and do not share it with others.",
   "backupPageExportToFileSubtitle": "Export app data to a file",
   "backupPageImportBackupFile": "Import Backup File",
   "backupPageImportBackupFileSubtitle": "Import a local backup file",
@@ -1592,33 +1594,15 @@
   "workflowDeleteNode": "Delete node",
   "workflowDeleteConnection": "Delete connection",
   "workflowLinkHint": "Selected \"{name}\" → tap a target port or card to connect",
-  "@workflowLinkHint": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "@workflowLinkHint": {"placeholders": {"name": {"type": "String"}}},
   "workflowLinkCancel": "Cancel",
   "workflowLinkConnected": "Connected",
   "workflowLinkSelf": "A node can't connect to itself",
   "workflowLinkNoInput": "\"{name}\" has no input — connect into it from another node",
-  "@workflowLinkNoInput": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "@workflowLinkNoInput": {"placeholders": {"name": {"type": "String"}}},
   "workflowLinkBusy": "That input is already connected (one input takes one line; use a Merge node for several upstreams)",
   "workflowLinkSameSide": "Both ends point the same way — connect an output to an input",
-  "@workflowDeleteConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "@workflowDeleteConfirm": {"placeholders": {"name": {"type": "String"}}},
   "workflowRename": "Rename",
   "workflowDuplicate": "Duplicate",
   "workflowCopySuffix": "{name} copy",
@@ -1678,41 +1662,11 @@
   "workflowFieldSeconds": "Seconds",
   "workflowFieldTemplate": "Output template",
   "workflowFieldSeparator": "Separator (optional)",
-  "@workflowCopySuffix": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@workflowNoConfig": {
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
-  "@workflowRunWarnings": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@workflowRunSkipped": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@workflowNodesCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@workflowCopySuffix": {"placeholders": {"name": {"type": "String"}}},
+  "@workflowNoConfig": {"placeholders": {"type": {"type": "String"}}},
+  "@workflowRunWarnings": {"placeholders": {"count": {"type": "int"}}},
+  "@workflowRunSkipped": {"placeholders": {"count": {"type": "int"}}},
+  "@workflowNodesCount": {"placeholders": {"count": {"type": "int"}}},
   "subagentQueueTitle": "Subagent queue",
   "subagentQueueEmpty": "No subagent runs yet",
   "subagentSectionRunning": "Running",
@@ -1720,30 +1674,9 @@
   "subagentTranscriptReasoning": "Thinking",
   "subagentTranscriptToolResult": "Tool result",
   "subagentViewTranscript": "View transcript",
-  "@subagentCardSteps": {
-    "placeholders": {
-      "steps": {
-        "type": "int"
-      }
-    }
-  },
-  "@subagentCardToolsUsed": {
-    "placeholders": {
-      "tools": {
-        "type": "String"
-      }
-    }
-  },
-  "@subagentCardMembersProgress": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
+  "@subagentCardSteps": {"placeholders": {"steps": {"type": "int"}}},
+  "@subagentCardToolsUsed": {"placeholders": {"tools": {"type": "String"}}},
+  "@subagentCardMembersProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
   "chatInputBarInsertNewline": "Newline",
   "chatInputBarExpand": "Expand",
   "chatInputBarCollapse": "Collapse",
@@ -2338,6 +2271,10 @@
   "importProviderSheetImportButton": "Import",
   "shareProviderSheetTitle": "Share Provider",
   "shareProviderSheetDescription": "Copy or share via QR code.",
+  "shareProviderSheetApiKeyWarning": "This share code contains your live API key or login credentials. Anyone who gets it can use your account and spend your balance. Share it only with people and devices you trust.",
+  "shareProviderSheetIncludeApiKey": "Include API key",
+  "shareProviderSheetWithoutApiKey": "Without API key",
+  "shareProviderSheetNoKeyIncluded": "No API key included — the receiver will need to enter their own key.",
   "shareProviderSheetCopiedMessage": "Copied",
   "shareProviderSheetCopyButton": "Copy",
   "shareProviderSheetShareButton": "Share",
@@ -2345,6 +2282,7 @@
   "desktopProviderShareCopyText": "Copy code",
   "desktopProviderShareCopyQr": "Copy QR",
   "providerDetailPageApiBaseUrlLabel": "API Base URL",
+  "providerBaseUrlInsecureError": "Base URL must use https, or http on localhost only. Otherwise your API key would be sent unencrypted.",
   "providerDetailPageModelsTitle": "Models",
   "providerModelsGetButton": "Get",
   "providerDetailPageCapsVision": "Vision",
@@ -6145,20 +6083,8 @@
   "scheduledTasksShowPreviewTip": "Show the prepared result text in the notification, including on the lock screen if allowed by system settings. Turn this off to show a generic notice; the full result remains available in the chat. Global notification privacy settings also apply.",
   "scheduledTasksHours": "{count, plural, =1{1 hour} other{{count} hours}}",
   "scheduledTasksMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
-  "@scheduledTasksHours": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@scheduledTasksMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@scheduledTasksHours": {"placeholders": {"count": {"type": "int"}}},
+  "@scheduledTasksMinutes": {"placeholders": {"count": {"type": "int"}}},
   "scheduledTasksPreparationOff": "Preparation off",
   "scheduledTasksPreparationQueued": "Queued",
   "scheduledTasksPreparationQueuedDetail": "Another task is being prepared. Eligible tasks continue in due-time order.",
@@ -6402,13 +6328,7 @@
   "subagentsSlugTaken": "That slug is already used by another subagent",
   "subagentsDeleteConfirmTitle": "Delete subagent",
   "subagentsDeleteConfirmBody": "The main assistant will no longer be able to dispatch it. This cannot be undone.",
-  "@subagentsToolsGranted": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "@subagentsToolsGranted": {"placeholders": {"count": {"type": "int"}}},
   "subagentsUsageRules": "Two hard rules: (1) a subagent can only use tools the current assistant also has (dev-domain subagents can never touch APK tools, and vice versa); (2) a read-only subagent changes nothing - write actions are rejected on the spot.",
   "subagentsCapabilityTitle": "Actual capability",
   "subagentsCapabilityShellNote": "run by the main assistant through workspace tools (not granted to subagents)",
@@ -7281,6 +7201,10 @@
   },
   "mcpGuideDesktop": "Desktop",
   "mcpGuideThreeSteps": "Connect in three steps",
+  "mcpHostBoundaryModify": "Modify",
+  "mcpHostBoundaryNote": "“Read-only” hides mutation tools (patch, rebuild, sign, signature bypass) from MCP clients and blocks their execution; “Modify” allows them, as today. The change applies immediately and is kept after restart.",
+  "mcpHostBoundaryRead": "Read-only",
+  "mcpHostBoundaryTitle": "MCP client modification boundary",
   "mcpHostEnableLabel": "Enable MCP tool server",
   "mcpHostEnabledLabel": "MCP tool server on",
   "mcpHostGuideStep1": "Connect the computer and this device to the same LAN (a phone hotspot works too)",

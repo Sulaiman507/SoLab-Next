@@ -144,7 +144,8 @@ void main() {
         ).exportSettings();
         final providers =
             jsonDecode(exported['provider_configs_v1'] as String) as Map;
-        expect((providers['openai'] as Map)['apiKey'], 'chatbox-secret');
+        // M4：从 Chatbox 导入的密钥不进导出视图（导出恒脱敏）。
+        expect((providers['openai'] as Map), isNot(contains('apiKey')));
         expect(exported['providers_order_v1'], ['openai']);
         expect(exported['assistants_v1'], contains('assistant-1'));
         expect(exported['assistant_tags_v1'], contains('Chatbox'));
@@ -670,7 +671,8 @@ void main() {
         ).exportSettings();
         final providers =
             jsonDecode(exported['provider_configs_v1'] as String) as Map;
-        expect((providers['openai'] as Map)['apiKey'], 'chatbox-secret');
+        // M4：从 Chatbox 导入的密钥不进导出视图（导出恒脱敏）。
+        expect((providers['openai'] as Map), isNot(contains('apiKey')));
 
         final messages = await chatService.loadMessages(
           'chatbox_default_assistant-1',

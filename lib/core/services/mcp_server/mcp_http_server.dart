@@ -457,6 +457,45 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     _token = token ?? _token;
   }
 
+  /// MCP 宿主会话的生效边界（未设定时默认 modify，与此前行为一致）。
+  ApkExecutionMode get mcpHostBoundary => SessionModeRuntime.policyFor(
+    WorkspaceToolsService.mcpHostConversationId,
+  ).effectiveBoundary;
+
+  /// 设定 MCP 宿主边界（2026-11-24 审计 M1 修复）。
+  ///
+  /// 此前 filterDefinitions 与 conversationId: mcp-host 的执行拦截都已就位，
+  /// 但没有任何入口能改 mcp-host 的边界，策略恒为默认 modify，修复本身是死的。
+  /// 现在 MCP 全屏页的边界开关调这里：持久化（SessionModeStore，键 'mcp-host'，
+  /// 启动时 main.dart 的 preloadIntoRuntime 会把它读回运行时）+ 写运行时策略
+  /// + 清掉已发布 schema 缓存——_publishedSchemas() 会冻结首次构建的工具表，
+  /// 不清缓存则 tools/list 与参数预校验仍按旧边界走，声明与执行再次脱节。
+  Future<void> setMcpHostBoundary(
+    ApkExecutionMode boundary, {
+    SessionModeStore? store,
+  }) async {
+    final modeStore = store ?? SessionModeStore();
+    await modeStore.setBoundary(
+      WorkspaceToolsService.mcpHostConversationId,
+      boundary,
+    );
+    SessionModeRuntime.setBoundary(
+      WorkspaceToolsService.mcpHostConversationId,
+      boundary,
+    );
+    invalidatePublishedSchemas();
+    notifyListeners();
+  }
+
+  /// 清掉已发布 schema 缓存，下次调用按当前边界重建。
+  void invalidatePublishedSchemas() {
+    _publishedSchemaCache = null;
+  }
+
+  /// 仅测试用：已发布 schema 缓存是否已建立。
+  @visibleForTesting
+  bool get debugHasPublishedSchemaCache => _publishedSchemaCache != null;
+
   /// 构造"全量工具" Assistant 视图：以当前助手为底，localToolIds 放开为 exposedToolIds。
   /// getter 未注入/未就绪（如设置页开关路径先于 main 启动）时合成最小 Assistant，
   /// 保证 tools/list 永远返回完整目录而不是空列表。
@@ -1198,9 +1237,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     // 执行面 tryHandleToolCall 又不带 conversationId 而恒放行——MCP
     // 客户端能改包而用户以为对话是只读。现与执行面共用同一策略源
     // （MCP 宿主会话 'mcp-host'）：边界一旦设定，声明与执行同时收紧。
-    // 注意 _publishedSchemaCache 会冻结首次构建的列表；今天没有任何入口
-    // 能改 mcp-host 的边界，若将来加了服务端开关，改边界时必须同时清掉
-    // 该缓存，否则声明与执行会再次脱节。
+    // 边界开关在 MCP 全屏页，调 setMcpHostBoundary：改边界时它会同时清掉
+    // _publishedSchemaCache，否则声明与执行会再次脱节。
     final mcpPolicy = SessionModeRuntime.policyFor(
       WorkspaceToolsService.mcpHostConversationId,
     );

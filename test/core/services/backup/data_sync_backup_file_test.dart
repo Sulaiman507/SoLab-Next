@@ -1828,7 +1828,7 @@ void main() {
     });
 
     test(
-      'normal backup includes credentials and declares that in manifest',
+      'normal backup excludes secrets and declares that in manifest',
       () async {
         await BusinessRestoreService(businessRepository).overwrite({
           'safe_setting_v1': 'safe-value',
@@ -1865,21 +1865,23 @@ void main() {
           final settingsBytes = settingsEntry!.readBytes()!;
           final settings =
               jsonDecode(utf8.decode(settingsBytes)) as Map<String, dynamic>;
-          expect(manifest['secretsIncluded'], isTrue);
+          // M4：备份不再带密钥，清单如实声明 false。
+          expect(manifest['secretsIncluded'], isFalse);
           expect(settings['safe_setting_v1'], 'safe-value');
-          expect(
-            settings['global_proxy_password_v1'],
-            'normal-backup-proxy-secret',
-          );
+          expect(settings, isNot(contains('global_proxy_password_v1')));
           final providers =
               jsonDecode(settings['provider_configs_v1'] as String) as Map;
           final provider = providers['openai'] as Map;
           expect(provider['name'], 'Safe Provider');
           expect(provider['baseUrl'], 'https://safe.example');
-          expect(provider['apiKey'], 'normal-backup-api-secret');
+          expect(provider, isNot(contains('apiKey')));
           expect(
             utf8.decode(settingsBytes),
-            contains('normal-backup-api-secret'),
+            isNot(contains('normal-backup-api-secret')),
+          );
+          expect(
+            utf8.decode(settingsBytes),
+            isNot(contains('normal-backup-proxy-secret')),
           );
         } finally {
           archive?.clearSync();
@@ -1890,7 +1892,7 @@ void main() {
     );
 
     test(
-      'settings-only overwrite restores saved secrets and replaces unrelated business settings',
+      'settings-only overwrite restores configs without secrets and replaces unrelated business settings',
       () async {
         await BusinessRestoreService(businessRepository).overwrite({
           'global_proxy_enabled_v1': true,
@@ -1968,7 +1970,8 @@ void main() {
             jsonDecode(restored['provider_configs_v1'] as String) as Map;
         final provider = providers['openai'] as Map;
         expect(provider['name'], 'Source Provider');
-        expect(provider['apiKey'], 'source-api-secret');
+        // M4：备份里没有密钥，恢复后厂家配置只有非密钥字段。
+        expect(provider, isNot(contains('apiKey')));
         for (final key in [
           'search_services_v1',
           'tts_services_v1',
@@ -1988,8 +1991,10 @@ void main() {
     );
 
     test(
-      'rejects a falsely declared secret-free bundle before prepared receipt',
+      'secret-free bundle carrying smuggled secrets restores without applying them',
       () async {
+        // M4：新格式的备份声明 secret-free；即使包里夹带了旧格式的密钥，
+        // 导入时 portable() 也会剥掉，密钥绝不会落到 live 数据库里。
         final backupFile = await _createSqliteBackupFixture(
           root: root,
           prefix: 'false_secret_free',
@@ -1999,35 +2004,21 @@ void main() {
         await BusinessRestoreService(
           businessRepository,
         ).overwrite({'global_proxy_password_v1': 'target-proxy-secret'});
-        final before = await BusinessRestoreService(
+
+        await DataSync(
+          businessRepository: businessRepository,
+          chatService: ChatService(),
+        ).restoreFromLocalFile(
+          backupFile,
+          const WebDavConfig(includeChats: true, includeFiles: false),
+        );
+
+        final restored = await BusinessRestoreService(
           businessRepository,
         ).exportSettings();
-
-        await expectLater(
-          DataSync(
-            businessRepository: businessRepository,
-            chatService: ChatService(),
-          ).restoreFromLocalFile(
-            backupFile,
-            const WebDavConfig(includeChats: true, includeFiles: false),
-          ),
-          throwsA(
-            isA<FormatException>().having(
-              (error) => error.message,
-              'message',
-              'manifest_fields',
-            ),
-          ),
-        );
-
-        expect(
-          await BusinessRestoreService(businessRepository).exportSettings(),
-          before,
-        );
-        expect(
-          await RestoreStartupGate.inspect(appDataDirectory: root),
-          isNull,
-        );
+        expect(restored, isNot(contains('global_proxy_password_v1')));
+        // 注：这是次 SQLite 全量恢复，成功后会留一个待启动的恢复任务，
+        // 故这里不断言 RestoreStartupGate 为空。
       },
     );
 
@@ -2073,7 +2064,8 @@ void main() {
       },
     );
 
-    test('complete settings merge applies source credentials', () async {
+    test('complete settings merge applies source configs without credentials',
+        () async {
       await BusinessRestoreService(businessRepository).overwrite({
         'provider_configs_v1': jsonEncode({
           'openai': {
@@ -2119,7 +2111,8 @@ void main() {
       final provider = providers['openai'] as Map;
       expect(provider['name'], 'Source Provider');
       expect(provider['baseUrl'], 'https://source.example');
-      expect(provider['apiKey'], 'source-api-secret');
+      // M4：合并只合配置，不合密钥（备份里本来就没有）。
+      expect(provider, isNot(contains('apiKey')));
       expect(sync.lastMergeReport, isNull);
     });
 
@@ -4415,11 +4408,12 @@ void main() {
           businessRepository,
         ).exportSettings();
         expect(restored['restored_setting'], 'new');
-        expect(restored['global_proxy_password_v1'], 'legacy-proxy-secret');
+        // M4：旧备份里夹带的密钥在导入时剥掉，不会落盘。
+        expect(restored, isNot(contains('global_proxy_password_v1')));
         final providers =
             jsonDecode(restored['provider_configs_v1'] as String) as Map;
         final provider = providers['openai'] as Map;
-        expect(provider['apiKey'], 'legacy-api-secret');
+        expect(provider, isNot(contains('apiKey')));
         final embedding =
             (provider['modelOverrides'] as Map)['legacy-embedding'] as Map;
         expect(embedding['dimensions'], 1536);

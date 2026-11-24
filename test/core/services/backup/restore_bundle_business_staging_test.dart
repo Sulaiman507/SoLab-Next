@@ -161,9 +161,10 @@ void main() {
           final providers =
               jsonDecode(exported['provider_configs_v1'] as String) as Map;
           expect(providers.keys, ['portable-provider']);
+          // M4：候选包里的厂家密钥在导出/恢复时剥掉，只剩配置。
           expect(
-            (providers['portable-provider'] as Map)['apiKey'],
-            'portable-secret',
+            (providers['portable-provider'] as Map),
+            isNot(contains('apiKey')),
           );
           expect(exported['portable_only_v1'], ['a', 'b']);
           expect(

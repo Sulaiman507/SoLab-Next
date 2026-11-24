@@ -186,7 +186,8 @@ final class RestoreBundleStaging {
         throw const FormatException('restore_staging_manifest');
       }
       if (decodedManifest['payloadKind'] != 'sqlite' ||
-          decodedManifest['secretsIncluded'] != true) {
+          // M4：新备份声明 false（不带密钥），旧备份声明 true；两者都接受。
+          decodedManifest['secretsIncluded'] is! bool) {
         throw const FormatException('restore_staging_manifest_fields');
       }
       final manifest = decodedManifest;

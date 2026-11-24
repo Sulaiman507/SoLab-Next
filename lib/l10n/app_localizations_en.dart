@@ -2061,6 +2061,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupPageExportToFile => 'Export to File';
 
   @override
+  String get backupExportSecretsWarningTitle => 'Backup contains no secrets';
+
+  @override
+  String get backupExportSecretsWarning =>
+      'This backup does not include API keys, access tokens, or passwords. You will need to re-enter them after restoring. Keep the backup file in a safe place and do not share it with others.';
+
+  @override
   String get backupPageExportToFileSubtitle => 'Export app data to a file';
 
   @override
@@ -5061,6 +5068,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareProviderSheetDescription => 'Copy or share via QR code.';
 
   @override
+  String get shareProviderSheetApiKeyWarning =>
+      'This share code contains your live API key or login credentials. Anyone who gets it can use your account and spend your balance. Share it only with people and devices you trust.';
+
+  @override
+  String get shareProviderSheetIncludeApiKey => 'Include API key';
+
+  @override
+  String get shareProviderSheetWithoutApiKey => 'Without API key';
+
+  @override
+  String get shareProviderSheetNoKeyIncluded =>
+      'No API key included — the receiver will need to enter their own key.';
+
+  @override
   String get shareProviderSheetCopiedMessage => 'Copied';
 
   @override
@@ -5080,6 +5101,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get providerDetailPageApiBaseUrlLabel => 'API Base URL';
+
+  @override
+  String get providerBaseUrlInsecureError =>
+      'Base URL must use https, or http on localhost only. Otherwise your API key would be sent unencrypted.';
 
   @override
   String get providerDetailPageModelsTitle => 'Models';
@@ -15648,6 +15673,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mcpGuideThreeSteps => 'Connect in three steps';
+
+  @override
+  String get mcpHostBoundaryModify => 'Modify';
+
+  @override
+  String get mcpHostBoundaryNote =>
+      '“Read-only” hides mutation tools (patch, rebuild, sign, signature bypass) from MCP clients and blocks their execution; “Modify” allows them, as today. The change applies immediately and is kept after restart.';
+
+  @override
+  String get mcpHostBoundaryRead => 'Read-only';
+
+  @override
+  String get mcpHostBoundaryTitle => 'MCP client modification boundary';
 
   @override
   String get mcpHostEnableLabel => 'Enable MCP tool server';

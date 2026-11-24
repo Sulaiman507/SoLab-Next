@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../services/secrets/provider_secrets_store.dart';
 import 'app_database.dart';
 import 'business_data.dart';
 import 'business_repository.dart';
@@ -40,11 +41,70 @@ final class BackupPortability {
       for (final row in source.entities[BusinessEntityKind.assistant]!)
         _withoutLinkedDefault(row, linkedIds),
     ];
-    return BusinessSnapshot(
-      entities: entities,
-      preferences: {...source.preferences}
-        ..removeWhere((key, _) => devicePreferenceKeys.contains(key)),
-    );
+    // 备份不带密钥：厂家配置里的 apiKey / serviceAccountJson / 代理密码 /
+    // OAuth 凭据只活在 secure storage 里，导出时整段删掉（恢复后需重填）。
+    entities[BusinessEntityKind.provider] = [
+      for (final row in source.entities[BusinessEntityKind.provider]!)
+        row.copyWith(
+          payload: jsonEncode(
+            ProviderSecretsStore.scrubProviderConfigJson(
+              jsonDecode(row.payload) as Map<String, dynamic>,
+            ),
+          ),
+        ),
+    ];
+    // TTS 服务配置同样含 apiKey，导出时只清密钥字段，保留服务本身。
+    // 注意：搜索服务（searchService）不在此列——恢复校验要求 tavily/exa 等
+    // 类型的 apiKey 必填，剥掉会让整份备份无法恢复；那是另一处待修（见报告），
+    // 不在这里顺手改校验规则。
+    entities[BusinessEntityKind.ttsService] = [
+      for (final row in source.entities[BusinessEntityKind.ttsService]!)
+        row.copyWith(
+          payload: jsonEncode(
+            Map<String, dynamic>.from(
+                  jsonDecode(row.payload) as Map<String, dynamic>,
+                )
+                ..remove('apiKey'),
+          ),
+        ),
+    ];
+    final preferences = {...source.preferences}
+      ..removeWhere((key, _) => devicePreferenceKeys.contains(key))
+      // 设备级密钥不随备份走：MCP token 可重新生成，代理密码重填。
+      ..removeWhere(
+        (key, _) => ProviderSecretsStore.secretPreferenceKeys.contains(key),
+      );
+    _scrubServiceListPreference(preferences, 'asr_services_v1');
+    return BusinessSnapshot(entities: entities, preferences: preferences);
+  }
+
+  /// 把一个服务列表偏好（JSON 数组字符串）里每条的 `apiKey` 清掉。
+  static void _scrubServiceListPreference(
+    Map<String, Object> preferences,
+    String key,
+  ) {
+    final raw = preferences[key];
+    if (raw is! String || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      final services = <Map<String, dynamic>>[];
+      var changed = false;
+      for (final entry in decoded) {
+        if (entry is Map) {
+          services.add(Map<String, dynamic>.from(entry));
+          changed = true;
+        }
+      }
+      // 只有全是 Map 的标准列表才重写；混杂的旧数据保持原样，不拦导出。
+      if (changed && services.length == decoded.length) {
+        preferences[key] = jsonEncode(
+          ProviderSecretsStore.scrubServiceListApiKeys(services),
+        );
+      }
+    } catch (_) {
+      // 解不出的旧数据不拦导出；asr_services 本身不是密钥载体主键。
+    }
   }
 
   static BusinessEntityValue _withoutLinkedDefault(

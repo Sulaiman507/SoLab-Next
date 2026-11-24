@@ -39,6 +39,7 @@ import '../../utils/provider_grouping_logic.dart';
 import '../../utils/brand_assets.dart';
 import '../../utils/image_compressor.dart';
 import '../database/business_preferences.dart';
+import '../services/secrets/provider_secrets_store.dart';
 import '../services/memory/memory_prompts.dart';
 import '../services/memory/memory_trace.dart';
 import '../../theme/palettes.dart';
@@ -645,16 +646,29 @@ class SettingsProvider extends ChangeNotifier {
   int _appLaunchCount = 0;
   int get appLaunchCount => _appLaunchCount;
 
-  SettingsProvider(this._preferences) {
+  SettingsProvider(this._preferences, {ProviderSecretsStore? secretsStore})
+    : _secretsStore = secretsStore ?? ProviderSecretsStore() {
     ProviderOAuthService.instance.bind(this);
     _appLocaleTag = _readAppLocaleTag(_preferences);
     _loaded = _load();
   }
 
-  SettingsProvider._withoutLoad(this._preferences)
-    : _loaded = Future<void>.value();
+  SettingsProvider._withoutLoad(
+    this._preferences, {
+    ProviderSecretsStore? secretsStore,
+  }) : _secretsStore = secretsStore ?? ProviderSecretsStore(),
+       _loaded = Future<void>.value();
 
   final BusinessPreferences _preferences;
+
+  /// 密钥存取（M4）：厂家密钥 / MCP token / 全局代理密码只活在这里（secure
+  /// storage），不再以明文进 prefs / SQLite / 备份。测试可注入内存后端。
+  final ProviderSecretsStore _secretsStore;
+
+  /// MCP token 的内存缓存：secure storage 是异步的，而 token 的读取方
+  /// （MCP 服务端、页面）都是同步读。`_load` 里迁移并填缓存；未加载完之前
+  /// getter 回退到旧 prefs 值（迁移前它还在那里）。
+  String? _mcpServerTokenCache;
   late final Future<void> _loaded;
   Future<void> get loaded => _loaded;
 
@@ -692,6 +706,29 @@ class SettingsProvider extends ChangeNotifier {
           return true;
         }());
       }
+    }
+    // M4：旧版明文密钥搬进 secure storage；搬过就把 prefs 里的 JSON 重写
+    // 成脱敏版（之后 prefs / SQLite / 备份里不再有密钥）。
+    // 迁移失败（比如 keystore 异常）绝不能拦住设置加载：留着旧明文值，
+    // 下次启动再迁一次，密钥不丢。
+    try {
+      if (await _migrateProviderSecrets()) {
+        await _persistProviderConfigs();
+      }
+    } catch (e) {
+      assert(() {
+        debugPrint('[SettingsProvider] provider secrets migration failed: $e');
+        return true;
+      }());
+    }
+    // M4：MCP token 也搬进 secure storage（见 settings_provider_solab.dart）。
+    try {
+      await _migrateMcpToken();
+    } catch (e) {
+      assert(() {
+        debugPrint('[SettingsProvider] MCP token migration failed: $e');
+        return true;
+      }());
     }
 
     // load provider grouping
@@ -1325,7 +1362,25 @@ class SettingsProvider extends ChangeNotifier {
     _globalProxyHost = prefs.getString(_globalProxyHostKey) ?? '';
     _globalProxyPort = prefs.getString(_globalProxyPortKey) ?? '8080';
     _globalProxyUsername = prefs.getString(_globalProxyUsernameKey) ?? '';
-    _globalProxyPassword = prefs.getString(_globalProxyPasswordKey) ?? '';
+    // M4：全局代理密码搬进 secure storage；旧明文值迁移后从 prefs 删掉。
+    // 读 secure storage 失败时留着内存默认值，不拦加载（下次再迁）。
+    try {
+      _globalProxyPassword = await _secretsStore.readGlobalProxyPassword();
+      final legacyProxyPassword =
+          prefs.getString(_globalProxyPasswordKey) ?? '';
+      if (legacyProxyPassword.isNotEmpty) {
+        if (_globalProxyPassword.isEmpty) {
+          _globalProxyPassword = legacyProxyPassword;
+          await _secretsStore.writeGlobalProxyPassword(legacyProxyPassword);
+        }
+        await prefs.remove(_globalProxyPasswordKey);
+      }
+    } catch (e) {
+      assert(() {
+        debugPrint('[SettingsProvider] proxy password migration failed: $e');
+        return true;
+      }());
+    }
     final bypass = prefs.getString(_globalProxyBypassKey);
     if (bypass == null) {
       _globalProxyBypass = _defaultGlobalProxyBypassRules;
@@ -1456,10 +1511,7 @@ class SettingsProvider extends ChangeNotifier {
       ensureProviderConfig('Tensdaq', defaultName: 'Tensdaq');
       ensureProviderConfig('SiliconFlow', defaultName: 'SiliconFlow');
       ensureProviderConfig('AIhubmix', defaultName: 'AIhubmix');
-      final seededConfigs = _providerConfigs.map(
-        (key, config) => MapEntry(key, config.toJson()),
-      );
-      await prefs.setString(_providerConfigsKey, jsonEncode(seededConfigs));
+      await _persistProviderConfigs();
     }
 
     // kick off a one-time connectivity test for services (exclude local Bing)
@@ -1486,6 +1538,184 @@ class SettingsProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  // ===== M4：密钥进 secure storage（迁移 + 持久化）=====
+  //
+  // 规则：
+  // - prefs / SQLite 里只存脱敏后的厂家配置（无 apiKey / serviceAccountJson /
+  //   代理密码 / 多密钥 / OAuth 凭据）；密钥只活在 secure storage + 内存。
+  // - 启动加载时迁移：prefs 里残留的旧明文密钥搬进 secure storage，再把
+  //   prefs 重写成脱敏版；secure 里已有的值优先，绝不丢密钥。
+  // - `_persistProviderConfigs(clearSecrets: true)` 只在用户显式保存某个
+  //   厂家配置时用（清空密钥字段 = 真要清掉）；备份恢复/合并等被动写入
+  //   用默认 false，空密钥不删 secure 里现存的值。
+
+  /// 把内存里的厂家配置写盘：先把非空密钥写进 secure storage，再把脱敏
+  /// 后的 JSON 写进 prefs（进而同步进 SQLite 的 provider_rows）。
+  Future<void> _persistProviderConfigs({bool clearSecrets = false}) async {
+    for (final entry in _providerConfigs.entries) {
+      await _secretsStore.saveProviderSecrets(
+        entry.key,
+        _providerSecretsOf(entry.value),
+        clearEmpty: clearSecrets,
+      );
+    }
+    final map = _providerConfigs.map(
+      (k, v) => MapEntry(
+        k,
+        ProviderSecretsStore.scrubProviderConfigJson(v.toJson()),
+      ),
+    );
+    await _preferences.setString(_providerConfigsKey, jsonEncode(map));
+  }
+
+  /// 从一条内存配置里抽出全部密钥槽位。
+  /// SoLabIN 的公开演示 key（'kelivo'）不是密钥，不进 secure storage；
+  /// 它在 fromJson 里由 id 重新推导，内存里照常可用。
+  ProviderSecrets _providerSecretsOf(ProviderConfig cfg) {
+    final apiKeyMap = <String, String>{
+      for (final e in cfg.apiKeys ?? const <ApiKeyConfig>[])
+        if (e.key.isNotEmpty) e.id: e.key,
+    };
+    return ProviderSecrets(
+      apiKey: _storedApiKeyOf(cfg),
+      serviceAccountJson: cfg.serviceAccountJson,
+      proxyPassword: cfg.proxyPassword,
+      apiKeysJson: apiKeyMap.isEmpty ? null : jsonEncode(apiKeyMap),
+      oauthJson: cfg.oauthCredentials == null
+          ? null
+          : jsonEncode(cfg.oauthCredentials!.toJson()),
+    );
+  }
+
+  static String _storedApiKeyOf(ProviderConfig cfg) {
+    if (cfg.apiKey.isEmpty ||
+        cfg.apiKey == ProviderConfig._kelivoInPublicApiKey) {
+      return '';
+    }
+    return cfg.apiKey;
+  }
+
+  static Map<String, String> _decodeApiKeyMap(String? json) {
+    if (json == null || json.isEmpty) return <String, String>{};
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is! Map) return <String, String>{};
+      return <String, String>{
+        for (final e in decoded.entries)
+          if (e.value is String) e.key.toString(): e.value as String,
+      };
+    } catch (_) {
+      return <String, String>{};
+    }
+  }
+
+  /// 启动迁移：prefs 里残留的旧明文密钥搬进 secure storage，并用 secure
+  /// 里的值补全内存配置。返回是否搬过任何旧明文密钥。
+  Future<bool> _migrateProviderSecrets() async {
+    var migrated = false;
+    for (final entry in _providerConfigs.entries.toList()) {
+      final providerKey = entry.key;
+      final cfg = entry.value;
+      final stored = await _secretsStore.readProviderSecrets(providerKey);
+      final legacyApiKey = _storedApiKeyOf(cfg);
+      final legacyServiceAccountJson = cfg.serviceAccountJson ?? '';
+      final legacyProxyPassword = cfg.proxyPassword ?? '';
+      final legacyApiKeyMap = <String, String>{
+        for (final e in cfg.apiKeys ?? const <ApiKeyConfig>[])
+          if (e.key.isNotEmpty) e.id: e.key,
+      };
+      final legacyOAuthJson = cfg.oauthCredentials == null
+          ? ''
+          : jsonEncode(cfg.oauthCredentials!.toJson());
+      if (legacyApiKey.isNotEmpty ||
+          legacyServiceAccountJson.isNotEmpty ||
+          legacyProxyPassword.isNotEmpty ||
+          legacyApiKeyMap.isNotEmpty ||
+          legacyOAuthJson.isNotEmpty) {
+        migrated = true;
+      }
+      // secure 已有的值优先；旧明文只补 secure 里空着的槽位。
+      final apiKey =
+          stored.apiKey.isNotEmpty ? stored.apiKey : legacyApiKey;
+      final serviceAccountJson =
+          (stored.serviceAccountJson ?? '').isNotEmpty
+          ? stored.serviceAccountJson!
+          : legacyServiceAccountJson;
+      final proxyPassword = (stored.proxyPassword ?? '').isNotEmpty
+          ? stored.proxyPassword!
+          : legacyProxyPassword;
+      final apiKeyMap = <String, String>{
+        ...legacyApiKeyMap,
+        ..._decodeApiKeyMap(stored.apiKeysJson),
+      };
+      final oauthJson = (stored.oauthJson ?? '').isNotEmpty
+          ? stored.oauthJson!
+          : legacyOAuthJson;
+      await _secretsStore.saveProviderSecrets(
+        providerKey,
+        ProviderSecrets(
+          apiKey: apiKey,
+          serviceAccountJson:
+              serviceAccountJson.isEmpty ? null : serviceAccountJson,
+          proxyPassword: proxyPassword.isEmpty ? null : proxyPassword,
+          apiKeysJson: apiKeyMap.isEmpty ? null : jsonEncode(apiKeyMap),
+          oauthJson: oauthJson.isEmpty ? null : oauthJson,
+        ),
+      );
+      // 内存配置补全密钥；apiKey 为空时保留解码出的原值（SoLabIN 的公开
+      // 演示 key 靠 fromJson 推导，绝不能在这里被空字符串盖掉）。
+      final mergedApiKeys = cfg.apiKeys == null
+          ? null
+          : <ApiKeyConfig>[
+              for (final e in cfg.apiKeys!)
+                apiKeyMap.containsKey(e.id)
+                    ? e.copyWith(key: apiKeyMap[e.id]!)
+                    : e,
+            ];
+      var oauth = cfg.oauthCredentials;
+      if (oauthJson.isNotEmpty) {
+        try {
+          oauth = ProviderOAuthCredentials.fromJson(
+            jsonDecode(oauthJson) as Map<String, dynamic>,
+          );
+        } catch (_) {}
+      }
+      _providerConfigs[providerKey] = cfg.copyWith(
+        apiKey: apiKey.isEmpty ? cfg.apiKey : apiKey,
+        serviceAccountJson:
+            serviceAccountJson.isEmpty ? null : serviceAccountJson,
+        proxyPassword: proxyPassword.isEmpty ? null : proxyPassword,
+        apiKeys: mergedApiKeys,
+        oauthCredentials: oauth,
+      );
+    }
+    return migrated;
+  }
+
+  /// MCP token 迁移：旧 prefs 值搬进 secure storage 并填内存缓存。
+  Future<void> _migrateMcpToken() async {
+    final stored = await _secretsStore.readMcpToken();
+    final legacy = _preferences.getString(_solabMcpTokenKey) ?? '';
+    if (stored.isNotEmpty) {
+      _mcpServerTokenCache = stored;
+    } else if (legacy.isNotEmpty) {
+      _mcpServerTokenCache = legacy;
+      await _secretsStore.writeMcpToken(legacy);
+    } else {
+      _mcpServerTokenCache = '';
+    }
+    if (legacy.isNotEmpty) {
+      await _preferences.remove(_solabMcpTokenKey);
+    }
+  }
+
+  /// MCP token 写盘：secure storage + 内存缓存，并清掉旧 prefs 值。
+  Future<void> _persistMcpToken(String token) async {
+    _mcpServerTokenCache = token;
+    await _secretsStore.writeMcpToken(token);
+    await _preferences.remove(_solabMcpTokenKey);
   }
 
   Future<void> setGlobalProxyEnabled(bool v) async {
@@ -1526,12 +1756,9 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> setGlobalProxyPassword(String v) async {
     _globalProxyPassword = v;
     notifyListeners();
-    final prefs = _preferences;
-    if (_globalProxyPassword.isEmpty) {
-      await prefs.remove(_globalProxyPasswordKey);
-    } else {
-      await prefs.setString(_globalProxyPasswordKey, _globalProxyPassword);
-    }
+    // M4：代理密码只进 secure storage；旧 prefs 值一并清掉。
+    await _secretsStore.writeGlobalProxyPassword(_globalProxyPassword);
+    await _preferences.remove(_globalProxyPasswordKey);
   }
 
   Future<void> setGlobalProxyBypass(String v) async {
@@ -2221,10 +2448,7 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = _preferences;
     if (seededBuiltIn) {
-      final configs = _providerConfigs.map(
-        (key, config) => MapEntry(key, config.toJson()),
-      );
-      await prefs.setString(_providerConfigsKey, jsonEncode(configs));
+      await _persistProviderConfigs();
     }
     await prefs.setStringList(_providersOrderKey, _providersOrder);
   }
@@ -3050,9 +3274,8 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> setProviderConfig(String key, ProviderConfig config) async {
     _providerConfigs[key] = config;
     notifyListeners();
-    final prefs = _preferences;
-    final map = _providerConfigs.map((k, v) => MapEntry(k, v.toJson()));
-    await prefs.setString(_providerConfigsKey, jsonEncode(map));
+    // 用户显式保存：空密钥字段 = 真要清掉（clearSecrets: true）。
+    await _persistProviderConfigs(clearSecrets: true);
   }
 
   Future<int> deleteModels(String providerKey, Set<String> modelIds) async {
@@ -3428,9 +3651,11 @@ class SettingsProvider extends ChangeNotifier {
     // SoLab：内置厂家删除后留墓碑（目录据此隐藏、恢复入口据此列出）。
     await markSolabBuiltInProviderDeleted(key);
 
+    // 厂家删除时删掉它名下的全部密钥（secure storage）。
+    await _secretsStore.deleteProviderSecrets(key);
+
     // Persist updates
-    final map = _providerConfigs.map((k, v) => MapEntry(k, v.toJson()));
-    await prefs.setString(_providerConfigsKey, jsonEncode(map));
+    await _persistProviderConfigs();
     await prefs.setStringList(_providersOrderKey, _providersOrder);
     await prefs.setString(_providerGroupMapKey, jsonEncode(_providerGroupMap));
     notifyListeners();

@@ -2044,7 +2044,9 @@ class DataSync {
       'appVersion': appVersion,
       'includeChats': includeChats,
       'includeFiles': includeFiles,
-      'secretsIncluded': true,
+      // M4：备份不再带密钥（厂家密钥 / MCP token / 代理密码只活在 secure storage），
+      // 所以这里恒为 false。旧备份（true）恢复时仍接受，密钥在导入时由 portable() 剥掉。
+      'secretsIncluded': false,
       'businessEntityRowIds': businessEntityRowIds,
       if (snapshotInfo != null)
         'database': {
@@ -2104,7 +2106,9 @@ class DataSync {
         includeFiles is! bool ||
         manifest['appVersion'] is! String ||
         manifest['createdAtUtc'] is! String ||
-        manifest['secretsIncluded'] != true) {
+        // M4：新备份声明 false（不带密钥），旧备份声明 true（恢复时剥掉密钥）。
+        // 只要是布尔声明就接受；缺失/非布尔仍拒绝。
+        manifest['secretsIncluded'] is! bool) {
       throw const FormatException('manifest_fields');
     }
     final businessEntityRowIds = _parseBusinessEntityRowIds(manifest);
@@ -2308,7 +2312,8 @@ class DataSync {
     return (
       includeChats: includeChats,
       includeFiles: includeFiles,
-      secretsIncluded: true,
+      // M4：备份不再带密钥，见 _buildBackupManifestJson。
+      secretsIncluded: false,
       businessEntityRowIds: businessEntityRowIds,
       normalizedManifestSha256: normalizedManifestSha256,
     );

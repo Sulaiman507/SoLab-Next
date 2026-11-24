@@ -7,6 +7,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/api/builtin_tools.dart';
 import 'package:solab/core/services/api/chat_api_service.dart';
 import 'support/collect_generation.dart';
+import 'support/tls_proxy_mock.dart';
 
 ProviderConfig _dashScopeConfig({
   required bool useResponseApi,
@@ -17,7 +18,7 @@ ProviderConfig _dashScopeConfig({
     enabled: true,
     name: 'DashScopeTest',
     apiKey: 'test-key',
-    baseUrl: 'http://dashscope.aliyuncs.com/compatible-mode/v1',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     providerType: ProviderKind.openai,
     useResponseApi: useResponseApi,
     modelOverrides: <String, dynamic>{
@@ -26,19 +27,6 @@ ProviderConfig _dashScopeConfig({
       },
     },
   );
-}
-
-class _ProxyHttpOverrides extends HttpOverrides {
-  _ProxyHttpOverrides(this.port);
-
-  final int port;
-
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
-    client.findProxy = (_) => 'PROXY 127.0.0.1:$port';
-    return client;
-  }
 }
 
 void main() {
@@ -92,7 +80,7 @@ void main() {
     });
 
     test('Responses request injects web_search for qwen3.6-plus', () async {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final server = await bindTlsMockServer();
       addTearDown(() async {
         await server.close(force: true);
       });
@@ -130,7 +118,7 @@ void main() {
           expect(chunks.isGenerationDone, isTrue);
         },
         createHttpClient: (context) {
-          return _ProxyHttpOverrides(server.port).createHttpClient(context);
+          return TlsMockHttpOverrides(server.port).createHttpClient(context);
         },
       );
 
@@ -147,7 +135,7 @@ void main() {
     });
 
     test('Responses request injects web_search for qwen3.6-flash', () async {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final server = await bindTlsMockServer();
       addTearDown(() async {
         await server.close(force: true);
       });
@@ -185,7 +173,7 @@ void main() {
           expect(chunks.isGenerationDone, isTrue);
         },
         createHttpClient: (context) {
-          return _ProxyHttpOverrides(server.port).createHttpClient(context);
+          return TlsMockHttpOverrides(server.port).createHttpClient(context);
         },
       );
 

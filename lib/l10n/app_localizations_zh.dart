@@ -1985,6 +1985,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupPageExportToFile => '导出为文件';
 
   @override
+  String get backupExportSecretsWarningTitle => '备份不包含密钥';
+
+  @override
+  String get backupExportSecretsWarning =>
+      '此备份不包含 API 密钥、访问令牌或密码。恢复后需要重新输入。请将备份文件保存在安全的地方，不要分享给他人。';
+
+  @override
   String get backupPageExportToFileSubtitle => '导出APP数据为文件';
 
   @override
@@ -4893,6 +4900,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shareProviderSheetDescription => '复制下面的分享字符串，或使用二维码分享。';
 
   @override
+  String get shareProviderSheetApiKeyWarning =>
+      '此分享码包含您的真实 API 密钥或登录凭证。任何获得它的人都可以使用您的账号并消耗您的余额。仅分享给您信任的人和设备。';
+
+  @override
+  String get shareProviderSheetIncludeApiKey => '包含 API 密钥';
+
+  @override
+  String get shareProviderSheetWithoutApiKey => '不含 API 密钥';
+
+  @override
+  String get shareProviderSheetNoKeyIncluded => '不包含 API 密钥——接收方需要自行输入密钥。';
+
+  @override
   String get shareProviderSheetCopiedMessage => '已复制';
 
   @override
@@ -4912,6 +4932,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get providerDetailPageApiBaseUrlLabel => 'API Base URL';
+
+  @override
+  String get providerBaseUrlInsecureError =>
+      '基础 URL 必须使用 https，本地 localhost 可使用 http，否则 API 密钥将以明文发送。';
 
   @override
   String get providerDetailPageModelsTitle => '模型';
@@ -14884,6 +14908,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mcpGuideThreeSteps => '三步完成连接';
 
   @override
+  String get mcpHostBoundaryModify => '可修改';
+
+  @override
+  String get mcpHostBoundaryNote =>
+      '「只读」会把变更类工具（补丁、重建、签名、绕过签名）从 MCP 客户端的工具列表里摘掉并拦截执行；「可修改」则与今天一样全部放行。改动立即生效，重启后保持。';
+
+  @override
+  String get mcpHostBoundaryRead => '只读';
+
+  @override
+  String get mcpHostBoundaryTitle => 'MCP 客户端修改边界';
+
+  @override
   String get mcpHostEnableLabel => '启用 MCP 工具端';
 
   @override
@@ -17610,6 +17647,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get backupPageExportToFile => '导出为文件';
+
+  @override
+  String get backupExportSecretsWarningTitle => '备份不包含密钥';
+
+  @override
+  String get backupExportSecretsWarning =>
+      '此备份不包含 API 密钥、访问令牌或密码。恢复后需要重新输入。请将备份文件保存在安全的地方，不要分享给他人。';
 
   @override
   String get backupPageExportToFileSubtitle => '导出APP数据为文件';
@@ -20520,6 +20564,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get shareProviderSheetDescription => '复制下面的分享字符串，或使用二维码分享。';
 
   @override
+  String get shareProviderSheetApiKeyWarning =>
+      '此分享码包含您的真实 API 密钥或登录凭证。任何获得它的人都可以使用您的账号并消耗您的余额。仅分享给您信任的人和设备。';
+
+  @override
+  String get shareProviderSheetIncludeApiKey => '包含 API 密钥';
+
+  @override
+  String get shareProviderSheetWithoutApiKey => '不含 API 密钥';
+
+  @override
+  String get shareProviderSheetNoKeyIncluded => '不包含 API 密钥——接收方需要自行输入密钥。';
+
+  @override
   String get shareProviderSheetCopiedMessage => '已复制';
 
   @override
@@ -20539,6 +20596,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get providerDetailPageApiBaseUrlLabel => 'API Base URL';
+
+  @override
+  String get providerBaseUrlInsecureError =>
+      '基础 URL 必须使用 https，本地 localhost 可使用 http，否则 API 密钥将以明文发送。';
 
   @override
   String get providerDetailPageModelsTitle => '模型';
@@ -30437,6 +30498,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get mcpGuideThreeSteps => '三步完成连接';
 
   @override
+  String get mcpHostBoundaryModify => '可修改';
+
+  @override
+  String get mcpHostBoundaryNote =>
+      '「只读」会把变更类工具（补丁、重建、签名、绕过签名）从 MCP 客户端的工具列表里摘掉并拦截执行；「可修改」则与今天一样全部放行。改动立即生效，重启后保持。';
+
+  @override
+  String get mcpHostBoundaryRead => '只读';
+
+  @override
+  String get mcpHostBoundaryTitle => 'MCP 客户端修改边界';
+
+  @override
   String get mcpHostEnableLabel => '启用 MCP 工具端';
 
   @override
@@ -33163,6 +33237,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get backupPageExportToFile => '匯出為檔案';
+
+  @override
+  String get backupExportSecretsWarningTitle => '備份不包含密鑰';
+
+  @override
+  String get backupExportSecretsWarning =>
+      '此備份不包含 API 密鑰、存取權杖或密碼。還原後需要重新輸入。請將備份檔案保存在安全的地方，不要分享給他人。';
 
   @override
   String get backupPageExportToFileSubtitle => '匯出APP資料為檔案';
@@ -36071,6 +36152,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get shareProviderSheetDescription => '複製下面的分享字串，或使用QR Code分享。';
 
   @override
+  String get shareProviderSheetApiKeyWarning =>
+      '此分享碼包含您的真實 API 金鑰或登入憑證。任何獲得它的人都可以使用您的帳號並消耗您的餘額。僅分享給您信任的人和裝置。';
+
+  @override
+  String get shareProviderSheetIncludeApiKey => '包含 API 金鑰';
+
+  @override
+  String get shareProviderSheetWithoutApiKey => '不含 API 金鑰';
+
+  @override
+  String get shareProviderSheetNoKeyIncluded => '不包含 API 金鑰——接收方需要自行輸入金鑰。';
+
+  @override
   String get shareProviderSheetCopiedMessage => '已複製';
 
   @override
@@ -36090,6 +36184,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get providerDetailPageApiBaseUrlLabel => 'API Base URL';
+
+  @override
+  String get providerBaseUrlInsecureError =>
+      '基礎 URL 必須使用 https，本地 localhost 可使用 http，否則 API 金鑰將以明文傳送。';
 
   @override
   String get providerDetailPageModelsTitle => '模型';
@@ -46067,6 +46165,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get mcpGuideThreeSteps => '三步完成連接';
+
+  @override
+  String get mcpHostBoundaryModify => '可修改';
+
+  @override
+  String get mcpHostBoundaryNote =>
+      '「唯讀」會把變更類工具（修補、重建、簽名、繞過簽名）從 MCP 客戶端的工具列表中移除並攔截執行；「可修改」則與今天一樣全部放行。改動立即生效，重新啟動後保持。';
+
+  @override
+  String get mcpHostBoundaryRead => '唯讀';
+
+  @override
+  String get mcpHostBoundaryTitle => 'MCP 客戶端修改邊界';
 
   @override
   String get mcpHostEnableLabel => '啟用 MCP 工具端';

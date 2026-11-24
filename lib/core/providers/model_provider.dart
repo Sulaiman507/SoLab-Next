@@ -6,6 +6,7 @@ import 'dart:io' show HttpException;
 import 'settings_provider.dart';
 import '../services/network/provider_http_client.dart';
 import '../services/api_key_manager.dart';
+import '../services/api/provider_base_url.dart';
 import '../services/api/provider_request_headers.dart';
 import '../services/model_override_payload_parser.dart';
 import '../services/custom_request_merger.dart';
@@ -40,7 +41,8 @@ class OpenAIProvider extends BaseProvider {
     final key = ProviderManager._effectiveApiKey(cfg);
     final client = providerHttpClient(cfg);
     try {
-      final uri = Uri.parse('${cfg.baseUrl}/models');
+      // 不安全的 baseUrl 直接拒绝，避免 Bearer 密钥随明文请求发出。
+      final uri = Uri.parse('${resolveProviderBaseUrl(cfg.baseUrl)}/models');
       final headers = <String, String>{};
       if (key.isNotEmpty) headers['Authorization'] = 'Bearer $key';
       final res = await client.get(
@@ -75,7 +77,8 @@ class ClaudeProvider extends BaseProvider {
     final key = ProviderManager._effectiveApiKey(cfg);
     final client = providerHttpClient(cfg);
     try {
-      final uri = Uri.parse('${cfg.baseUrl}/models');
+      // 不安全的 baseUrl 直接拒绝，避免密钥随明文请求发出。
+      final uri = Uri.parse('${resolveProviderBaseUrl(cfg.baseUrl)}/models');
       final headers = <String, String>{'anthropic-version': anthropicVersion};
       if (key.isNotEmpty) headers['x-api-key'] = key;
       final res = await client.get(
@@ -114,9 +117,11 @@ class GoogleProvider extends BaseProvider {
       final proj = cfg.projectId!;
       return 'https://aiplatform.googleapis.com/v1/projects/$proj/locations/$loc/publishers/google/models';
     }
-    final base = cfg.baseUrl.endsWith('/')
-        ? cfg.baseUrl.substring(0, cfg.baseUrl.length - 1)
-        : cfg.baseUrl;
+    // 不安全的 baseUrl 直接拒绝，避免密钥随明文请求发出。
+    final resolved = resolveProviderBaseUrl(cfg.baseUrl);
+    final base = resolved.endsWith('/')
+        ? resolved.substring(0, resolved.length - 1)
+        : resolved;
     return '$base/models';
   }
 
@@ -307,9 +312,11 @@ class ProviderManager {
     );
     try {
       if (kind == ProviderKind.openai) {
-        final base = cfg.baseUrl.endsWith('/')
-            ? cfg.baseUrl.substring(0, cfg.baseUrl.length - 1)
-            : cfg.baseUrl;
+        // 不安全的 baseUrl 直接拒绝，避免 Bearer 密钥随明文请求发出。
+        final resolved = resolveProviderBaseUrl(cfg.baseUrl);
+        final base = resolved.endsWith('/')
+            ? resolved.substring(0, resolved.length - 1)
+            : resolved;
         final path = (cfg.useResponseApi == true)
             ? '/responses'
             : (cfg.chatPath ?? '/chat/completions');
@@ -378,9 +385,11 @@ class ProviderManager {
         }
         return;
       } else if (kind == ProviderKind.claude) {
-        final base = cfg.baseUrl.endsWith('/')
-            ? cfg.baseUrl.substring(0, cfg.baseUrl.length - 1)
-            : cfg.baseUrl;
+        // 不安全的 baseUrl 直接拒绝，避免密钥随明文请求发出。
+        final resolved = resolveProviderBaseUrl(cfg.baseUrl);
+        final base = resolved.endsWith('/')
+            ? resolved.substring(0, resolved.length - 1)
+            : resolved;
         final url = Uri.parse('$base/messages');
         final ov = _modelOverride(cfg, modelId);
         String upstreamId = modelId;
@@ -456,9 +465,11 @@ class ProviderManager {
                 'https://aiplatform.googleapis.com/v1/projects/$proj/locations/$loc/publishers/google/models/$upstreamId:$endpoint';
           }
         } else {
-          final base = cfg.baseUrl.endsWith('/')
-              ? cfg.baseUrl.substring(0, cfg.baseUrl.length - 1)
-              : cfg.baseUrl;
+          // 不安全的 baseUrl 直接拒绝，避免密钥随明文请求发出。
+          final resolved = resolveProviderBaseUrl(cfg.baseUrl);
+          final base = resolved.endsWith('/')
+              ? resolved.substring(0, resolved.length - 1)
+              : resolved;
           url = '$base/models/$upstreamId:$endpoint';
         }
         final wantsImageOutput = ModelSpecResolver.instance

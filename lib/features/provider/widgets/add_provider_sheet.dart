@@ -10,6 +10,8 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../icons/lucide_adapter.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/services/api/provider_base_url.dart';
+import '../../../shared/widgets/snackbar.dart';
 import 'package:solab/shared/services/haptics.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
 import 'package:solab/theme/app_font_weights.dart';
@@ -341,6 +343,18 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
 
   Future<void> _onAdd() async {
     final settings = context.read<SettingsProvider>();
+
+    // 自定义 baseUrl 必须用 https（本地 localhost 可用 http），否则密钥会明文发送；
+    // 不合规时报错并阻止创建。
+    bool checkBase(String base) {
+      if (base.isEmpty || isSafeProviderBaseUrl(base)) return true;
+      showAppSnackBar(
+        context,
+        message: AppLocalizations.of(context)!.providerBaseUrlInsecureError,
+        type: NotificationType.error,
+      );
+      return false;
+    }
     String uniqueKey(String prefix, String display) {
       // Ensure the generated key is truly unique among existing keys
       final existing = settings.providerConfigs.keys.toSet();
@@ -378,13 +392,14 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
       final base = _openaiBase.text.trim().isEmpty
           ? 'https://api.openai.com/v1'
           : _openaiBase.text.trim();
+      if (!checkBase(base)) return;
       final promo = base.toLowerCase().contains('aihubmix.com');
       final cfg = ProviderConfig(
         id: keyName,
         enabled: _openaiEnabled,
         name: display,
         apiKey: _openaiKey.text.trim(),
-        baseUrl: base,
+        baseUrl: sanitizeProviderBaseUrl(base) ?? base,
         providerType: ProviderKind.openai, // Explicitly set as OpenAI type
         chatPath: _openaiUseResponse
             ? null
@@ -412,13 +427,14 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
           : (_googleBase.text.trim().isEmpty
                 ? 'https://generativelanguage.googleapis.com/v1beta'
                 : _googleBase.text.trim());
+      if (!checkBase(base)) return;
       final promo = base.toLowerCase().contains('aihubmix.com');
       final cfg = ProviderConfig(
         id: keyName,
         enabled: _googleEnabled,
         name: display,
         apiKey: _googleVertex ? '' : _googleKey.text.trim(),
-        baseUrl: base,
+        baseUrl: sanitizeProviderBaseUrl(base) ?? base,
         providerType: ProviderKind.google, // Explicitly set as Google type
         vertexAI: _googleVertex,
         location: _googleVertex
@@ -446,13 +462,14 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
       final base = _claudeBase.text.trim().isEmpty
           ? 'https://api.anthropic.com/v1'
           : _claudeBase.text.trim();
+      if (!checkBase(base)) return;
       final promo = base.toLowerCase().contains('aihubmix.com');
       final cfg = ProviderConfig(
         id: keyName,
         enabled: _claudeEnabled,
         name: display,
         apiKey: _claudeKey.text.trim(),
-        baseUrl: base,
+        baseUrl: sanitizeProviderBaseUrl(base) ?? base,
         providerType: ProviderKind.claude, // Explicitly set as Claude type
         models: const [],
         modelOverrides: const {},

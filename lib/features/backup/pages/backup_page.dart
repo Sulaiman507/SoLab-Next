@@ -69,6 +69,83 @@ class _BackupPageState extends State<BackupPage> {
   List<BackupFileItem> _remote = const <BackupFileItem>[];
   List<BackupFileItem> _remoteS3 = const <BackupFileItem>[];
 
+  Future<bool?> _confirmBackupExport(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final onSurface60 = cs.onSurface.withValues(alpha: 0.72);
+
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.overlaySurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        final bottom = MediaQuery.of(ctx).viewInsets.bottom;
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, bottom + 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: cs.onSurface.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Center(
+                  child: Text(
+                    l10n.backupExportSecretsWarningTitle,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: AppFontWeights.semibold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  l10n.backupExportSecretsWarning,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.35,
+                    color: onSurface60,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _IosOutlineButton(
+                        label: l10n.backupPageCancel,
+                        onTap: () => Navigator.of(ctx).pop(false),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _IosFilledButton(
+                        label: l10n.backupPageOK,
+                        onTap: () => Navigator.of(ctx).pop(true),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<bool?> _confirmCherryImport(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
@@ -1385,6 +1462,11 @@ class _BackupPageState extends State<BackupPage> {
   }
 
   Future<void> _doExport(BuildContext context, BackupProvider vm) async {
+    // M4：备份不再带密钥——导出前先明示：恢复后要重填密钥，文件别乱分享。
+    final acknowledged = await _confirmBackupExport(context);
+    if (acknowledged != true) return;
+    if (!context.mounted) return;
+
     final l10n = AppLocalizations.of(context)!;
     File? file;
     final ok = await runBackupTask(

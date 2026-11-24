@@ -8,6 +8,7 @@ import 'package:solab/core/services/api/builtin_tools.dart';
 import 'package:solab/core/services/api/chat_api_service.dart';
 import 'package:solab/core/services/api/stream/stream_chunk.dart';
 import 'support/collect_generation.dart';
+import 'support/tls_proxy_mock.dart';
 
 ProviderConfig _openRouterConfig({
   required String modelId,
@@ -23,7 +24,7 @@ ProviderConfig _openRouterConfig({
     enabled: true,
     name: 'OpenRouter',
     apiKey: 'test-key',
-    baseUrl: 'http://openrouter.ai/api/v1',
+    baseUrl: 'https://openrouter.ai/api/v1',
     providerType: ProviderKind.openai,
     useResponseApi: useResponseApi,
     customBody: customBody,
@@ -38,19 +39,6 @@ ProviderConfig _openRouterConfig({
         },
     },
   );
-}
-
-class _ProxyHttpOverrides extends HttpOverrides {
-  _ProxyHttpOverrides(this.port);
-
-  final int port;
-
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
-    client.findProxy = (_) => 'PROXY 127.0.0.1:$port';
-    return client;
-  }
 }
 
 void main() {
@@ -91,7 +79,7 @@ void main() {
     test(
       'Chat Completions request injects supported server tools without plugin',
       () async {
-        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        final server = await bindTlsMockServer();
         addTearDown(() async {
           await server.close(force: true);
         });
@@ -143,7 +131,7 @@ void main() {
             expect(chunks.isGenerationDone, isTrue);
           },
           createHttpClient: (context) {
-            return _ProxyHttpOverrides(server.port).createHttpClient(context);
+            return TlsMockHttpOverrides(server.port).createHttpClient(context);
           },
         );
 
@@ -164,7 +152,7 @@ void main() {
     );
 
     test('Responses request injects OpenRouter server tools', () async {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final server = await bindTlsMockServer();
       addTearDown(() async {
         await server.close(force: true);
       });
@@ -211,7 +199,7 @@ void main() {
           expect(chunks.isGenerationDone, isTrue);
         },
         createHttpClient: (context) {
-          return _ProxyHttpOverrides(server.port).createHttpClient(context);
+          return TlsMockHttpOverrides(server.port).createHttpClient(context);
         },
       );
 
@@ -377,7 +365,7 @@ void main() {
     test(
       'custom functions coexist with server tools and legacy web plugin migrates',
       () async {
-        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        final server = await bindTlsMockServer();
         addTearDown(() async {
           await server.close(force: true);
         });
@@ -429,7 +417,7 @@ void main() {
             ).toList();
           },
           createHttpClient: (context) {
-            return _ProxyHttpOverrides(server.port).createHttpClient(context);
+            return TlsMockHttpOverrides(server.port).createHttpClient(context);
           },
         );
 
@@ -449,7 +437,7 @@ void main() {
     );
 
     test('streaming request merges server tools with custom body tools', () async {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final server = await bindTlsMockServer();
       addTearDown(() async {
         await server.close(force: true);
       });
@@ -499,7 +487,7 @@ void main() {
           }
         },
         createHttpClient: (context) {
-          return _ProxyHttpOverrides(server.port).createHttpClient(context);
+          return TlsMockHttpOverrides(server.port).createHttpClient(context);
         },
       );
 
@@ -521,7 +509,7 @@ void main() {
     test(
       'Chat Completions request leaves plugins absent when disabled',
       () async {
-        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        final server = await bindTlsMockServer();
         addTearDown(() async {
           await server.close(force: true);
         });
@@ -568,7 +556,7 @@ void main() {
             expect(chunks.isGenerationDone, isTrue);
           },
           createHttpClient: (context) {
-            return _ProxyHttpOverrides(server.port).createHttpClient(context);
+            return TlsMockHttpOverrides(server.port).createHttpClient(context);
           },
         );
 
@@ -581,7 +569,7 @@ void main() {
     test(
       'Claude prompt caching adds OpenRouter top-level cache control',
       () async {
-        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        final server = await bindTlsMockServer();
         addTearDown(() async {
           await server.close(force: true);
         });
@@ -633,7 +621,7 @@ void main() {
             expect(chunks.isGenerationDone, isTrue);
           },
           createHttpClient: (context) {
-            return _ProxyHttpOverrides(server.port).createHttpClient(context);
+            return TlsMockHttpOverrides(server.port).createHttpClient(context);
           },
         );
 
@@ -646,7 +634,7 @@ void main() {
     );
 
     test('Claude prompt caching adds OpenRouter one hour cache ttl', () async {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final server = await bindTlsMockServer();
       addTearDown(() async {
         await server.close(force: true);
       });
@@ -689,7 +677,7 @@ void main() {
           ).toList();
         },
         createHttpClient: (context) {
-          return _ProxyHttpOverrides(server.port).createHttpClient(context);
+          return TlsMockHttpOverrides(server.port).createHttpClient(context);
         },
       );
 
@@ -701,7 +689,7 @@ void main() {
     });
 
     test('Claude prompt caching skips non-Claude OpenRouter models', () async {
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final server = await bindTlsMockServer();
       addTearDown(() async {
         await server.close(force: true);
       });
@@ -750,7 +738,7 @@ void main() {
           expect(chunks.isGenerationDone, isTrue);
         },
         createHttpClient: (context) {
-          return _ProxyHttpOverrides(server.port).createHttpClient(context);
+          return TlsMockHttpOverrides(server.port).createHttpClient(context);
         },
       );
 
