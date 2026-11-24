@@ -85,7 +85,8 @@ internal fun EngineRuntime.open(path: String, temporary: Boolean): JSONObject = 
     val src = ws.source
     val symbolFunctions = (elf.symbols + elf.dynSymbols).filter { it.type == "FUNC" && !it.imported }.distinctBy { it.name to it.value }
     val exportedFunctions = elf.dynSymbols.filter { it.type == "FUNC" && !it.imported && it.value > 0 }.distinctBy { it.name to it.value }
-    val analyzedFunctions = if (NativeEngine.active().available()) runCatching { JSONArray(NativeEngine.active().functions(ws.data, elf.architecture)).length() }.getOrDefault(symbolFunctions.size) else symbolFunctions.size
+    // Perf M6：超限不调 JNI（会 native abort），直接用符号表计数；open 本身仍成功。
+    val analyzedFunctions = if (exceedsRizinSizeGuard(ws.data.size)) symbolFunctions.size else if (NativeEngine.active().available()) runCatching { JSONArray(NativeEngine.active().functions(ws.data, elf.architecture)).length() }.getOrDefault(symbolFunctions.size) else symbolFunctions.size
     val pltStubs = elf.relocations.count { it.section.contains("plt", true) }
     ok(JSONObject()
         .put("workspaceId", ws.id)

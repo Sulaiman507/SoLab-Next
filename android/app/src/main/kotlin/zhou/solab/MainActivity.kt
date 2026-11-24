@@ -105,7 +105,7 @@ class MainActivity : FlutterActivity() {
             zhou.solab.nativecore.RizinNativeEngine.configureGhidra(applicationContext)
         }
         com.psyche.kelivo.OAuthHandler.configure(this, flutterEngine.dartExecutor.binaryMessenger)
-        SolabChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        SolabChannel.getOrCreate(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         backgroundChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, backgroundChannelName)
         backgroundChannel?.setMethodCallHandler { call, result ->
             when (call.method) {

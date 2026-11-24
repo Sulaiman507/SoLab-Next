@@ -36,11 +36,54 @@ internal fun EngineRuntime.rzAnalyze(workspaceId: String, editSessionId: String 
 }
 
 /** F-45：Rizin 全量分析的硬体积闸门（8 MiB）。拒绝回执会回显该常量与实际体积。 */
-private const val MAX_RZ_ANALYZE_BYTES = 8 * 1024 * 1024
+/** Perf M6：由 private 改为 internal，供 open()（EngineRuntimeSources.kt）复用同一阈值，杜绝两处阈值漂移。 */
+internal const val MAX_RZ_ANALYZE_BYTES = 8 * 1024 * 1024
+
+/** Perf M6：超限拒绝时给模型的替代路径（与 rzAnalyze 原文案一致）。 */
+private const val RIZIN_SIZE_GUARD_ALTERNATIVES =
+    "Blutter locate/disasm for Flutter AOT, rz_search_bytes / so_analyze(action=disasm) on a known VA range, or edit_hex/edit_asm for targeted bytes."
+
+/** Perf M6：纯函数，便于单测覆盖边界（== 8 MiB 放行，+1 拒绝）。 */
+internal fun exceedsRizinSizeGuard(sizeBytes: Int): Boolean = sizeBytes > MAX_RZ_ANALYZE_BYTES
+
+/**
+ * Perf M6：Rizin JNI 体积闸门的唯一入口（rzAnalyze 保留原有内联闸门，不动）。
+ * rz_core 在进程内加载整个文件，native abort 无法被异常捕获，会连 MCP 宿主
+ * 一起杀死，因此所有把整 .so 交给 JNI 的调用点都先走这里；超限返回与
+ * rzAnalyze 相同的结构化错误（同 code、同 diagnostics 字段），不触 JNI。
+ * 返回 null 表示可继续调用；返回非空即错误信封，调用方直接 return@guarded。
+ * 纯 Kotlin 侧消费者（符号/字符串/hexdump/切片 disasm/编辑）不受影响：
+ * 闸门设在 JNI 交接处而非加载时，大 .so 仍可打开、仍可用。
+ */
+private fun EngineRuntime.rizinSizeGuardError(
+    bytes: ByteArray,
+    workspaceId: String,
+    editSessionId: String,
+    action: String,
+    alternatives: String = RIZIN_SIZE_GUARD_ALTERNATIVES,
+    vararg extra: Pair<String, Any?>,
+): JSONObject? {
+    if (!exceedsRizinSizeGuard(bytes.size)) return null
+    return err(
+        "RIZIN_ANALYZE_SIZE_GUARD",
+        "Rizin $action is blocked: SO size ${bytes.size} bytes (${bytes.size / 1024 / 1024}MiB) " +
+            "exceeds the hard limit $MAX_RZ_ANALYZE_BYTES bytes (${MAX_RZ_ANALYZE_BYTES / 1024 / 1024}MiB) " +
+            "to keep MCP alive (a native Rizin abort cannot be caught and would kill the whole app process). " +
+            "Alternatives: $alternatives",
+        "workspaceId",
+        workspaceId,
+        "sizeBytes" to bytes.size,
+        "limitBytes" to MAX_RZ_ANALYZE_BYTES,
+        "editSessionId" to editSessionId,
+        *extra,
+    )
+}
 
 internal fun EngineRuntime.rzFunctions(workspaceId: String, editSessionId: String = "", limit: Int = SettingsStore(context).defaultLimit, cursor: String = "", offset: Int = 0): JSONObject = guarded {
     val bytes = dataFor(workspaceId, editSessionId)
     val elf = elfFor(workspaceId, editSessionId)
+    // Perf M6：整 .so 进 JNI 前先过体积闸门（原先无闸门）。
+    rizinSizeGuardError(bytes, workspaceId, editSessionId, "functions listing")?.let { return@guarded it }
     if (!NativeEngine.active().available()) return@guarded err("RIZIN_UNAVAILABLE", "Rizin native backend not loaded for this ABI")
     val result = NativeEngine.active().functions(bytes, elf.architecture)
     val arr = runCatching { JSONArray(result) }.getOrNull()
@@ -116,6 +159,8 @@ private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Boolean {
 internal fun EngineRuntime.rzCfg(workspaceId: String, editSessionId: String, locator: String): JSONObject = guarded {
     val bytes = dataFor(workspaceId, editSessionId)
     val elf = elfFor(workspaceId, editSessionId)
+    // Perf M6：整 .so 进 JNI 前先过体积闸门（原先无闸门）。
+    rizinSizeGuardError(bytes, workspaceId, editSessionId, "CFG analysis")?.let { return@guarded it }
     if (!NativeEngine.active().available()) return@guarded err("RIZIN_UNAVAILABLE", "Rizin native backend not loaded for this ABI")
     val name = LocatorParser.target(locator, "so_function")
     val sym = (elf.symbols + elf.dynSymbols).firstOrNull { it.name == name }
@@ -131,6 +176,9 @@ internal fun EngineRuntime.rzCfg(workspaceId: String, editSessionId: String, loc
 internal fun EngineRuntime.rzXrefs(workspaceId: String, editSessionId: String, locator: String, direction: String = "to"): JSONObject = guarded {
     val bytes = dataFor(workspaceId, editSessionId)
     val elf = elfFor(workspaceId, editSessionId)
+    // Perf M6：整 .so 进 JNI 前先过体积闸门（原先无闸门）。必须在
+    // rizinImportStubHints / resolveCodeAddress 之前：那两处也会把整 .so 交给 JNI。
+    rizinSizeGuardError(bytes, workspaceId, editSessionId, "xref analysis")?.let { return@guarded it }
     if (!NativeEngine.active().available()) return@guarded err("RIZIN_UNAVAILABLE", "Rizin native backend not loaded for this ABI")
     val name = LocatorParser.normalizeSymbol(LocatorParser.target(locator, if (locator.startsWith("so_function:")) "so_function" else "so_symbol"))
     val bareName = name.removePrefix("sym.imp.").removePrefix("sym.")
@@ -394,6 +442,12 @@ private fun EngineRuntime.aarch64GotBlrXrefs(bytes: ByteArray, elf: ElfFile, got
 internal fun EngineRuntime.rzSearchBytes(workspaceId: String, editSessionId: String, pattern: String, fromVa: Long = 0, toVa: Long = 0): JSONObject = guarded {
     val bytes = dataFor(workspaceId, editSessionId)
     val elf = elfFor(workspaceId, editSessionId)
+    // Perf M6：整 .so 进 JNI 前先过体积闸门（原先无闸门）。替代路径去掉
+    // rz_search_bytes 自身引用（被拒的正是它），其余与 rzAnalyze 一致。
+    rizinSizeGuardError(
+        bytes, workspaceId, editSessionId, "byte search",
+        "Blutter locate/disasm for Flutter AOT, so_analyze(action=disasm) on a known VA range, or edit_hex/edit_asm for targeted bytes.",
+    )?.let { return@guarded it }
     if (!NativeEngine.active().available()) return@guarded err("RIZIN_UNAVAILABLE", "Rizin native backend not loaded for this ABI")
     val result = NativeEngine.active().searchBytes(bytes, elf.architecture, pattern, fromVa, toVa)
     val payload = JSONObject(result).put("workspaceId", workspaceId).put("pattern", pattern).put("architecture", elf.architecture)
@@ -416,6 +470,8 @@ internal fun EngineRuntime.rzSearchBytes(workspaceId: String, editSessionId: Str
 internal fun EngineRuntime.rzScanCrypto(workspaceId: String, editSessionId: String = ""): JSONObject = guarded {
     val bytes = dataFor(workspaceId, editSessionId)
     val elf = elfFor(workspaceId, editSessionId)
+    // Perf M6：整 .so 进 JNI 前先过体积闸门（原先无闸门）。
+    rizinSizeGuardError(bytes, workspaceId, editSessionId, "crypto scan")?.let { return@guarded it }
     if (!NativeEngine.active().available()) return@guarded err("RIZIN_UNAVAILABLE", "Rizin native backend not loaded for this ABI")
     val result = NativeEngine.active().scanCrypto(bytes, elf.architecture)
     ok(JSONObject(result).put("workspaceId", workspaceId).put("architecture", elf.architecture))
@@ -424,6 +480,8 @@ internal fun EngineRuntime.rzScanCrypto(workspaceId: String, editSessionId: Stri
 internal fun EngineRuntime.rzEsilStep(workspaceId: String, editSessionId: String, locator: String, stepCount: Int = 1): JSONObject = guarded {
     val bytes = dataFor(workspaceId, editSessionId)
     val elf = elfFor(workspaceId, editSessionId)
+    // Perf M6：整 .so 进 JNI 前先过体积闸门（原先无闸门）。
+    rizinSizeGuardError(bytes, workspaceId, editSessionId, "ESIL step")?.let { return@guarded it }
     if (!NativeEngine.active().available()) return@guarded err("RIZIN_UNAVAILABLE", "Rizin native backend not loaded for this ABI")
     val name = LocatorParser.target(locator, "so_function")
     val sym = (elf.symbols + elf.dynSymbols).firstOrNull { it.name == name }
@@ -436,6 +494,18 @@ internal fun EngineRuntime.rzDiff(workspaceIdA: String, editSessionIdA: String, 
     if (!NativeEngine.active().available()) return@guarded err("RIZIN_UNAVAILABLE", "Rizin native backend not loaded for this ABI")
     val bytesA = dataFor(workspaceIdA, editSessionIdA)
     val bytesB = dataFor(workspaceIdB, editSessionIdB)
+    // Perf M6：此前只有 ≤1 MiB 走纯 Kotlin 快路径，>1 MiB 进 JNI 时无上限。
+    // 两侧各查一次，超限方如实上报，另一侧体积进 diagnostics。
+    rizinSizeGuardError(
+        bytesA, workspaceIdA, editSessionIdA, "diff",
+        "compare smaller files, or inspect a byte range via hexdump / so_analyze(action=disasm) on a known VA range.",
+        "sizeBytesB" to bytesB.size, "workspaceIdB" to workspaceIdB,
+    )?.let { return@guarded it }
+    rizinSizeGuardError(
+        bytesB, workspaceIdB, editSessionIdB, "diff",
+        "compare smaller files, or inspect a byte range via hexdump / so_analyze(action=disasm) on a known VA range.",
+        "sizeBytesA" to bytesA.size, "workspaceIdA" to workspaceIdA,
+    )?.let { return@guarded it }
     if (maxOf(bytesA.size, bytesB.size) <= 1024 * 1024) {
         val ranges = PatchByteUtils.byteDiffRanges(bytesA, bytesB)
         return@guarded ok(JSONObject()
@@ -454,6 +524,12 @@ internal fun EngineRuntime.rzDiff(workspaceIdA: String, editSessionIdA: String, 
 internal fun EngineRuntime.rzCommand(workspaceId: String, editSessionId: String = "", command: String, unsafe: Boolean = false): JSONObject = guarded {
     val bytes = dataFor(workspaceId, editSessionId)
     val elf = elfFor(workspaceId, editSessionId)
+    // Perf M6：必须在 axt 委派之前——被拒的 axt 会回落到下面的 command() JNI
+    // 直通调用，不在顶部设闸就等于没设。
+    rizinSizeGuardError(
+        bytes, workspaceId, editSessionId, "raw command",
+        "run the command against a smaller .so, or use so_analyze(action=disasm) on a known VA range.",
+    )?.let { return@guarded it }
     if (!NativeEngine.active().available()) return@guarded err("RIZIN_UNAVAILABLE", "Rizin native backend not loaded for this ABI")
     if (command.isBlank()) return@guarded err("INVALID_ARGUMENT", "command must not be blank", "command", command)
     // Align low-level axt/axtj with high-level rz_xrefs / rizin_api xrefs enrichment.
@@ -539,6 +615,8 @@ private fun EngineRuntime.parseAxtCommand(command: String): Pair<Long, Boolean>?
 internal fun EngineRuntime.rzDecompile(workspaceId: String, editSessionId: String = "", locator: String = "", strict: Boolean = true): JSONObject = guarded {
     val bytes = dataFor(workspaceId, editSessionId)
     val elf = elfFor(workspaceId, editSessionId)
+    // Perf M6：整 .so 进 JNI 前先过体积闸门（原先无闸门）。
+    rizinSizeGuardError(bytes, workspaceId, editSessionId, "decompile")?.let { return@guarded it }
     if (!NativeEngine.active().available()) return@guarded err("RIZIN_UNAVAILABLE", "Rizin native backend not loaded for this ABI")
     val target = locator.ifBlank { hex(elf.entry) }
     val name = LocatorParser.target(target, "so_function")
@@ -987,6 +1065,10 @@ internal fun EngineRuntime.rizinFunctionSize(bytes: ByteArray, elf: ElfFile, sta
         ?.takeIf { it > 0 }
 
 internal fun EngineRuntime.rizinFunctions(bytes: ByteArray, elf: ElfFile): List<JSONObject> {
+        // Perf M6：内部辅助路径也必须设闸——disasm 的地址解析（resolveCodeAddress
+        // → resolveRizinFunctionAddress）与 readStats 都会经此把整 .so 交给 JNI，
+        // 只闸住 9 个公开入口仍会漏。调用方已把空列表当"未找到"处理。
+        if (exceedsRizinSizeGuard(bytes.size)) return emptyList()
         if (!NativeEngine.active().available()) return emptyList()
         val arr = runCatching { JSONArray(NativeEngine.active().functions(bytes, elf.architecture)) }.getOrNull() ?: return emptyList()
         return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
@@ -1006,6 +1088,8 @@ internal fun EngineRuntime.decompileWithContext(workspaceId: String, editSession
 internal fun EngineRuntime.rizinImportStubHints(workspaceId: String, editSessionId: String, elf: ElfFile): Map<Long, String> {
         if (!NativeEngine.active().available()) return emptyMap()
         val bytes = runCatching { dataFor(workspaceId, editSessionId) }.getOrNull() ?: return emptyMap()
+        // Perf M6：与 rizinFunctions 同理，rzXrefs 与 disasm 提示都经此进 JNI。
+        if (exceedsRizinSizeGuard(bytes.size)) return emptyMap()
         val functions = runCatching { JSONArray(NativeEngine.active().functions(bytes, elf.architecture)) }.getOrNull() ?: return emptyMap()
         val hints = linkedMapOf<Long, String>()
         for (i in 0 until functions.length()) {

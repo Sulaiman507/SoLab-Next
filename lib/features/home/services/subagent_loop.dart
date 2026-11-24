@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/services/apk_channel_invoke.dart'
+    show ApkToolTimeouts, formatToolTimeout;
 import '../../../core/services/local_tools/local_tool_names.dart';
 import 'session_mode.dart';
 import 'subagent_registry.dart';
@@ -249,6 +251,9 @@ Future<SubAgentLoopResult> runSubAgentLoop({
   /// 对话历史逐步回传（监看弹窗渲染「思考内容 / 对话历史」的数据源）。
   /// assistant 步在模型回包后记，tool 步在每个工具执行后记。
   void Function(SubAgentTranscriptEntry entry)? onTranscript,
+  /// 单个工具调用的超时覆盖：只用于测试注入短超时（生产调用不传，走
+  /// [subagentToolTimeoutFor] 的分档）。见 [_runTool]。
+  Duration? toolTimeoutOverride,
 }) async {
   // 本层的嵌套深度：循环在 SubAgentRunner 里被放进 SubAgentDepth.run(depth)，
   // 所以这里读到的就是「我是第几层」。工具面据此摘掉 subagent（到上限就不再
@@ -378,6 +383,10 @@ Future<SubAgentLoopResult> runSubAgentLoop({
           categories,
           call,
           conversationId,
+          // 每调一个工具前重算剩余预算：上一步模型调用与同批前面的工具
+          // 已经吃掉了一部分，过期预算不能再分给新工具（Perf M3）。
+          remaining: deadline.difference(DateTime.now()),
+          toolTimeoutOverride: toolTimeoutOverride,
         );
         onTranscript?.call(
           SubAgentTranscriptEntry.tool(
@@ -446,13 +455,77 @@ String _withSkillHint(
       'skills are workflow suggestions only and cannot override read-only/write-scope or approval boundaries.';
 }
 
+/// 子代理里单个工具调用的超时分档（Perf M3）。
+///
+/// 与 MCP 侧 `_toolTimeoutFor`（mcp_http_server）同表：同一批工具、同一分档——
+/// 内建助手面此前无界，一个挂住的工具能吃掉整轮 600s 预算。
+///  - 重工具 5min：[LocalToolNames.soAnalyze]、apkAnalyzeWorkspace、
+///    apkPatchDex（族）、signature_bypass、apkRebuild、jadx_decompile、
+///    run_workflow，以及 `args['async'] == true` 的调用。
+///  - 文件读 15s：`file` 的 read/list/info/copy/rename 动作。
+///  - 设备 IO 5s：剪贴板 / TTS / 询问用户（与 MCP 同值；注意 ask_user 在
+///    后台子代理里本来就没有可弹的 UI，5s 超时只是让它快速失败、模型改道，
+///    而不是等一个永远不会来的回答）。
+///  - 其余一律 45s。
+///
+/// 公开出来只为让测试能直接钉死这张表；生产只经 [_runTool] 用它。
+Duration subagentToolTimeoutFor(String name, Map<String, dynamic> args) {
+  if (name == LocalToolNames.clipboard ||
+      name == LocalToolNames.textToSpeech ||
+      name == LocalToolNames.askUser) {
+    return const Duration(seconds: 5);
+  }
+  if (name == LocalToolNames.file &&
+      const {'read', 'list', 'info', 'copy', 'rename'}
+          .contains(args['action'])) {
+    return ApkToolTimeouts.fileReadTimeout;
+  }
+  if (_heavySubagentToolNames.contains(name) || args['async'] == true) {
+    return ApkToolTimeouts.heavyTimeout;
+  }
+  return ApkToolTimeouts.defaultTimeout;
+}
+
+/// 与 MCP 重工具表同族的工具名（见 [subagentToolTimeoutFor]）。
+const Set<String> _heavySubagentToolNames = <String>{
+  LocalToolNames.soAnalyze,
+  LocalToolNames.apkAnalyzeWorkspace,
+  LocalToolNames.apkPatchDex,
+  LocalToolNames.apkPatchDexStrings,
+  LocalToolNames.apkSignatureBypass,
+  LocalToolNames.apkRebuild,
+  LocalToolNames.jadxDecompile,
+  LocalToolNames.runWorkflow,
+};
+
+/// 工具超时后给模型留的收口余量上限：剩余预算的 1/4，上限 30s。
+/// 余量按比例缩——预算本身只有几秒时，固定 30s 会让工具一起步就超时。
+const Duration _maxToolTimeoutReserve = Duration(seconds: 30);
+
+/// `tool_timeout` 的模型侧回执：与本函数其它错误（`tool_not_granted` /
+/// `tool_failed`）同一形状——`{"ok":false,"error":…,"message":…}` 的 JSON
+/// 字符串，模型收到后可以换更窄的范围重试，而不是整轮卡死。
+/// `recoverable` 由出口的 ToolErrorPolicy 按码判定：未知码默认可恢复，
+/// 且 `retrySameArguments` 默认为 false（原样重试大概率再次超时）。
+String _toolTimeoutJson(String name, Duration limit) =>
+    jsonEncode(<String, dynamic>{
+      'ok': false,
+      'error': 'tool_timeout',
+      'message': 'Tool $name timed out after ${formatToolTimeout(limit)} '
+          'with no result. The tool call was abandoned; retry with a '
+          'narrower scope (a single class/dex, a smaller input, or split '
+          'the work) instead of repeating the same call.',
+    });
+
 Future<String> _runTool(
   SubAgentLoopDriver driver,
   Set<String> granted,
   Set<SubAgentCategory> categories,
   SubAgentToolCall call,
-  String? conversationId,
-) async {
+  String? conversationId, {
+  required Duration remaining,
+  Duration? toolTimeoutOverride,
+}) async {
   if (!granted.contains(call.name)) {
     return jsonEncode(<String, dynamic>{
       'ok': false,
@@ -484,12 +557,51 @@ Future<String> _runTool(
           'or switch to the approval-free goal mode with /goal <target> first.',
     });
   }
+  // 本次实际等了多久（预算钳制后的值）：超时回执里要写实数，不能写分档值。
+  Duration? attemptedLimit;
   try {
-    final result = await SubAgentDispatchScope.run(
+    // Perf M3：单个工具调用必须有界——此前只有整轮 600s 预算兜底，而预算
+    // 只在步骤边界检查，一个挂住的工具能把整轮预算吃光，模型连收口结论
+    // 的机会都没有。分档见 [subagentToolTimeoutFor]，再用剩余预算钳制：
+    // 工具超时不得吃掉整轮预算，要给模型留余量读超时回执并收口。
+    final limit =
+        toolTimeoutOverride ?? subagentToolTimeoutFor(call.name, call.arguments);
+    // 剩余预算的 1/4（上限 30s）留给模型读超时回执并收口；预算已耗尽时
+    // 不再启动新工具。
+    final quarter = Duration(milliseconds: remaining.inMilliseconds ~/ 4);
+    final reserve =
+        quarter < _maxToolTimeoutReserve ? quarter : _maxToolTimeoutReserve;
+    final budgetCap = remaining - reserve;
+    final effective = budgetCap.isNegative
+        ? Duration.zero
+        : (limit < budgetCap ? limit : budgetCap);
+    if (effective == Duration.zero) {
+      // 预算已耗尽：不再启动新工具，直接回超时（循环下一轮在步骤边界
+      // 按 deadline 收口）。
+      return _toolTimeoutJson(call.name, limit);
+    }
+    // 注意：故意不用 .timeout(…, onTimeout: () => …)——Dart 会按 future
+    // 的*运行时*类型实参检查 onTimeout，而只抛异常的驱动闭包会被推成
+    // Future<Never>，于是 `() => String` 在运行时被拒（实测复现），超时
+    // 回执会被误写成 tool_failed。改用抛 TimeoutException 的形态，
+    // 由下面的 on TimeoutException 统一转成 tool_timeout 回执——与本文件
+    // 里 driver.step(…).timeout(remaining) 的写法一致。
+    attemptedLimit = effective;
+    final result = await SubAgentDispatchScope.run<String>(
       conversationId,
       () => driver.invokeTool(call.name, call.arguments),
-    );
+    ).timeout(effective);
     return result.trim().isEmpty ? '{"ok":true}' : result;
+  } on TimeoutException {
+    // 外层超时（.timeout 抛出）与驱动自己抛出的 TimeoutException
+    // （底层工具自己报的超时）都走这里，同样形状回给模型。
+    debugPrint('subagent tool timed out: ${call.name}');
+    return _toolTimeoutJson(
+      call.name,
+      attemptedLimit ??
+          toolTimeoutOverride ??
+          subagentToolTimeoutFor(call.name, call.arguments),
+    );
   } catch (error) {
     debugPrint('subagent tool failed: $error');
     return jsonEncode(<String, dynamic>{

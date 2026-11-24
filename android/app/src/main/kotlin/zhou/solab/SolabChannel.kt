@@ -24,6 +24,7 @@ import java.io.File
 import java.nio.file.Files
 import java.util.Locale
 import java.util.LinkedHashMap
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 import zhou.solab.tools.SolabJadxTool
 import zhou.solab.tools.SolabApkBuildTool
@@ -51,6 +52,61 @@ class SolabChannel(
     private val context: Context,
     messenger: BinaryMessenger,
 ) : MethodChannel.MethodCallHandler {
+
+    companion object {
+        /**
+         * Perf M1（2026-11-25）：SolabChannel 是单例。旧实现里 MainActivity
+         * 每次 configureFlutterEngine 都 new 一个实例并丢弃引用；每个实例
+         * 各自持有惰性线程池（lightExecutor/heavyExecutor，下方），而线程
+         * 是 GC 根——池一旦创建就永远不回收，每次 Activity 重建（旋转、
+         * 切后台/划掉、任务移除）漏 3–6 条线程。持久引擎的 messenger 在
+         * 重建间是同一对象，直接复用；只有引擎重建导致 messenger 换了，
+         * 才 retire 旧实例（close() 停掉它的线程池）再新建。
+         */
+        @Volatile
+        private var sharedInstance: SolabChannel? = null
+
+        @Volatile
+        private var sharedMessenger: BinaryMessenger? = null
+
+        @Synchronized
+        fun getOrCreate(context: Context, messenger: BinaryMessenger): SolabChannel {
+            val existing = sharedInstance
+            if (existing != null && sharedMessenger === messenger) return existing
+            // 引擎重建换了 messenger：旧实例的通道已随旧引擎失效，停掉它的
+            // 线程池再建新实例，避免旧池线程永久泄漏。
+            existing?.close()
+            return SolabChannel(context, messenger).also {
+                sharedInstance = it
+                sharedMessenger = messenger
+            }
+        }
+
+        /**
+         * Perf M4（2026-11-25）：重型执行位的最长等待。等待的是排队时间，
+         * 不是执行时间——已获得执行位的重工具仍可无限期跑完（jadx/apktool
+         * 在 TCG 下跑数分钟不受影响）。取 5 分钟，与 Dart 侧重型工具等待
+         * 上限一致（mcp_http_server.dart _heavyToolTimeout = 5 分钟）：等
+         * 得比这更久的调用方早已被 Dart 侧放弃等待，继续排队只占着执行器
+         * 线程；超时后返回 tool_busy（可按原参数重试），不再无限排队。
+         */
+        private const val HEAVY_GATE_WAIT_TIMEOUT_MINUTES = 5L
+    }
+
+    /**
+     * Perf M1：retire 本实例——解绑通道处理器并停掉本实例的线程池。
+     * 只在 getOrCreate 判定 messenger 已更换时调用（旧引擎已死，其在途
+     * 任务的回复本就无法投递）；shutdownNow 中断在途任务，replySafely
+     * 会吞掉随后的投递异常。线程池用委托持有（下方），未初始化过的池
+     * 不会因 close() 而被凭空创建出来。
+     */
+    fun close() {
+        runCatching { channel.setMethodCallHandler(null) }
+        runCatching { progressChannel.setStreamHandler(null) }
+        runCatching { soProgressChannel.setStreamHandler(null) }
+        if (lightExecutorDelegate.isInitialized()) lightExecutor.shutdownNow()
+        if (heavyExecutorDelegate.isInitialized()) heavyExecutor.shutdownNow()
+    }
 
     // ── APK ZipFile 进程级缓存 ────────────────────────────────────────────
     // 见 ApkZipCache：句柄按 path+mtime+size 指纹失效 + 引用计数 pin
@@ -102,20 +158,24 @@ class SolabChannel(
     }
 
     /** 轻量工具池：至少 2 条线程（交互面不能被单个任务卡住），随档位放大。 */
-    private val lightExecutor: java.util.concurrent.ExecutorService by lazy {
+    private val lightExecutorDelegate = lazy {
         java.util.concurrent.Executors.newFixedThreadPool(
             maxOf(2, zhou.solab.tools.DeviceProfile.asyncTaskThreads()),
             daemonThreadFactory("solab-light"),
         )
     }
 
+    private val lightExecutor: java.util.concurrent.ExecutorService by lightExecutorDelegate
+
     /** 重型工具池：并行度按设备档位（低端 1 = 串行，中端 2，旗舰 3）。 */
-    private val heavyExecutor: java.util.concurrent.ExecutorService by lazy {
+    private val heavyExecutorDelegate = lazy {
         java.util.concurrent.Executors.newFixedThreadPool(
             zhou.solab.tools.DeviceProfile.asyncTaskThreads(),
             daemonThreadFactory("solab-heavy"),
         )
     }
+
+    private val heavyExecutor: java.util.concurrent.ExecutorService by heavyExecutorDelegate
 
     private fun executorFor(name: String): java.util.concurrent.ExecutorService =
         if (name in heavyMethods) heavyExecutor else lightExecutor
@@ -132,14 +192,33 @@ class SolabChannel(
         return action !in lightSoAnalyzeActions
     }
 
-    /** 直连原生入口也必须经过重任务闸门，不能绕过 runAsync。 */
-    private fun executeHeavy(block: () -> Unit) {
+    /**
+     * 直连原生入口也必须经过重任务闸门，不能绕过 runAsync。
+     * Perf M4：等位带超时——等不到执行位时调 onGateTimeout 回复 tool_busy，
+     * 不再 acquireUninterruptibly 无限排队。Perf M5：登记取消代际参与，
+     * 排空时自动确认停止（见 TaskCancel）。
+     */
+    private fun executeHeavy(onGateTimeout: (() -> Unit)? = null, block: () -> Unit) {
         heavyExecutor.execute {
-            heavyExecutionGate.acquireUninterruptibly()
+            zhou.solab.tools.TaskCancel.beginInvocation()
             try {
-                block()
+                val acquired = try {
+                    heavyExecutionGate.tryAcquire(HEAVY_GATE_WAIT_TIMEOUT_MINUTES, TimeUnit.MINUTES)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    false
+                }
+                if (!acquired) {
+                    onGateTimeout?.invoke()
+                    return@execute
+                }
+                try {
+                    block()
+                } finally {
+                    heavyExecutionGate.release()
+                }
             } finally {
-                heavyExecutionGate.release()
+                zhou.solab.tools.TaskCancel.endInvocation()
             }
         }
     }
@@ -226,17 +305,35 @@ class SolabChannel(
                     "stats" to jsonToMap(zhou.solab.tools.KotlinToolStats.snapshot()),
                 ),
             )
-            // 打断：AI 对话停止 / 用户取消时置位；新任务入口自动 reset
+            // 打断：AI 对话停止 / 用户取消时置位当前取消代际（见 TaskCancel）。
+            // 注意：不要在这里或任何工具入口调 reset()——那会把进行中的停止洗掉。
             "cancelTask" -> {
                 zhou.solab.tools.TaskCancel.cancel()
                 result.success(mapOf("ok" to true, "cancelled" to true))
+            }
+            // Perf M5：新一轮顶层任务开始——推进取消代际（见 TaskCancel）。
+            // 只由 Dart 侧在新一轮 agent 对话开始时调用；绝不在每次工具调用
+            // 入口调用（旧 runAsync 就是这么做的，会把进行中的停止洗掉）。
+            // 调用方须保证上一轮已结束（无在途工具）；排空自动推进已覆盖
+            // 并发停止的常见情形，本方法只是给 Dart 的显式边界。
+            "beginTask" -> {
+                zhou.solab.tools.TaskCancel.reset()
+                result.success(mapOf("ok" to true))
             }
             "analyzeApk" -> {
                 val path = arg(call, "path") as? String
                 if (path.isNullOrBlank()) {
                     result.error("invalid_args", "缺少 APK 路径", null)
                 } else {
-                    executeHeavy {
+                    executeHeavy(onGateTimeout = {
+                        replySafely(result) {
+                            result.error(
+                                "tool_busy",
+                                "Another heavy task is still running; the heavy-execution slot was not free within $HEAVY_GATE_WAIT_TIMEOUT_MINUTES minutes. This task did not start. Retry with the same arguments after a short wait.",
+                                null,
+                            )
+                        }
+                    }) {
                         try {
                             // 分析保持零附加负担：字段引用索引改为惰性后台构建
                             // （首次 field_xref 时触发，不阻塞查询），见 FieldRefsIndexStore。
@@ -335,7 +432,15 @@ class SolabChannel(
                 } else if (module !in ApkModuleAnalyzer.MODULES) {
                     result.error("invalid_module", "未知模块: $module（支持 ${ApkModuleAnalyzer.MODULES}）", null)
                 } else {
-                    executeHeavy {
+                    executeHeavy(onGateTimeout = {
+                        replySafely(result) {
+                            result.error(
+                                "tool_busy",
+                                "Another heavy task is still running; the heavy-execution slot was not free within $HEAVY_GATE_WAIT_TIMEOUT_MINUTES minutes. This task did not start. Retry with the same arguments after a short wait.",
+                                null,
+                            )
+                        }
+                    }) {
                         try {
                             val payload = ApkModuleAnalyzer.analyzeModule(
                                 context, File(path), module, classPrefix,
@@ -373,7 +478,15 @@ class SolabChannel(
                         ),
                     )
                 } else {
-                    executeHeavy {
+                    executeHeavy(onGateTimeout = {
+                        replySafely(result) {
+                            result.error(
+                                "tool_busy",
+                                "Another heavy task is still running; the heavy-execution slot was not free within $HEAVY_GATE_WAIT_TIMEOUT_MINUTES minutes. This task did not start. Retry with the same arguments after a short wait.",
+                                null,
+                            )
+                        }
+                    }) {
                         ApkInstallTool.install(context, path) { status ->
                             val ok = status["installStatus"] == "SUCCESS"
                             replySafely(result) {
@@ -1527,13 +1640,37 @@ class SolabChannel(
         call: MethodCall? = null,
         block: () -> Map<String, Any>,
     ) {
-        zhou.solab.tools.TaskCancel.reset()
+        // Perf M5：这里不再调 TaskCancel.reset()——旧代码每次工具调用入口
+        // 都清标志，并发工具一启动就把用户刚点的停止洗掉。代际推进只发生在
+        // 真正的顶层边界（通道方法 "beginTask"，或本代际调用排空时自动推进）。
         executorFor(name).execute {
+            zhou.solab.tools.TaskCancel.beginInvocation()
             val needsHeavyPermit = needsHeavyPermit(name, call)
             var heavyPermitAcquired = false
             try {
                 if (needsHeavyPermit) {
-                    heavyExecutionGate.acquire()
+                    // Perf M4：等位带超时——等不到执行位时回 tool_busy（可按原
+                    // 参数重试），不再 acquire() 无限排队。等的是排队时间，
+                    // 已在执行的重工具本身不受限（见 HEAVY_GATE_WAIT_TIMEOUT_MINUTES）。
+                    val acquired = try {
+                        heavyExecutionGate.tryAcquire(HEAVY_GATE_WAIT_TIMEOUT_MINUTES, TimeUnit.MINUTES)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        false
+                    }
+                    if (!acquired) {
+                        replySafely(result) {
+                            result.success(
+                                mapOf(
+                                    "ok" to false,
+                                    "error" to "tool_busy",
+                                    "message" to "Another heavy task is still running; the heavy-execution slot was not free within $HEAVY_GATE_WAIT_TIMEOUT_MINUTES minutes. This task did not start and holds no memory. Retry with the same arguments after a short wait.",
+                                    "retrySameArguments" to true,
+                                ),
+                            )
+                        }
+                        return@execute
+                    }
                     heavyPermitAcquired = true
                 }
                 // 堆压保底：GC 后可用堆低于 growth limit 的 10% 时拒绝重任务并给出明确
@@ -1660,6 +1797,8 @@ class SolabChannel(
                 }
             } finally {
                 if (heavyPermitAcquired) heavyExecutionGate.release()
+                // Perf M5：与入口 beginInvocation() 配对；排空时自动确认停止。
+                zhou.solab.tools.TaskCancel.endInvocation()
             }
         }
     }

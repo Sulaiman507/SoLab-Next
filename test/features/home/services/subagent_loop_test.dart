@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -270,6 +271,141 @@ void main() {
     expect(result.steps, 1);
     expect(stepCalls, 1);
     expect(result.transcript.length, 1);
+  });
+
+  test('单工具超时分档与 MCP 同表（Perf M3）', () {
+    expect(
+      subagentToolTimeoutFor(LocalToolNames.jadxDecompile, <String, dynamic>{}),
+      const Duration(minutes: 5),
+    );
+    expect(
+      subagentToolTimeoutFor(LocalToolNames.soAnalyze, <String, dynamic>{}),
+      const Duration(minutes: 5),
+    );
+    expect(
+      subagentToolTimeoutFor(LocalToolNames.apkRebuild, <String, dynamic>{}),
+      const Duration(minutes: 5),
+    );
+    expect(
+      subagentToolTimeoutFor(LocalToolNames.runWorkflow, <String, dynamic>{}),
+      const Duration(minutes: 5),
+    );
+    expect(
+      subagentToolTimeoutFor(
+        LocalToolNames.apkAnalyzeWorkspace,
+        <String, dynamic>{},
+      ),
+      const Duration(minutes: 5),
+    );
+    expect(
+      subagentToolTimeoutFor(LocalToolNames.todoRead, <String, dynamic>{}),
+      const Duration(seconds: 45),
+    );
+    expect(
+      subagentToolTimeoutFor(LocalToolNames.file, <String, dynamic>{
+        'action': 'read',
+      }),
+      const Duration(seconds: 15),
+    );
+    expect(
+      subagentToolTimeoutFor(LocalToolNames.file, <String, dynamic>{
+        'action': 'write',
+      }),
+      const Duration(seconds: 45),
+    );
+    expect(
+      subagentToolTimeoutFor(LocalToolNames.clipboard, <String, dynamic>{}),
+      const Duration(seconds: 5),
+    );
+    expect(
+      subagentToolTimeoutFor(LocalToolNames.todoRead, <String, dynamic>{
+        'async': true,
+      }),
+      const Duration(minutes: 5),
+    );
+  });
+
+  test('工具挂住：按单工具超时回 tool_timeout，循环继续收口，不吃掉整轮预算', () async {
+    final seen = <String>[];
+    final started = DateTime.now();
+    final driver = SubAgentLoopDriver(
+      step: ({required messages, required tools}) async {
+        if (messages.length <= 2) {
+          return SubAgentStep(toolCalls: [_call(LocalToolNames.todoRead)]);
+        }
+        seen.add(messages.last['content']?.toString() ?? '');
+        return const SubAgentStep(text: '收到超时，改用窄范围重试');
+      },
+      invokeTool: (name, args) => Completer<String>().future, // 永不回包
+    );
+    final result = await runSubAgentLoop(
+      driver: driver,
+      categories: const <SubAgentCategory>{SubAgentCategory.read},
+      maxSteps: 4,
+      timeoutMs: 5000,
+      systemPrompt: 'system',
+      userPrompt: 'task',
+      toolTimeoutOverride: const Duration(milliseconds: 50),
+    );
+    expect(result.ok, isTrue);
+    expect(result.text, '收到超时，改用窄范围重试');
+    expect(seen.single, contains('tool_timeout'));
+    expect(seen.single, contains('"ok":false'));
+    // 注入的 50ms 超时生效：整轮远快于 5s 预算就收口了。
+    expect(
+      DateTime.now().difference(started),
+      lessThan(const Duration(seconds: 2)),
+    );
+  });
+
+  test('剩余预算钳制：挂住的工具不得吃掉整轮预算', () async {
+    final started = DateTime.now();
+    final driver = SubAgentLoopDriver(
+      step: ({required messages, required tools}) async =>
+          SubAgentStep(toolCalls: [_call(LocalToolNames.todoRead)]),
+      invokeTool: (name, args) => Completer<String>().future, // 永不回包
+    );
+    final result = await runSubAgentLoop(
+      driver: driver,
+      categories: const <SubAgentCategory>{SubAgentCategory.read},
+      maxSteps: 64,
+      timeoutMs: 300,
+      systemPrompt: 'system',
+      userPrompt: 'task',
+    );
+    // 45s 默认档被 300ms 预算钳制到 ~225ms：整轮以 timeout 收口，
+    // 远快于无界等待（此前一个挂住的工具能把 600s 预算吃光）。
+    expect(result.status, SubAgentStatus.timeout);
+    expect(
+      DateTime.now().difference(started),
+      lessThan(const Duration(seconds: 2)),
+    );
+  });
+
+  test('驱动自己抛 TimeoutException 也转成 tool_timeout，不是 tool_failed', () async {
+    final seen = <String>[];
+    final driver = SubAgentLoopDriver(
+      step: ({required messages, required tools}) async {
+        if (messages.length <= 2) {
+          return SubAgentStep(toolCalls: [_call(LocalToolNames.todoRead)]);
+        }
+        seen.add(messages.last['content']?.toString() ?? '');
+        return const SubAgentStep(text: 'ok');
+      },
+      invokeTool: (name, args) async =>
+          throw TimeoutException('native timed out'),
+    );
+    final result = await runSubAgentLoop(
+      driver: driver,
+      categories: const <SubAgentCategory>{SubAgentCategory.read},
+      maxSteps: 4,
+      timeoutMs: 5000,
+      systemPrompt: 'system',
+      userPrompt: 'task',
+    );
+    expect(result.ok, isTrue);
+    expect(seen.single, contains('tool_timeout'));
+    expect(seen.single, isNot(contains('tool_failed')));
   });
 
   test('用户中止：同一批工具里，还没开始的那些不再执行', () async {

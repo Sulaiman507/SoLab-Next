@@ -179,6 +179,57 @@ class McpHttpServer extends ChangeNotifier {
   static const Duration _defaultToolTimeout = Duration(seconds: 45);
   static const Duration _fileToolTimeout = Duration(seconds: 15);
   static const Duration _heavyToolTimeout = Duration(minutes: 5);
+
+  /// Perf M7 (2026-11-25): APK-toolchain timeout — 15 min.
+  ///
+  /// A single jadx/apktool step under TCG (software CPU emulation, no
+  /// hardware acceleration on this phone) routinely takes several minutes,
+  /// so the old caps fired while the native task was still legitimately
+  /// running — the 5 min heavy cap, and worse the 45 s default that most
+  /// APK tools actually got, because _toolTimeoutFor only listed five
+  /// names (jadx_decompile was not among them). The timeout ends the
+  /// wait, not the task: the native job kept running as a zombie holding
+  /// hundreds of MB, then blocked the next heavy tool via _heavyOpsGate
+  /// until it finished or the 2-minute cooldown expired.
+  /// 15 min is ~3x the old cap: it fits real TCG timings for a full jadx
+  /// / apktool pass on a real-world APK with headroom, while still
+  /// bounding the wait. Only the APK toolchain moves; runWorkflow and
+  /// async non-APK tools keep the 5 min heavy cap, everything else keeps
+  /// its timeout.
+  /// The timeout still does NOT cancel the underlying task: the only Dart
+  /// cancel is the global ApkToolchainService.cancelTask() flag, which has
+  /// no per-task scope and whose checkpoints don't even exist in jadx /
+  /// apktool — so wiring it on timeout would risk killing an unrelated
+  /// in-app task while not stopping the zombie. It stays unwired until a
+  /// per-task cancel token exists (Kotlin-side work, see _timeoutDetails).
+  static const Duration _apkToolTimeout = Duration(minutes: 15);
+
+  /// Tools whose execution runs the native APK toolchain (jadx / apktool /
+  /// dex / SO engines) and can legitimately take minutes under TCG.
+  /// Deliberately a name list, not just _isHeavyCall: the heavy set is
+  /// action-dependent (light so_analyze reads are not heavy) and
+  /// ToolLanePolicy.heavyMemoryTools even misses 'class_outline' (it lists
+  /// the stale 'dex_class_outline'), so a name list is the only way every
+  /// APK tool reliably gets the long timeout. _isHeavyCall stays as a
+  /// backstop for other heavy tools (e.g. rz_functions).
+  static const Set<String> _apkToolTimeoutNames = <String>{
+    LocalToolNames.jadxDecompile,
+    LocalToolNames.apkRebuild,
+    LocalToolNames.apkAnalyzeWorkspace,
+    LocalToolNames.apkPatchDex,
+    LocalToolNames.apkPatchDexStrings,
+    LocalToolNames.apkPatchManifest,
+    LocalToolNames.apkSignatureBypass,
+    LocalToolNames.apkSign,
+    LocalToolNames.soAnalyze,
+    LocalToolNames.soPatchIntoApk,
+    LocalToolNames.dexSearch,
+    LocalToolNames.dexXref,
+    LocalToolNames.classOutline,
+    LocalToolNames.stringScan,
+    LocalToolNames.smaliRead,
+    LocalToolNames.apkArchive,
+  };
   static const Duration _adaptiveInlineWindow = Duration(milliseconds: 300);
   static const Set<String> _adaptiveToolIds = <String>{
     LocalToolNames.apkPatchDex,
@@ -1692,23 +1743,93 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       // 指纹，客户端网络恢复后可用相同参数重试而不被 LOOP_DETECTED 拦。
       _loopGuardFor(loopGuardKey ?? analyzerContextKey).forget(name, args);
       final message = error is TimeoutException
-          ? 'TOOL_BUSY_TIMEOUT: $name did not finish within '
-                '${error.duration?.inSeconds ?? 0}s. This is NOT a tool '
-                'failure: the call was likely still queued behind a heavy '
-                'task (blutter/dex/rebuild) or simply running long. The '
-                'native task keeps running; retry the same call after a '
-                'short wait.'
+          ? _timeoutMessage(name, error.duration ?? _toolTimeoutFor(name, args))
           : 'TOOL_EXCEPTION: $name :: ${error.toString()} :: $stack';
       return _toolTextResult(
         _toolErrorOutput(
           error is TimeoutException ? 'tool_busy_timeout' : 'tool_exception',
           message,
           tool: name,
-          details: <String, dynamic>{'toolName': name},
+          details: error is TimeoutException
+              ? _timeoutDetails(
+                  name,
+                  error.duration ?? _toolTimeoutFor(name, args),
+                  heavy: _isHeavyCall(name, args),
+                )
+              : <String, dynamic>{'toolName': name},
         ),
         isError: true,
       );
     }
+  }
+
+  /// Perf M7: timeout error text — names the tool, the timeout that fired,
+  /// and the fate of the underlying task. The task is NOT cancelled on
+  /// timeout and is still running: the only Dart cancel is the global
+  /// ApkToolchainService.cancelTask() flag, which has no per-task scope
+  /// (firing it here could kill an unrelated in-app task that started
+  /// after the timeout) and whose checkpoints don't even exist in jadx /
+  /// apktool (only so_analyze dispatch and DexIo check the flag), so it
+  /// would not stop the zombie this timeout is about. Until a per-task
+  /// cancel token exists, the honest error says "still running", and a
+  /// heavy tool keeps the heavy lane blocked until it finishes or the
+  /// 2-minute cooldown expires — the client should wait, not resend.
+  static String _timeoutMessage(String name, Duration timeout) {
+    return 'TOOL_BUSY_TIMEOUT: $name did not finish within '
+        '${_formatTimeout(timeout)}. This is NOT a tool failure: the call '
+        'was likely still queued behind a heavy task (blutter/dex/rebuild) '
+        'or simply running long. The underlying task was NOT cancelled and '
+        'is still running — a timeout only ends the wait, not the task. '
+        'Do not resend the same call immediately: for a heavy tool the '
+        'lane stays blocked until the task finishes or the cooldown '
+        'expires; wait, then retry, or poll mcp_task_status if you have a taskId.';
+  }
+
+  /// Perf M7: structured timeout facts, so a programmatic client does not
+  /// have to parse the message. `taskCancelled` is false by design (see
+  /// [_timeoutMessage]); `heavyLaneCooldownSeconds` is present only for
+  /// heavy calls, whose lane stays isolated after a timeout.
+  static Map<String, dynamic> _timeoutDetails(
+    String name,
+    Duration timeout, {
+    required bool heavy,
+  }) {
+    return <String, dynamic>{
+      'toolName': name,
+      'timeoutSeconds': timeout.inSeconds,
+      'timeoutMs': timeout.inMilliseconds,
+      'taskCancelled': false,
+      'underlyingTask': 'still_running',
+      if (heavy)
+        'heavyLaneCooldownSeconds': _laneRecoveryCooldown.inSeconds,
+    };
+  }
+
+  static String _formatTimeout(Duration timeout) {
+    if (timeout.inMilliseconds < 1000) return '${timeout.inMilliseconds}ms';
+    final seconds = timeout.inSeconds;
+    if (seconds < 60) return '${seconds}s';
+    final minutes = seconds ~/ 60;
+    final rest = seconds % 60;
+    return rest == 0
+        ? '$seconds s ($minutes min)'
+        : '$seconds s ($minutes min ${rest}s)';
+  }
+
+  /// Only for tests: build the timeout error envelope _callTool returns
+  /// (same code, message and details — single source, no HTTP round trip).
+  @visibleForTesting
+  String debugTimeoutError(
+    String name,
+    Duration timeout, {
+    required bool heavy,
+  }) {
+    return _toolErrorOutput(
+      'tool_busy_timeout',
+      _timeoutMessage(name, timeout),
+      tool: name,
+      details: _timeoutDetails(name, timeout, heavy: heavy),
+    );
   }
 
   Map<String, dynamic> _toolArguments(Object? raw) {
@@ -2223,7 +2344,55 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     });
   }
 
+  /// Test-only timeout override: when set, every tool gets this timeout
+  /// instead of its production value, so tests can force a fast timeout
+  /// against a fake slow task without shortening any production timeout.
+  /// Always reset it in tearDown — a leaked override would silently
+  /// shorten real timeouts for every later test in the same isolate.
+  Duration? _debugTimeoutOverride;
+
+  /// Only for tests: set/clear the timeout override (see [_debugTimeoutOverride]).
+  @visibleForTesting
+  set debugTimeoutOverride(Duration? value) => _debugTimeoutOverride = value;
+
+  /// Only for tests: the timeout a tool call would get (production values
+  /// unless [debugTimeoutOverride] is set).
+  @visibleForTesting
+  Duration debugToolTimeoutFor(
+    String name, [
+    Map<String, dynamic> args = const <String, dynamic>{},
+  ]) =>
+      _toolTimeoutFor(name, args);
+
+  /// Only for tests: run a task through the same enqueue / timeout / gate
+  /// machinery a real tool call uses, with a fake task body. Lets tests
+  /// prove a timeout releases the lane gate without waiting out a real
+  /// 15-minute timeout. Read calls always use gate 0 (single-threaded
+  /// tests; no HTTP traffic shares the gates in this file).
+  @visibleForTesting
+  Future<T> debugEnqueueToolCall<T>(
+    String name,
+    Map<String, dynamic> args,
+    Future<T> Function() task, {
+    required bool isReadOnly,
+  }) {
+    return _enqueueToolCall(
+      name,
+      args,
+      task,
+      readGateIndex: isReadOnly ? 0 : null,
+      isReadOnly: isReadOnly,
+    );
+  }
+
+  /// Only for tests: the write-lane blocked marker (set when a heavy tool
+  /// times out and kept until the zombie finishes or the cooldown expires).
+  @visibleForTesting
+  String? get debugBlockedWriteToolName => _blockedWriteToolName;
+
   Duration _toolTimeoutFor(String name, Map<String, dynamic> args) {
+    final override = _debugTimeoutOverride;
+    if (override != null) return override;
     // D1：设备 IO（剪贴板/TTS/询问用户）走平台通道，5s 硬超时——45s 的默认值
     // 让一次通道挂起就吃掉整条链路两分钟。
     if (_deviceIoToolIds.contains(name)) return _deviceIoToolTimeout;
@@ -2237,15 +2406,17 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         }.contains(args['action'])) {
       return _fileToolTimeout;
     }
-    if (name == LocalToolNames.soAnalyze ||
-        name == LocalToolNames.apkAnalyzeWorkspace ||
-        name == LocalToolNames.apkPatchDex ||
-        name == LocalToolNames.apkSignatureBypass ||
-        name == LocalToolNames.apkRebuild ||
-        // 工作流是用户自建的图：delay 节点最长 300s、HTTP 30s，还能串多个
-        // AI 节点——45s 默认档必然误杀（超时后整条通道还要隔离冷却）。
-        name == LocalToolNames.runWorkflow ||
-        args['async'] == true) {
+    // Perf M7: APK toolchain tools get the long timeout (15 min). The old
+    // list only named five tools, so jadx_decompile / dex_search /
+    // apk_sign / patch_apk_dex_strings and the rest silently fell through
+    // to the 45 s default — the exact timeout the audit saw firing under TCG.
+    if (_apkToolTimeoutNames.contains(name) || _isHeavyCall(name, args)) {
+      return _apkToolTimeout;
+    }
+    if (name == LocalToolNames.runWorkflow || args['async'] == true) {
+      // 工作流是用户自建的图：delay 节点最长 300s、HTTP 30s，还能串多个
+      // AI 节点——45s 默认档必然误杀（超时后整条通道还要隔离冷却）。
+      // 非 APK 工具，Perf M7 不动它：仍是 5 分钟重档。
       return _heavyToolTimeout;
     }
     return _defaultToolTimeout;
@@ -2760,7 +2931,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
             'arguments': <String, dynamic>{'taskId': details!['taskId']},
           'tool': taskStatusTool,
           'reason':
-              'Task still running in the background (a timeout only ends the wait, not the task): if you have a taskId, poll with mcp_task_status; '
+              'Task still running in the background — a timeout only ends the wait, not the task, and the underlying task was NOT cancelled (no per-task cancel exists for APK tools yet): if you have a taskId, poll with mcp_task_status; '
               'without a taskId this is a sync call — wait a moment and resend the same call (it was removed from the loop window, so resending is allowed).',
         };
       case 'tool_lane_blocked':
