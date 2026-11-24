@@ -123,8 +123,10 @@ jobs:
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "版本号: $VERSION"
       # 如果有签名密钥，写入密钥文件
+      # 注意：步骤自身的 env 在 if 求值时不可见（if 只认 workflow/job 级 env），
+      # 所以条件必须直接读 secrets，否则恒为假、步骤永远跳过（2026-11-24 审计发现）。
       - name: 🔑 写入签名密钥
-        if: ${{ env.SIGN_KEYSTORE_BASE64 != '' }}
+        if: ${{ secrets.SIGN_KEYSTORE_BASE64 != '' }}
         env:
           SIGN_KEYSTORE_BASE64: ${{ secrets.SIGN_KEYSTORE_BASE64 }}
         run: |
