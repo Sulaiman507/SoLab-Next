@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:solab/core/database/app_database.dart';
 import 'package:solab/core/database/extension_entity_store.dart';
+import 'package:solab/core/models/assistant.dart';
 import 'package:solab/core/models/memory_entry.dart';
 import 'package:solab/core/models/workspace.dart';
 import 'package:solab/core/providers/workspace_provider.dart';
@@ -16,8 +17,10 @@ import 'package:solab/core/services/workspace/isolated_pending_memories.dart';
 import 'package:solab/core/services/workspace/isolated_workspace_gate.dart';
 import 'package:solab/core/services/workspace/project_scope.dart';
 import 'package:solab/features/home/services/isolated_workspace_wipe.dart';
+import 'package:solab/features/home/services/local_tools_service.dart';
 import 'package:solab/features/home/services/session_mode.dart';
 import 'package:solab/features/home/services/todo_store.dart';
+import 'package:solab/features/solab_apk/assistant/builtin_assistant.dart';
 import 'package:solab/features/solab_apk/services/apk_patch_memory_service.dart';
 import 'package:solab/features/solab_apk/services/apk_workspace_binding_service.dart';
 
@@ -477,6 +480,237 @@ void main() {
       expect(provider.byId(Workspace.defaultId), isNotNull);
       await provider.delete(Workspace.defaultId);
       expect(provider.byId(Workspace.defaultId), isNotNull);
+    });
+  });
+
+  group('隐式目标解析（审计 C1）', () {
+    const channel = MethodChannel('solab/workspace');
+    const pathProviderChannel = MethodChannel(
+      'plugins.flutter.io/path_provider',
+    );
+    const assistant = Assistant(
+      id: 'c1-audit',
+      name: 'C1 audit',
+      localToolIds: <String>[LocalToolNames.apkPatchDex],
+    );
+
+    late Directory appDataDir;
+    late Directory rootA;
+    late Directory rootB;
+    late List<String> channelCalls;
+    late List<String> channelPaths;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      appDataDir = await Directory.systemTemp.createTemp('kelivo_c1_app_');
+      rootA = await Directory.systemTemp.createTemp('kelivo_c1_wsa_');
+      rootB = await Directory.systemTemp.createTemp('kelivo_c1_wsb_');
+      channelCalls = <String>[];
+      channelPaths = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            pathProviderChannel,
+            (call) async => appDataDir.path,
+          );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            channelCalls.add(call.method);
+            final args = call.arguments;
+            if (args is Map && args['path'] is String) {
+              channelPaths.add(args['path'] as String);
+            }
+            if (call.method == 'patchDexMethods') {
+              return <String, Object?>{'ok': true};
+            }
+            return <String, Object?>{'ok': false, 'error': 'unmocked'};
+          });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(pathProviderChannel, null);
+    });
+
+    /// 在隔离工作区 ws-a 内，不带路径调一次 patch_apk_dex_methods（dryRun）。
+    Future<String?> callPatchDexNoPath() {
+      return ProjectScope.run('ws-a', rootA.path, () async {
+        return LocalToolsService.tryHandleToolCall(
+          LocalToolNames.apkPatchDex,
+          <String, dynamic>{
+            'dryRun': true,
+            'voidMethods': <String>['Lcom/example/Test;->foo()V'],
+          },
+          assistant,
+          conversationId: 'conv-c1',
+        );
+      }, isolated: true);
+    }
+
+    Future<void> setActive(String path) {
+      return ApkWorkspaceBindingService.runInScope('conv-c1', () async {
+        await ApkWorkspaceBindingService.setActiveApkPath(path);
+      });
+    }
+
+    Future<String?> readActive() {
+      return ApkWorkspaceBindingService.runInScope('conv-c1', () async {
+        return ApkWorkspaceBindingService.activeApkPath();
+      });
+    }
+
+    test('allowsAmbientTarget：根内放行、根外拒绝', () {
+      // 非隔离：恒放行。
+      expect(
+        IsolatedWorkspaceGate.allowsAmbientTarget('/anywhere/app.apk'),
+        isTrue,
+      );
+      ProjectScope.run('ws-a', '/ws/a', () {
+        expect(
+          IsolatedWorkspaceGate.allowsAmbientTarget('/ws/a/app.apk'),
+          isTrue,
+        );
+        expect(
+          IsolatedWorkspaceGate.allowsAmbientTarget('/ws/a/sub/app.apk'),
+          isTrue,
+        );
+        expect(
+          IsolatedWorkspaceGate.allowsAmbientTarget('/ws/b/app.apk'),
+          isFalse,
+        );
+        expect(
+          IsolatedWorkspaceGate.allowsAmbientTarget('/workspace/app.apk'),
+          isTrue,
+        );
+        expect(
+          IsolatedWorkspaceGate.allowsAmbientTarget('/workspace/../b/app.apk'),
+          isFalse,
+        );
+        expect(
+          IsolatedWorkspaceGate.allowsAmbientTarget('sub/app.apk'),
+          isTrue,
+        );
+        expect(
+          IsolatedWorkspaceGate.allowsAmbientTarget('../outside.apk'),
+          isFalse,
+        );
+      }, isolated: true);
+      // 隔离但根未解析：fail-closed。
+      ProjectScope.run('ws-a', null, () {
+        expect(
+          IsolatedWorkspaceGate.allowsAmbientTarget('/ws/a/app.apk'),
+          isFalse,
+        );
+      }, isolated: true);
+    });
+
+    test('patch_apk_dex_methods 的 schema 声明 apkPath', () {
+      final defs = LocalToolsService.buildToolDefinitions(
+        assistant: BuiltinApkMod.definition(),
+        supportsTools: true,
+      );
+      final def = defs.firstWhere(
+        (d) => (d['function'] as Map)['name'] == LocalToolNames.apkPatchDex,
+      );
+      final properties =
+          ((def['function'] as Map)['parameters'] as Map)['properties'] as Map;
+      expect(properties.containsKey('apkPath'), isTrue);
+    });
+
+    test('隔离工作区：active 指向根外 APK 时拒绝，不调原生、不改绑', () async {
+      final foreign = File('${rootB.path}/app.apk')
+        ..writeAsBytesSync(<int>[0x50, 0x4b]);
+      await setActive(foreign.path);
+
+      final raw = await callPatchDexNoPath();
+      expect(raw, isNotNull);
+      expect(raw, contains('isolated_workspace_ambient_target_denied'));
+      expect(
+        channelCalls,
+        isEmpty,
+        reason: '拒绝发生在解析层，原生补丁根本没跑',
+      );
+      expect(await readActive(), foreign.path, reason: '不改绑、不清除');
+    });
+
+    test('隔离工作区：台账回退不指向别的空间的产物，也不改绑', () async {
+      // 外空间产物：真实存在、打标 ws-b。
+      final foreignOut = File('${rootB.path}/out-b.apk')
+        ..writeAsBytesSync(<int>[0x50, 0x4b]);
+      await ProjectScope.run('ws-b', rootB.path, () async {
+        await ApkWorkspaceBindingService.recordSignedBuild(
+          source: 'b.apk',
+          output: foreignOut.path,
+        );
+      }, isolated: true);
+      // active 指向已删的外空间文件（触发自愈回退）。
+      await setActive('${rootB.path}/missing.apk');
+
+      final raw = await callPatchDexNoPath();
+      expect(raw, isNotNull);
+      expect(raw, contains('isolated_workspace_ambient_target_denied'));
+      expect(channelCalls, isEmpty);
+      // stale 指针按既有缺失语义清除——但绝不是改绑到外空间成品。
+      expect(await readActive(), isNull);
+      final builds = await ApkWorkspaceBindingService.readBuilds();
+      expect(builds, hasLength(1));
+      expect(builds.single['workspaceId'], 'ws-b');
+      expect(builds.single['output'], foreignOut.path);
+    });
+
+    test('隔离工作区：active 缺失时自愈到本工作区产物并改绑', () async {
+      final ownOut = File('${rootA.path}/out-a.apk')
+        ..writeAsBytesSync(<int>[0x50, 0x4b]);
+      await ProjectScope.run('ws-a', rootA.path, () async {
+        await ApkWorkspaceBindingService.recordSignedBuild(
+          source: 'a.apk',
+          output: ownOut.path,
+        );
+      }, isolated: true);
+      await setActive('${rootA.path}/missing.apk');
+
+      final raw = await callPatchDexNoPath();
+      expect(raw, isNotNull);
+      expect(raw, isNot(contains('isolated_workspace_ambient_target_denied')));
+      expect(channelCalls, contains('patchDexMethods'));
+      expect(channelPaths.single, ownOut.path);
+      expect(await readActive(), ownOut.path);
+    });
+
+    test('隔离工作区：active 指向根内 APK 时放行', () async {
+      final own = File('${rootA.path}/app.apk')
+        ..writeAsBytesSync(<int>[0x50, 0x4b]);
+      await setActive(own.path);
+
+      final raw = await callPatchDexNoPath();
+      expect(raw, isNotNull);
+      expect(raw, isNot(contains('isolated_workspace_ambient_target_denied')));
+      expect(channelCalls, contains('patchDexMethods'));
+      expect(channelPaths.single, own.path);
+    });
+
+    test('非隔离工作区：active 指向根外 APK 时仍按旧行为放行', () async {
+      final foreign = File('${rootB.path}/app.apk')
+        ..writeAsBytesSync(<int>[0x50, 0x4b]);
+      await setActive(foreign.path);
+
+      // 同一组装、同一会话，但不隔离：解析器必须保持旧行为（放行根外目标）。
+      final raw = await ProjectScope.run('ws-a', rootA.path, () async {
+        return LocalToolsService.tryHandleToolCall(
+          LocalToolNames.apkPatchDex,
+          <String, dynamic>{
+            'dryRun': true,
+            'voidMethods': <String>['Lcom/example/Test;->foo()V'],
+          },
+          assistant,
+          conversationId: 'conv-c1',
+        );
+      });
+      expect(raw, isNotNull);
+      expect(raw, isNot(contains('isolated_workspace_ambient_target_denied')));
+      expect(channelCalls, contains('patchDexMethods'));
+      expect(channelPaths.single, foreign.path);
     });
   });
 }

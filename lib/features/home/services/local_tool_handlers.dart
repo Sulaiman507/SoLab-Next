@@ -1102,6 +1102,19 @@ Future<(String?, String?)> _resolveLocalApkPath(
   ChatService? chatService, {
   bool bindActive = true,
 }) async {
+  // 隔离工作区（用户 2026-11-24，审计 C1）：门禁只看入参，模型没写路径时
+  // 解析器自己找到的目标（当前 APK、台账回退、报告源包、工作目录单包）
+  // 绕过了门禁——下面每个隐式候选都要过同一道根检查；显式绝对路径也只认
+  // 当前隔离根（不再认全局工作台目录）。非隔离时以下检查全部短路，行为不变。
+  final isolated = ProjectScope.currentIsolated;
+  final isolatedRoot = isolated ? ProjectScope.currentRoot : null;
+  if (isolated && (isolatedRoot == null || isolatedRoot.isEmpty)) {
+    // 隔离已确认但根未解析：fail-closed（与 IsolatedWorkspaceGate 同口径）。
+    return (
+      null,
+      'isolated_workspace_root_unresolved: This workspace is isolated but its directory could not be resolved; the APK could not be located. Ask the user to open the workspace and set its directory first.',
+    );
+  }
   var explicit = (args['apkPath'] ?? args['path'] ?? '').toString().trim();
   if (explicit.isNotEmpty) {
     // zone 别名（/workspace、/chat、/tmp）先归一（v6 D5 / F-33）。
@@ -1111,7 +1124,12 @@ Future<(String?, String?)> _resolveLocalApkPath(
       // P0-A 铁律：绝对路径必须位于**某个**已声明根内（工作台全局目录或
       // 当前 zone 根）。v6 D3 / F-31：只认一个根时，设备工作目录里的 APK
       // 会报路径越界，而 workbench 报告读的正是那处——多根命中即接受。
-      final roots = await ApkWorkspaceBindingService.resolutionRoots();
+      // 隔离工作区（审计 C1）：只认当前隔离根——全局工作台目录在根外，
+      // 显式路径也不得越界（门禁在处理器之前已按同一口径拦过，这里是第二道；
+      // run_task_command 的 apkPath 也走这里，Shell 本身仍开放）。
+      final roots = isolated
+          ? <String>[isolatedRoot!]
+          : await ApkWorkspaceBindingService.resolutionRoots();
       if (roots.isEmpty) {
         return (
           null,
@@ -1194,17 +1212,32 @@ Future<(String?, String?)> _resolveLocalApkPath(
   }
   final active = await ApkWorkspaceBindingService.activeApkPath();
   if (active != null) {
-    if (await File(active).exists()) return (active, null);
+    // 隔离工作区（审计 C1）：active 是隐式目标——存在且落在根内才可用；
+    // 根外 active 视为「不可用」，走与「缺失」相同的台账自愈回退（但不做
+    // regenerate、不报缺失——active 本身还在，只是不能用；也不清链头，
+    // 避免隔离内的一次调用静默改写别的会话/工作区的绑定）。
+    final activeExists = await File(active).exists();
+    final activeInRoot =
+        !isolated || IsolatedWorkspaceGate.allowsAmbientTarget(active);
+    if (activeExists && activeInRoot) return (active, null);
     // 链头自愈：active 指向的产物已被清理/删除（自动清中间包、手动删除、
     // 清理工具回收）时，回退到产物索引中仍存在的最新产物并同步修正链头，
     // 防止整条工具链因产物缺失硬中断。
+    // 隔离工作区（审计 C1）：回退只取本工作区打标的条目
+    // （_filterBuildsByWorkspace，未打标旧条目不可见），且输出必须落在根内
+    // ——绝不静默改绑到别的空间的产物。
     final builds = await ApkWorkspaceBindingService.readBuilds();
-    for (final build in builds) {
+    final visibleBuilds = isolated ? _filterBuildsByWorkspace(builds) : builds;
+    for (final build in visibleBuilds) {
       final candidate = build['output']?.toString();
       if (candidate == null || candidate.isEmpty || candidate == active) {
         continue;
       }
       if (build['exists'] == true) {
+        if (isolated &&
+            !IsolatedWorkspaceGate.allowsAmbientTarget(candidate)) {
+          continue;
+        }
         // 读类工具（bindActive=false）只借用存活产物解析路径，不抢链头——
         // 自愈改绑会把「下一个补丁打到哪个包」静默换掉。
         if (bindActive) {
@@ -1213,12 +1246,20 @@ Future<(String?, String?)> _resolveLocalApkPath(
         return (candidate, null);
       }
     }
-    final regenerated = await _tryRegenerateSignatureArtifact(active);
-    if (regenerated != null) return (regenerated, null);
-    if (bindActive) {
+    // regenerate 的输入是 active 本身；active 在根外时不允许拿它再生
+    // （会在根外读写）。只有根内 active 缺失时才允许。
+    if (!activeExists && activeInRoot) {
+      final regenerated = await _tryRegenerateSignatureArtifact(active);
+      if (regenerated != null) return (regenerated, null);
+    }
+    if (bindActive && !activeExists) {
       await ApkWorkspaceBindingService.clearActiveApkPath();
     }
-    return (null, await _missingLocalApkMessage(active));
+    // 隔离 + active 在根外：缺失提示会暴露根外路径并把模型引回根外——
+    // 不返回，继续向下找根内目标；都没有才在末尾统一拒绝。
+    if (!activeExists && activeInRoot) {
+      return (null, await _missingLocalApkMessage(active));
+    }
   }
   final report = await ApkWorkspaceService.readReport();
   final repository = chatService?.chatRepositoryOrNull;
@@ -1228,8 +1269,16 @@ Future<(String?, String?)> _resolveLocalApkPath(
     ).findBySha256((report['sha256'] ?? '').toString());
     final sourcePath = project?.sourcePath;
     if (sourcePath != null && sourcePath.isNotEmpty) {
-      if (await File(sourcePath).exists()) return (sourcePath, null);
-      return (null, await _missingLocalApkMessage(sourcePath));
+      // 隔离工作区（审计 C1）：报告源包是隐式目标——必须落在根内；根外
+      // （如 MCP Home 的挂载包）直接跳过，继续向下找根内目标。
+      if (isolated &&
+          !IsolatedWorkspaceGate.allowsAmbientTarget(sourcePath)) {
+        // 跳过，不返回、不报错。
+      } else if (await File(sourcePath).exists()) {
+        return (sourcePath, null);
+      } else {
+        return (null, await _missingLocalApkMessage(sourcePath));
+      }
     }
   }
   var workspaceApks = await ApkWorkspaceBindingService.listApks();
@@ -1243,10 +1292,15 @@ Future<(String?, String?)> _resolveLocalApkPath(
   if (workspaceApks.length == 1) {
     final path = workspaceApks.single['path']?.toString() ?? '';
     if (path.isNotEmpty) {
-      if (bindActive) {
-        await ApkWorkspaceBindingService.setActiveApkPath(path);
+      // 隔离工作区（审计 C1）：工作目录即 zone 根，单包天然在根内；仍按根
+      // 复核一次（防御 workDir() 回落到全局目录的情形）。
+      if (!isolated ||
+          IsolatedWorkspaceGate.allowsAmbientTarget(path)) {
+        if (bindActive) {
+          await ApkWorkspaceBindingService.setActiveApkPath(path);
+        }
+        return (path, null);
       }
-      return (path, null);
     }
   }
   if (workspaceApks.length > 1) {
@@ -1257,6 +1311,14 @@ Future<(String?, String?)> _resolveLocalApkPath(
     return (
       null,
       'No usable APK path right now. The workdir has multiple APKs: $candidates. Call list_workspace_apks first, then pick a fileName or apkPath.',
+    );
+  }
+  // 隔离工作区（审计 C1）：走到这里说明根内没有任何可用目标——明确拒绝并
+  // 指路显式 apkPath，而不是返回 (null, null) 让调用方报笼统的 project_not_ready。
+  if (isolated) {
+    return (
+      null,
+      'isolated_workspace_ambient_target_denied: This workspace is isolated and no APK inside it could be found automatically (the current APK, the builds ledger and the analysis report all point outside the workspace). Pass an explicit apkPath inside the workspace ($isolatedRoot) — copy the APK into the workspace first if it lives elsewhere.',
     );
   }
   return (null, null);

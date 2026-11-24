@@ -162,4 +162,20 @@ abstract final class IsolatedWorkspaceGate {
   static bool _inside(String root, String resolved) {
     return resolved == root || p.isWithin(root, resolved);
   }
+
+  /// 隔离工作区内，隐式解析出的候选目标是否可用（供 `_resolveLocalApkPath` 用）。
+  ///
+  /// 门禁只看入参——模型没写路径时解析器自己找到的目标（当前 APK、台账回退、
+  /// 报告源包、工作目录单包）绕过了门禁，这里补同一道根检查（审计 C1）。
+  /// 非隔离时恒 true；隔离但根未解析时 false（fail-closed，与 [check] 同口径）。
+  /// 只做根包含判定，不做台账戳判定——台账条目的归属另由
+  /// `_filterBuildsByWorkspace` 按 `workspaceId` 过滤。
+  static bool allowsAmbientTarget(String candidate) {
+    if (!ProjectScope.currentIsolated) return true;
+    final root = ProjectScope.currentRoot;
+    if (root == null || root.isEmpty) return false;
+    final resolved = _resolve(candidate, p.normalize(root));
+    if (resolved == null) return false;
+    return _inside(p.normalize(root), resolved);
+  }
 }
