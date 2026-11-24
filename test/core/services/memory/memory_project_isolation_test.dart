@@ -108,17 +108,41 @@ void main() {
       }
     });
 
-    test('逆向经验不打标（跨工作区保留）', () {
+    // 隔离工作区（用户 2026-11-24）：逆向经验也打 workspaceId 标记——标记只在
+    // 隔离工作区内生效（隔离读时只认本工作区），非隔离仍跨工作区可见（旧规则
+    // 不变）。注意打的是 workspaceId 不是 projectId。
+    test('逆向经验打 workspaceId 标记（隔离时才生效），非隔离仍跨工作区可见', () {
       ProjectScope.activeId = 'p-a';
       for (final type in const <MemoryType>[
         MemoryType.apkPatch,
         MemoryType.apkNote,
         MemoryType.apkFailure,
       ]) {
+        final tagged = MemoryRepository.withProjectTag(
+          type: type,
+          extraJson: null,
+        );
+        expect(tagged?['workspaceId'], 'p-a', reason: '$type 应打 workspaceId');
+        expect(tagged?['projectId'], isNull, reason: '$type 不打 projectId');
+        final entry = MemoryEntry(
+          id: 'e-$type',
+          scope: MemoryScope.assistant,
+          type: type,
+          content: 'x',
+          source: MemorySource.manual,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+          extraJson: tagged,
+        );
         expect(
-          MemoryRepository.withProjectTag(type: type, extraJson: null),
-          isNull,
-          reason: '$type 是经验，不该被关进工作区',
+          entry.visibleInProject('p-b'),
+          isTrue,
+          reason: '$type 非隔离仍跨工作区可见',
+        );
+        expect(
+          entry.visibleInProject('p-b', isolated: true),
+          isFalse,
+          reason: '$type 隔离时只在本工作区可见',
         );
       }
     });

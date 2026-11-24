@@ -3943,6 +3943,35 @@
   "workspaceMgmtKindManagedSubtitle": "مجلد تديره التطبيق، ويمكن للصندوق الرملي القراءة والكتابة فيه",
   "workspaceMgmtKindManagedTitle": "مساحة عمل مُدارة",
   "workspaceMgmtKindSection": "النوع",
+  "workspaceIsolatedSection": "العزل",
+  "workspaceIsolatedLabel": "مساحة عمل معزولة",
+  "workspaceIsolatedSubtitle": "النموذج لا يرى ولا يعدّل إلا داخل هذه المساحة، ويبدأ بلا ذاكرة، والذكريات الجديدة تحتاج موافقتك.",
+  "isolatedPendingMenu": "ذكريات بانتظار الموافقة",
+  "isolatedPendingTitle": "ذكريات بانتظار الموافقة — {name}",
+  "@isolatedPendingTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedPendingEmpty": "لا توجد ذكريات بانتظار الموافقة.",
+  "isolatedPendingApprove": "موافقة",
+  "isolatedPendingReject": "رفض",
+  "isolatedPendingApproved": "تمت الموافقة وحُفظت الذكرى.",
+  "isolatedPendingRejected": "تم الرفض.",
+  "isolatedPendingApproveFailed": "فشلت الموافقة: {error}",
+  "@isolatedPendingApproveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedWorkspaceDeleteNote": "حذف مساحة العمل المعزولة هذه يمسح كل ما يرتبط بها: مجلدها، وسجلات البناء، وذاكرة التعديلات، والذكريات بانتظار الموافقة، والمهام والأهداف. الذكريات التي وافقت عليها في هذه المساحة تُحذف أيضًا ولا يمكن الاحتفاظ بها.",
+  "@isolatedWorkspaceDeleteNote": {
+    "description": "Note shown in the delete confirmation for an isolated workspace: deletion wipes all records tied to it."
+  },
   "workspaceMgmtLastUsedDaysAgo": "قبل {n} يوم",
   "workspaceMgmtLastUsedHoursAgo": "قبل {n} ساعة",
   "workspaceMgmtLastUsedJustNow": "الآن",

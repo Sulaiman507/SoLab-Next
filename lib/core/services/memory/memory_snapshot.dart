@@ -25,6 +25,10 @@ Future<MemorySnapshotState> readMemorySnapshot({
   bool useAmbientProject = true,
   /// 当前用户消息：用来按相关性选记忆（空 = 纯时间序，保持旧行为）。
   String? query,
+  /// 当前工作区是不是隔离工作区（用户 2026-11-24）：为 true 时只注入打标为
+  /// 本工作区的记忆（零记忆起步）。调用方必须显式传入本轮会话绑定的工作区
+  /// 标记——快照在生成准备期计算，不在工具分发的 zone 里，读不到 zone。
+  bool? isolated,
 }) async {
   final data = await repository.readMemorySnapshotData(
     assistantId: assistantId,
@@ -35,12 +39,15 @@ Future<MemorySnapshotState> readMemorySnapshot({
   final fields = data.profile;
   // 项目隔离（用户 2026-10-03）：只注入「全局/用户级 + 当前项目结论」。
   // 项目 A 的补丁/失败经验在项目 B 里不可见；偏好类记忆不打标，照旧全局共享。
+  // 隔离工作区（用户 2026-11-24）：只注入本工作区的记忆，未打标的旧条目
+  // 与其它工作区的条目一律不注入（零记忆起步）。
   final effectiveProject = useAmbientProject
       ? (projectId ?? ProjectScope.currentId)
       : projectId;
   final visible = MemoryRepository.visibleInProject(
     data.memories,
     effectiveProject,
+    isolated: isolated,
   );
   final totals = <MemoryType, int>{};
   for (final entry in visible) {

@@ -30,6 +30,7 @@ class _DesktopWorkspaceCreateDialogState
   final _name = TextEditingController();
   final _path = TextEditingController();
   WorkspaceKind _kind = WorkspaceKind.managed;
+  bool _isolated = false;
   bool _busy = false;
   bool _picking = false;
   String? _error;
@@ -91,6 +92,7 @@ class _DesktopWorkspaceCreateDialogState
         name: _name.text.trim(),
         kind: _kind,
         hostPath: _kind == WorkspaceKind.linked ? p.normalize(path) : null,
+        isolated: _isolated,
       );
       if (mounted) Navigator.of(context).pop(workspace);
     } catch (error) {
@@ -246,6 +248,19 @@ class _DesktopWorkspaceCreateDialogState
                         ),
                       ),
                     ],
+                    // 隔离工作区（用户 2026-11-24）：创建时可选；创建后不可更改。
+                    const SizedBox(height: 16),
+                    CheckboxListTile(
+                      value: _isolated,
+                      onChanged: _busy
+                          ? null
+                          : (value) =>
+                                setState(() => _isolated = value ?? false),
+                      title: Text(l10n.workspaceIsolatedLabel),
+                      subtitle: Text(l10n.workspaceIsolatedSubtitle),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Text(

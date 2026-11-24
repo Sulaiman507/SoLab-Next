@@ -81,12 +81,16 @@ class ApkWorkspaceBindingService {
   ///
   /// [force] 见 [ProjectScope.run]：工具分发把按会话解析出的工作区（可能为空 =
   /// 未绑定）压进 zone，不允许回落到上一个会话的项目。
+  ///
+  /// [isolated]（用户 2026-11-24）：该工作区是不是隔离工作区；随 zone 一起
+  /// 压入，文件门禁与记忆过滤读同一口径。默认 false（非隔离行为不变）。
   static T runInWorkspaceRoot<T>(
     String? root,
     T Function() action, {
     String? id,
     bool force = false,
-  }) => ProjectScope.run(id, root, action, force: force);
+    bool isolated = false,
+  }) => ProjectScope.run(id, root, action, force: force, isolated: isolated);
 
   /// 经验自动浮现钩子（2026-09-05）：main() 安装——读当前报告 →
   /// ApkPatchMemoryService.fingerprintFromReport → peekVerifiedExperience。
@@ -2020,6 +2024,14 @@ class ApkWorkspaceBindingService {
         for (final b in builds) {
           final raw = (b['output'] ?? '').toString().trim();
           if (raw.isEmpty) continue;
+          // 隔离工作区（用户 2026-11-24）：keep 标记只改本工作区的条目——
+          // basename 匹配可能撞到其它工作区同名产物，未打标的旧条目也不改
+          //（fail-closed；工作区 id 解析不出时一条也不改）。
+          if (ProjectScope.currentIsolated) {
+            final wsId = ProjectScope.currentId;
+            final entryWs = (b['workspaceId'] as String?)?.trim() ?? '';
+            if (wsId == null || wsId.isEmpty || entryWs != wsId) continue;
+          }
           final hit =
               p.normalize(p.absolute(raw)) == normalized ||
               p.basename(raw).toLowerCase() == base;
@@ -2043,6 +2055,23 @@ class ApkWorkspaceBindingService {
   static Future<void> keepBuild(String output) async {
     await setBuildKeep(output, true);
   }
+
+  /// 删除某个工作区的全部台账条目（隔离工作区删除时的全清，用户
+  /// 2026-11-24）：只删打标 workspaceId == [workspaceId] 的条目——未打标
+  /// 的旧条目属于全局，不动。返回删除条数。
+  static Future<int> deleteBuildsForWorkspace(String workspaceId) =>
+      _withBuildsLock(() async {
+        final id = workspaceId.trim();
+        if (id.isEmpty) return 0;
+        final builds = await readBuilds();
+        final before = builds.length;
+        builds.removeWhere(
+          (b) => (b['workspaceId'] as String?)?.trim() == id,
+        );
+        final removed = before - builds.length;
+        if (removed > 0) await _writeBuilds(builds);
+        return removed;
+      });
 
   /// 产物被外部手段删除（如 file delete）后同步冲销索引簿记：移除指向
   /// 该路径的 build 记录与文件产物记录——否则残留 exists:false 条目和
@@ -2101,22 +2130,37 @@ class ApkWorkspaceBindingService {
     final persisted = [
       // scope 戳统一在唯一写出口补齐：新条目记当前作用域，已有条目
       // （含迁移的 legacy）保留原戳——resume 兜底接管按它过滤。
+      // workspaceId 同理（用户 2026-11-24「隔离工作区」）：新条目记当前
+      // 工作区；已有条目保留原戳；默认工作区 zone 里 id 为 null → 不打标。
       for (final build in _deduplicateBuilds(builds))
-        Map<String, dynamic>.from(build)
-          ..['scope'] ??= currentScopeId ?? 'global'
-          ..remove('exists')
-          ..remove('state')
-          ..remove('eligibleAsNextInput')
-          // 注解字段随 _annotateBuilds 每次重算，落盘前剥离防陈账。
-          ..remove('nextInputHint')
-          ..remove('inputMissing')
-          ..remove('replayHint'),
+        _stampWorkspaceId(
+          Map<String, dynamic>.from(build)
+            ..['scope'] ??= currentScopeId ?? 'global'
+            ..remove('exists')
+            ..remove('state')
+            ..remove('eligibleAsNextInput')
+            // 注解字段随 _annotateBuilds 每次重算，落盘前剥离防陈账。
+            ..remove('nextInputHint')
+            ..remove('inputMissing')
+            ..remove('replayHint'),
+        ),
     ];
     final raw = jsonEncode(persisted);
     await prefs.setString(storageKey, raw);
     _cachedBuildsStorageKey = storageKey;
     _cachedBuildsRaw = raw;
     _cachedBuilds = persisted;
+  }
+
+  /// 隔离工作区（用户 2026-11-24）：唯一写出口补工作区戳。已有戳保留；
+  /// 未打标条目在当前工作区是隔离工作区时会被打上该工作区（与 scope 戳
+  /// 既有行为一致——读改写回写会「认领」旧条目；新建条目始终正确打标）。
+  static Map<String, dynamic> _stampWorkspaceId(Map<String, dynamic> build) {
+    final wsId = ProjectScope.currentId;
+    if (wsId != null && wsId.isNotEmpty) {
+      build['workspaceId'] ??= wsId;
+    }
+    return build;
   }
 
   static List<Map<String, dynamic>> _deduplicateBuilds(

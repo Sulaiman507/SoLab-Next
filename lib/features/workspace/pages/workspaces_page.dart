@@ -2,14 +2,18 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:solab/core/models/workspace.dart';
+import 'package:solab/core/models/workspace_binding.dart';
 import 'package:solab/core/providers/memory_provider_v2.dart';
 import 'package:solab/core/providers/workspace_provider.dart';
 import 'package:solab/core/providers/environment_provider.dart';
 import 'package:solab/core/models/environment_state.dart';
+import 'package:solab/core/services/chat/chat_service.dart';
 import 'package:solab/core/services/haptics.dart';
 import 'package:solab/desktop/menu_anchor.dart';
 import 'package:solab/features/settings/widgets/custom_theme_widgets.dart';
 import 'package:solab/features/workspace/pages/workspace_files_page.dart';
+import 'package:solab/features/workspace/pages/isolated_pending_memories_page.dart';
+import 'package:solab/features/home/services/isolated_workspace_wipe.dart';
 import 'package:solab/features/workspace/pages/workspaces_desktop_layout.dart';
 import 'package:solab/features/workspace/pages/workspaces_mobile_layout.dart';
 import 'package:solab/features/workspace/widgets/desktop_workspace_create_dialog.dart';
@@ -42,10 +46,18 @@ import 'package:provider/provider.dart';
 enum _CreateWorkspaceMode { managed, importFromFolder }
 
 class _CreateWorkspaceDraft {
-  const _CreateWorkspaceDraft({required this.name, required this.mode});
+  const _CreateWorkspaceDraft({
+    required this.name,
+    required this.mode,
+    this.isolated = false,
+  });
 
   final String name;
   final _CreateWorkspaceMode mode;
+
+  /// 隔离工作区（用户 2026-11-24）：模型只能在工作区内读写文件/APK，从零记忆
+  /// 起步，新记忆须逐条批准。
+  final bool isolated;
 }
 
 /// Opens the create-workspace sheet (mobile) or dialog (desktop).
@@ -173,11 +185,14 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
   Future<void> _delete(Workspace workspace) async {
     final l10n = AppLocalizations.of(context)!;
     final linked = workspace.kind == WorkspaceKind.linked;
+    final isolated = workspace.isolated;
     var deleteFiles = !linked;
     // 项目记忆（按工作区隔离的一般记忆）在工作区消失后会变成孤儿：既不会被
     // 注入、工具也读不到。删除前先把条数摆出来，让用户决定去向（用户 2026-10-04）。
     // 可空读取：独立挂载（测试、设置页预览）可能没有 MemoryProviderV2，缺了就
     // 按「没有项目记忆」处理，不能因此把删除功能整个打没。
+    // 隔离工作区例外（用户 2026-11-24）：删除即全清——没有「保留/释放」选项，
+    // 打标本工作区的记忆（一般记忆 + 补丁记忆 + 待批准记忆）随工作区一起删。
     final memoryProvider = context.read<MemoryProviderV2?>();
     var projectMemoryCount = 0;
     try {
@@ -201,7 +216,13 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
       extra: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (projectMemoryCount > 0) ...[
+          if (isolated) ...[
+            Text(
+              l10n.isolatedWorkspaceDeleteNote,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 10),
+          ] else if (projectMemoryCount > 0) ...[
             _ProjectMemoryChoice(
               count: projectMemoryCount,
               value: memoryAction,
@@ -219,8 +240,23 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
       ),
     );
     if (!confirmed || !mounted) return;
-    // 记忆先处理（此时工作区 id 还在，语义清楚）。
-    if (projectMemoryCount > 0 && memoryProvider != null) {
+    if (isolated) {
+      // 隔离全清（用户 2026-11-24）：先清记录（此时工作区 id 还在，语义
+      // 清楚），再删工作区记录与目录。
+      final chatService = context.read<ChatService?>();
+      final conversationIds = <String>[
+        for (final c in chatService?.getAllConversations() ?? const [])
+          if (WorkspaceBinding.fromExtras(c.extras).workspaceId ==
+              workspace.id)
+            c.id,
+      ];
+      await IsolatedWorkspaceWipe.wipe(
+        workspaceId: workspace.id,
+        memoryRepository: memoryProvider?.repository,
+        conversationIds: conversationIds,
+      );
+    } else if (projectMemoryCount > 0 && memoryProvider != null) {
+      // 记忆先处理（此时工作区 id 还在，语义清楚）。
       switch (memoryAction) {
         case _ProjectMemoryAction.keep:
           break;
@@ -261,6 +297,20 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
           label: l10n.workspacesSettings,
           onTap: () => unawaited(_editSettings(workspace)),
         ),
+        // 隔离工作区（用户 2026-11-24）：待批准的记忆入口——模型请求保存的记忆
+        // 在这里逐条批准/拒绝，未批准的模型不可见。
+        if (workspace.isolated)
+          ActionSheetItem(
+            icon: Lucide.ShieldCheck,
+            label: l10n.isolatedPendingMenu,
+            onTap: () => unawaited(
+              IsolatedPendingMemoriesPage.open(
+                context,
+                workspaceId: workspace.id,
+                workspaceName: workspace.name,
+              ),
+            ),
+          ),
         // 默认工作区不可删除/解绑（用户 2026-10-04 明确要求）：它是「不挂环境、
         // 直接可用」的常驻兜底，删了未绑定会话就没有根。
         if (!workspace.isDefault)
@@ -707,6 +757,7 @@ class _CreateWorkspaceForm extends StatefulWidget {
 class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
   final TextEditingController _nameController = TextEditingController();
   _CreateWorkspaceMode _mode = _CreateWorkspaceMode.managed;
+  bool _isolated = false;
 
   @override
   void dispose() {
@@ -717,7 +768,9 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
   void _submit() {
     final name = _nameController.text.trim();
     if (name.isEmpty) return;
-    Navigator.of(context).pop(_CreateWorkspaceDraft(name: name, mode: _mode));
+    Navigator.of(context).pop(
+      _CreateWorkspaceDraft(name: name, mode: _mode, isolated: _isolated),
+    );
   }
 
   Widget _kindCheck(bool selected) {
@@ -769,6 +822,26 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
           ),
         ],
       ),
+      // 隔离工作区（用户 2026-11-24）：创建时可选。模型只能在工作区内读写
+      // 文件/APK，从零记忆起步，新记忆须逐条批准；Shell 不受限（用户明确要求
+      // 保持开放）。创建后不可更改（已写入的记忆按旧口径存在，改旗无意义）。
+      IosSectionHeader(text: l10n.workspaceIsolatedSection),
+      SectionCard(
+        children: [
+          IosNavRow(
+            icon: Lucide.ShieldCheck,
+            label: l10n.workspaceIsolatedLabel,
+            subtitle: l10n.workspaceIsolatedSubtitle,
+            labelWeight: AppFontWeights.medium,
+            trailing: IosCheckbox(
+              value: _isolated,
+              semanticLabel: l10n.workspaceIsolatedLabel,
+              onChanged: (value) => setState(() => _isolated = value),
+            ),
+            onTap: () => setState(() => _isolated = !_isolated),
+          ),
+        ],
+      ),
     ];
     final actions = FormSheetActions(
       key: const ValueKey<String>('workspaces-create-confirm'),
@@ -795,13 +868,21 @@ Future<Workspace?> _materializeWorkspace(
     case _CreateWorkspaceMode.managed:
       // P1：新建默认落可见目录（取产物不需要 root）；拿不到就回落到私有目录。
       final visible = await WorkspaceProvider.visibleRootFor(draft.name);
-      return provider.create(name: draft.name, hostPath: visible);
+      return provider.create(
+        name: draft.name,
+        hostPath: visible,
+        isolated: draft.isolated,
+      );
     case _CreateWorkspaceMode.importFromFolder:
-      return _importFromFolder(context, draft.name);
+      return _importFromFolder(context, draft.name, draft.isolated);
   }
 }
 
-Future<Workspace?> _importFromFolder(BuildContext context, String name) async {
+Future<Workspace?> _importFromFolder(
+  BuildContext context,
+  String name,
+  bool isolated,
+) async {
   final l10n = AppLocalizations.of(context)!;
   String? path;
   try {
@@ -855,7 +936,7 @@ Future<Workspace?> _importFromFolder(BuildContext context, String name) async {
 
   Workspace? created;
   try {
-    created = await provider.create(name: name);
+    created = await provider.create(name: name, isolated: isolated);
     final dest = await provider.hostRootFor(created);
     await _copyDirectoryTree(
       Directory(path),

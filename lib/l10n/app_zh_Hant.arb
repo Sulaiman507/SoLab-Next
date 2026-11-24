@@ -4115,6 +4115,35 @@
   "workspaceMgmtImportFromFolder": "從資料夾匯入",
   "workspaceMgmtImportFromFolderSubtitle": "將資料夾複製到新的託管工作區",
   "workspaceMgmtKindSection": "類型",
+  "workspaceIsolatedSection": "隔離",
+  "workspaceIsolatedLabel": "隔離工作區",
+  "workspaceIsolatedSubtitle": "模型只能在該工作區內查看和修改檔案，從零記憶開始，新記憶需要你逐條批准。",
+  "isolatedPendingMenu": "待批准的記憶",
+  "isolatedPendingTitle": "待批准的記憶 — {name}",
+  "@isolatedPendingTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedPendingEmpty": "沒有等待批准的記憶。",
+  "isolatedPendingApprove": "批准",
+  "isolatedPendingReject": "拒絕",
+  "isolatedPendingApproved": "已批准並儲存。",
+  "isolatedPendingRejected": "已拒絕。",
+  "isolatedPendingApproveFailed": "批准失敗：{error}",
+  "@isolatedPendingApproveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedWorkspaceDeleteNote": "刪除此隔離工作區將清除與其關聯的一切：目錄、構建記錄、補丁記憶、待批准記憶、任務與目標。已批准進入該工作區的記憶也會一併刪除，無法保留。",
+  "@isolatedWorkspaceDeleteNote": {
+    "description": "Note shown in the delete confirmation for an isolated workspace: deletion wipes all records tied to it."
+  },
   "workspaceMgmtCreate": "建立",
   "workspaceMgmtShellApprovalSubtitle": "每次執行命令前詢問",
   "workspaceMgmtDefaultCwdRoot": "/",

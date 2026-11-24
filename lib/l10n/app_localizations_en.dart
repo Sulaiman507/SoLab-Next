@@ -11133,6 +11133,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceMgmtKindSection => 'Type';
 
   @override
+  String get workspaceIsolatedSection => 'Isolation';
+
+  @override
+  String get workspaceIsolatedLabel => 'Isolated workspace';
+
+  @override
+  String get workspaceIsolatedSubtitle =>
+      'The model can only see and change files inside this workspace, starts with no memory, and new memories need your approval.';
+
+  @override
+  String get isolatedPendingMenu => 'Pending memories';
+
+  @override
+  String isolatedPendingTitle(String name) {
+    return 'Pending memories — $name';
+  }
+
+  @override
+  String get isolatedPendingEmpty => 'No memories waiting for approval.';
+
+  @override
+  String get isolatedPendingApprove => 'Approve';
+
+  @override
+  String get isolatedPendingReject => 'Reject';
+
+  @override
+  String get isolatedPendingApproved => 'Approved and saved.';
+
+  @override
+  String get isolatedPendingRejected => 'Rejected.';
+
+  @override
+  String isolatedPendingApproveFailed(String error) {
+    return 'Approval failed: $error';
+  }
+
+  @override
+  String get isolatedWorkspaceDeleteNote =>
+      'Deleting this isolated workspace wipes everything tied to it: its directory, build records, patch memory, pending approvals, tasks and goals. Memories approved into this workspace are deleted too and cannot be kept.';
+
+  @override
   String get workspaceMgmtCreate => 'Create';
 
   @override

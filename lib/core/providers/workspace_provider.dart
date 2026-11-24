@@ -135,6 +135,7 @@ class WorkspaceProvider extends ChangeNotifier {
     String? hostPath,
     WorkspaceEnvMode envMode = WorkspaceEnvMode.sandbox,
     String? id,
+    bool isolated = false,
   }) async {
     await loaded;
     final now = DateTime.now().toUtc();
@@ -144,6 +145,9 @@ class WorkspaceProvider extends ChangeNotifier {
       kind: kind,
       hostPath: hostPath,
       envMode: envMode,
+      // 默认工作区永不隔离（copyWith/构造函数内已强制；此处再显式一次，
+      // 防止未来改动绕过模型层）。
+      isolated: (id ?? '') == Workspace.defaultId ? false : isolated,
       createdAt: now,
       updatedAt: now,
     );

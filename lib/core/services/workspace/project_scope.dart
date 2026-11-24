@@ -6,8 +6,13 @@ import 'dart:async';
 /// 替身。后台任务（记忆整理）与事后重算（用量锚定）都用它拿「这条会话属于哪个
 /// 工作区」，而不是进程级活动项目——后者只反映「最后一次生成」，切会话/切工作区
 /// 后就过期了。
+///
+/// `isolated`（用户 2026-11-24）：该工作区是不是隔离工作区；解析失败/未绑定时
+/// 为 false（隔离是显式 opt-in）。
 typedef ConversationProjectResolver =
-    Future<({String? id, String? root})> Function(String conversationId);
+    Future<({String? id, String? root, bool isolated})> Function(
+      String conversationId,
+    );
 
 /// 当前工具调用所属**项目（工作区）**的作用域。
 ///
@@ -16,6 +21,11 @@ typedef ConversationProjectResolver =
 ///  - 文件族的工作根目录（`ApkWorkspaceBindingService.workDir()`）；
 ///  - 记忆的「项目结论」（只在本项目可见，用户级偏好仍全局）。
 ///
+/// 隔离工作区（用户 2026-11-24）：zone 里同时带 `isolated`——同一工作区的
+/// 文件门禁（IsolatedWorkspaceGate）、记忆过滤（补丁记忆/待批准队列）与清理
+/// 都读这一个口径，不再各处重新解析工作区。未解析出工作区时一律按「不隔离」
+/// 处理（隔离是显式 opt-in；解析失败绝不静默进隔离，也绝不静默漏隔离——
+/// 调用方在解析失败时应走当前行为）。
 /// 放在 core 而不是功能层：记忆层要用它，但记忆不该反向依赖 APK 工作台。
 /// 工具分发点（`tool_handler_service`）进入本地工具前压入一次，之后同 zone 内
 /// 任何读取者拿到的都是同一个项目——不会出现「文件按 A 项目、记忆按 B 项目」。
@@ -57,6 +67,15 @@ class ProjectScope {
     return scoped.isEmpty ? null : scoped;
   }
 
+  /// 当前项目是不是**隔离工作区**（zone 绑定为准；无绑定时为 false）。
+  ///
+  /// 注意：进程级兜底（activeId）没有隔离标记——生成准备期等 zone 外的读取
+  /// 在未解析出绑定时只能看到 false；工具分发点压入绑定后 zone 内一律准确。
+  /// zone 外的调用方（记忆注入快照、记忆工具）必须把解析出的隔离标记显式
+  /// 传进来（见 MemoryEntry.visibleInProject 的 isolated 参数），不能依赖
+  /// 进程级兜底——兜底会跨轮残留，把隔离口径错带到别的会话/管理页。
+  static bool get currentIsolated => _binding?.isolated ?? false;
+
   /// 清空进程级活动项目（切到无工作区的会话时调用）。
   static void clearActive() => activeId = null;
 
@@ -71,6 +90,7 @@ class ProjectScope {
     String? root,
     T Function() action, {
     bool force = false,
+    bool isolated = false,
   }) {
     final normalizedId = id?.trim() ?? '';
     final normalizedRoot = root?.trim() ?? '';
@@ -80,15 +100,26 @@ class ProjectScope {
     return runZoned(
       action,
       zoneValues: {
-        _key: _ProjectBinding(id: normalizedId, root: normalizedRoot),
+        _key: _ProjectBinding(
+          id: normalizedId,
+          root: normalizedRoot,
+          isolated: isolated,
+        ),
       },
     );
   }
 }
 
 class _ProjectBinding {
-  const _ProjectBinding({required this.id, required this.root});
+  const _ProjectBinding({
+    required this.id,
+    required this.root,
+    this.isolated = false,
+  });
 
   final String id;
   final String root;
+
+  /// 该工作区是不是隔离工作区（见 [ProjectScope.currentIsolated]）。
+  final bool isolated;
 }

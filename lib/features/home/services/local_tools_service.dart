@@ -32,6 +32,8 @@ import '../../../core/services/local_tools/tool_call_loop_guard.dart';
 import '../../../core/services/local_tools/workspace_policy_contract.dart';
 import '../../../core/services/memory/memory_audit.dart';
 import '../../../core/services/sandbox/environment_dependencies.dart';
+import '../../../core/services/workspace/isolated_workspace_gate.dart';
+import '../../../core/services/workspace/project_scope.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
 import '../../../core/services/local_tools/local_tool_registry.dart';
 import '../../../core/services/local_tools/tool_error_policy.dart';
@@ -702,6 +704,13 @@ class LocalToolsService {
     final capabilityDenial = AgentCapabilityPolicy.denyReason(assistant, name);
     if (capabilityDenial != null) {
       return jsonEncode(capabilityDenial);
+    }
+    // 隔离工作区（用户 2026-11-24）：文件/APK 工具的读写必须落在当前工作区根
+    // 目录内。Shell（run_task_command）用户明确要求保持开放，不进门禁——这道
+    // 门禁不是完整隔离（见 IsolatedWorkspaceGate 注释）。
+    final gateDenial = IsolatedWorkspaceGate.check(name, args);
+    if (gateDenial != null) {
+      return jsonEncode(gateDenial);
     }
     final handler = _toolHandlers[name];
     if (handler != null) {

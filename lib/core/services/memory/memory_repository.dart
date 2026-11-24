@@ -107,28 +107,46 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
       MemoryEntry.projectScopedTypes;
 
   /// 给一般记忆补上当前项目标记（逆向经验/已有标记/当前无项目时原样返回）。
+  ///
+  /// 隔离工作区（用户 2026-11-24）：逆向经验（apkPatch/apkNote/apkFailure）
+  /// 也按工作区打标 `workspaceId`，供隔离工作区读过滤用；非隔离工作区读时
+  /// 忽略该戳（经验跨工作区保留，2026-10-03 口径不变）。已有戳保留。
   static Map<String, dynamic>? withProjectTag({
     required MemoryType type,
     Map<String, dynamic>? extraJson,
   }) {
-    if (!projectScopedTypes.contains(type)) return extraJson;
-    final existing = extraJson?['projectId']?.toString().trim() ?? '';
-    if (existing.isNotEmpty) return extraJson;
-    final projectId = ProjectScope.currentId;
-    if (projectId == null) return extraJson;
+    if (projectScopedTypes.contains(type)) {
+      final existing = extraJson?['projectId']?.toString().trim() ?? '';
+      if (existing.isNotEmpty) return extraJson;
+      final projectId = ProjectScope.currentId;
+      if (projectId == null) return extraJson;
+      return <String, dynamic>{
+        ...(extraJson ?? const <String, dynamic>{}),
+        'projectId': projectId,
+      };
+    }
+    if (!MemoryEntry.apkTypes.contains(type)) return extraJson;
+    final existingWs = extraJson?['workspaceId']?.toString().trim() ?? '';
+    if (existingWs.isNotEmpty) return extraJson;
+    final wsId = ProjectScope.currentId;
+    if (wsId == null) return extraJson;
     return <String, dynamic>{
       ...(extraJson ?? const <String, dynamic>{}),
-      'projectId': projectId,
+      'workspaceId': wsId,
     };
   }
 
   /// 在 [projectId] 项目里可见的记忆：全局 + 本项目的一般记忆（经验全可见）。
+  ///
+  /// 隔离工作区（用户 2026-11-24）：[isolated] 为 true 时只留打标为本工作区的
+  /// 条目（零记忆起步）。未显式传入时读 zone；zone 外的调用方必须显式传入。
   static List<MemoryEntry> visibleInProject(
     List<MemoryEntry> entries,
-    String? projectId,
-  ) => <MemoryEntry>[
+    String? projectId, {
+    bool? isolated,
+  }) => <MemoryEntry>[
     for (final entry in entries)
-      if (entry.visibleInProject(projectId)) entry,
+      if (entry.visibleInProject(projectId, isolated: isolated)) entry,
   ];
 
   Future<MemoryEntry> create({

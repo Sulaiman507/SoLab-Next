@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/models/memory_entry.dart';
 import '../../../core/services/memory/memory_repository.dart';
+import '../../../core/services/workspace/project_scope.dart';
 
 /// 修改笔记：记录每个 APK 改过的方法/条目，跨会话避免重复改或漏改。
 ///
@@ -55,6 +56,7 @@ class ApkPatchNoteService {
     List<Map<String, dynamic>> notes, {
     String? id,
     DateTime? createdAt,
+    String? workspaceId,
   }) {
     notes.sort(
       (a, b) => ((b['timestamp'] as num?)?.toInt() ?? 0).compareTo(
@@ -73,6 +75,10 @@ class ApkPatchNoteService {
       source: MemorySource.tool,
       extraJson: {
         'apkId': apkId,
+        // 隔离工作区（用户 2026-11-24）：重打包保留原工作区戳；新条目按当前
+        // 工作区打标（默认工作区 zone 里 id 为 null → 不打标，仍全局可见）。
+        if ((workspaceId ?? ProjectScope.currentId) != null)
+          'workspaceId': workspaceId ?? ProjectScope.currentId,
         'notes': [
           for (final note in notes)
             {
@@ -101,6 +107,9 @@ class ApkPatchNoteService {
     final notes = <Map<String, dynamic>>[
       for (final e in all)
         if (e.type == MemoryType.apkNote &&
+            // 隔离工作区（用户 2026-11-24）：只读本工作区的笔记；未打标的旧
+            // 笔记在隔离工作区内不可见。非隔离工作区不过滤（经验保留）。
+            e.visibleInProject(ProjectScope.currentId) &&
             ((e.extraJson ?? const <String, dynamic>{})['apkId'] ?? '')
                     .toString() ==
                 apkId)
@@ -132,7 +141,10 @@ class ApkPatchNoteService {
 
       final sameAppEntries = noteEntries.where((e) {
         final extra = e.extraJson ?? const <String, dynamic>{};
-        return (extra['apkId'] ?? '').toString() == apkId;
+        // 隔离工作区（用户 2026-11-24）：合并只在本工作区的笔记里找——
+        // 同 APK 的笔记若属于工作区 آخر，不可合并进来，也不可改写。
+        return (extra['apkId'] ?? '').toString() == apkId &&
+            e.visibleInProject(ProjectScope.currentId);
       }).toList();
       noteEntries.removeWhere((e) => sameAppEntries.contains(e));
       final notes = <Map<String, dynamic>>[
@@ -155,6 +167,9 @@ class ApkPatchNoteService {
         createdAt: sameAppEntries.isEmpty
             ? null
             : sameAppEntries.first.createdAt,
+        workspaceId: sameAppEntries.isEmpty
+            ? null
+            : (sameAppEntries.first.extraJson?['workspaceId'] as String?),
       );
       await repo.writeAll([...nonNote, entry, ...noteEntries]);
     });
@@ -219,7 +234,13 @@ class ApkPatchNoteService {
           ..removeWhere((note) => note['locator'] == locator);
         if (notes.isNotEmpty) {
           kept.add(
-            _packedEntry(apkId, notes, id: e.id, createdAt: e.createdAt),
+            _packedEntry(
+              apkId,
+              notes,
+              id: e.id,
+              createdAt: e.createdAt,
+              workspaceId: (e.extraJson?['workspaceId'] as String?),
+            ),
           );
         }
       }

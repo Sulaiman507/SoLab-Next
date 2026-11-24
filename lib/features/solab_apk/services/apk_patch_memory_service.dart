@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/models/memory_entry.dart';
 import '../../../core/services/memory/memory_repository.dart';
+import '../../../core/services/workspace/project_scope.dart';
 
 /// 精简的 APK 修改经验记忆：按「类型指纹」匹配，不依赖包名/SHA/应用名，
 /// App 改名、换包名、换运营都不影响命中（同类型 90% 代码相似）。
@@ -19,6 +20,7 @@ class ApkPatchMemory {
     required this.title,
     required this.solution,
     required this.timestamp,
+    this.workspaceId,
     this.outcome = 'unverified_legacy',
     this.operation = '',
     this.pitfall = '',
@@ -31,6 +33,12 @@ class ApkPatchMemory {
 
   /// 类型指纹：{vendors:[...], shell:[...], engine:str}
   final Map<String, dynamic> fingerprint;
+
+  /// 所属工作区（用户 2026-11-24「隔离工作区」）：写记忆时按当前工作区打标；
+  /// 隔离工作区内只读本工作区的条目，未打标的旧条目不可见（零记忆起步）；
+  /// null = 全局/旧数据（非隔离工作区照常可见）。
+  final String? workspaceId;
+
   final String title;
   final String solution;
   final int timestamp;
@@ -67,6 +75,7 @@ class ApkPatchMemory {
     List<String>? targets,
     List<Map<String, dynamic>>? artifacts,
     MemoryStatus? status,
+    String? workspaceId,
   }) => ApkPatchMemory(
     id: id ?? this.id,
     fingerprint: fingerprint ?? this.fingerprint,
@@ -79,6 +88,7 @@ class ApkPatchMemory {
     targets: targets ?? this.targets,
     artifacts: artifacts ?? this.artifacts,
     status: status ?? this.status,
+    workspaceId: workspaceId ?? this.workspaceId,
   );
 }
 
@@ -344,11 +354,13 @@ class ApkPatchMemoryService {
 
   static ApkPatchMemory _fromEntry(MemoryEntry e) {
     final extra = e.extraJson ?? const <String, dynamic>{};
+    final rawWorkspace = (extra['workspaceId'] as String?)?.trim() ?? '';
     return ApkPatchMemory(
       id: e.id,
       fingerprint: extra['fingerprint'] is Map
           ? Map<String, dynamic>.from(extra['fingerprint'] as Map)
           : const <String, dynamic>{},
+      workspaceId: rawWorkspace.isEmpty ? null : rawWorkspace,
       title: (extra['title'] ?? '').toString(),
       solution: e.content,
       timestamp:
@@ -385,6 +397,11 @@ class ApkPatchMemoryService {
         'title': m.title,
         'fingerprint': m.fingerprint,
         'fingerprintKey': fingerprintKey(m.fingerprint),
+        // 隔离工作区（用户 2026-11-24）：写记忆时按当前工作区打标；已带标的
+        // 条目（蒸馏合并等）保留原标。默认工作区 zone 里 id 为 null → 不打标，
+        // 仍按全局处理（用户 2026-10-03 的记忆口径）。
+        if ((m.workspaceId ?? ProjectScope.currentId) != null)
+          'workspaceId': m.workspaceId ?? ProjectScope.currentId,
         'outcome': m.outcome,
         'operation': m.operation,
         if (m.pitfall.isNotEmpty) 'pitfall': m.pitfall,
@@ -408,9 +425,40 @@ class ApkPatchMemoryService {
   }
 
   /// 读取全部 APK 经验（按时间倒序）。
+  ///
+  /// 隔离工作区（用户 2026-11-24）：默认按当前工作区过滤——只返回属于本工作区
+  /// 的条目，未打标的旧条目不可见（零记忆起步）。非隔离工作区不过滤。清理
+  /// （wipe）等管理操作传 [applyWorkspaceScope]=false 再自行按工作区过滤。
+  /// 删除某个工作区的全部 APK 经验记忆（隔离工作区删除时的全清，用户
+  /// 2026-11-24）：只删 extraJson['workspaceId'] 打标为该工作区的条目——
+  /// 未打标的旧条目属于全局，不动。三种 APK 经验（apkPatch/apkNote/
+  /// apkFailure）都在记忆系统 V1 里，一并清理。返回删除条数。
+  static Future<int> deleteForWorkspace(
+    MemoryRepository repo,
+    String workspaceId,
+  ) async {
+    final id = workspaceId.trim();
+    if (id.isEmpty) return 0;
+    const apkTypes = {
+      MemoryType.apkPatch,
+      MemoryType.apkNote,
+      MemoryType.apkFailure,
+    };
+    final all = await repo.readAll();
+    final targets = <String>[
+      for (final entry in all)
+        if (apkTypes.contains(entry.type) &&
+            (entry.extraJson?['workspaceId'] as String?)?.trim() == id)
+          entry.id,
+    ];
+    if (targets.isEmpty) return 0;
+    return repo.hardDeleteMany(targets);
+  }
+
   static Future<List<ApkPatchMemory>> load(
     MemoryRepository repo, {
     bool includeArchived = false,
+    bool applyWorkspaceScope = true,
   }) async {
     final all = await repo.readByType(MemoryType.apkPatch);
     final result = <ApkPatchMemory>[
@@ -420,7 +468,28 @@ class ApkPatchMemoryService {
           _fromEntry(e),
     ];
     result.sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    return result;
+    if (!applyWorkspaceScope) return result;
+    return _applyWorkspaceScope(result);
+  }
+
+  /// 隔离工作区读过滤（单点）：当前工作区隔离时只留本工作区的条目；
+  /// 否则原样返回（非隔离行为不变）。隔离但未解析出工作区 id 时返回空集
+  /// （fail-closed：宁可不显示，不可串到别的项目）。
+  static List<ApkPatchMemory> _applyWorkspaceScope(
+    List<ApkPatchMemory> items,
+  ) {
+    if (!ProjectScope.currentIsolated) return items;
+    return [for (final m in items) if (_visibleInScope(m)) m];
+  }
+
+  /// 单条记忆在当前工作区是否可见：非隔离工作区全可见；隔离工作区只见
+  /// 打标为本工作区的条目（未打标的旧条目不可见），未解析出工作区 id 时
+  /// 全部不可见（fail-closed）。
+  static bool _visibleInScope(ApkPatchMemory m) {
+    if (!ProjectScope.currentIsolated) return true;
+    final id = ProjectScope.currentId;
+    if (id == null || id.isEmpty) return false;
+    return m.workspaceId == id;
   }
 
   /// 方案合并：归一化相同→刷新措辞；一方涵盖另一方→保留涵盖者；
@@ -538,12 +607,20 @@ class ApkPatchMemoryService {
       final now = DateTime.now().millisecondsSinceEpoch;
 
       if (fpKey.isNotEmpty) {
-        final entries = apk.map(_fromEntry).toList();
+        // 隔离工作区（用户 2026-11-24）：合并只在本工作区的条目里找——
+        // 同指纹的旧条目若属于工作区另一，不可合并进来，也不可改写。
+        // 保留 (原始条目, 记忆) 对：_fingerprintKeyOfEntry 读 extraJson 里
+        // 存的 key，必须按下标对齐，过滤后不能再用未过滤的 apk[i]。
+        final scoped = <(MemoryEntry, ApkPatchMemory)>[
+          for (final e in apk)
+            if (_visibleInScope(_fromEntry(e))) (e, _fromEntry(e)),
+        ];
+        final entries = [for (final (_, m) in scoped) m];
         // 优先已验证条目（历史行为），否则任意同指纹条目
         int findWhere(bool Function(ApkPatchMemory m) test) {
           for (var i = 0; i < entries.length; i++) {
             if ((_sameApp(entries[i].fingerprint, fingerprint) ||
-                    _fingerprintKeyOfEntry(apk[i]) == fpKey) &&
+                    _fingerprintKeyOfEntry(scoped[i].$1) == fpKey) &&
                 test(entries[i])) {
               return i;
             }
@@ -564,7 +641,7 @@ class ApkPatchMemoryService {
           for (var i = 0; i < entries.length; i++) {
             if (i == idx) continue;
             if (_sameApp(entries[i].fingerprint, fingerprint) ||
-                _fingerprintKeyOfEntry(apk[i]) == fpKey) {
+                _fingerprintKeyOfEntry(scoped[i].$1) == fpKey) {
               duplicateIndexes.add(i);
               old = old.copyWith(
                 solution: mergeSolution(old.solution, entries[i].solution),

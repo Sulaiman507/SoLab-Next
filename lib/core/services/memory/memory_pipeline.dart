@@ -455,7 +455,7 @@ class MemoryPipelineService {
   /// 的进程级活动项目（兜底，解析器未接线/抛错时）。解析器**成功返回但为空**
   /// 时按「无项目」处理，不回落到可能已经过期的活动项目——否则又变成拿别的
   /// 会话的工作区打标。
-  Future<({String? id, String? root})> _resolveJobProject(
+  Future<({String? id, String? root, bool isolated})> _resolveJobProject(
     _PipelineJob job,
   ) async {
     final resolver = resolveConversationProject;
@@ -464,12 +464,16 @@ class MemoryPipelineService {
         final resolved = await resolver(job.conversationId);
         final id = resolved.id?.trim() ?? '';
         final root = resolved.root?.trim() ?? '';
-        return (id: id.isEmpty ? null : id, root: root.isEmpty ? null : root);
+        return (
+          id: id.isEmpty ? null : id,
+          root: root.isEmpty ? null : root,
+          isolated: resolved.isolated,
+        );
       } catch (e) {
         debugPrint('MemoryPipeline project resolve failed: $e');
       }
     }
-    return (id: job.projectId, root: job.projectRoot);
+    return (id: job.projectId, root: job.projectRoot, isolated: false);
   }
 
   Future<MemoryOrganizeResult> _runJob(_PipelineJob job) async {
@@ -484,6 +488,9 @@ class MemoryPipelineService {
       // force：解析结果为空 = 「这条会话没有项目」，必须屏蔽进程级活动项目，
       // 而不是退回上一个会话的工作区。
       force: true,
+      // 隔离工作区（用户 2026-11-24）：记忆整理（打标/去重/蒸馏）也在同一
+      // zone 里跑，isolated 随 zone 压入，后台写记忆时按同一口径过滤。
+      isolated: project.isolated,
     );
   }
 

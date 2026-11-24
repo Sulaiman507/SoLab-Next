@@ -19951,6 +19951,78 @@ abstract class AppLocalizations {
   /// **'Type'**
   String get workspaceMgmtKindSection;
 
+  /// No description provided for @workspaceIsolatedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Isolation'**
+  String get workspaceIsolatedSection;
+
+  /// No description provided for @workspaceIsolatedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Isolated workspace'**
+  String get workspaceIsolatedLabel;
+
+  /// No description provided for @workspaceIsolatedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The model can only see and change files inside this workspace, starts with no memory, and new memories need your approval.'**
+  String get workspaceIsolatedSubtitle;
+
+  /// No description provided for @isolatedPendingMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending memories'**
+  String get isolatedPendingMenu;
+
+  /// No description provided for @isolatedPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending memories — {name}'**
+  String isolatedPendingTitle(String name);
+
+  /// No description provided for @isolatedPendingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No memories waiting for approval.'**
+  String get isolatedPendingEmpty;
+
+  /// No description provided for @isolatedPendingApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get isolatedPendingApprove;
+
+  /// No description provided for @isolatedPendingReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get isolatedPendingReject;
+
+  /// No description provided for @isolatedPendingApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved and saved.'**
+  String get isolatedPendingApproved;
+
+  /// No description provided for @isolatedPendingRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected.'**
+  String get isolatedPendingRejected;
+
+  /// No description provided for @isolatedPendingApproveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval failed: {error}'**
+  String isolatedPendingApproveFailed(String error);
+
+  /// Note shown in the delete confirmation for an isolated workspace: deletion wipes all records tied to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting this isolated workspace wipes everything tied to it: its directory, build records, patch memory, pending approvals, tasks and goals. Memories approved into this workspace are deleted too and cannot be kept.'**
+  String get isolatedWorkspaceDeleteNote;
+
   /// No description provided for @workspaceMgmtCreate.
   ///
   /// In en, this message translates to:

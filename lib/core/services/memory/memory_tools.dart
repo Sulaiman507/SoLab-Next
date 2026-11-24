@@ -14,6 +14,7 @@ import 'memory_repository.dart';
 import 'memory_smart_add.dart';
 import 'memory_tokenizer.dart';
 import 'memory_trace.dart';
+import '../workspace/isolated_pending_memories.dart';
 import '../workspace/project_scope.dart';
 import '../local_tools/tool_paging.dart';
 
@@ -207,6 +208,12 @@ abstract final class MemoryTools {
     /// When provided, the call is recorded as a one-step trace.
     MemoryTraceRecorder? traceRecorder,
     String? conversationTitle,
+
+    /// 当前工作区是不是隔离工作区（用户 2026-11-24）：为 true 时读过滤只留
+    /// 本工作区的记忆，写（memory_update）改为入待批准队列、edit/delete 只
+    /// 允许改本工作区的条目。调用方（工具分发）显式传入本轮会话绑定的工作区
+    /// 标记——记忆工具在工具分发的 zone 外执行，读不到 zone。
+    bool? isolated,
   }) async {
     // Temporary chats are discarded on exit. Reads stay available, but a
     // recorded trace (title, args, result) would outlive the conversation.
@@ -282,6 +289,7 @@ abstract final class MemoryTools {
             args: args,
             assistant: assistant,
             chatRepository: chatRepository,
+            isolated: isolated,
           );
         case memoryUpdate:
           result = await _handleMemoryUpdate(
@@ -295,6 +303,7 @@ abstract final class MemoryTools {
             smartAddPromptZh: smartAddPromptZh,
             smartAddPromptEn: smartAddPromptEn,
             traceStep: step,
+            isolated: isolated,
           );
           await onMutated?.call();
         case memorySearchProfile:
@@ -302,6 +311,7 @@ abstract final class MemoryTools {
             args: args,
             assistant: assistant,
             chatRepository: chatRepository,
+            isolated: isolated,
           );
         case memoryEdit:
           result = await _handleMemoryEdit(
@@ -310,6 +320,7 @@ abstract final class MemoryTools {
             repository: repository,
             chatRepository: chatRepository,
             traceStep: step,
+            isolated: isolated,
           );
           await onMutated?.call();
         case memoryDelete:
@@ -319,6 +330,7 @@ abstract final class MemoryTools {
             repository: repository,
             chatRepository: chatRepository,
             traceStep: step,
+            isolated: isolated,
           );
           await onMutated?.call();
         case updateUserProfile:
@@ -447,6 +459,7 @@ abstract final class MemoryTools {
     required Map<String, dynamic> args,
     required Assistant assistant,
     required ChatDatabaseRepository chatRepository,
+    bool? isolated,
   }) async {
     final type = _parseMemoryType(args['type']);
     if (args.containsKey('type') && args['type'] != null && type == null) {
@@ -471,6 +484,7 @@ abstract final class MemoryTools {
 
     // 项目隔离（用户 2026-10-03）：读回也按项目过滤——项目 A 的结论不该在项目 B
     // 的记忆列表里出现（全局/用户级偏好不受影响）。
+    // 隔离工作区（用户 2026-11-24）：只留本工作区的条目（零记忆起步）。
     final all = MemoryRepository.visibleInProject(
       await chatRepository.queryVisibleMemories(
         assistantId: assistant.id,
@@ -478,6 +492,7 @@ abstract final class MemoryTools {
         includeArchived: includeArchived,
       ),
       ProjectScope.currentId,
+      isolated: isolated,
     );
     final start = offset.clamp(0, all.length);
     final end = start + limit.clamp(0, all.length - start);
@@ -516,6 +531,7 @@ abstract final class MemoryTools {
     String? smartAddPromptZh,
     String? smartAddPromptEn,
     MemoryTraceStep? traceStep,
+    bool? isolated,
   }) async {
     final type = _parseMemoryType(args['type']);
     if (type == null) {
@@ -558,6 +574,38 @@ abstract final class MemoryTools {
     if (assistant.id == 'builtin-apk-mod') scope = MemoryScope.assistant;
     final assistantId = scope == MemoryScope.assistant ? assistant.id : null;
 
+    // 隔离工作区（用户 2026-11-24）：模型请求保存的记忆不直接落库，先进入
+    // 待批准队列，等用户逐条批准后才成为正式记忆。工作区 id 取本轮生成准备期
+    // 解析出的活动项目（与读过滤同一口径）；解析不出时拒绝写入（fail-closed）。
+    if (isolated == true) {
+      final workspaceId = ProjectScope.currentId;
+      if (workspaceId == null || workspaceId.isEmpty) {
+        return toolError(
+          error: 'isolated_workspace_unresolved',
+          message:
+              'This workspace is isolated but its id could not be resolved; the memory was not saved.',
+          tool: memoryUpdate,
+          instruction:
+              'Do not retry. Tell the user the memory could not be saved because the workspace could not be resolved.',
+        );
+      }
+      final pending = await IsolatedPendingMemories.stage(
+        workspaceId: workspaceId,
+        assistantId: assistantId,
+        type: type.name,
+        content: content,
+        scope: scope.name,
+        legacy: false,
+      );
+      return jsonEncode({
+        'action': 'PENDING_APPROVAL',
+        'pendingId': pending.id,
+        'content': content,
+        'instruction':
+            'This memory was NOT saved yet. It is waiting for the user to approve it in this isolated workspace\'s pending list. Tell the user what you asked to save and that they can approve or reject it there. Do not claim it was saved.',
+      });
+    }
+
     // Real Smart Add when wired (§12.6); else exact-duplicate → SKIP / NEW.
     final adder =
         smartAdd ??
@@ -585,6 +633,7 @@ abstract final class MemoryTools {
     required Map<String, dynamic> args,
     required Assistant assistant,
     required ChatDatabaseRepository chatRepository,
+    bool? isolated,
   }) async {
     final query = (args['query'] ?? '').toString();
     if (query.trim().isEmpty) {
@@ -613,6 +662,7 @@ abstract final class MemoryTools {
     }
 
     // 项目隔离：检索同样只看「全局 + 当前项目」。
+    // 隔离工作区（用户 2026-11-24）：只留本工作区的条目（零记忆起步）。
     final matched = MemoryRepository.visibleInProject(
       await chatRepository.searchMemories(
         assistantId: assistant.id,
@@ -622,6 +672,7 @@ abstract final class MemoryTools {
         limit: limit,
       ),
       ProjectScope.currentId,
+      isolated: isolated,
     );
 
     final matchedIds = {for (final e in matched) e.id};
@@ -643,7 +694,8 @@ abstract final class MemoryTools {
               e.status == MemoryStatus.active &&
               _isVisible(e, assistant.id) &&
               // 关联条目也要过项目可见性：否则能从关联边绕出别的项目的结论。
-              e.visibleInProject(ProjectScope.currentId) &&
+              // 隔离工作区（用户 2026-11-24）：只留本工作区的条目。
+              e.visibleInProject(ProjectScope.currentId, isolated: isolated) &&
               !matchedIds.contains(e.id),
         )
         .toList();
@@ -680,6 +732,7 @@ abstract final class MemoryTools {
     required MemoryRepository repository,
     required ChatDatabaseRepository chatRepository,
     MemoryTraceStep? traceStep,
+    bool? isolated,
   }) async {
     final id = (args['id'] ?? '').toString().trim();
     final content = (args['content'] ?? '').toString();
@@ -702,7 +755,10 @@ abstract final class MemoryTools {
     final entry = found.isEmpty ? null : found.first;
     if (entry == null ||
         entry.status != MemoryStatus.active ||
-        !_isVisible(entry, assistant.id)) {
+        !_isVisible(entry, assistant.id) ||
+        // 隔离工作区（用户 2026-11-24）：只能改本工作区的记忆；其它工作区/
+        // 未打标的条目即使猜到 id 也改不了（按不存在处理，不泄露存在性）。
+        !entry.visibleInProject(ProjectScope.currentId, isolated: isolated)) {
       return toolError(
         error: 'memory_not_found',
         message: 'No active visible memory was found for id $id.',
@@ -744,6 +800,7 @@ abstract final class MemoryTools {
     required MemoryRepository repository,
     required ChatDatabaseRepository chatRepository,
     MemoryTraceStep? traceStep,
+    bool? isolated,
   }) async {
     final id = (args['id'] ?? '').toString().trim();
     if (id.isEmpty) {
@@ -756,7 +813,10 @@ abstract final class MemoryTools {
 
     final found = await chatRepository.memoriesByIds([id]);
     final entry = found.isEmpty ? null : found.first;
-    if (entry == null || !_isVisible(entry, assistant.id)) {
+    if (entry == null ||
+        !_isVisible(entry, assistant.id) ||
+        // 隔离工作区（用户 2026-11-24）：只能删本工作区的记忆（同 edit）。
+        !entry.visibleInProject(ProjectScope.currentId, isolated: isolated)) {
       return toolError(
         error: 'memory_not_found',
         message: 'No visible memory was found for id $id.',

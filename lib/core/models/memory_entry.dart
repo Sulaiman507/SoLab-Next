@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import '../services/workspace/project_scope.dart';
+
 enum MemoryScope { global, assistant }
 
 enum MemoryType { identity, workflow, voice, instruction, apkPatch, apkNote, apkFailure }
@@ -63,15 +65,35 @@ class MemoryEntry {
 
   /// 这条记忆在 [currentProjectId] 的项目里是否可见。
   ///
-  /// - 非项目隔离类型（逆向经验等）：任何项目都可见（经验跨工作区保留）；
-  /// - 项目隔离类型：无标记（全局）可见；有标记则只在同一项目里可见，
-  ///   无项目上下文时不可见（不能串到别的项目）。
-  bool visibleInProject(String? currentProjectId) {
+  /// 隔离工作区（用户 2026-11-24）：零记忆起步——当前工作区隔离时，只有
+  /// 打标为本工作区的条目可见；未打标的旧条目与其它工作区的条目一律不可见。
+  /// [isolated] 未显式传入时读 zone（本地工具分发点已压入绑定，准确）；
+  /// zone 外的调用方（记忆注入快照、记忆工具）必须显式传入解析出的标记，
+  /// 不能依赖进程级兜底——兜底会跨轮残留。
+  bool visibleInProject(String? currentProjectId, {bool? isolated}) {
+    final isIsolated = isolated ?? ProjectScope.currentIsolated;
+    if (isIsolated) {
+      final wsId = (currentProjectId?.trim().isNotEmpty == true)
+          ? currentProjectId!.trim()
+          : (ProjectScope.currentId ?? '').trim();
+      return visibleInIsolatedWorkspace(wsId);
+    }
     if (!projectScopedTypes.contains(type)) return true;
     final owner = projectId;
     if (owner == null) return true;
     final current = currentProjectId?.trim() ?? '';
     return current.isNotEmpty && current == owner;
+  }
+
+  /// 隔离工作区（用户 2026-11-24）下本条记忆是否可见：只有打标为本工作区的
+  /// 条目可见——一般记忆看 projectId，APK 经验看 extraJson['workspaceId']；
+  /// 未打标的旧条目一律不可见（零记忆起步）。非隔离工作区不走这条判定。
+  bool visibleInIsolatedWorkspace(String workspaceId) {
+    final id = workspaceId.trim();
+    if (id.isEmpty) return false;
+    if (projectScopedTypes.contains(type)) return projectId == id;
+    final ws = (extraJson?['workspaceId'] as String?)?.trim() ?? '';
+    return ws == id;
   }
 
   /// 一行式摘要（取长补短自 ZCode 的 `description`）：写入时的 `extraJson['summary']`

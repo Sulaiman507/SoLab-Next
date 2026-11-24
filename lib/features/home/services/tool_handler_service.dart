@@ -25,6 +25,8 @@ import '../../../core/services/memory/memory_tools.dart';
 import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/tools/tool_schema_overrides.dart';
 import '../../../core/services/skills/skills_service.dart';
+import '../../../core/services/workspace/isolated_pending_memories.dart';
+import '../../../core/services/workspace/project_scope.dart';
 import '../../../core/services/workspace/tool_run_registry.dart';
 import '../../../core/services/workspace/workspace_runtime.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
@@ -824,6 +826,9 @@ $prompt''';
           args,
           assistant,
           conversationId: conversationId,
+          // 隔离工作区（用户 2026-11-24）：记忆工具在工具分发的 zone 外执行，
+          // 把本轮会话绑定的工作区隔离标记显式传下去（读过滤 + 写进待批准队列）。
+          isolated: workspaceContext?.workspace.isolated ?? false,
         );
         if (memoryResult != null) {
           return memoryResult;
@@ -893,6 +898,10 @@ $prompt''';
           id: (workspaceContext?.workspace.isDefault ?? true)
               ? null
               : workspaceContext?.workspace.id,
+          // 隔离工作区（用户 2026-11-24）：把 isolated 随 zone 一起压入，
+          // 文件门禁与记忆过滤读同一口径。默认工作区永不隔离（模型层已强制
+          // isolated=false），这里不再重复判断。
+          isolated: workspaceContext?.workspace.isolated ?? false,
           // force：这条会话没绑工作区时，zone 里必须是「明确无项目」，
           // 不能让记忆/文件工具回落到上一个会话的工作区。
           force: true,
@@ -973,16 +982,19 @@ $prompt''';
   /// Handle memory tool calls (§10).
   ///
   /// Returns null if the tool is not a memory tool or the relevant gate is off.
+  /// [isolated]：当前工作区是不是隔离工作区（用户 2026-11-24）——记忆工具
+  /// 在工具分发的 zone 外执行，调用方把本轮会话绑定的标记显式传入。
   Future<String?> _handleMemoryToolCall(
     String name,
     Map<String, dynamic> args,
     Assistant? assistant, {
     String? conversationId,
+    bool? isolated,
   }) async {
     final settings = contextProvider.read<SettingsProvider>();
     if (settings.legacyMemoryMode) {
       if (MemoryTools.allToolNames.contains(name)) return null;
-      return _handleLegacyMemoryToolCall(name, args, assistant);
+      return _handleLegacyMemoryToolCall(name, args, assistant, isolated: isolated);
     }
 
     if (assistant == null) return null;
@@ -1030,6 +1042,7 @@ $prompt''';
       chatRepository: memoryV2.chatRepository,
       chatService: chatService,
       conversationId: conversationId,
+      isolated: isolated,
       // Reload without changing which assistants the open memory UI is showing.
       onMutated: memoryV2.reloadCurrentScope,
       smartAdd: pipeline?.smartAdd,
@@ -1048,16 +1061,33 @@ $prompt''';
   /// Handle legacy create/edit/delete_memory calls via [MemoryProvider].
   ///
   /// Returns null if memory is disabled or [name] is not a legacy memory tool.
+  /// [isolated]：当前工作区是不是隔离工作区（用户 2026-11-24）——create 改为
+  /// 入待批准队列；edit/delete 在隔离工作区内一律拒绝（legacy 记忆库没有工作区
+  /// 打标，无法验证条目归属，fail-closed）。
   Future<String?> _handleLegacyMemoryToolCall(
     String name,
     Map<String, dynamic> args,
-    Assistant? assistant,
-  ) async {
+    Assistant? assistant, {
+    bool? isolated,
+  }) async {
     if (assistant?.enableMemory != true) return null;
     if (name != 'create_memory' &&
         name != 'edit_memory' &&
         name != 'delete_memory') {
       return null;
+    }
+
+    // 隔离工作区（用户 2026-11-24）：改/删 legacy 记忆一律拒绝——legacy 库
+    // 没有工作区打标，无法验证条目是不是本工作区的（fail-closed，不泄露存在性）。
+    if (isolated == true &&
+        (name == 'edit_memory' || name == 'delete_memory')) {
+      return _toolError(
+        error: 'memory_not_found',
+        message: 'No memory record was found.',
+        tool: name,
+        instruction:
+            'In an isolated workspace, memories can only be created (they wait for user approval) — existing memories cannot be edited or deleted from here.',
+      );
     }
 
     try {
@@ -1071,6 +1101,29 @@ $prompt''';
             message: 'Memory content must not be empty.',
             tool: name,
           );
+        }
+        // 隔离工作区（用户 2026-11-24）：不直接落库，先进入待批准队列。
+        if (isolated == true) {
+          final workspaceId = ProjectScope.currentId;
+          if (workspaceId == null || workspaceId.isEmpty) {
+            return _toolError(
+              error: 'isolated_workspace_unresolved',
+              message:
+                  'This workspace is isolated but its id could not be resolved; the memory was not saved.',
+              tool: name,
+              instruction:
+                  'Do not retry. Tell the user the memory could not be saved because the workspace could not be resolved.',
+            );
+          }
+          await IsolatedPendingMemories.stage(
+            workspaceId: workspaceId,
+            assistantId: assistant!.id,
+            type: 'identity',
+            content: content,
+            scope: 'assistant',
+            legacy: true,
+          );
+          return 'This memory was NOT saved yet. It is waiting for the user to approve it in this isolated workspace\'s pending list. Tell the user what you asked to save and that they can approve or reject it there. Do not claim it was saved.';
         }
         final m = await mp.add(assistantId: assistant!.id, content: content);
         return m.content;

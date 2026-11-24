@@ -41,6 +41,10 @@ Future<String?> readContextMemorySnapshotHash({
   /// 是否在 [projectId] 为空时回落到进程级活动项目。用量锚定传 false：
   /// 请求期与事后重算必须用同一个项目，否则 hash 漂移会作废锚定。
   bool useAmbientProject = true,
+  /// 当前工作区是不是隔离工作区（用户 2026-11-24）：必须与本轮注入的快照
+  /// 用同一个标记，否则 hash 漂移会作废锚定。调用方显式传入（编排层有
+  /// workspaceContext）。
+  bool? isolated,
 }) async {
   if (repository == null ||
       settings.legacyMemoryMode ||
@@ -54,6 +58,7 @@ Future<String?> readContextMemorySnapshotHash({
     maxItems: settings.memoryInjectionMaxItems,
     projectId: projectId,
     useAmbientProject: useAmbientProject,
+    isolated: isolated,
   );
   return snapshot.isEmpty ? null : snapshot.hash;
 }

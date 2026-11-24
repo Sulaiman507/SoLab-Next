@@ -35,6 +35,7 @@ import '../../../core/services/memory/memory_prompts.dart';
 import '../../../core/services/memory/memory_snapshot.dart';
 import '../../../core/models/skills_binding.dart';
 import '../../../core/providers/workspace_provider.dart';
+import '../../../core/services/workspace/project_scope.dart';
 import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/skills/skills_service.dart';
 import '../../../core/services/workspace/workspace_runtime.dart';
@@ -1703,6 +1704,10 @@ class MessageBuilderService {
 
     /// false = [projectId] 就是最终值（null = 无项目），不取环境态活动项目。
     bool useAmbientProject = true,
+
+    /// 当前工作区是不是隔离工作区（用户 2026-11-24）：为 true 时只注入打标为
+    /// 本工作区的记忆（零记忆起步）。未传入时按项目 id 查工作区现状。
+    bool? isolated,
   }) async {
     final repo = _repo;
     if (repo == null) return null;
@@ -1725,7 +1730,26 @@ class MessageBuilderService {
       projectId: projectId,
       useAmbientProject: useAmbientProject,
       query: query,
+      isolated:
+          isolated ?? _isIsolatedProject(
+            useAmbientProject ? (projectId ?? ProjectScope.currentId) : projectId,
+          ),
     );
+  }
+
+  /// 隔离工作区（用户 2026-11-24）：按项目 id 查该工作区是否隔离，供记忆注入
+  /// 快照用。快照在生成准备期计算，不在工具分发的 zone 里，读不到 zone 的隔离
+  /// 标记——这里按 id 查工作区现状（WorkspaceProvider.byId）。查不到（未绑定/
+  /// 提供方未就绪）时返回 false，非隔离行为不变。
+  bool _isIsolatedProject(String? projectId) {
+    final id = projectId?.trim() ?? '';
+    if (id.isEmpty) return false;
+    try {
+      return contextProvider.read<WorkspaceProvider>().byId(id)?.isolated ??
+          false;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// §7.6 hash gating + self-healing. Compare hash **before** writing it.

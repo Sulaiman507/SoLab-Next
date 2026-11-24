@@ -1,5 +1,6 @@
 import '../../../core/models/memory_entry.dart';
 import '../../../core/services/memory/memory_repository.dart';
+import '../../../core/services/workspace/project_scope.dart';
 
 /// A2（自研能力提升方案 §6.1）：失败记忆落库。
 ///
@@ -45,7 +46,10 @@ abstract final class ApkFailureMemoryService {
       final all = await repo.readAll();
       MemoryEntry? hit;
       for (final e in all) {
+        // 隔离工作区（用户 2026-11-24）：去重只在本工作区的失败记忆里找——
+        // 同键的失败若属于工作区 آخر，不可合并计数。
         if (e.type == MemoryType.apkFailure &&
+            e.visibleInProject(ProjectScope.currentId) &&
             (e.extraJson?['dedupKey'] ?? '') == dedupKey) {
           hit = e;
           break;
@@ -83,6 +87,10 @@ abstract final class ApkFailureMemoryService {
             'dedupKey': dedupKey,
             'apkKey': apkKey,
             'apkPath': apkPath,
+            // 隔离工作区（用户 2026-11-24）：按当前工作区打标；默认工作区
+            // zone 里 id 为 null → 不打标，仍全局可见。
+            if (ProjectScope.currentId != null)
+              'workspaceId': ProjectScope.currentId,
             'command': command,
             'failureReason': failureReason,
             if (target.isNotEmpty) 'target': target,
@@ -150,6 +158,9 @@ abstract final class ApkFailureMemoryService {
     final all = await repo.readByType(MemoryType.apkFailure);
     final apkKey = apkPath == null ? null : _apkKeyOf(apkPath);
     final filtered = all.where((e) {
+      // 隔离工作区（用户 2026-11-24）：只读本工作区的失败记忆；未打标的旧
+      // 条目在隔离工作区内不可见。非隔离工作区不过滤。
+      if (!e.visibleInProject(ProjectScope.currentId)) return false;
       if (apkKey == null) return true;
       return (e.extraJson?['apkKey'] ?? '') == apkKey;
     }).toList()

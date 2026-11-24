@@ -670,7 +670,8 @@ void main() {
       ProjectScope.activeId = 'p-b';
       await seedTurns(convo.id);
       final scoped = pipelineWith(
-        resolver: (conversationId) async => (id: 'p-c', root: null),
+        resolver: (conversationId) async =>
+            (id: 'p-c', root: null, isolated: false),
         llm: scriptedLlm(onGate: () {}),
       );
 
@@ -693,7 +694,8 @@ void main() {
       ProjectScope.activeId = 'p-b';
       await seedTurns(convo.id);
       final scoped = pipelineWith(
-        resolver: (conversationId) async => (id: null, root: null),
+        resolver: (conversationId) async =>
+            (id: null, root: null, isolated: false),
         llm: scriptedLlm(onGate: () {}),
       );
 

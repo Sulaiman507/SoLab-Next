@@ -2504,8 +2504,26 @@ Future<Map<String, dynamic>?> _readPatchMemoryReport() async {
 }
 
 /// REQ-02：列出 MT build 产物索引。
+/// 隔离工作区（用户 2026-11-24）：台账条目按工作区过滤——当前工作区隔离时
+/// 只留打标为本工作区的条目（未打标的旧条目不可见）；非隔离工作区不过滤。
+/// 隔离但未解析出工作区 id 时返回空集（fail-closed）。
+List<Map<String, dynamic>> _filterBuildsByWorkspace(
+  List<Map<String, dynamic>> builds,
+) {
+  if (!ProjectScope.currentIsolated) return builds;
+  final id = ProjectScope.currentId;
+  if (id == null || id.isEmpty) return const <Map<String, dynamic>>[];
+  return [
+    for (final b in builds)
+      if ((b['workspaceId'] as String?)?.trim() == id) b,
+  ];
+}
+
 Future<String> _handleApkListBuilds() async {
-  final builds = await ApkWorkspaceBindingService.readBuilds();
+  final allBuilds = await ApkWorkspaceBindingService.readBuilds();
+  // 隔离工作区（用户 2026-11-24）：模型只见本工作区的条目；未打标的旧条目
+  // 在隔离工作区内不可见（零记忆起步）。非隔离工作区不过滤。
+  final builds = _filterBuildsByWorkspace(allBuilds);
   // 在场语义显式化（2026-09-15 真机）：条目自带的 exists/state 说的是
   // **该条目的 output** 还在不在磁盘上，而顶层没有汇总，Agent 单看一条
   // 「成品 exists:false」无法判断成品到底还在不在场，还得再去调一次
@@ -2682,10 +2700,14 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
     if (check['ok'] != true) return jsonEncode(check);
   }
 
-  final builds = await ApkWorkspaceBindingService.readBuilds();
+  final builds = _filterBuildsByWorkspace(
+    await ApkWorkspaceBindingService.readBuilds(),
+  );
   // 用户点名「保留」的产物写进台账 keep 标记（docs/Solab.md 明文
   // 「用户明确要求保留的文件不能被自动清理」）。dryRun 是只读契约：参数只用于
   // 如实预览「本次不会删它们」，落盘只发生在真正执行（!dryRun）时。
+  // 隔离工作区（用户 2026-11-24）：台账只读本工作区的条目——清理不得动其它
+  // 工作区的产物（keep/release 匹配也只在本工作区内生效）。
   final keepArgs = _cleanupPathList(args['keep']);
   final releaseArgs = _cleanupPathList(args['release']);
   final keepMatched = <String>{};

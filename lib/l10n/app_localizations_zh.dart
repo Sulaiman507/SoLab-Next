@@ -10670,6 +10670,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceMgmtKindSection => '类型';
 
   @override
+  String get workspaceIsolatedSection => '隔离';
+
+  @override
+  String get workspaceIsolatedLabel => '隔离工作区';
+
+  @override
+  String get workspaceIsolatedSubtitle =>
+      '模型只能在该工作区内查看和修改文件，从零记忆开始，新记忆需要你逐条批准。';
+
+  @override
+  String get isolatedPendingMenu => '待批准的记忆';
+
+  @override
+  String isolatedPendingTitle(String name) {
+    return '待批准的记忆 — $name';
+  }
+
+  @override
+  String get isolatedPendingEmpty => '没有等待批准的记忆。';
+
+  @override
+  String get isolatedPendingApprove => '批准';
+
+  @override
+  String get isolatedPendingReject => '拒绝';
+
+  @override
+  String get isolatedPendingApproved => '已批准并保存。';
+
+  @override
+  String get isolatedPendingRejected => '已拒绝。';
+
+  @override
+  String isolatedPendingApproveFailed(String error) {
+    return '批准失败：$error';
+  }
+
+  @override
+  String get isolatedWorkspaceDeleteNote =>
+      '删除此隔离工作区将清除与其关联的一切：目录、构建记录、补丁记忆、待批准记忆、任务与目标。已批准进入该工作区的记忆也会一并删除，无法保留。';
+
+  @override
   String get workspaceMgmtCreate => '创建';
 
   @override
@@ -26166,6 +26208,48 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceMgmtKindSection => '类型';
+
+  @override
+  String get workspaceIsolatedSection => '隔离';
+
+  @override
+  String get workspaceIsolatedLabel => '隔离工作区';
+
+  @override
+  String get workspaceIsolatedSubtitle =>
+      '模型只能在该工作区内查看和修改文件，从零记忆开始，新记忆需要你逐条批准。';
+
+  @override
+  String get isolatedPendingMenu => '待批准的记忆';
+
+  @override
+  String isolatedPendingTitle(String name) {
+    return '待批准的记忆 — $name';
+  }
+
+  @override
+  String get isolatedPendingEmpty => '没有等待批准的记忆。';
+
+  @override
+  String get isolatedPendingApprove => '批准';
+
+  @override
+  String get isolatedPendingReject => '拒绝';
+
+  @override
+  String get isolatedPendingApproved => '已批准并保存。';
+
+  @override
+  String get isolatedPendingRejected => '已拒绝。';
+
+  @override
+  String isolatedPendingApproveFailed(String error) {
+    return '批准失败：$error';
+  }
+
+  @override
+  String get isolatedWorkspaceDeleteNote =>
+      '删除此隔离工作区将清除与其关联的一切：目录、构建记录、补丁记忆、待批准记忆、任务与目标。已批准进入该工作区的记忆也会一并删除，无法保留。';
 
   @override
   String get workspaceMgmtCreate => '创建';
@@ -41740,6 +41824,48 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceMgmtKindSection => '類型';
+
+  @override
+  String get workspaceIsolatedSection => '隔離';
+
+  @override
+  String get workspaceIsolatedLabel => '隔離工作區';
+
+  @override
+  String get workspaceIsolatedSubtitle =>
+      '模型只能在該工作區內查看和修改檔案，從零記憶開始，新記憶需要你逐條批准。';
+
+  @override
+  String get isolatedPendingMenu => '待批准的記憶';
+
+  @override
+  String isolatedPendingTitle(String name) {
+    return '待批准的記憶 — $name';
+  }
+
+  @override
+  String get isolatedPendingEmpty => '沒有等待批准的記憶。';
+
+  @override
+  String get isolatedPendingApprove => '批准';
+
+  @override
+  String get isolatedPendingReject => '拒絕';
+
+  @override
+  String get isolatedPendingApproved => '已批准並儲存。';
+
+  @override
+  String get isolatedPendingRejected => '已拒絕。';
+
+  @override
+  String isolatedPendingApproveFailed(String error) {
+    return '批准失敗：$error';
+  }
+
+  @override
+  String get isolatedWorkspaceDeleteNote =>
+      '刪除此隔離工作區將清除與其關聯的一切：目錄、構建記錄、補丁記憶、待批准記憶、任務與目標。已批准進入該工作區的記憶也會一併刪除，無法保留。';
 
   @override
   String get workspaceMgmtCreate => '建立';

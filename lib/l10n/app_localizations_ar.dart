@@ -11120,6 +11120,48 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workspaceMgmtKindSection => 'النوع';
 
   @override
+  String get workspaceIsolatedSection => 'العزل';
+
+  @override
+  String get workspaceIsolatedLabel => 'مساحة عمل معزولة';
+
+  @override
+  String get workspaceIsolatedSubtitle =>
+      'النموذج لا يرى ولا يعدّل إلا داخل هذه المساحة، ويبدأ بلا ذاكرة، والذكريات الجديدة تحتاج موافقتك.';
+
+  @override
+  String get isolatedPendingMenu => 'ذكريات بانتظار الموافقة';
+
+  @override
+  String isolatedPendingTitle(String name) {
+    return 'ذكريات بانتظار الموافقة — $name';
+  }
+
+  @override
+  String get isolatedPendingEmpty => 'لا توجد ذكريات بانتظار الموافقة.';
+
+  @override
+  String get isolatedPendingApprove => 'موافقة';
+
+  @override
+  String get isolatedPendingReject => 'رفض';
+
+  @override
+  String get isolatedPendingApproved => 'تمت الموافقة وحُفظت الذكرى.';
+
+  @override
+  String get isolatedPendingRejected => 'تم الرفض.';
+
+  @override
+  String isolatedPendingApproveFailed(String error) {
+    return 'فشلت الموافقة: $error';
+  }
+
+  @override
+  String get isolatedWorkspaceDeleteNote =>
+      'حذف مساحة العمل المعزولة هذه يمسح كل ما يرتبط بها: مجلدها، وسجلات البناء، وذاكرة التعديلات، والذكريات بانتظار الموافقة، والمهام والأهداف. الذكريات التي وافقت عليها في هذه المساحة تُحذف أيضًا ولا يمكن الاحتفاظ بها.';
+
+  @override
   String get workspaceMgmtCreate => 'إنشاء';
 
   @override

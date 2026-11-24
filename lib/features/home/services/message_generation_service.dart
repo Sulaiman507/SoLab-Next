@@ -524,6 +524,11 @@ class MessageGenerationService {
             ? null
             : workspaceContext.workspace.id,
         useAmbientProject: false,
+        // 隔离工作区（用户 2026-11-24）：hash 必须与本轮注入的快照用同一个
+        // 隔离标记，否则锚定会被自己作废。
+        isolated: workspaceContext != null &&
+            !workspaceContext.skillsOnly &&
+            workspaceContext.workspace.isolated,
       ),
     );
     final mcpRouteSnapshot = packed.mcpRouteSnapshot;

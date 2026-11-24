@@ -280,37 +280,38 @@ class WorkspaceToolsService {
     );
   }
 
-  /// 轻量解析：这条**会话**绑定的工作区（项目）id + 宿主根目录。
+  /// 轻量解析：这条**会话**绑定的工作区（项目）id + 宿主根目录 + 是否隔离。
   ///
   /// 与 [resolve] 的区别：不起运行时、不建 session 目录、不做路径规划——记忆
   /// 打标/过滤、用量快照 hash 只需要「项目身份」，与 [ProjectScope] 是同一口径。
   ///
-  /// 未绑定会话/工作区已删时返回 `(id: null, root: null)`（按全局处理）；
-  /// 不抛异常（后台任务不该因为工作区解析失败而整轮失败）。
-  static Future<({String? id, String? root})> resolveConversationProject({
+  /// 未绑定会话/工作区已删时返回 `(id: null, root: null, isolated: false)`
+  /// （按全局处理）；不抛异常（后台任务不该因为工作区解析失败而整轮失败）。
+  static Future<({String? id, String? root, bool isolated})>
+  resolveConversationProject({
     required String? conversationId,
     required WorkspaceProvider workspaceProvider,
     required ChatService chatService,
   }) async {
     if (conversationId == null || conversationId.isEmpty) {
-      return (id: null, root: null);
+      return (id: null, root: null, isolated: false);
     }
     try {
       await workspaceProvider.loaded;
     } catch (_) {}
     final conversation = chatService.getConversation(conversationId);
-    if (conversation == null) return (id: null, root: null);
+    if (conversation == null) return (id: null, root: null, isolated: false);
     final binding = WorkspaceBinding.fromExtras(conversation.extras);
-    if (!binding.isBound) return (id: null, root: null);
+    if (!binding.isBound) return (id: null, root: null, isolated: false);
     final workspace = workspaceProvider.byId(binding.workspaceId!);
-    if (workspace == null) return (id: null, root: null);
+    if (workspace == null) return (id: null, root: null, isolated: false);
     String? root;
     try {
       root = await workspaceProvider.hostRootFor(workspace);
     } catch (e) {
       debugPrint('resolveConversationProject: host root unavailable: $e');
     }
-    return (id: workspace.id, root: root);
+    return (id: workspace.id, root: root, isolated: workspace.isolated);
   }
 
   List<Map<String, dynamic>> buildToolDefinitions(WorkspaceToolContext ctx) {

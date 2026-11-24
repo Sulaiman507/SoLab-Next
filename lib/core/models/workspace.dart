@@ -21,6 +21,15 @@ class Workspace {
   /// 环境模式：默认 [WorkspaceEnvMode.sandbox]（保持历史行为不变）。
   final WorkspaceEnvMode envMode;
   final bool shellNeedsApproval;
+
+  /// **隔离工作区**（用户 2026-11-24 批准）。
+  ///
+  /// 该工作区内模型只能读写其根目录内的文件（文件/APK 工具在分发点做门禁；
+  /// Shell 按用户决定保持开放，不参与隔离——见 IsolatedWorkspaceGate 注释）。
+  /// 记忆按工作区隔离：新隔离工作区零记忆；写记忆先进待批准队列，用户逐条
+  /// 批准后才成永久记忆。默认工作区永不隔离（[isDefault] 时恒为 false）。
+  final bool isolated;
+
   final String defaultCwd;
   final Set<String> disabledTools;
   final DateTime createdAt;
@@ -34,6 +43,7 @@ class Workspace {
     this.hostPath,
     this.envMode = WorkspaceEnvMode.sandbox,
     this.shellNeedsApproval = false,
+    this.isolated = false,
     this.defaultCwd = '',
     this.disabledTools = const {},
     required this.createdAt,
@@ -66,6 +76,7 @@ class Workspace {
     String? hostPath,
     WorkspaceEnvMode? envMode,
     bool? shellNeedsApproval,
+    bool? isolated,
     String? defaultCwd,
     Set<String>? disabledTools,
     DateTime? createdAt,
@@ -74,13 +85,20 @@ class Workspace {
     bool clearHostPath = false,
     bool clearLastUsedAt = false,
   }) {
+    // 默认工作区永不隔离（用户 2026-10-04：常驻兜底；用户 2026-11-24：隔离
+    // 只适用于新建的非默认工作区）。
+    final nextId = id ?? this.id;
+    final nextIsolated = nextId == defaultId
+        ? false
+        : (isolated ?? this.isolated);
     return Workspace(
-      id: id ?? this.id,
+      id: nextId,
       name: name ?? this.name,
       kind: kind ?? this.kind,
       hostPath: clearHostPath ? null : (hostPath ?? this.hostPath),
       envMode: envMode ?? this.envMode,
       shellNeedsApproval: shellNeedsApproval ?? this.shellNeedsApproval,
+      isolated: nextIsolated,
       defaultCwd: defaultCwd ?? this.defaultCwd,
       disabledTools: disabledTools == null
           ? this.disabledTools
@@ -98,6 +116,7 @@ class Workspace {
     'hostPath': hostPath,
     'envMode': envMode.name,
     'shellNeedsApproval': shellNeedsApproval,
+    'isolated': isolated,
     'defaultCwd': defaultCwd,
     'disabledTools': disabledTools.toList()..sort(),
     'createdAt': createdAt.toIso8601String(),
@@ -106,13 +125,16 @@ class Workspace {
   };
 
   factory Workspace.fromJson(Map<String, dynamic> json) {
+    final id = json['id'] as String;
     return Workspace(
-      id: json['id'] as String,
+      id: id,
       name: (json['name'] as String?) ?? '',
       kind: workspaceKindFromString(json['kind'] as String?),
       hostPath: json['hostPath'] as String?,
       envMode: workspaceEnvModeFromString(json['envMode'] as String?),
       shellNeedsApproval: json['shellNeedsApproval'] as bool? ?? false,
+      // 老数据无此字段 → 默认不隔离；默认工作区永不隔离。
+      isolated: id == defaultId ? false : (json['isolated'] as bool? ?? false),
       defaultCwd: (json['defaultCwd'] as String?) ?? '',
       disabledTools: Set.unmodifiable(
         (json['disabledTools'] as List? ?? const []).cast<String>(),
@@ -157,6 +179,7 @@ class Workspace {
             other.hostPath == hostPath &&
             other.envMode == envMode &&
             other.shellNeedsApproval == shellNeedsApproval &&
+            other.isolated == isolated &&
             other.defaultCwd == defaultCwd &&
             setEquals(other.disabledTools, disabledTools) &&
             other.createdAt == createdAt &&
@@ -172,6 +195,7 @@ class Workspace {
     hostPath,
     envMode,
     shellNeedsApproval,
+    isolated,
     defaultCwd,
     Object.hashAllUnordered(disabledTools),
     createdAt,

@@ -5190,6 +5190,35 @@
   "workspaceMgmtImportFromFolder": "Import from folder",
   "workspaceMgmtImportFromFolderSubtitle": "Copy a folder into a new managed workspace",
   "workspaceMgmtKindSection": "Type",
+  "workspaceIsolatedSection": "Isolation",
+  "workspaceIsolatedLabel": "Isolated workspace",
+  "workspaceIsolatedSubtitle": "The model can only see and change files inside this workspace, starts with no memory, and new memories need your approval.",
+  "isolatedPendingMenu": "Pending memories",
+  "isolatedPendingTitle": "Pending memories — {name}",
+  "@isolatedPendingTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedPendingEmpty": "No memories waiting for approval.",
+  "isolatedPendingApprove": "Approve",
+  "isolatedPendingReject": "Reject",
+  "isolatedPendingApproved": "Approved and saved.",
+  "isolatedPendingRejected": "Rejected.",
+  "isolatedPendingApproveFailed": "Approval failed: {error}",
+  "@isolatedPendingApproveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "isolatedWorkspaceDeleteNote": "Deleting this isolated workspace wipes everything tied to it: its directory, build records, patch memory, pending approvals, tasks and goals. Memories approved into this workspace are deleted too and cannot be kept.",
+  "@isolatedWorkspaceDeleteNote": {
+    "description": "Note shown in the delete confirmation for an isolated workspace: deletion wipes all records tied to it."
+  },
   "workspaceMgmtCreate": "Create",
   "workspaceMgmtShellApprovalSubtitle": "Ask before each command",
   "workspaceMgmtDefaultCwdRoot": "/",
