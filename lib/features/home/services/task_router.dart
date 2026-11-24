@@ -327,6 +327,11 @@ class TaskRouter {
       'decisionPolicy': routed['decisionPolicy'],
       'executionMode': routed['executionMode'],
       'allowedBoundary': routed['allowedBoundary'],
+      // 轨道菜单与选择提示原样透传自 ApkTaskRouter：_handleRouteTask 按可用
+      // 工具过滤菜单；缺少透传时模型永远看不到菜单（2026-11-24 缺陷：菜单
+      // 在此被构建后丢弃）。
+      'trackMenu': routed['trackMenu'],
+      'trackChoiceNote': routed['trackChoiceNote'],
       'evidenceRoutes': routed['evidenceRoutes'],
       'antiObfuscationPolicy': routed['antiObfuscationPolicy'],
       'conflictPolicy': routed['conflictPolicy'],

@@ -85,5 +85,24 @@ void main() {
       final r = TaskRouter.route('');
       expect(r['intent'], 'chat');
     });
+
+    test('APK 路由透传轨道菜单与选择提示（2026-11-24）', () {
+      // انحدار: _apkRoute كان يبني خريطة جديدة ويسقط trackMenu، فلم يرَ
+      // النموذج القائمة أبداً رغم أن _handleRouteTask يصفّيها.
+      final r = TaskRouter.route('分析这个 APK وأزل تحقق pairip');
+      expect(r['intent'], 'solab_apk');
+      final menu = r['trackMenu'] as List;
+      expect(menu, isNotEmpty);
+      expect(menu.length, greaterThanOrEqualTo(14));
+      final names = menu
+          .map((entry) => (entry as Map)['name'].toString())
+          .toList();
+      expect(names, contains('Basic analysis'));
+      expect(names, contains('Signature & verification'));
+      expect(
+        r['trackChoiceNote'].toString(),
+        contains('re-call route_task with track='),
+      );
+    });
   });
 }
