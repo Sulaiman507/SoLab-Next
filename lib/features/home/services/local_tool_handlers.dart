@@ -3662,8 +3662,11 @@ Future<String> _handleApkAnalyzeWorkspace(
   // 必撞 SIGNATURE_BYPASS_MODE_SWITCH_REQUIRES_ORIGINAL——签名兼容留给
   // signature_bypass 工具单独处理（它有原包校验），分析本身不该被阻塞。
   var autoSkippedSignaturePrepare = false;
+  // dpatch 是默认签名模式（2026-11-22 决定），必须在允许列表中——错误信息
+  // 本身就写着支持 dpatch，但条件漏了它，导致无显式模式的分析必被拒绝。
   if (effectiveSignatureMode != 'normal' &&
       effectiveSignatureMode != 'original_apk' &&
+      effectiveSignatureMode != 'dpatch' &&
       effectiveSignatureMode != 'skip') {
     return jsonEncode({
       'error': 'invalid_signature_mode',

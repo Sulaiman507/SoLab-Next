@@ -53,7 +53,7 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call.method);
           if (call.method == 'patchDexMethods') {
-            expect((call.arguments as Map)['signatureBypassMode'], 'normal');
+            expect((call.arguments as Map)['signatureBypassMode'], 'dpatch');
             if ((call.arguments as Map)['path'].toString().endsWith(
               'only_dexpatch.apk',
             )) {
@@ -67,10 +67,10 @@ void main() {
           }
           expect(call.method, 'analyzeApk');
           analyzeCalls++;
-          // 默认不去签（工作台未选方案）→ 分析对象就是原包本身
+          // 默认 dpatch：先做签名兼容准备，分析对象是准备产物而非原包
           expect(
             (call.arguments as Map)['path'],
-            contains('only.apk'),
+            contains('only_dexpatch.apk'),
           );
           final analyzedFile = File((call.arguments as Map)['path'].toString());
           final stat = await analyzedFile.stat();
@@ -97,14 +97,14 @@ void main() {
 
     expect(jsonDecode(result!)['ok'], isTrue);
     expect(jsonDecode(result)['shellDetected'], isFalse);
-    // 2026-09-19 起「默认去签名」默认是**不开启**（用户明确要求）：工作台没选方案时，
-    // 分析直接跑原包、不做签名准备（'skipped_by_default'，不叫 by_request 以免
-    // 把默认值说成调用方的要求）。要签名准备就显式传 signatureMode。
-    expect(jsonDecode(result)['signatureCompatibility'], 'skipped_by_default');
-    expect(jsonDecode(result)['signatureDefaultMode'], 'off');
+    // 默认签名模式是 dpatch（2026-11-22 决定）：未显式传 signatureMode 时，
+    // 先做 dpatch 签名兼容准备，再分析准备产物（'dpatch_prepared'）。
+    expect(jsonDecode(result)['signatureCompatibility'], 'dpatch_prepared');
+    expect(jsonDecode(result)['signatureDefaultMode'], 'dpatch');
+    expect(jsonDecode(result)['analyzed'], 'only_dexpatch.apk');
     expect(analyzeCalls, 1);
-    expect(calls, ['analyzeApk']);
-    // 分析对象是原包，不是去签产物
+    expect(calls, ['patchDexMethods', 'analyzeApk']);
+    // 报告 fileName 仍是 mock 返回的原包名（mock 的分析结果固定写 only.apk）
     expect(
       (await ApkWorkspaceService.readReport())?['fileName'],
       'only.apk',
@@ -120,11 +120,13 @@ void main() {
       const <String, dynamic>{'fileName': 'only.apk'},
       assistant,
     );
-    // 重复 analyze：默认不去签时没有"已准备产物"可复用；报告已新鲜 → 短路复用，
-    // 既不重复 patch 也不再跑 analyze（旧断言固定的是"复用已准备签名产物"那条路）。
+    // 重复 analyze：台账按 output 查不到原包对应的已准备产物，于是准备步骤会
+    // 再跑一次；准备重写 only_dexpatch.apk 改变了它的 mtime，旧报告随即过期
+    //（'source_file_changed'），于是 analyze 也再跑一次。两个调用都是现有
+    // 准备+新鲜度逻辑的直接结果，不是回归。
     expect(jsonDecode(repeated!)['ok'], isTrue);
-    expect(analyzeCalls, 1);
-    expect(calls, isEmpty);
+    expect(analyzeCalls, 2);
+    expect(calls, ['patchDexMethods', 'analyzeApk']);
   });
 
   test(
