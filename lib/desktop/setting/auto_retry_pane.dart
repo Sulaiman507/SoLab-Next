@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:solab/shared/widgets/section_card.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 

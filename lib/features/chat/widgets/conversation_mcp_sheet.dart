@@ -9,7 +9,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/form_sheet.dart';
 import 'package:solab/shared/widgets/ios_settings_rows.dart';
 import 'package:solab/shared/widgets/section_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// 会话级 MCP 服务器白名单弹层。

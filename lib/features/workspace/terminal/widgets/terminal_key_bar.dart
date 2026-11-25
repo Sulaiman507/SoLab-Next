@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:terminal_view/core.dart';
 
 import 'package:solab/core/services/haptics.dart';

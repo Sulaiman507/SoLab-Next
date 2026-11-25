@@ -2,7 +2,7 @@ import 'package:solab/features/workspace/pages/workspaces_page.dart';
 import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class WorkspacesDesktopLayout extends StatelessWidget {
   const WorkspacesDesktopLayout({super.key});

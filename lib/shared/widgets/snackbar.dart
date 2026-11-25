@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:solab/shared/services/haptics.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';

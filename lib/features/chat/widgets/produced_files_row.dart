@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:solab/features/workspace/widgets/files/file_browser_ops.dart';
 import 'package:solab/features/workspace/widgets/files/workspace_file_thumbnail.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:solab/core/services/workspace/workspace_tool_metadata.dart';
 import 'package:solab/icons/lucide_adapter.dart';

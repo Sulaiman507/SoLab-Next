@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/ios_tactile.dart';
 import 'package:solab/theme/app_font_weights.dart';

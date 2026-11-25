@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:solab/core/services/haptics.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';

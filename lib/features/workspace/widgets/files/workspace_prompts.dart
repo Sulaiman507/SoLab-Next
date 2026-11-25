@@ -7,7 +7,7 @@ import 'package:solab/shared/widgets/ios_form_text_field.dart';
 import 'package:solab/shared/widgets/ios_tile_button.dart';
 import 'package:solab/shared/widgets/section_card.dart';
 import 'package:solab/theme/app_font_weights.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 export 'package:solab/features/workspace/widgets/files/file_browser.dart'
     show showWorkspaceFolderPicker;

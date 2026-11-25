@@ -1,6 +1,6 @@
 import 'dart:math' as math;
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart'
     show Theme; // for Material color scheme primary
 import 'package:solab/shared/services/haptics.dart';
 import 'package:provider/provider.dart';

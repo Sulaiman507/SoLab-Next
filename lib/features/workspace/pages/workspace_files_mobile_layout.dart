@@ -11,8 +11,8 @@ import 'package:solab/features/workspace/widgets/files/file_browser_ops.dart';
 import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class WorkspaceFilesMobileLayout extends StatelessWidget {

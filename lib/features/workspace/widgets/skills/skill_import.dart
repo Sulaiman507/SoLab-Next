@@ -18,7 +18,7 @@ import 'package:solab/shared/widgets/section_card.dart';
 import 'package:solab/shared/widgets/snackbar.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 enum SkillImportKind { paste, file, github }

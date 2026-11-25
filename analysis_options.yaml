@@ -32,6 +32,7 @@ analyzer:
   exclude:
     - dependencies/**
     - build/**
+    - lib/l10n/**
     - android/**
     - ios/**
     - web/**

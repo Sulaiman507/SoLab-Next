@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Adds keyboard activation to the app's tactile search buttons and rows.
 class SettingsSearchAction extends StatefulWidget {

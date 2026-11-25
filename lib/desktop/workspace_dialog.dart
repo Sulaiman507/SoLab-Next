@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:solab/features/settings/widgets/custom_theme_widgets.dart';
 import 'package:solab/features/workspace/pages/workspaces_page.dart';

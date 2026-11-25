@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:solab/features/settings/widgets/custom_theme_widgets.dart';
 import 'package:solab/icons/lucide_adapter.dart';

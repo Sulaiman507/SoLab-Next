@@ -1,7 +1,7 @@
-name: Flutter Multi-Platform Build Stable 3.44
+name: Flutter Multi-Platform Build Stable 3.50
 
 env:
-  FLUTTER_VERSION: '3.47.7'  # 3.44.9 fails pub get: its flutter_test pins vector_math 2.2.0, but pubspec.lock needs 2.4.2 (vyuh_node_flow 0.32.0); 3.47.7 resolves
+  FLUTTER_VERSION: '3.50.1'  # 3.50.1: code migrated to material_ui/cupertino_ui; pub get resolves (vector_math 2.4.4)
 
 on:
   # 手动触发

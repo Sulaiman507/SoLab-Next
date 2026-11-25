@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../features/home/widgets/side_drawer.dart';
 
 /// Desktop sidebar wrapper. Phase 1: reuse tablet embedded SideDrawer to ensure parity.

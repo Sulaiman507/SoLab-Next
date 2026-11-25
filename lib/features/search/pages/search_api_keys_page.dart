@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/search/search_api_key_rotator.dart';
 import '../../../core/services/search/search_service.dart';

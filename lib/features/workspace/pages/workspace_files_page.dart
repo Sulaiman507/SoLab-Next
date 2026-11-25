@@ -5,7 +5,7 @@ import 'package:solab/features/workspace/pages/workspace_files_mobile_layout.dar
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/features/workspace/workspace_layout.dart';
 import 'package:solab/theme/app_font_weights.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class WorkspaceFilesPage extends StatelessWidget {

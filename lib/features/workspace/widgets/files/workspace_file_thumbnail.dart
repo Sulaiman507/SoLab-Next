@@ -6,7 +6,7 @@ import 'package:solab/features/chat/widgets/workspace_tool_ui.dart'
 import 'package:solab/features/workspace/widgets/files/file_browser_ops.dart';
 import 'package:solab/features/workspace/widgets/preview/preview_file_type.dart';
 import 'package:solab/utils/safe_resize_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 /// A cached, static thumbnail loaded only when its file row is built.

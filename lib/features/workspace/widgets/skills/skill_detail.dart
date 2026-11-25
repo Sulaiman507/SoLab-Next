@@ -24,7 +24,7 @@ import 'package:solab/shared/widgets/markdown_with_highlight.dart';
 import 'package:solab/shared/widgets/section_card.dart';
 import 'package:solab/shared/widgets/snackbar.dart';
 import 'package:solab/theme/app_font_weights.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 

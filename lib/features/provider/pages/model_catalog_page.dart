@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/model_catalog/model_catalog_service.dart';
 import '../../../icons/lucide_adapter.dart';

@@ -4,7 +4,7 @@ import 'dart:convert';
 import '../../../core/database/business_preferences.dart';
 import 'package:provider/provider.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../icons/lucide_adapter.dart';

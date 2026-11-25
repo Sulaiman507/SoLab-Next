@@ -16,7 +16,7 @@ import 'package:solab/shared/widgets/ios_tile_button.dart';
 import 'package:solab/shared/widgets/section_card.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import '../../../skills_builtin/solab_builtin_skills.dart';

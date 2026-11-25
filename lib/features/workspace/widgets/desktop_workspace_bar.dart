@@ -16,7 +16,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
 import 'package:solab/shared/widgets/snackbar.dart';
 import 'package:solab/theme/app_font_weights.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 /// Fixed-width desktop side bar for the conversation's workspace files.

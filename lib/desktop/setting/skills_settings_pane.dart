@@ -3,7 +3,7 @@ import 'package:solab/features/workspace/widgets/skills/skill_labels.dart';
 import 'package:solab/features/workspace/widgets/skills/skills_pane.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/theme/app_font_weights.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Desktop settings pane wrapping [SkillsPane] with the shared header chrome.
 class DesktopSkillsSettingsPane extends StatelessWidget {

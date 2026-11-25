@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:solab/theme/app_font_weights.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:http/io_client.dart';
 import 'package:socks5_proxy/socks_client.dart' as socks;
 import 'package:provider/provider.dart';

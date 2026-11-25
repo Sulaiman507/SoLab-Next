@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A single-emoji Text widget with cross‑platform alignment tweaks.
 class EmojiText extends StatelessWidget {

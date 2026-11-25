@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import '../../core/services/mcp/stdio_arguments.dart';
 import '../../features/mcp/widgets/mcp_environment_picker.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../features/mcp/widgets/mcp_workspace_binding_field.dart';
 import 'package:provider/provider.dart';
 

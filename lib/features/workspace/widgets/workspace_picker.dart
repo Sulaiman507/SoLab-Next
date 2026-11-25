@@ -9,7 +9,7 @@ import 'package:solab/shared/widgets/ios_settings_rows.dart';
 import 'package:solab/shared/widgets/option_sheet.dart';
 import 'package:solab/shared/widgets/section_card.dart';
 import 'package:solab/theme/app_font_weights.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'desktop_workspace_picker.dart';

@@ -24,8 +24,8 @@ import 'package:solab/shared/widgets/ios_tile_button.dart';
 import 'package:solab/shared/widgets/segmented_tabs.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/utils/app_directories.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 enum ConversationFilesTab { attachments, outputs, workspace }

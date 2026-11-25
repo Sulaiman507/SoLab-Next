@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../features/home/pages/home_page.dart';
 
 /// Desktop chat page entry.

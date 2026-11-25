@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/backup/restore_receipt.dart';
 import '../../l10n/app_localizations.dart';

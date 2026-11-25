@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/models/model_spec.dart';
 import '../../../../core/services/api/reasoning/reasoning_dialects.dart';

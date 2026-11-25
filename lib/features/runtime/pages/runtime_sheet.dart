@@ -12,7 +12,7 @@
 /// 类名保留 `RuntimeStatusStrip`：home_page 与子代理条测试按这个名字挂载。
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 

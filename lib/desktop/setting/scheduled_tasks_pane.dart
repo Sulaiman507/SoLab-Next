@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/scheduled_tasks_service.dart';
 import '../../features/scheduled_tasks/pages/scheduled_tasks_page.dart';

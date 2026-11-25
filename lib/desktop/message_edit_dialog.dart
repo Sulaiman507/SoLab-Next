@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/models/chat_message.dart';
 import '../features/chat/models/message_edit_result.dart';
 import '../l10n/app_localizations.dart';

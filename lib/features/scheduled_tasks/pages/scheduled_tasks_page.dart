@@ -1,7 +1,7 @@
 import 'dart:async';
 import '../../../desktop/desktop_context_menu.dart';
 import '../../../desktop/widgets/desktop_scheduled_task_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/models/scheduled_task.dart';

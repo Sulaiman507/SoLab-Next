@@ -3,7 +3,7 @@ import '../../../shared/widgets/snackbar.dart';
 import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/services/chat/chat_service.dart';

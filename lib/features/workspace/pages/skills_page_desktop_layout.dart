@@ -5,7 +5,7 @@ import 'package:solab/features/workspace/widgets/skills/skills_pane.dart';
 import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SkillsPageDesktopLayout extends StatelessWidget {
   const SkillsPageDesktopLayout({super.key});

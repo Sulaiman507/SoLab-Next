@@ -6,7 +6,7 @@ import 'package:solab/features/workspace/widgets/skills/skill_labels.dart';
 import 'package:solab/features/workspace/widgets/skills/skills_pane.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/features/workspace/workspace_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 export 'package:solab/features/workspace/widgets/skills/skills_pane.dart';
 

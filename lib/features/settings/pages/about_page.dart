@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:solab/theme/app_font_weights.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../icons/lucide_adapter.dart';

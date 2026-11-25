@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/memory_entry.dart';
 import '../../core/services/memory/memory_trace.dart';

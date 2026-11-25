@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/tool_schema_override.dart';
 import '../../../core/services/tools/tool_schema_overrides.dart';

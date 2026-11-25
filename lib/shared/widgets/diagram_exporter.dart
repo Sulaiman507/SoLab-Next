@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'mermaid_bridge.dart';
 import 'mermaid_image_cache.dart';
 import 'markdown_line_lexer.dart';

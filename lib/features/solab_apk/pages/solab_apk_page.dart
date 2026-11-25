@@ -1,7 +1,7 @@
 import 'dart:async';
 import '../../../shared/widgets/snackbar.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/models/memory_entry.dart';

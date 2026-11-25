@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/health_data_type.dart';
 import '../../../icons/lucide_adapter.dart';

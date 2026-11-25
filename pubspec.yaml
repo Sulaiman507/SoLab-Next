@@ -116,6 +116,8 @@ dependencies:
   terminal_view: # ^0.2.1
     path: ./dependencies/terminal_view
   vyuh_node_flow: ^0.32.0
+  material_ui: ^1.11.1
+  cupertino_ui: ^1.1.7
 
 dev_dependencies:
   flutter_test:
@@ -138,6 +140,12 @@ dev_dependencies:
   flutter_lints: ^5.0.0
   fake_async: ^1.3.3
 
+  timezone: any
+  audioplayers_platform_interface: any
+  irondash_message_channel: any
+  super_native_extensions: any
+  url_launcher_platform_interface: any
+  vm_service: any
 dependency_overrides:
   # Prevent the location from being accessed continuously on Windows
   permission_handler_windows:

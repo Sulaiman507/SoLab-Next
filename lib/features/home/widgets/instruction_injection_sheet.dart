@@ -1,5 +1,5 @@
 import 'package:solab/features/chat/utils/prompt_injection_selection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../icons/lucide_adapter.dart';
