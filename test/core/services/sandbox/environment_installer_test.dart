@@ -45,11 +45,14 @@ void main() {
     if (await envDir.exists()) await envDir.delete(recursive: true);
   });
 
-  EnvironmentInstaller buildInstaller(http.Client client) {
+  EnvironmentInstaller buildInstaller(
+    http.Client client, {
+    List<String> bases = const [_officialBase],
+  }) {
     final source = RootfsSource(
       checksumOverrides: {'armhf': digest, 'arm64': digest, 'amd64': digest},
       officialReleaseBase: _officialBase,
-      cdimageReleaseBases: const [_officialBase],
+      cdimageReleaseBases: bases,
     );
     return EnvironmentInstaller(
       channel: workspace.channel,
@@ -221,18 +224,251 @@ void main() {
     expect(workspace.patchArgs!.containsKey('aptMirrorBaseUrl'), isFalse);
   });
 
-  test('checksum mismatch deletes part and errors', () async {
+  test('checksum mismatch retains the part and names the stale pin', () async {
     workspace.freeBytes = 8 * 1024 * 1024 * 1024;
     workspace.sha256Override = (_) => '0' * 64;
     final installer = buildInstaller(servingTarball());
     await installer.install();
     expect(env.state.phase, EnvironmentPhase.error);
     expect(env.state.errorMessage, EnvironmentError.checksumMismatch);
+    expect(env.state.errorDetails, contains('قديمة'));
     final part = File(
       p.join(envDir.path, 'downloads', 'ubuntu-24.04.3-arm64.tar.gz.part'),
     );
-    expect(await part.exists(), isFalse);
+    expect(await part.exists(), isTrue);
+    expect(await part.readAsBytes(), tarball);
   });
+
+  test(
+    'checksum mismatch on the first mirror falls back to the next mirror',
+    () async {
+      workspace.freeBytes = 8 * 1024 * 1024 * 1024;
+      // The first attempt's part file fails verification; the retry's
+      // part file (`.part.mirror1`) verifies.
+      workspace.sha256Override = (path) =>
+          path.contains('.mirror1') ? digest : '0' * 64;
+      final requests = <http.BaseRequest>[];
+      final installer = buildInstaller(
+        servingTarball(onRequest: requests.add),
+        bases: [_officialBase, 'https://mirror2.test/release'],
+      );
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.ready);
+      expect(env.state.errorMessage, isNull);
+      final downloads = requests
+          .where(
+            (request) =>
+                (request.headers['range'] ?? request.headers['Range']) ==
+                null,
+          )
+          .toList();
+      expect(downloads, hasLength(2));
+      expect(
+        downloads.map((request) => request.url.host).toSet(),
+        {'cdimage.ubuntu.com', 'mirror2.test'},
+      );
+    },
+  );
+
+  test(
+    'checksum mismatch on every mirror retains all archives and errors',
+    () async {
+      workspace.freeBytes = 8 * 1024 * 1024 * 1024;
+      workspace.sha256Override = (_) => '0' * 64;
+      final installer = buildInstaller(
+        servingTarball(),
+        bases: [_officialBase, 'https://mirror2.test/release'],
+      );
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.checksumMismatch);
+      expect(env.state.errorDetails, contains('قديمة'));
+      final part = File(
+        p.join(envDir.path, 'downloads', 'ubuntu-24.04.3-arm64.tar.gz.part'),
+      );
+      final mirrorPart = File('${part.path}.mirror1');
+      expect(await part.exists(), isTrue);
+      expect(await part.readAsBytes(), tarball);
+      expect(await mirrorPart.exists(), isTrue);
+      expect(await mirrorPart.readAsBytes(), tarball);
+    },
+  );
+
+  test('mirror ordering prefers official within 20%, fastest otherwise', () {
+    final official = Uri.parse('https://official.test/image.tar.gz');
+    final fast = Uri.parse('https://fast.test/image.tar.gz');
+    final slow = Uri.parse('https://slow.test/image.tar.gz');
+    expect(
+      EnvironmentInstaller.orderMirrorCandidates([
+        MirrorProbe(uri: official, latency: const Duration(milliseconds: 110)),
+        MirrorProbe(uri: fast, latency: const Duration(milliseconds: 100)),
+        MirrorProbe(uri: slow, latency: const Duration(milliseconds: 500)),
+      ], official: official),
+      [official, fast, slow],
+    );
+    expect(
+      EnvironmentInstaller.orderMirrorCandidates([
+        MirrorProbe(uri: official, latency: const Duration(milliseconds: 200)),
+        MirrorProbe(uri: fast, latency: const Duration(milliseconds: 100)),
+      ], official: official),
+      [fast, official],
+    );
+    expect(
+      EnvironmentInstaller.orderMirrorCandidates([
+        MirrorProbe(uri: official, error: 'boom'),
+        MirrorProbe(uri: fast, latency: const Duration(milliseconds: 100)),
+      ], official: official),
+      [fast, official],
+    );
+  });
+
+  test(
+    'Arch catalog install accepts the archarm id reported by os-release',
+    () async {
+      workspace.freeBytes = 8 * 1024 * 1024 * 1024;
+      workspace.rootfsInfo = {
+        'distro': 'archarm',
+        'version': 'rolling',
+        'codename': 'rolling',
+        'arch': 'arm64',
+      };
+      await env.setRootfsSelection(
+        imageId: 'archlinux',
+        source: RootfsDownloadSource.official,
+      );
+      final installer = buildInstaller(servingTarball());
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.ready);
+      expect(env.state.distro, 'arch');
+      expect(env.state.version, 'rolling');
+      expect(
+        await File(
+          p.join(installer.rootfsDir.path, kKelivoVersionFile),
+        ).readAsString(),
+        'arch rolling arm64 rolling\n',
+      );
+    },
+  );
+
+  test(
+    'update check resolves an installed archarm distro to the Arch entry',
+    () async {
+      final installer = buildInstaller(servingTarball());
+      await installer.rootfsDir.create();
+      await File(
+        p.join(installer.rootfsDir.path, kKelivoVersionFile),
+      ).writeAsString('archarm rolling arm64 rolling\n');
+      // Rolling has no comparable version, so no update is reported —
+      // but the lookup itself must now resolve (forDistro('archarm')
+      // returns the Arch entry instead of []).
+      expect(await installer.checkForUpdate(), isFalse);
+      expect(env.state.availableVersion, isNull);
+    },
+  );
+
+  test(
+    'local Arch import fails before extracting when the 7x peak exceeds free space',
+    () async {
+      const mib = 1024 * 1024;
+      final archive = await File(
+        p.join(envDir.path, 'arch.tar.gz'),
+      ).writeAsBytes(List<int>.filled(100 * mib, 0));
+      workspace.rootfsInfo = {
+        'distro': 'archarm',
+        'version': 'rolling',
+        'codename': 'rolling',
+        'arch': 'arm64',
+      };
+      await env.setRootfsSelection(
+        imageId: 'archlinux',
+        source: RootfsDownloadSource.local,
+        localArchivePath: archive.path,
+      );
+      // 500 MiB passes the old 4x check (400 MiB) but not the real
+      // 7x peak (800 MiB).
+      workspace.freeBytes = 500 * mib;
+      final installer = buildInstaller(
+        MockClient((_) => throw StateError('No HTTP expected')),
+      );
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.insufficientDisk);
+      expect(workspace.extractedBytes, isNull);
+    },
+  );
+
+  test(
+    'local Arch import proceeds when free space covers the 7x peak',
+    () async {
+      const mib = 1024 * 1024;
+      final archive = await File(
+        p.join(envDir.path, 'arch.tar.gz'),
+      ).writeAsBytes(List<int>.filled(100 * mib, 0));
+      workspace.rootfsInfo = {
+        'distro': 'archarm',
+        'version': 'rolling',
+        'codename': 'rolling',
+        'arch': 'arm64',
+      };
+      await env.setRootfsSelection(
+        imageId: 'archlinux',
+        source: RootfsDownloadSource.local,
+        localArchivePath: archive.path,
+      );
+      workspace.freeBytes = 900 * mib;
+      final installer = buildInstaller(
+        MockClient((_) => throw StateError('No HTTP expected')),
+      );
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.ready);
+      expect(env.state.distro, 'arch');
+    },
+  );
+
+  for (final freeGiB in [6, 9]) {
+    test(
+      'Arch upgrade peak counts the kept old root, free=$freeGiB GiB',
+      () async {
+        const mib = 1024 * 1024;
+        final installer = buildInstaller(servingTarball());
+        await installer.rootfsDir.create();
+        await File(
+          p.join(installer.rootfsDir.path, kKelivoVersionFile),
+        ).writeAsString('arch rolling arm64 rolling\n');
+        // Sparse stand-in for the installed ~3.8 GiB rootfs.
+        final big = await File(
+          p.join(installer.rootfsDir.path, 'big.bin'),
+        ).create();
+        final handle = await big.open(mode: FileMode.write);
+        await handle.truncate(3800 * mib);
+        await handle.close();
+        workspace.rootfsInfo = {
+          'distro': 'archarm',
+          'version': 'rolling',
+          'codename': 'rolling',
+          'arch': 'arm64',
+        };
+        await env.setRootfsSelection(
+          imageId: 'archlinux',
+          source: RootfsDownloadSource.official,
+        );
+        final requests = <http.BaseRequest>[];
+        workspace.freeBytes = freeGiB * 1024 * mib;
+        final retry = buildInstaller(servingTarball(onRequest: requests.add));
+        await retry.install();
+        if (freeGiB == 6) {
+          // 6 GiB passes the old 5.12 GiB check but not the real
+          // ~8.1 GiB upgrade peak: fail before any download.
+          expect(env.state.phase, EnvironmentPhase.error);
+          expect(env.state.errorMessage, EnvironmentError.insufficientDisk);
+          expect(requests, isEmpty);
+        } else {
+          expect(env.state.phase, EnvironmentPhase.ready);
+          expect(env.state.distro, 'arch');
+        }
+      },
+    );
+  }
 
   test(
     'ARMv7 installation downloads and persists an armhf environment',
@@ -619,6 +855,196 @@ void main() {
     await installer.install();
     expect(env.state.errorMessage, EnvironmentError.prootMissing);
   });
+
+  // M3: ensureInstalled must inspect the installed rootfs instead of
+  // trusting the version file alone.
+  test(
+    'ensureInstalled reports a damaged rootfs as invalid_rootfs, not ready',
+    () async {
+      final installer = buildInstaller(
+        MockClient((_) => throw StateError('No HTTP expected')),
+      );
+      await installer.rootfsDir.create();
+      await File(
+        p.join(installer.rootfsDir.path, kKelivoVersionFile),
+      ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
+      workspace.rejectImage = true;
+      await installer.ensureInstalled();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.invalidRootfs);
+      expect(env.state.errorDetails, contains('invalid_rootfs'));
+    },
+  );
+
+  test('ensureInstalled still reports a healthy rootfs as ready', () async {
+    final installer = buildInstaller(
+      MockClient((_) => throw StateError('No HTTP expected')),
+    );
+    await installer.rootfsDir.create();
+    await File(
+      p.join(installer.rootfsDir.path, kKelivoVersionFile),
+    ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
+    await installer.ensureInstalled();
+    expect(env.state.phase, EnvironmentPhase.ready);
+    expect(env.state.distro, 'ubuntu');
+    expect(env.state.version, '24.04.3');
+    expect(env.state.errorMessage, isNull);
+  });
+
+  // M4: recovery after a killed install removes installer-owned leftovers.
+  test(
+    'startup recovery removes orphaned staging and stale .part files',
+    () async {
+      final installer = buildInstaller(servingTarball());
+      await installer.rootfsDir.create();
+      await File(
+        p.join(installer.rootfsDir.path, kKelivoVersionFile),
+      ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
+      final userFile = await File(
+        p.join(installer.rootfsDir.path, 'keep.txt'),
+      ).writeAsString('user data');
+      final stagingJunk = await File(
+        p.join(installer.stagingRootfsDir.path, 'junk.bin'),
+      ).create(recursive: true);
+      final part = await File(
+        p.join(installer.downloadsDir.path, 'ubuntu-24.04.3-arm64.tar.gz.part'),
+      ).create(recursive: true);
+      final mirrorPart = await File('${part.path}.mirror1').create();
+      final partUrl = await File('${part.path}.url').writeAsString(
+        'https://old.test/image.tar.gz',
+      );
+      // M7 retained archive and unrelated files must survive recovery.
+      final retained = await File(
+        '${part.path}.checksum-mismatch',
+      ).writeAsBytes(tarball);
+      final notes = await File(
+        p.join(installer.downloadsDir.path, 'notes.txt'),
+      ).writeAsString('not a download');
+      final outside = await File(
+        p.join(envDir.path, 'keep-outside.txt'),
+      ).writeAsString('user data');
+      await env.setState(
+        const EnvironmentState(phase: EnvironmentPhase.extracting),
+      );
+      await installer.recoverInterruptedInstall();
+      expect(env.state.phase, EnvironmentPhase.ready);
+      expect(env.state.distro, 'ubuntu');
+      expect(await stagingJunk.exists(), isFalse);
+      expect(await installer.stagingRootfsDir.exists(), isFalse);
+      expect(await part.exists(), isFalse);
+      expect(await mirrorPart.exists(), isFalse);
+      expect(await partUrl.exists(), isFalse);
+      expect(await retained.readAsBytes(), tarball);
+      expect(await notes.readAsString(), 'not a download');
+      expect(await outside.readAsString(), 'user data');
+      expect(await userFile.readAsString(), 'user data');
+    },
+  );
+
+  test(
+    'recovery keeps a resumable .part after a clean cancel',
+    () async {
+      final installer = buildInstaller(servingTarball());
+      final part = await File(
+        p.join(installer.downloadsDir.path, 'ubuntu-24.04.3-arm64.tar.gz.part'),
+      ).create(recursive: true);
+      await part.writeAsBytes(tarball.sublist(0, 4));
+      final stagingJunk = await File(
+        p.join(installer.stagingRootfsDir.path, 'junk.bin'),
+      ).create(recursive: true);
+      await env.setState(
+        const EnvironmentState(
+          phase: EnvironmentPhase.error,
+          errorMessage: EnvironmentError.cancelled,
+        ),
+      );
+      await installer.recoverInterruptedInstall();
+      // A clean cancel deliberately keeps the partial download for resume;
+      // only a killed mid-install phase counts as stale.
+      expect(await part.exists(), isTrue);
+      expect(await stagingJunk.exists(), isTrue);
+    },
+  );
+
+  // M8: installer failures carry the underlying cause in errorDetails.
+  test(
+    'download HTTP 404 fails as network with the status in errorDetails',
+    () async {
+      workspace.freeBytes = 8 * 1024 * 1024 * 1024;
+      final installer = buildInstaller(
+        MockClient((_) async => http.Response('not found', 404)),
+      );
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.network);
+      expect(env.state.errorDetails, contains('404'));
+    },
+  );
+
+  test(
+    'download DNS failure fails as network with the cause in errorDetails',
+    () async {
+      workspace.freeBytes = 8 * 1024 * 1024 * 1024;
+      final installer = buildInstaller(
+        MockClient(
+          (_) => throw const SocketException('Failed host lookup: bad.test'),
+        ),
+      );
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.network);
+      expect(env.state.errorDetails, contains('Failed host lookup'));
+      expect(env.state.errorDetails, contains('DNS'));
+    },
+  );
+
+  test(
+    'download timeout fails as network with the timeout in errorDetails',
+    () async {
+      workspace.freeBytes = 8 * 1024 * 1024 * 1024;
+      final installer = buildInstaller(
+        MockClient(
+          (_) => throw TimeoutException(
+            'connection timed out',
+            const Duration(seconds: 30),
+          ),
+        ),
+      );
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.network);
+      expect(env.state.errorDetails, contains('مهلة'));
+    },
+  );
+
+  test(
+    'unexpected install failure keeps its exception in errorDetails',
+    () async {
+      workspace.freeBytes = 8 * 1024 * 1024 * 1024;
+      workspace.rejectBusy = true;
+      final installer = buildInstaller(servingTarball());
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.extractFailed);
+      expect(env.state.errorDetails, contains('busy_failed'));
+    },
+  );
+
+  test(
+    'repair failure keeps its exception in errorDetails',
+    () async {
+      final installer = buildInstaller(servingTarball());
+      await installer.rootfsDir.create();
+      await File(
+        p.join(installer.rootfsDir.path, kKelivoVersionFile),
+      ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
+      workspace.rejectPatch = true;
+      await installer.repair();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.patchFailed);
+      expect(env.state.errorDetails, contains('patch boom'));
+    },
+  );
 }
 
 class _WorkspaceHarness {
@@ -636,6 +1062,8 @@ class _WorkspaceHarness {
   String? probeReason;
   bool rejectImage = false;
   bool rejectExtract = false;
+  bool rejectBusy = false;
+  bool rejectPatch = false;
   List<int>? extractedBytes;
   String? extractedFormat;
   String? versionLinkTarget;
@@ -685,6 +1113,12 @@ class _WorkspaceHarness {
           if (sha256Override != null) return sha256Override!(path);
           return sha256.convert(await File(path).readAsBytes()).toString();
         case 'setEnvironmentBusy':
+          if (rejectBusy) {
+            throw PlatformException(
+              code: 'busy_failed',
+              message: 'cannot set busy',
+            );
+          }
           busyCalls.add((call.arguments as Map)['busy'] == true);
           return null;
         case 'extractRootfs':
@@ -712,6 +1146,12 @@ class _WorkspaceHarness {
           if (rejectImage) throw PlatformException(code: 'invalid_rootfs');
           return rootfsInfo;
         case 'patchRootfs':
+          if (rejectPatch) {
+            throw PlatformException(
+              code: 'patch_failed',
+              message: 'patch boom',
+            );
+          }
           patchArgs = Map<String, Object?>.from(call.arguments as Map);
           return <String, Object?>{'ok': true};
         case 'keepScreenOn':

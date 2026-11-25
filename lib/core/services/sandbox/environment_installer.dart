@@ -9,6 +9,7 @@ import 'package:solab/core/models/environment_state.dart';
 import 'package:solab/core/providers/environment_provider.dart';
 import 'package:solab/core/services/sandbox/environment_manager.dart';
 import 'package:solab/core/services/sandbox/mirror_speed_test.dart';
+import 'package:solab/core/services/sandbox/rootfs_disk_usage.dart';
 import 'package:solab/core/services/sandbox/rootfs_source.dart';
 import 'package:solab/core/services/sandbox/workspace_channel.dart';
 import 'package:solab/utils/app_directories.dart';
@@ -143,8 +144,13 @@ class EnvironmentInstaller implements EnvironmentManager {
       await _installBody();
     } on _InstallStopped {
       // State already persisted by [_fail] or [_throwIfCancelled].
-    } catch (_) {
-      await _fail(EnvironmentError.extractFailed);
+    } catch (e) {
+      // M8: 不再把未预期的失败吞成光秃的 extract_failed——附上异常本身，
+      // 否则环境目录解析、setEnvironmentBusy 等失败都无法诊断。
+      await _fail(
+        EnvironmentError.extractFailed,
+        details: 'خطأ غير متوقع: ${e.runtimeType}: $e',
+      );
     } finally {
       _onProgress = null;
       _downloadSub = null;
@@ -208,10 +214,17 @@ class EnvironmentInstaller implements EnvironmentManager {
           clearProgress: true,
         ),
       );
-    } on WorkspaceChannelException {
-      await _fail(EnvironmentError.patchFailed);
-    } catch (_) {
-      await _fail(EnvironmentError.patchFailed);
+    } on WorkspaceChannelException catch (e) {
+      // M8: 附上通道错误原文，而不是光秃的 patchFailed。
+      await _fail(
+        EnvironmentError.patchFailed,
+        details: 'الخطأ: ${_channelMessage(e)}',
+      );
+    } catch (e) {
+      await _fail(
+        EnvironmentError.patchFailed,
+        details: 'الخطأ: $e',
+      );
     } finally {
       await channel.setEnvironmentBusy(false);
     }
@@ -244,6 +257,9 @@ class EnvironmentInstaller implements EnvironmentManager {
     await _resolveEnvDir();
     final installed = await _readVersionFile();
     if (installed == null) return false;
+    // RootfsCatalog.forDistro normalizes the installed id ('archarm' ->
+    // 'arch'), so an Arch install detected from os-release still finds
+    // its catalog entry here.
     final versions = RootfsCatalog.forDistro(installed.distro);
     if (versions.isEmpty) return false;
     final latest = versions.first;
@@ -263,8 +279,24 @@ class EnvironmentInstaller implements EnvironmentManager {
     await _resolveEnvDir();
     if (await File(p.join(rootfsDir.path, kKelivoVersionFile)).exists()) {
       if (!await _validateInstalledArchitecture()) return;
+      final parsed = await _readVersionFile();
+      // M3: 版本文件只能证明曾经安装过，不能证明根文件系统仍然完好——
+      // 用户（或一次失败的修改）删掉 /bin/sh 或 /etc/os-release 后标记
+      // 文件仍在。安装时已在 staging 上做过同样的检查，这里对已安装
+      // 的根目录再检查一次；检查失败不报 ready，改为 error/invalid_rootfs。
+      try {
+        await channel.inspectRootfs(
+          rootfsDir.path,
+          parsed?.arch ?? env.state.arch ?? 'arm64',
+        );
+      } catch (e) {
+        await _fail(
+          EnvironmentError.invalidRootfs,
+          details: 'الخطأ: ${_channelMessage(e)}',
+        );
+        return;
+      }
       if (env.state.phase != EnvironmentPhase.ready) {
-        final parsed = await _readVersionFile();
         await _setPhase(
           EnvironmentState(
             phase: EnvironmentPhase.ready,
@@ -303,7 +335,6 @@ class EnvironmentInstaller implements EnvironmentManager {
     final local = selectedSource == RootfsDownloadSource.local;
     final customUrl = env.downloadUrl;
     final localPath = env.localArchivePath;
-    _minFreeBytes = local ? 64 * 1024 * 1024 : image.minFreeBytes;
     final probe = await _safeProbe();
     if (!probe.supported) {
       await _fail(EnvironmentError.prootMissing);
@@ -327,12 +358,20 @@ class EnvironmentInstaller implements EnvironmentManager {
       ),
     );
     final space = await _safeFreeSpace(_requireEnvDir().path);
+    // 替换安装会保留旧根目录直到新根目录完全就绪，故峰值 =
+    // 归档 + 解压后 + 已安装根目录；安装前就要按峰值拦截，不足则直接失败。
+    final existingRootfsBytes = await _existingRootfsBytes();
+    _minFreeBytes = local
+        ? 64 * 1024 * 1024
+        : image.peakFreeBytesForInstall(
+            existingRootfsBytes: existingRootfsBytes,
+          );
     if (space.freeBytes < _minFreeBytes) {
       await _fail(EnvironmentError.insufficientDisk);
       return;
     }
 
-    final File archive;
+    late File archive;
     final String format;
     if (local) {
       archive = File(localPath);
@@ -344,58 +383,122 @@ class EnvironmentInstaller implements EnvironmentManager {
         return;
       }
       format = detected;
-      if (space.freeBytes < max(_minFreeBytes, await archive.length() * 4)) {
+      final archiveBytes = await archive.length();
+      if (space.freeBytes <
+          max(
+            _minFreeBytes,
+            image.peakFreeBytesRequired(
+              archiveBytes: archiveBytes,
+              existingRootfsBytes: existingRootfsBytes,
+            ),
+          )) {
         await _fail(EnvironmentError.insufficientDisk);
         return;
       }
     } else {
       format = image.format;
-      archive = File(
+      final basePart = File(
         p.join(downloadsDir.path, '${source.tarballFileName(arch)}.part'),
       );
-      Uri downloadUri;
+      late final List<Uri> downloadUris;
       try {
-        downloadUri =
-            source.selectedUri(selectedSource, customUrl, arch) ??
-            await _pickDownloadUri(source, arch);
-      } catch (_) {
-        await _fail(EnvironmentError.network);
-        return;
-      }
-      final origin = File('${archive.path}.url');
-      if (await archive.exists() &&
-          (!await origin.exists() ||
-              await origin.readAsString() != downloadUri.toString())) {
-        await archive.delete();
-      }
-      await origin.parent.create(recursive: true);
-      await origin.writeAsString(downloadUri.toString(), flush: true);
-      await _throwIfCancelled();
-      await _setPhase(
-        env.state.copyWith(
-          lastMirrorBase: downloadUri.toString(),
-          progress: 0,
-          bytesDownloaded: 0,
-        ),
-      );
-      try {
-        await _download(uri: downloadUri, partFile: archive);
-      } on _InstallStopped {
-        rethrow;
-      } catch (_) {
+        downloadUris = await _downloadUris(
+          source,
+          selectedSource,
+          customUrl,
+          arch,
+        );
+      } catch (e) {
+        // M8: 下载源解析失败（如自定义 URL 非法）也附上原因，
+        // 而不是光秃的 network。
         await _fail(
-          _cancelled ? EnvironmentError.cancelled : EnvironmentError.network,
+          EnvironmentError.network,
+          details: _downloadErrorDetails(e, null),
         );
         return;
       }
-      await _throwIfCancelled();
-      await _setPhase(
-        env.state.copyWith(phase: EnvironmentPhase.verifying, progress: 1),
-      );
-      final digest = (await channel.sha256File(archive.path)).toLowerCase();
-      if (digest != source.checksums[arch]!.toLowerCase()) {
-        await archive.delete();
-        await _fail(EnvironmentError.checksumMismatch);
+      // 逐个尝试候选源：校验失败时保留已下载的归档并换下一个源，
+      // 全部耗尽才报错；下载失败同样换源重试。
+      var verified = false;
+      var sawMismatch = false;
+      final retainedArchives = <String>[];
+      var attempts = 0;
+      Object? lastDownloadError;
+      Uri? lastDownloadUri;
+      for (var attempt = 0; attempt < downloadUris.length; attempt++) {
+        final downloadUri = downloadUris[attempt];
+        attempts++;
+        archive = attempt == 0
+            ? basePart
+            : File('${basePart.path}.mirror$attempt');
+        final origin = File('${archive.path}.url');
+        if (await archive.exists() &&
+            (!await origin.exists() ||
+                await origin.readAsString() != downloadUri.toString())) {
+          // 来自另一来源的旧分片：移走保留，不直接删除，
+          // 否则一次换源就会丢掉已下载的完整归档。
+          final retained = await _retainMismatchedArchive(archive);
+          if (retained != null) retainedArchives.add(retained);
+        }
+        await origin.parent.create(recursive: true);
+        await origin.writeAsString(downloadUri.toString(), flush: true);
+        await _throwIfCancelled();
+        await _setPhase(
+          env.state.copyWith(
+            lastMirrorBase: downloadUri.toString(),
+            progress: 0,
+            bytesDownloaded: 0,
+          ),
+        );
+        try {
+          await _download(
+            uri: downloadUri,
+            partFile: archive,
+            image: image,
+            existingRootfsBytes: existingRootfsBytes,
+          );
+        } on _InstallStopped {
+          rethrow;
+        } catch (e) {
+          if (_cancelled) {
+            await _fail(EnvironmentError.cancelled);
+            return;
+          }
+          // M8: 记下最后一次下载失败的底层原因，全部候选源耗尽后
+          // 附在 network 错误上，而不是把状态码/DNS/超时都丢掉。
+          lastDownloadError = e;
+          lastDownloadUri = downloadUri;
+          continue;
+        }
+        await _throwIfCancelled();
+        await _setPhase(
+          env.state.copyWith(phase: EnvironmentPhase.verifying, progress: 1),
+        );
+        final digest = (await channel.sha256File(archive.path)).toLowerCase();
+        if (digest == source.checksums[arch]!.toLowerCase()) {
+          verified = true;
+          break;
+        }
+        // 校验失败：保留归档（不删除），供下次重试直接复用、
+        // 也供排查；再换下一个源继续尝试。
+        sawMismatch = true;
+        retainedArchives.add(archive.path);
+      }
+      if (!verified) {
+        if (!sawMismatch) {
+          await _fail(
+            EnvironmentError.network,
+            details: lastDownloadError == null
+                ? null
+                : _downloadErrorDetails(lastDownloadError, lastDownloadUri),
+          );
+          return;
+        }
+        final details =
+            'البصمة المثبّتة قد تكون قديمة: حزم Arch Linux ARM الأحدث تُستبدل دون رفع إصدار، فبصمة SHA-256 المثبّتة في الكتالوج قد لا تطابق الأرشيف الحالي — تحتاج البصمات إلى تحديث.'
+            '\nالأرشيف المحتفَظ به (لم يُحذف): ${retainedArchives.join('، ')}'
+            '\nأُعيدت المحاولة على $attempts ${attempts == 1 ? 'مصدر' : 'مصادر'} ولم يتطابق أي منها؛ إعادة المحاولة لاحقًا ستعيد التحقق من الأرشيف المحتفَظ به دون إعادة تنزيله كاملًا.';
+        await _fail(EnvironmentError.checksumMismatch, details: details);
         return;
       }
     }
@@ -455,7 +558,11 @@ class EnvironmentInstaller implements EnvironmentManager {
     Map<String, Object?> info;
     try {
       info = await channel.inspectRootfs(staging.path, arch);
-      if (!local && info['distro'] != image.distro) {
+      // os-release 的 ID 是原始值（Arch Linux ARM 为 'archarm'），
+      // 而目录项用 'arch'：比较前先归一化。
+      if (!local &&
+          RootfsCatalog.normalizeDistro(info['distro']! as String) !=
+              image.distro) {
         throw const FormatException('Image distribution mismatch');
       }
     } catch (e) {
@@ -465,7 +572,7 @@ class EnvironmentInstaller implements EnvironmentManager {
       );
       return;
     }
-    final distro = info['distro']! as String;
+    final distro = RootfsCatalog.normalizeDistro(info['distro']! as String);
     final version = local ? info['version']! as String : image.version;
     final codename = info['codename'] as String? ?? '';
     await _setPhase(env.state.copyWith(phase: EnvironmentPhase.patching));
@@ -541,18 +648,100 @@ class EnvironmentInstaller implements EnvironmentManager {
     }
   }
 
-  Future<Uri> _pickDownloadUri(RootfsSource source, String arch) async {
+  /// Ordered download URIs: an explicit source resolves to its single
+  /// URI; automatic mode probes every candidate and orders fastest-first
+  /// (official preferred when within 20% of the fastest, as before).
+  Future<List<Uri>> _downloadUris(
+    RootfsSource source,
+    RootfsDownloadSource selected,
+    String customUrl,
+    String arch,
+  ) async {
+    final explicit = source.selectedUri(selected, customUrl, arch);
+    if (explicit != null) return [explicit];
+    final candidates = source.tarballCandidates(arch);
     final official = source.officialTarballUri(arch);
     try {
-      final probes = await speedTest.probe(source.tarballCandidates(arch));
-      return MirrorSpeedTest.pickFastest(probes, official: official);
+      final probes = await speedTest.probe(candidates);
+      return orderMirrorCandidates(probes, official: official);
     } catch (_) {
-      return official;
+      return [official];
     }
   }
 
-  Future<void> _download({required Uri uri, required File partFile}) async {
-    await partFile.parent.create(recursive: true);
+  /// Fastest-first ordering of probed mirrors, keeping the official
+  /// source first when it is within 20% of the fastest (same preference
+  /// as [MirrorSpeedTest.pickFastest]); failed probes go last so they are
+  /// still tried instead of failing outright.
+  static List<Uri> orderMirrorCandidates(
+    List<MirrorProbe> probes, {
+    required Uri official,
+  }) {
+    if (probes.isEmpty) return [official];
+    final ok = probes.where((probe) => probe.ok).toList()
+      ..sort((a, b) => a.latency!.compareTo(b.latency!));
+    final failed = probes.where((probe) => !probe.ok).toList();
+    if (ok.isEmpty) return [official, ...failed.map((probe) => probe.uri)];
+    final fastest = ok.first;
+    final cap = Duration(
+      microseconds: (fastest.latency!.inMicroseconds * 1.2).round(),
+    );
+    MirrorProbe? officialHit;
+    for (final probe in ok) {
+      if (probe.uri == official) officialHit = probe;
+    }
+    final ordered = <Uri>[];
+    if (officialHit != null && officialHit.latency! <= cap) {
+      ordered.add(official);
+    }
+    for (final probe in ok) {
+      if (!ordered.contains(probe.uri)) ordered.add(probe.uri);
+    }
+    if (officialHit == null && !ordered.contains(official)) {
+      // Official was not among the probed candidates; keep it reachable
+      // after the probed mirrors.
+      ordered.add(official);
+    }
+    for (final probe in failed) {
+      if (!ordered.contains(probe.uri)) ordered.add(probe.uri);
+    }
+    return ordered;
+  }
+
+  /// Move a downloaded archive aside instead of deleting it, so a
+  /// checksum mismatch (or a source switch) never forces a full
+  /// re-download of the same bytes. Returns the retained path, or null
+  /// when there was nothing to keep.
+  Future<String?> _retainMismatchedArchive(File partFile) async {
+    if (!await partFile.exists()) return null;
+    var candidate = File('${partFile.path}.checksum-mismatch');
+    var suffix = 1;
+    while (await candidate.exists()) {
+      candidate = File('${partFile.path}.checksum-mismatch-$suffix');
+      suffix++;
+    }
+    try {
+      await partFile.rename(candidate.path);
+      return candidate.path;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<int> _existingRootfsBytes() async {
+    try {
+      return await measureDirectorySize(rootfsDir);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<void> _download({
+    required Uri uri,
+    required File partFile,
+    required RootfsImage image,
+    required int existingRootfsBytes,
+  }) async {
     var existing = 0;
     if (await partFile.exists()) {
       existing = await partFile.length();
@@ -592,7 +781,14 @@ class EnvironmentInstaller implements EnvironmentManager {
 
     final total = _totalFromResponse(response, existing);
     if (total != null) {
-      final needed = max(total * 4, _minFreeBytes);
+      // 在下载开始前按峰值拦截：归档 + 解压后 + 被替换的旧根目录。
+      final needed = max(
+        image.peakFreeBytesRequired(
+          archiveBytes: total,
+          existingRootfsBytes: existingRootfsBytes,
+        ),
+        _minFreeBytes,
+      );
       final space = await channel.freeSpace(_requireEnvDir().path);
       if (space.freeBytes < needed) {
         await _fail(EnvironmentError.insufficientDisk);
@@ -683,6 +879,33 @@ class EnvironmentInstaller implements EnvironmentManager {
     );
   }
 
+  /// M8: 把下载失败的底层原因写进 errorDetails，而不是把所有失败
+  /// 都压成光秃的 `network`：至少区分 HTTP 状态码、DNS/连接失败、
+  /// 超时，以及带类型与原文的未预期异常。不含任何凭证——这里的
+  /// URL 只是公开的镜像地址。
+  static String _downloadErrorDetails(Object error, Uri? uri) {
+    final where = uri == null ? '' : '\nالمصدر: $uri';
+    if (error is TimeoutException) {
+      return 'انتهت مهلة التنزيل (30 ثانية) دون اكتمال الاستجابة — قد تكون الشبكة بطيئة أو الخادم لا يستجيب.$where';
+    }
+    if (error is SocketException) {
+      return 'تعذّر الوصول إلى خادم التنزيل (${error.message}) — تحقّق من اتصال الشبكة وإعدادات DNS.$where';
+    }
+    if (error is HttpException) {
+      final status = RegExp(
+        r'HTTP (\d{3})',
+      ).firstMatch(error.message)?.group(1);
+      if (status != null) {
+        return 'فشل التنزيل: ردّ الخادم بالحالة HTTP $status.$where';
+      }
+      return 'فشل التنزيل: ${error.message}$where';
+    }
+    if (error is http.ClientException) {
+      return 'فشل الاتصال بخادم التنزيل: ${error.message}$where';
+    }
+    return 'فشل التنزيل: ${error.runtimeType}: $error$where';
+  }
+
   /// Readable message for a channel/platform failure (the Kotlin error
   /// text when present, otherwise the exception itself).
   static String _channelMessage(Object e) {
@@ -731,8 +954,44 @@ class EnvironmentInstaller implements EnvironmentManager {
                 rootfsDir: rootfsDir.path,
               ),
       );
+      // M4: 只有这个阶段才说明上一次安装是被杀掉的（不是用户主动取消
+      // 或已失败的安装）——此时 install() 的 finally 清理没机会运行，
+      // 删掉它留下的 staging 和过期 .part；其他阶段的 .part 是特意
+      // 保留下来供断点续传/复用的（见 M7），不动。
+      await _deleteInterruptedInstallLeftovers();
     }
     await _validateInstalledArchitecture();
+  }
+
+  /// M4: install() 的 finally 清理只在进程活着时运行；进程被杀时
+  /// staging/ 和 .part 下载会一直留在磁盘（一次中断的 Arch 安装
+  /// 可达 ~3.8 GiB），且没有任何清理会再碰它们。启动恢复是唯一
+  /// 能删它们的地方：只删安装器自己的 staging 目录和本环境
+  /// downloads 目录下的过期 .part 文件——绝不碰环境目录之外的
+  /// 任何文件；M7 保留的 `.checksum-mismatch` 归档是特意留待复用
+  /// 的，不删。
+  Future<void> _deleteInterruptedInstallLeftovers() async {
+    try {
+      await _deleteIfExists(
+        Directory(p.join(_requireEnvDir().path, 'staging')),
+      );
+    } catch (_) {}
+    try {
+      final downloads = downloadsDir;
+      if (await downloads.exists()) {
+        await for (final entity in downloads.list()) {
+          if (entity is! File) continue;
+          final name = p.basename(entity.path);
+          if (!name.contains('.part') ||
+              name.contains('.checksum-mismatch')) {
+            continue;
+          }
+          try {
+            await entity.delete();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
   }
 
   Future<Directory> _resolveEnvDir() async {

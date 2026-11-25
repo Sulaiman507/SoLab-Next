@@ -13,6 +13,7 @@ class RootfsImage {
     required this.codename,
     required this.urls,
     required this.checksums,
+    this.estimatedArchiveBytes,
   });
 
   final String id;
@@ -21,15 +22,53 @@ class RootfsImage {
   final String codename;
   final Map<String, String> urls;
   final Map<String, String> checksums;
+
+  /// Approximate archive size in bytes, when it is known from the
+  /// publisher (Arch Linux ARM: ~540 MiB). Used to derive the install-time
+  /// peak disk requirement before the download starts; null means the
+  /// archive size is unknown and [minFreeBytes] is used instead.
+  final int? estimatedArchiveBytes;
   String get label => '${distroName(distro)} $version';
   String get format => distro == 'debian' ? 'tar.xz' : 'tar.gz';
   // Arch Linux ARM is a full system (~540MB download, ~3.8GB extracted),
   // so it needs far more free space than the minimal Ubuntu/Alpine images.
+  //
+  // 升级峰值 = 归档 + 解压后 + 被替换的旧根目录
+  // (约 0.54GB + 3.8GB + 3.8GB ≈ 8.1GB)，故以 8.5GB 为下限；
+  // 实际安装前再按归档大小与已安装根目录精算（见 peakFreeBytesRequired）。
   int get minFreeBytes => switch (distro) {
     'alpine' => 64 * 1024 * 1024,
-    'arch' => 5120 * 1024 * 1024,
+    'arch' => 8704 * 1024 * 1024,
     _ => 600 * 1024 * 1024,
   };
+
+  /// Archive-to-extracted expansion factor. Arch expands ~7x
+  /// (540MB -> ~3.8GB); the other images stay near the old 4x estimate.
+  int get expansionFactor => distro == 'arch' ? 7 : 4;
+
+  /// Peak free space an install needs at its worst moment: the archive
+  /// itself, plus the fully extracted staging rootfs, plus the old rootfs
+  /// (which is kept until the new one is fully prepared, then swapped).
+  /// Fresh installs pass [existingRootfsBytes] = 0; replacements pass the
+  /// measured size of the installed rootfs.
+  int peakFreeBytesRequired({
+    required int archiveBytes,
+    int existingRootfsBytes = 0,
+  }) =>
+      archiveBytes +
+      archiveBytes * expansionFactor +
+      existingRootfsBytes;
+
+  /// Pre-download peak estimate: uses [estimatedArchiveBytes] when known,
+  /// otherwise falls back to the flat [minFreeBytes] floor.
+  int peakFreeBytesForInstall({int existingRootfsBytes = 0}) {
+    final archive = estimatedArchiveBytes;
+    if (archive == null) return minFreeBytes;
+    return peakFreeBytesRequired(
+      archiveBytes: archive,
+      existingRootfsBytes: existingRootfsBytes,
+    );
+  }
   String fileName(String arch) => Uri.parse(urls[arch]!).pathSegments.last;
   // Debian publishes the same archive filename for every release.
   String cacheName(String arch) => '$id-$arch.$format';
@@ -38,7 +77,7 @@ class RootfsImage {
     'ubuntu' => 'Ubuntu',
     'alpine' => 'Alpine Linux',
     'debian' => 'Debian',
-    'arch' => 'Arch Linux',
+    'arch' || 'archarm' => 'Arch Linux',
     _ => distro,
   };
 }
@@ -61,8 +100,17 @@ abstract final class RootfsCatalog {
 
   static RootfsImage byId(String id) =>
       images.firstWhere((image) => image.id == id);
-  static List<RootfsImage> forDistro(String distro) =>
-      images.where((image) => image.distro == distro).toList();
+  static List<RootfsImage> forDistro(String distro) => images
+      .where((image) => image.distro == normalizeDistro(distro))
+      .toList();
+
+  /// Canonical distro id. Arch Linux ARM reports `archarm` as its
+  /// os-release ID while the catalog entry uses `arch`; normalize at the
+  /// comparison boundary so installs and update checks see one id.
+  static String normalizeDistro(String distro) => switch (distro) {
+    'archarm' => 'arch',
+    _ => distro,
+  };
   static RootfsImage defaultForDistro(String distro) =>
       distro == defaultImage.distro ? defaultImage : forDistro(distro).first;
 
@@ -259,6 +307,10 @@ abstract final class RootfsCatalog {
   // replaced upstream without a version bump, so these pinned checksums
   // will go stale when Arch Linux ARM publishes a new rootfs — installs
   // will then fail with checksum_mismatch until the pins are refreshed.
+  // There is no published upstream checksum manifest for the ARM
+  // "latest" tarballs to fetch live, so on mismatch the installer keeps
+  // the downloaded archive and tries the next mirror/URI instead of
+  // deleting it and forcing a full re-download on every retry.
   // NOTE: the amd64 bootstrap is .tar.zst, which the extractor does not
   // support yet (format is per-image, 'tar.gz' for Arch), so Arch on
   // x86_64 will fail at extraction; the entry exists so the arch key is
@@ -268,6 +320,7 @@ abstract final class RootfsCatalog {
     distro: 'arch',
     version: 'rolling',
     codename: 'rolling',
+    estimatedArchiveBytes: 540 * 1024 * 1024,
     urls: {
       'armhf': 'http://os.archlinuxarm.org/os/ArchLinuxARM-armv7-latest.tar.gz',
       'arm64':

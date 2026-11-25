@@ -40,6 +40,36 @@ void main() {
   });
 
   test(
+    'measureDirectorySize covers staging and .part files under an env dir',
+    () async {
+      final envDir = await Directory.systemTemp.createTemp('kelivo_env_usage_');
+      addTearDown(() async {
+        if (await envDir.exists()) await envDir.delete(recursive: true);
+      });
+      final sh = File(p.join(envDir.path, 'rootfs', 'bin', 'sh'));
+      await sh.create(recursive: true);
+      await sh.writeAsBytes(List<int>.filled(100, 1));
+      final orphan = File(
+        p.join(envDir.path, 'staging', 'rootfs', 'orphan.bin'),
+      );
+      await orphan.create(recursive: true);
+      await orphan.writeAsBytes(List<int>.filled(200, 2));
+      final part = File(
+        p.join(envDir.path, 'downloads', 'ubuntu.tar.gz.part'),
+      );
+      await part.create(recursive: true);
+      await part.writeAsBytes(List<int>.filled(300, 3));
+
+      // The recursive walk already sums everything below the directory it
+      // is pointed at, so pointing the readout at the environment directory
+      // (instead of the rootfs alone) surfaces orphaned staging and stale
+      // downloads: 100 + 200 + 300 = 600.
+      expect(await measureDirectorySize(envDir), 600);
+      expect(measureDirectorySizeSync(envDir.path), 600);
+    },
+  );
+
+  test(
     'resolveRootfsUsageDir prefers an explicit rootfsDir on Android',
     () async {
       final dir = await resolveRootfsUsageDir(

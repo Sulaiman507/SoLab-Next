@@ -6,6 +6,7 @@ import android.util.Log
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class PtySessions(
     private val events: WorkspaceEvents,
@@ -116,6 +117,7 @@ class PtySession(
         if (!closed.compareAndSet(false, true)) return
         val fd = masterFd
         masterFd = -1
+        val childPid = pid
         try {
             masterPfd?.close()
         } catch (_: Exception) {
@@ -126,6 +128,15 @@ class PtySession(
                 PtyJni.close(fd)
             } catch (_: Exception) {
             }
+        }
+        // 只关 master fd 不会杀死忽略 SIGHUP 的子进程（nohup/服务端），
+        // proot 与 guest 会永久泄漏并继续持有 pacman/dpkg 锁：
+        // 先 SIGTERM 整棵树，宽限后 SIGKILL（见 killProcessTreeByPid）。
+        // 宽限等待放在守护线程里，close() 本身不阻塞调用线程
+        // （ptyClose 走方法通道，在主线程上）。
+        if (childPid > 0 && File("/proc/$childPid").isDirectory) {
+            Thread({ killProcessTreeByPid(childPid.toLong(), KILL_GRACE_MS) }, "ws-pty-kill-$sessionId")
+                .apply { isDaemon = true; start() }
         }
     }
 
@@ -150,11 +161,7 @@ class PtySession(
                 )
             }
         } finally {
-            val exitCode = try {
-                if (pid > 0) PtyJni.waitFor(pid) else -1
-            } catch (_: Exception) {
-                -1
-            }
+            val exitCode = if (pid > 0) waitForBounded(pid) else -1
             close()
             events.emit(
                 mapOf(
@@ -166,7 +173,31 @@ class PtySession(
         }
     }
 
+    // PtyJni.waitFor 没有超时：放到守护线程里限时 join，
+    // 忽略所有信号的子进程也不能让 ptyExit 永远发不出去。
+    // 超时后返回 -1；残留的等待线程是守护线程，随子进程死亡自行结束。
+    private fun waitForBounded(childPid: Int, timeoutMs: Long = WAIT_TIMEOUT_MS): Int {
+        val result = AtomicInteger(-1)
+        val waiter = Thread({
+            result.set(
+                try {
+                    PtyJni.waitFor(childPid)
+                } catch (_: Exception) {
+                    -1
+                },
+            )
+        }, "ws-pty-wait-$sessionId").apply { isDaemon = true; start() }
+        try {
+            waiter.join(timeoutMs)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        return result.get()
+    }
+
     private companion object {
         const val TAG = "WorkspacePty"
+        const val KILL_GRACE_MS = 1500L
+        const val WAIT_TIMEOUT_MS = 5000L
     }
 }

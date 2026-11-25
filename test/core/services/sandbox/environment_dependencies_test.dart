@@ -47,13 +47,17 @@ void main() {
   late DependencyTestRuntime runtime;
   late FakeMirrorService mirrors;
   late EnvironmentDependencies service;
-  Future<void> setup({bool alpine = false}) async {
+  Future<void> setup({bool alpine = false, bool arch = false}) async {
     env = EnvironmentProvider(preferences: createBusinessTestPreferences());
     await env.loaded;
     await env.setState(
       EnvironmentState(
         phase: EnvironmentPhase.ready,
-        distro: alpine ? 'alpine' : 'ubuntu',
+        distro: arch
+            ? 'arch'
+            : alpine
+            ? 'alpine'
+            : 'ubuntu',
         arch: 'arm64',
       ),
     );
@@ -106,6 +110,7 @@ void main() {
       runtime.incompleteProbe = true;
       await service.refresh();
       expect(service.failure, DependencyFailure.check);
+      expect(service.failureDetails, contains('Incomplete dependency probe'));
       expect(
         service.status(EnvironmentDependency.python),
         DependencyStatus.unknown,
@@ -147,6 +152,9 @@ void main() {
       await installing;
       expect(runtime.cancelledId, runtime.requests.first.runId);
       expect(service.failure, DependencyFailure.cancelled);
+      // M8: a cancelled run carries no failure detail — the enum
+      // already says it was cancelled, not failed.
+      expect(service.failureDetails, isNull);
       expect(service.lastInstalled, isNull);
       expect(service.busy, isFalse);
     },
@@ -233,6 +241,154 @@ void main() {
         service.dependenciesToInstall(),
         contains(EnvironmentDependency.python),
       );
+    });
+  });
+
+  // M6 — قتل التطبيق منتصف `pacman -Syu` يترك `/var/lib/pacman/db.lck`
+  // بلا مسار استرداد؛ وM8 — الأخطاء تُبتلع في رموز عامة بلا دليل.
+  group('قفل pacman القديم (M6) وتفاصيل الفشل (M8)', () {
+    test('Arch: قفل قديم بلا عملية pacman حية يُزال ويكمل التثبيت', () async {
+      await setup(arch: true);
+      runtime.pacmanLockExists = true;
+      runtime.pacmanAlive = false;
+      await service.install(EnvironmentDependency.git);
+      expect(service.failure, isNull);
+      expect(service.failureDetails, isNull);
+      expect(service.status(EnvironmentDependency.git), DependencyStatus.installed);
+      expect(service.lastInstalled, EnvironmentDependency.git);
+      // Probe first (pgrep, not ps), then the removal, then pacman.
+      expect(runtime.requests.first.command, contains('__kelivo_pacman_lock'));
+      expect(runtime.requests.first.command, contains('pgrep -a pacman'));
+      expect(
+        runtime.requests.map((r) => r.command),
+        contains(contains('rm -f /var/lib/pacman/db.lck')),
+      );
+      expect(
+        runtime.requests.map((r) => r.command),
+        contains(contains('pacman -Sy --noconfirm')),
+      );
+      expect(service.log, contains('Removed stale pacman database lock'));
+      expect(runtime.pacmanLockExists, isFalse);
+    });
+
+    test('Arch: قفل حي (عملية pacman تعمل) يوقف التثبيت ولا يحذف القفل', () async {
+      await setup(arch: true);
+      runtime.pacmanLockExists = true;
+      runtime.pacmanAlive = true;
+      await service.install(EnvironmentDependency.git);
+      expect(service.failure, DependencyFailure.install);
+      expect(service.failureDetails, contains('/var/lib/pacman/db.lck'));
+      expect(service.failureDetails, contains('still running'));
+      expect(service.lastInstalled, isNull);
+      // No removal ran and pacman itself never started.
+      expect(
+        runtime.requests.map((r) => r.command),
+        isNot(contains(contains('rm -f /var/lib/pacman/db.lck'))),
+      );
+      expect(
+        runtime.requests.map((r) => r.command),
+        isNot(contains(contains('pacman -Sy --noconfirm'))),
+      );
+      expect(runtime.pacmanLockExists, isTrue);
+      expect(service.log, contains('Failure:'));
+    });
+
+    test('Arch: تحديث النظام يزيل القفل القديم ثم يحدّث', () async {
+      await setup(arch: true);
+      runtime.pacmanLockExists = true;
+      runtime.pacmanAlive = false;
+      await service.updateSystem();
+      expect(service.failure, isNull);
+      expect(service.systemUpdating, isFalse);
+      expect(service.busy, isFalse);
+      expect(
+        runtime.requests.map((r) => r.command),
+        contains(contains('rm -f /var/lib/pacman/db.lck')),
+      );
+      expect(
+        runtime.requests.map((r) => r.command),
+        contains(contains('pacman -Syu --noconfirm')),
+      );
+      expect(service.log, contains('Removed stale pacman database lock'));
+    });
+
+    test('Arch: قفل حي يوقف تحديث النظام برسالة واضحة', () async {
+      await setup(arch: true);
+      runtime.pacmanLockExists = true;
+      runtime.pacmanAlive = true;
+      await service.updateSystem();
+      expect(service.failure, DependencyFailure.install);
+      expect(service.failureDetails, contains('/var/lib/pacman/db.lck'));
+      expect(service.failureDetails, contains('still running'));
+      expect(
+        runtime.requests.map((r) => r.command),
+        isNot(contains(contains('pacman -Syu --noconfirm'))),
+      );
+    });
+
+    test('Arch: فشل pacman بخطأ قفل يذكر حالة القفل في التفاصيل', () async {
+      await setup(arch: true);
+      runtime.failInstall = true;
+      runtime.installErrorOutput =
+          'error: failed to lock database: unable to lock database\n'
+          'error: /var/lib/pacman/db.lck is present\n';
+      // A concurrent pacman run grabs the lock mid-install, so the
+      // failure note re-probes it as stale (no pacman left alive).
+      runtime.pacmanLockDuringInstall = true;
+      runtime.pacmanAliveDuringInstall = false;
+      await service.install(EnvironmentDependency.git);
+      expect(service.failure, DependencyFailure.install);
+      expect(service.failureDetails, contains('exit code 1'));
+      expect(service.failureDetails, contains('unable to lock database'));
+      expect(service.failureDetails, contains('stale lock'));
+      expect(service.log, contains('pacman lock state:'));
+    });
+
+    test('Arch: فشل pacman والقفل بيد عملية حية يذكر ذلك في التفاصيل', () async {
+      await setup(arch: true);
+      runtime.failInstall = true;
+      runtime.installErrorOutput =
+          'error: failed to lock database: unable to lock database\n';
+      runtime.pacmanLockDuringInstall = true;
+      runtime.pacmanAliveDuringInstall = true;
+      await service.install(EnvironmentDependency.git);
+      expect(service.failure, DependencyFailure.install);
+      expect(service.failureDetails, contains('unable to lock database'));
+      expect(service.failureDetails, contains('held by a running pacman'));
+      expect(service.log, contains('pacman lock state:'));
+    });
+
+    test('فشل التثبيت يحمل رمز الخروج وذيل المخرجات في التفاصيل', () async {
+      await setup();
+      runtime.failInstall = true;
+      runtime.installErrorOutput = 'E: unable to fetch some archives\n';
+      await service.install(EnvironmentDependency.python);
+      expect(service.failure, DependencyFailure.install);
+      expect(service.failureDetails, contains('exit code 1'));
+      expect(service.failureDetails, isNot(contains('timed out')));
+      expect(service.failureDetails, contains('unable to fetch'));
+      expect(service.log, contains('Failure:'));
+      expect(service.log, contains('exit code 1'));
+    });
+
+    test('مهلة أمر الضيف تُميَّز عن رمز خروج غير صفري في التفاصيل', () async {
+      await setup();
+      runtime.installTimedOut = true;
+      await service.install(EnvironmentDependency.python);
+      expect(service.failure, DependencyFailure.install);
+      expect(service.failureDetails, contains('timed out'));
+      expect(service.failureDetails, contains('30 min'));
+    });
+
+    test('نجاح لاحق يمسح تفاصيل فشل سابق', () async {
+      await setup();
+      runtime.failInstall = true;
+      await service.install(EnvironmentDependency.python);
+      expect(service.failureDetails, isNotNull);
+      runtime.failInstall = false;
+      await service.install(EnvironmentDependency.python);
+      expect(service.failure, isNull);
+      expect(service.failureDetails, isNull);
     });
   });
 }

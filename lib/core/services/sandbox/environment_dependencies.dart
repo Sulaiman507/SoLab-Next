@@ -36,6 +36,69 @@ enum DependencyStatus { unknown, missing, installed }
 
 enum DependencyFailure { check, install, cancelled }
 
+/// Failure detail for a guest command run through [_run].
+///
+/// Replaces the bare `StateError('Dependency command failed')`: the exit
+/// code, the timeout/cancel/interrupt distinction and the command's
+/// output tail are kept so the failure can be shown to the user instead
+/// of collapsing into a bare [DependencyFailure] enum value.
+class DependencyCommandFailure implements Exception {
+  const DependencyCommandFailure({
+    this.exitCode,
+    this.timeout,
+    this.timedOut = false,
+    this.cancelled = false,
+    this.interrupted = false,
+    this.outputTail = '',
+  });
+
+  final int? exitCode;
+  final Duration? timeout;
+  final bool timedOut;
+  final bool cancelled;
+  final bool interrupted;
+
+  /// Last ~2KB of the command's combined output (stdout + stderr).
+  final String outputTail;
+
+  String describe() {
+    final buffer = StringBuffer('Dependency command failed');
+    if (cancelled) {
+      buffer.write(' (cancelled)');
+    } else if (timedOut) {
+      buffer.write(' (timed out');
+      if (timeout != null) buffer.write(' after ${timeout!.inMinutes} min');
+      buffer.write(')');
+    } else if (interrupted) {
+      buffer.write(' (interrupted)');
+    } else if (exitCode != null) {
+      buffer.write(' (exit code $exitCode)');
+    }
+    if (outputTail.isNotEmpty) {
+      buffer.write('\nLast output:\n$outputTail');
+    }
+    return buffer.toString();
+  }
+
+  @override
+  String toString() => describe();
+}
+
+/// The pacman database lock is held by a live pacman process: deleting
+/// it would corrupt the database, so the run aborts instead (M6).
+class PacmanLockBusyException implements Exception {
+  const PacmanLockBusyException();
+
+  @override
+  String toString() =>
+      'pacman database is locked (/var/lib/pacman/db.lck): another '
+      'pacman process is still running. Wait for it to finish, then '
+      'retry; do not delete the lock while pacman is running.';
+}
+
+/// State of the pacman database lock, probed inside the guest (M6).
+enum _PacmanLockState { absent, stale, held }
+
 extension EnvironmentDependencyCommands on EnvironmentDependency {
   String packages({required bool alpine, bool arch = false}) => switch (this) {
     EnvironmentDependency.python =>
@@ -127,6 +190,11 @@ class EnvironmentDependencies extends ChangeNotifier {
   EnvironmentDependency? lastInstalled;
   EnvironmentDependency? lastAttempt;
   DependencyFailure? failure;
+  /// Diagnostic detail for [failure]: exit code, timeout/cancel
+  /// distinction and the failing command's output tail (M8). Null when
+  /// the failure carries no detail (e.g. cancelled). Appended to [log]
+  /// for installs/system updates, which is what the UI shows.
+  String? failureDetails;
   // Full-system upgrade in progress (separate from a single-dependency
   // install so the UI can label it).
   bool systemUpdating = false;
@@ -171,6 +239,136 @@ pacman-key --init
 pacman-key --populate archlinuxarm
 ''';
 
+  /// Probe script for the pacman database lock (M6).
+  ///
+  /// Prints `__kelivo_pacman_lock=1` when `/var/lib/pacman/db.lck`
+  /// exists and `__kelivo_pacman_alive=1` when a pacman process is
+  /// alive. `pgrep` is used, not `ps`: `ps` fails under PRoot.
+  /// Always exits 0 so [_run] returns the markers instead of throwing.
+  static const _pacmanLockProbeScript = r'''
+if [ -e /var/lib/pacman/db.lck ]; then echo '__kelivo_pacman_lock=1'; else echo '__kelivo_pacman_lock=0'; fi
+if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else echo '__kelivo_pacman_alive=0'; fi
+''';
+
+  /// Probe the pacman database lock inside the guest.
+  Future<_PacmanLockState> _checkPacmanLock() async {
+    final output = await _run(
+      _pacmanLockProbeScript,
+      timeout: const Duration(seconds: 30),
+    );
+    final lines = const LineSplitter().convert(output).toSet();
+    final locked = lines.contains('__kelivo_pacman_lock=1');
+    final unlocked = lines.contains('__kelivo_pacman_lock=0');
+    final alive = lines.contains('__kelivo_pacman_alive=1');
+    final dead = lines.contains('__kelivo_pacman_alive=0');
+    if (locked == unlocked || alive == dead) {
+      throw const FormatException('Incomplete pacman lock probe');
+    }
+    if (!locked) return _PacmanLockState.absent;
+    return alive ? _PacmanLockState.held : _PacmanLockState.stale;
+  }
+
+  /// M6: a killed app mid `pacman -Syu` leaves `/var/lib/pacman/db.lck`
+  /// behind and every later pacman run fails with "unable to lock
+  /// database". The in-memory `busy` guard cannot know about it after
+  /// a restart, so recover here, at the start of every pacman run:
+  /// a stale lock (no pacman alive) is removed and the run proceeds;
+  /// a live lock aborts — deleting it would corrupt the database.
+  /// No-op on non-Arch distros (apt self-recovers via
+  /// `DPkg::Lock::Timeout=60`, apk has `--wait 60`).
+  Future<void> _ensurePacmanLockFree() async {
+    if (!arch) return;
+    final state = await _checkPacmanLock();
+    switch (state) {
+      case _PacmanLockState.absent:
+        return;
+      case _PacmanLockState.held:
+        throw const PacmanLockBusyException();
+      case _PacmanLockState.stale:
+        await _run(
+          'rm -f /var/lib/pacman/db.lck\n',
+          timeout: const Duration(seconds: 30),
+        );
+        _appendLog(
+          'Removed stale pacman database lock '
+          '(/var/lib/pacman/db.lck): no pacman process was running.',
+        );
+    }
+  }
+
+  /// M6: when a pacman run fails with a lock error, say what the lock
+  /// state is now, so the user is not left guessing. Best effort: a
+  /// failed re-probe keeps the original failure detail.
+  Future<void> _appendPacmanLockFailureNote() async {
+    final detail = failureDetails ?? '';
+    if (!detail.contains('unable to lock database') &&
+        !detail.contains('failed to lock') &&
+        !detail.contains('db.lck') &&
+        !log.contains('unable to lock database') &&
+        !log.contains('failed to lock') &&
+        !log.contains('db.lck')) {
+      return;
+    }
+    try {
+      final state = await _checkPacmanLock();
+      final note = switch (state) {
+        _PacmanLockState.absent =>
+          'pacman lock state: no lock file is present now — the lock '
+              'error came from the failed run itself; retry the update.',
+        _PacmanLockState.stale =>
+          'pacman lock state: stale lock file /var/lib/pacman/db.lck '
+              'is present but no pacman process is running — retry and '
+              'the stale lock will be removed automatically.',
+        _PacmanLockState.held =>
+          'pacman lock state: /var/lib/pacman/db.lck is held by a '
+              'running pacman process — wait for it to finish, then retry.',
+      };
+      failureDetails = failureDetails == null
+          ? note
+          : '$failureDetails\n$note';
+      _appendLog(note);
+    } catch (_) {
+      // Re-probe failed; the original failure detail stands.
+    }
+  }
+
+  /// M8: keep the underlying detail of [error] on [failureDetails]
+  /// (and, for installs/system updates, in [log] where the UI shows
+  /// it) instead of collapsing everything into a bare enum value.
+  /// A cancelled run carries no detail — the enum already says it.
+  void _recordFailure(
+    Object error,
+    DependencyFailure kind, {
+    bool appendToLog = false,
+  }) {
+    failure = _cancelled ? DependencyFailure.cancelled : kind;
+    failureDetails = _cancelled ? null : _describeFailure(error);
+    final details = failureDetails;
+    if (appendToLog && details != null && details.isNotEmpty) {
+      _appendLog('Failure: $details');
+    }
+  }
+
+  static String? _describeFailure(Object error) {
+    if (error is DependencyCommandFailure) return error.describe();
+    if (error is PacmanLockBusyException) return error.toString();
+    if (error is FormatException) {
+      return error.message.isEmpty ? error.toString() : error.message;
+    }
+    if (error is StateError) {
+      return error.message.isEmpty ? null : error.message;
+    }
+    return error.toString();
+  }
+
+  void _appendLog(String line) {
+    _output.addAll(utf8.encode(line.endsWith('\n') ? line : '$line\n'));
+    if (_output.length > 65536) {
+      _output.removeRange(0, _output.length - 65536);
+    }
+    notifyListeners();
+  }
+
   String installScript(EnvironmentDependency dependency) {
     final packages = dependency.packages(alpine: alpine, arch: arch);
     if (alpine) {
@@ -198,13 +396,12 @@ pacman-key --populate archlinuxarm
     busy = true;
     _cancelled = false;
     failure = null;
+    failureDetails = null;
     notifyListeners();
     try {
       await _probe();
-    } catch (_) {
-      failure = _cancelled
-          ? DependencyFailure.cancelled
-          : DependencyFailure.check;
+    } catch (e) {
+      _recordFailure(e, DependencyFailure.check);
     } finally {
       busy = false;
       notifyListeners();
@@ -239,6 +436,7 @@ pacman-key --populate archlinuxarm
     lastAttempt = dependency;
     lastInstalled = null;
     failure = null;
+    failureDetails = null;
     _output.clear();
     _statuses[dependency] = DependencyStatus.unknown;
     notifyListeners();
@@ -255,6 +453,10 @@ pacman-key --populate archlinuxarm
       };
       await _applyMirrors(categories);
       if (_cancelled) throw StateError('Cancelled');
+      // M6: recover a stale pacman lock left by a killed update
+      // before starting this pacman run; aborts on a live lock.
+      await _ensurePacmanLockFree();
+      if (_cancelled) throw StateError('Cancelled');
       await _run(
         installScript(dependency),
         timeout: const Duration(minutes: 30),
@@ -267,10 +469,9 @@ pacman-key --populate archlinuxarm
       }
       lastInstalled = dependency;
       await env.clearCachedDiskUsage();
-    } catch (_) {
-      failure = _cancelled
-          ? DependencyFailure.cancelled
-          : DependencyFailure.install;
+    } catch (e) {
+      _recordFailure(e, DependencyFailure.install, appendToLog: true);
+      if (arch) await _appendPacmanLockFailureNote();
     } finally {
       _mirrorCancel = null;
       installing = null;
@@ -347,6 +548,7 @@ pacman-key --populate archlinuxarm
     systemUpdating = true;
     _cancelled = false;
     failure = null;
+    failureDetails = null;
     _output.clear();
     notifyListeners();
     try {
@@ -358,6 +560,10 @@ pacman-key --populate archlinuxarm
           : MirrorCategory.apt;
       await _applyMirrors({category});
       if (_cancelled) throw StateError('Cancelled');
+      // M6: recover a stale pacman lock left by a killed update
+      // before starting this pacman run; aborts on a live lock.
+      await _ensurePacmanLockFree();
+      if (_cancelled) throw StateError('Cancelled');
       await _run(
         systemUpdateScript(),
         timeout: const Duration(minutes: 60),
@@ -366,10 +572,9 @@ pacman-key --populate archlinuxarm
       if (_cancelled) throw StateError('Cancelled');
       await _probe();
       await env.clearCachedDiskUsage();
-    } catch (_) {
-      failure = _cancelled
-          ? DependencyFailure.cancelled
-          : DependencyFailure.install;
+    } catch (e) {
+      _recordFailure(e, DependencyFailure.install, appendToLog: true);
+      if (arch) await _appendPacmanLockFailureNote();
     } finally {
       _mirrorCancel = null;
       systemUpdating = false;
@@ -443,7 +648,20 @@ pacman-key --populate archlinuxarm
           exit.cancelled ||
           exit.interrupted ||
           _cancelled) {
-        throw StateError('Dependency command failed');
+        // M8: keep the exit code, the timeout/cancel/interrupt
+        // distinction and the command's output tail on the failure
+        // instead of throwing a bare StateError that drops them all.
+        final tail = utf8.decode(output, allowMalformed: true);
+        throw DependencyCommandFailure(
+          exitCode: exit?.exitCode,
+          timeout: timeout,
+          timedOut: exit?.timedOut ?? false,
+          cancelled: _cancelled || (exit?.cancelled ?? false),
+          interrupted: exit?.interrupted ?? false,
+          outputTail: tail.length > 2000
+              ? tail.substring(tail.length - 2000)
+              : tail,
+        );
       }
       return utf8.decode(output, allowMalformed: true);
     } finally {

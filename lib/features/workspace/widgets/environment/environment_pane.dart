@@ -8,11 +8,13 @@ import 'package:solab/features/workspace/widgets/files/workspace_prompts.dart';
 import 'package:solab/features/workspace/pages/environment_variables_page.dart';
 import 'environment_dependencies_section.dart';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import 'package:solab/core/models/environment_state.dart';
@@ -70,6 +72,21 @@ class EnvironmentPane extends StatefulWidget {
   /// Tests replace this to avoid [path_provider] platform-channel hangs.
   @visibleForTesting
   static Future<int?> Function()? debugDiskUsage;
+
+  /// 容量读数应覆盖的目录：整个环境目录，而不只是 rootfs。
+  ///
+  /// rootfs 位于 `<env>/rootfs`（iOS 为 `<env>/alpine-rootfs`），所以环境
+  /// 目录就是它的父目录。按父目录计量，中断安装遗留的 `staging/` 和残留
+  /// 的 `.part` 下载才会出现在用户查看的容量里；不像 rootfs 的路径则
+  /// 按原样计量，避免误量上级目录。本改动只影响读数，不改变任何删除行为。
+  @visibleForTesting
+  static Directory environmentUsageDir(Directory rootfsDir) {
+    final name = p.basename(rootfsDir.path);
+    if (name == 'rootfs' || name == 'alpine-rootfs') {
+      return Directory(p.dirname(rootfsDir.path));
+    }
+    return rootfsDir;
+  }
 
   /// Measurement budget. On timeout the size cell shows "—" instead of spinning.
   @visibleForTesting
@@ -137,13 +154,15 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
       String? usagePath;
       if (override == null) {
         try {
-          usagePath = (await resolveRootfsUsageDir(
+          final resolved = await resolveRootfsUsageDir(
             rootfsDir: state.rootfsDir,
-          ).timeout(const Duration(seconds: 2))).path;
+          ).timeout(const Duration(seconds: 2));
+          // 缓存键用整个环境目录（计量范围）；路径行仍显示 rootfs 目录。
+          usagePath = EnvironmentPane.environmentUsageDir(resolved).path;
+          if (displayPath == null || displayPath.isEmpty) {
+            displayPath = resolved.path;
+          }
         } catch (_) {}
-      }
-      if (displayPath == null || displayPath.isEmpty) {
-        displayPath = usagePath;
       }
       if (mounted && displayPath != null && displayPath != _rootfsPath) {
         setState(() => _rootfsPath = displayPath);
@@ -200,10 +219,9 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
   }
 
   Future<int> _computeDiskUsage() async {
-    final rootfsDir = context.read<EnvironmentProvider>().state.rootfsDir;
-    final dir = await resolveRootfsUsageDir(
-      rootfsDir: rootfsDir,
-    ).timeout(const Duration(seconds: 2));
+    final dir = await _resolveEnvironmentUsageDir().timeout(
+      const Duration(seconds: 2),
+    );
     final sw = Stopwatch()..start();
     final bytes = await measureDirectorySize(dir);
     debugPrint(
@@ -211,6 +229,14 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
       'path=${dir.path}',
     );
     return bytes;
+  }
+
+  /// 解析容量计量目录：先解析 rootfs 目录，再取整个环境目录（含 staging/
+  /// 下载残留），而不是只量 rootfs 本身。
+  Future<Directory> _resolveEnvironmentUsageDir() async {
+    final rootfsDir = context.read<EnvironmentProvider>().state.rootfsDir;
+    final dir = await resolveRootfsUsageDir(rootfsDir: rootfsDir);
+    return EnvironmentPane.environmentUsageDir(dir);
   }
 
   void _maybeRefreshDisk(EnvironmentPhase phase) {

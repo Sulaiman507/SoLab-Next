@@ -13,6 +13,34 @@ import 'package:solab/core/services/workspace/workspace_runtime.dart';
 import '../../../support/business_test_harness.dart';
 import 'sandbox_channel_harness.dart';
 
+/// Healthy `inspectRootfs` result, mirroring the native inspection of a
+/// complete rootfs.
+Map<String, Object?> _validRootfsInfo(String arch) => <String, Object?>{
+  'distro': 'ubuntu',
+  'version': '24.04',
+  'codename': 'noble',
+  'arch': arch,
+};
+
+/// Answer `probe` from the harness default and `inspectRootfs` with a
+/// healthy result; every other method falls through to `null`.
+void _stubHealthyInspection(SandboxChannelHarness workspace, {String arch = 'arm64'}) {
+  workspace.handler = (call) {
+    if (call.method == 'probe') return workspace.probeResult;
+    if (call.method == 'inspectRootfs') return _validRootfsInfo(arch);
+    return null;
+  };
+}
+
+/// The on-disk tree a healthy adopted install has: version marker plus the
+/// two entries adoption checks for (`/bin/sh` and `/etc/os-release`).
+Future<void> _writeHealthyRootfsTree(Directory rootfsDir) async {
+  await File('${rootfsDir.path}/bin/sh').create(recursive: true);
+  final release = File('${rootfsDir.path}/etc/os-release');
+  await release.create(recursive: true);
+  await release.writeAsString('ID=ubuntu\nVERSION_ID="24.04"\n');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -88,15 +116,109 @@ void main() {
       File(
         '${rootfsDir.path}/.kelivo-version',
       ).writeAsStringSync('ubuntu 24.04.3 arm64\n');
+      await _writeHealthyRootfsTree(rootfsDir);
       workspace.probeResult = <String, Object?>{
         'supported': true,
         'abi': 'arm64-v8a',
       };
+      _stubHealthyInspection(workspace);
       final status = await runtime.status();
       expect(status.ready, isTrue);
       expect(env.state.phase, EnvironmentPhase.ready);
       expect(env.state.version, '24.04.3');
       expect(env.state.arch, 'arm64');
+      expect(workspace.argsOf('inspectRootfs'), <String, Object?>{
+        'rootfsDir': rootfsDir.path,
+        'arch': 'arm64',
+      });
+    });
+
+    test('does not adopt a rootfs missing /bin/sh', () async {
+      File(
+        '${rootfsDir.path}/.kelivo-version',
+      ).writeAsStringSync('ubuntu 24.04.3 arm64\n');
+      await File(
+        '${rootfsDir.path}/etc/os-release',
+      ).create(recursive: true);
+      await File(
+        '${rootfsDir.path}/etc/os-release',
+      ).writeAsString('ID=ubuntu\nVERSION_ID="24.04"\n');
+      workspace.probeResult = <String, Object?>{
+        'supported': true,
+        'abi': 'arm64-v8a',
+      };
+      final status = await runtime.status();
+      expect(status.ready, isFalse);
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.invalidRootfs);
+      expect(env.state.errorDetails, contains('/bin/sh'));
+      // The missing entry is caught before any native inspection.
+      expect(workspace.methods, isNot(contains('inspectRootfs')));
+    });
+
+    test('does not adopt a rootfs missing /etc/os-release', () async {
+      File(
+        '${rootfsDir.path}/.kelivo-version',
+      ).writeAsStringSync('ubuntu 24.04.3 arm64\n');
+      await File('${rootfsDir.path}/bin/sh').create(recursive: true);
+      workspace.probeResult = <String, Object?>{
+        'supported': true,
+        'abi': 'arm64-v8a',
+      };
+      _stubHealthyInspection(workspace);
+      final status = await runtime.status();
+      expect(status.ready, isFalse);
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.invalidRootfs);
+      expect(env.state.errorDetails, contains('/etc/os-release'));
+      expect(workspace.methods, isNot(contains('inspectRootfs')));
+    });
+
+    test('does not adopt a rootfs whose inspection fails', () async {
+      File(
+        '${rootfsDir.path}/.kelivo-version',
+      ).writeAsStringSync('ubuntu 24.04.3 arm64\n');
+      await _writeHealthyRootfsTree(rootfsDir);
+      workspace.probeResult = <String, Object?>{
+        'supported': true,
+        'abi': 'arm64-v8a',
+      };
+      workspace.handler = (call) {
+        if (call.method == 'probe') return workspace.probeResult;
+        if (call.method == 'inspectRootfs') {
+          throw PlatformException(
+            code: 'invalid_rootfs',
+            message: 'rootfs shell must be a little-endian ELF',
+          );
+        }
+        return null;
+      };
+      final status = await runtime.status();
+      expect(status.ready, isFalse);
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.invalidRootfs);
+      expect(env.state.errorDetails, contains('ELF'));
+    });
+
+    test('adopts a rootfs whose /bin/sh is a guest-absolute symlink', () async {
+      File(
+        '${rootfsDir.path}/.kelivo-version',
+      ).writeAsStringSync('alpine 3.21.3 arm64\n');
+      await Directory('${rootfsDir.path}/bin').create(recursive: true);
+      // Alpine links /bin/sh at /bin/busybox; the target does not exist on
+      // the host, so following the link would falsely report it missing.
+      await Link('${rootfsDir.path}/bin/sh').create('/bin/busybox');
+      final release = File('${rootfsDir.path}/etc/os-release');
+      await release.create(recursive: true);
+      await release.writeAsString('ID=alpine\nVERSION_ID="3.21.3"\n');
+      workspace.probeResult = <String, Object?>{
+        'supported': true,
+        'abi': 'arm64-v8a',
+      };
+      _stubHealthyInspection(workspace);
+      final status = await runtime.status();
+      expect(status.ready, isTrue);
+      expect(env.state.phase, EnvironmentPhase.ready);
     });
 
     test('ready when phase, rootfs, and probe all pass', () async {
@@ -177,6 +299,8 @@ void main() {
     await File(
       '${rootfsDir.path}/$kKelivoVersionFile',
     ).writeAsString('ubuntu 24.04.3 armhf noble\n');
+    await _writeHealthyRootfsTree(rootfsDir);
+    _stubHealthyInspection(workspace, arch: 'armhf');
     expect((await runtime.status()).ready, isTrue);
     expect(env.state.arch, 'armhf');
     expect(env.state.errorMessage, isNull);

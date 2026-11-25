@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import 'package:solab/core/models/environment_state.dart';
@@ -10,6 +12,7 @@ import 'package:solab/core/providers/environment_provider.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/sandbox/environment_manager.dart';
 import 'package:solab/core/services/sandbox/mirror_service.dart';
+import 'package:solab/core/services/sandbox/rootfs_disk_usage.dart';
 import 'package:solab/core/services/workspace/workspace_runtime.dart';
 import 'package:solab/features/workspace/pages/mirror_page.dart';
 import 'package:solab/features/workspace/widgets/environment/environment_chrome.dart';
@@ -146,6 +149,30 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   }
+
+  test('environmentUsageDir measures the whole environment directory', () {
+    // The rootfs lives at <env>/rootfs (iOS: <env>/alpine-rootfs), so the
+    // size readout must cover the parent: staging/ and stale .part
+    // downloads live there, next to the rootfs.
+    expect(
+      EnvironmentPane.environmentUsageDir(Directory('/env/rootfs')).path,
+      '/env',
+    );
+    expect(
+      EnvironmentPane.environmentUsageDir(
+        Directory('/env/alpine-rootfs'),
+      ).path,
+      '/env',
+    );
+    // A path that does not look like a rootfs directory is measured as-is,
+    // so a surprising layout never escalates into measuring a parent.
+    expect(
+      EnvironmentPane.environmentUsageDir(
+        Directory('/tmp/ubuntu-rootfs'),
+      ).path,
+      '/tmp/ubuntu-rootfs',
+    );
+  });
 
   testWidgets('install refreshes workspace runtime status', (tester) async {
     await withPlatform(TargetPlatform.android, () async {
@@ -606,6 +633,42 @@ void main() {
       expect(find.text(l10n.workspaceEnvSizeTimeout), findsWidgets);
       expect(find.byType(EnvironmentInlineSpinner), findsNothing);
     });
+  });
+
+  test('size measurement covers the whole environment directory', () async {
+    // Same composition the pane's _computeDiskUsage runs
+    // (resolveRootfsUsageDir -> environmentUsageDir -> measureDirectorySize),
+    // as a plain test: the widget-test zone cannot service the background
+    // isolate that measureDirectorySize uses, so the end-to-end number is
+    // verified here in real async time instead of through the widget.
+    final envDir = await Directory.systemTemp.createTemp('kelivo_env_size_');
+    addTearDown(() async {
+      if (await envDir.exists()) await envDir.delete(recursive: true);
+    });
+    final rootfs = Directory(p.join(envDir.path, 'rootfs'));
+    final sh = File(p.join(rootfs.path, 'bin', 'sh'));
+    await sh.create(recursive: true);
+    await sh.writeAsBytes(List<int>.filled(100, 1));
+    final orphan = File(
+      p.join(envDir.path, 'staging', 'rootfs', 'orphan.bin'),
+    );
+    await orphan.create(recursive: true);
+    await orphan.writeAsBytes(List<int>.filled(200, 2));
+    final part = File(
+      p.join(envDir.path, 'downloads', 'ubuntu.tar.gz.part'),
+    );
+    await part.create(recursive: true);
+    await part.writeAsBytes(List<int>.filled(300, 3));
+
+    final resolved = await resolveRootfsUsageDir(
+      rootfsDir: rootfs.path,
+      platform: TargetPlatform.android,
+    );
+    final usageDir = EnvironmentPane.environmentUsageDir(resolved);
+    expect(usageDir.path, envDir.path);
+    // 100 (rootfs) + 200 (orphaned staging) + 300 (stale .part) = 600 B.
+    // A rootfs-only reading would be 100 B.
+    expect(await measureDirectorySize(usageDir), 600);
   });
 
   testWidgets('mobile hides the path row', (tester) async {

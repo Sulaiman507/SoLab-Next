@@ -200,17 +200,84 @@ class AndroidProotRuntime implements WorkspaceStdioRuntime {
     final parts = (await versionFile.readAsString()).trim().split(
       RegExp(r'\s+'),
     );
+    final distro = parts.isNotEmpty ? parts[0] : 'custom';
+    final version = parts.length > 1 ? parts[1] : 'local';
+    final arch = parts.length > 2 ? parts[2] : 'arm64';
+    final codename = parts.length > 3 ? parts[3] : null;
+    // 仅版本文件可解析并不能证明根文件系统完好：用户（或一次失败的修改）
+    // 删掉 /bin/sh 或 /etc/os-release 后标记文件仍在。先确认这两个关键
+    // 入口还在树里（不跟随符号链接——Alpine 的 /bin/sh 是指向
+    // /bin/busybox 的 guest 绝对链接，跟随它会在宿主文件系统上解析而误判），
+    // 再用与安装器相同的 inspectRootfs 检查；任一检查失败都不报 ready，
+    // 改为 error/invalid_rootfs。
+    for (final guestPath in const ['bin/sh', 'etc/os-release']) {
+      if (!await _guestEntryExists(guestPath)) {
+        await env.setState(
+          EnvironmentState(
+            phase: EnvironmentPhase.error,
+            distro: distro,
+            version: version,
+            arch: arch,
+            codename: codename,
+            installedAt: env.state.installedAt,
+            errorMessage: EnvironmentError.invalidRootfs,
+            errorDetails: 'rootfs is missing /$guestPath',
+            rootfsDir: rootfsDir.path,
+            lastMirrorBase: env.state.lastMirrorBase,
+          ),
+        );
+        return;
+      }
+    }
+    try {
+      await channel.inspectRootfs(rootfsDir.path, arch);
+    } catch (e) {
+      await env.setState(
+        EnvironmentState(
+          phase: EnvironmentPhase.error,
+          distro: distro,
+          version: version,
+          arch: arch,
+          codename: codename,
+          installedAt: env.state.installedAt,
+          errorMessage: EnvironmentError.invalidRootfs,
+          errorDetails: _inspectionMessage(e),
+          rootfsDir: rootfsDir.path,
+          lastMirrorBase: env.state.lastMirrorBase,
+        ),
+      );
+      return;
+    }
     await env.setState(
       EnvironmentState(
         phase: EnvironmentPhase.ready,
-        distro: parts.isNotEmpty ? parts[0] : 'custom',
-        version: parts.length > 1 ? parts[1] : 'local',
-        arch: parts.length > 2 ? parts[2] : 'arm64',
-        codename: parts.length > 3 ? parts[3] : null,
+        distro: distro,
+        version: version,
+        arch: arch,
+        codename: codename,
         installedAt: DateTime.now().toUtc(),
         rootfsDir: rootfsDir.path,
         lastMirrorBase: env.state.lastMirrorBase,
       ),
     );
+  }
+
+  /// 树里是否存在指定的 guest 入口（不跟随符号链接）。
+  Future<bool> _guestEntryExists(String guestPath) async {
+    final type = await FileSystemEntity.type(
+      p.join(rootfsDir.path, guestPath),
+      followLinks: false,
+    );
+    return type != FileSystemEntityType.notFound;
+  }
+
+  /// 检查失败的可读信息（有原生错误文本时用它，否则用异常本身）。
+  static String _inspectionMessage(Object e) {
+    if (e is WorkspaceChannelException) {
+      final message = e.message;
+      if (message != null && message.isNotEmpty) return message;
+      return 'channel error (${e.code})';
+    }
+    return e.toString();
   }
 }

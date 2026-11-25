@@ -180,7 +180,7 @@ internal fun processPid(process: Process): Long? {
 internal fun killProcessTree(process: Process) {
     val pid = processPid(process)
     if (pid != null) {
-        killDescendants(pid)
+        killDescendants(pid, 9)
     }
     try {
         process.destroyForcibly()
@@ -188,10 +188,10 @@ internal fun killProcessTree(process: Process) {
     }
 }
 
-private fun killDescendants(pid: Long) {
+private fun childrenOf(pid: Long): List<Long> {
     val children = mutableListOf<Long>()
     val proc = File("/proc")
-    if (!proc.isDirectory) return
+    if (!proc.isDirectory) return children
     proc.listFiles()?.forEach { dir ->
         val child = dir.name.toLongOrNull() ?: return@forEach
         try {
@@ -207,15 +207,63 @@ private fun killDescendants(pid: Long) {
         } catch (_: Exception) {
         }
     }
-    children.forEach { child ->
-        killDescendants(child)
+    return children
+}
+
+// 以后序收集整棵树：先子孙、后父进程，与旧 killDescendants 的发信号顺序一致。
+private fun collectDescendants(pid: Long, out: MutableList<Long>) {
+    childrenOf(pid).forEach { child ->
+        collectDescendants(child, out)
+        out += child
+    }
+}
+
+private fun killDescendants(pid: Long, signal: Int) {
+    val targets = mutableListOf<Long>()
+    collectDescendants(pid, targets)
+    targets += pid
+    targets.forEach { target ->
         try {
-            android.os.Process.sendSignal(child.toInt(), 9)
+            android.os.Process.sendSignal(target.toInt(), signal)
         } catch (_: Exception) {
         }
     }
-    try {
-        android.os.Process.sendSignal(pid.toInt(), 9)
-    } catch (_: Exception) {
+}
+
+// PTY 子进程由 JNI fork，没有 Process 对象，只能按 pid 杀树：
+// 先 SIGTERM，宽限期内退完则不再 SIGKILL；否则按快照 SIGKILL 整棵树
+// （快照是关键：TERM 杀死 leader 后，忽略 TERM 的子进程会改挂到 init，
+// 届时再从 leader 遍历 /proc 已找不到它）。
+internal fun killProcessTreeByPid(pid: Long, graceMs: Long = 1500L) {
+    if (pid <= 0L) return
+    val targets = mutableListOf<Long>()
+    collectDescendants(pid, targets)
+    if (targets.isEmpty() && !File("/proc/$pid").isDirectory) return
+    targets += pid
+    targets.forEach { target ->
+        try {
+            android.os.Process.sendSignal(target.toInt(), 15)
+        } catch (_: Exception) {
+        }
+    }
+    val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(graceMs.coerceAtLeast(0L))
+    while (targets.any { File("/proc/$it").isDirectory }) {
+        if (System.nanoTime() >= deadline) break
+        try {
+            Thread.sleep(100)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            break
+        }
+    }
+    targets.forEach { target ->
+        try {
+            android.os.Process.sendSignal(target.toInt(), 9)
+        } catch (_: Exception) {
+        }
+    }
+    // 宽限期内新产生的子进程不在快照中，若 leader 仍在再补一次 SIGKILL。
+    if (File("/proc/$pid").isDirectory) {
+        killDescendants(pid, 9)
     }
 }

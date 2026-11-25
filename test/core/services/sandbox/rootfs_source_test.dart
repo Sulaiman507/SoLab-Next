@@ -62,6 +62,46 @@ void main() {
       '6bc2cde3930ad088b3bb46fa45279e96d25bc3810f209850ecbe4722711874f9',
     );
   });
+  test('archarm normalizes to arch for catalog lookups', () {
+    expect(RootfsCatalog.normalizeDistro('archarm'), 'arch');
+    expect(RootfsCatalog.normalizeDistro('ubuntu'), 'ubuntu');
+    expect(
+      RootfsCatalog.forDistro('archarm').map((image) => image.id),
+      ['archlinux'],
+    );
+    expect(RootfsCatalog.forDistro('arch').map((image) => image.id), [
+      'archlinux',
+    ]);
+    expect(RootfsImage.distroName('archarm'), 'Arch Linux');
+  });
+  test('Arch peak covers archive + extracted + replaced root', () {
+    const mib = 1024 * 1024;
+    final arch = RootfsCatalog.archlinux;
+    expect(arch.expansionFactor, 7);
+    // Fresh install: 540 MiB archive + ~3.8 GiB extracted.
+    expect(
+      arch.peakFreeBytesRequired(archiveBytes: 540 * mib),
+      540 * mib * 8,
+    );
+    // Upgrade: the old ~3.8 GiB root is kept until the new one is ready.
+    expect(
+      arch.peakFreeBytesRequired(
+        archiveBytes: 540 * mib,
+        existingRootfsBytes: 3800 * mib,
+      ),
+      8120 * mib,
+    );
+    expect(arch.minFreeBytes, greaterThanOrEqualTo(8120 * mib));
+    expect(arch.peakFreeBytesForInstall(), 540 * mib * 8);
+    expect(
+      arch.peakFreeBytesForInstall(existingRootfsBytes: 3800 * mib),
+      8120 * mib,
+    );
+    final ubuntu = RootfsCatalog.defaultImage;
+    expect(ubuntu.expansionFactor, 4);
+    expect(ubuntu.peakFreeBytesRequired(archiveBytes: 100 * mib), 500 * mib);
+    expect(ubuntu.peakFreeBytesForInstall(), ubuntu.minFreeBytes);
+  });
   test('automatic probes, explicit sources resolve without choosing again', () {
     expect(
       source.selectedUri(RootfsDownloadSource.automatic, '', 'arm64'),
