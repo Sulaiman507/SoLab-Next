@@ -108,8 +108,10 @@ class _InstructionInjectionPageState extends State<InstructionInjectionPage> {
 
   Future<String?> _readPickedFileAsString(PlatformFile file) async {
     try {
-      if (file.bytes != null && file.bytes!.isNotEmpty) {
-        return utf8.decode(file.bytes!, allowMalformed: true);
+      // file_picker 13 has no in-memory bytes: read the picked file on demand.
+      final bytes = await file.readAsBytes();
+      if (bytes.isNotEmpty) {
+        return utf8.decode(bytes, allowMalformed: true);
       }
     } catch (_) {}
     final path = file.path;
@@ -127,25 +129,23 @@ class _InstructionInjectionPageState extends State<InstructionInjectionPage> {
   }
 
   Future<void> _importFromFiles() async {
-    FilePickerResult? result;
+    List<PlatformFile> result = [];
     try {
-      result = await FilePicker.platform.pickFiles(
-        allowMultiple: true,
+      result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: _textExtensions,
-        withData: true,
       );
     } catch (_) {
       return;
     }
     if (!mounted) return;
-    if (result == null || result.files.isEmpty) return;
+    if (result.isEmpty) return;
 
     final l10n = AppLocalizations.of(context)!;
     final provider = context.read<InstructionInjectionProvider>();
     final List<InstructionInjection> imports = [];
 
-    for (final file in result.files) {
+    for (final file in result) {
       final name = file.name.trim();
       final ext = (file.extension ?? '').toLowerCase();
       if (!_textExtensions.contains(ext)) continue;

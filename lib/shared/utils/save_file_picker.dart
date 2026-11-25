@@ -43,14 +43,17 @@ Future<String?> saveHostFileWithPicker({
     }
   }
 
-  final ext = p.extension(name).replaceFirst('.', '');
-  final custom = ext.isNotEmpty;
-  final savePath = await FilePicker.platform.saveFile(
+  // file_picker 13 requires bytes and always writes them itself, but this
+  // helper must not buffer the file in Dart memory (see the doc comment
+  // above): pass empty bytes so the plugin only opens the save dialog and
+  // creates the destination, then copy onto it below. The desktop plugin
+  // returns a file Uri, so its path is the destination path.
+  final saveUri = await FilePicker.saveFile(
     dialogTitle: dialogTitle,
     fileName: name,
-    type: custom ? FileType.custom : FileType.any,
-    allowedExtensions: custom ? <String>[ext] : null,
+    bytes: Uint8List(0),
   );
+  final savePath = saveUri?.toFilePath();
   if (savePath == null) return null;
   if (await File(savePath).exists() &&
       await FileSystemEntity.identical(file.path, savePath)) {

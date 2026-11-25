@@ -2779,9 +2779,7 @@ class _DesktopAssistantBasicPaneState
           label: l10n.desktopAvatarMenuChangeFromImage,
           onTap: () async {
             try {
-              final res = await FilePicker.platform.pickFiles(
-                allowMultiple: false,
-                withData: false,
+              final res = await FilePicker.pickFile(
                 type: FileType.custom,
                 allowedExtensions: const [
                   'png',
@@ -2793,9 +2791,7 @@ class _DesktopAssistantBasicPaneState
                   'heif',
                 ],
               );
-              final f = (res != null && res.files.isNotEmpty)
-                  ? res.files.first
-                  : null;
+              final f = res;
               final path = f?.path;
               if (path != null && path.isNotEmpty) {
                 await assistantProvider.updateAssistant(

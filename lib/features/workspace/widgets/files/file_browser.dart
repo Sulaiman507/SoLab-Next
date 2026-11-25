@@ -413,16 +413,16 @@ class FileBrowserState extends State<FileBrowser> {
 
   Future<void> _importFiles() async {
     if (!_canMutateFiles) return;
-    FilePickerResult? result;
+    List<PlatformFile> result = [];
     try {
-      result = await FilePicker.platform.pickFiles(allowMultiple: true);
+      result = await FilePicker.pickFiles();
     } catch (e) {
       await _handleError(e);
       return;
     }
-    if (result == null || !mounted) return;
+    if (result.isEmpty || !mounted) return;
     try {
-      for (final file in result.files) {
+      for (final file in result) {
         final path = file.path;
         if (path == null || path.isEmpty) continue;
         await _runMutation(

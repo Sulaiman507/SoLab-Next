@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:solab/shared/widgets/ios_time_picker.dart';
 import 'package:file_picker/file_picker.dart';
@@ -955,12 +956,17 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
                     );
                     if (!ok || file == null) return;
                     final exported = file!;
-                    String? savePath = await FilePicker.platform.saveFile(
+                    // file_picker 13 requires bytes and always writes them
+                    // itself, but this export must stream off disk instead
+                    // of buffering the whole backup in memory: pass empty
+                    // bytes so the plugin only opens the save dialog and
+                    // creates the destination, then copy onto it.
+                    final saveUri = await FilePicker.saveFile(
                       dialogTitle: l10n.backupPageExportToFile,
                       fileName: exported.uri.pathSegments.last,
-                      type: FileType.custom,
-                      allowedExtensions: ['zip'],
+                      bytes: Uint8List(0),
                     );
+                    final savePath = saveUri?.toFilePath();
                     if (savePath != null) {
                       try {
                         await File(savePath).parent.create(recursive: true);
@@ -992,11 +998,10 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
                 dense: true,
                 onTap: () async {
                   final backupProvider = context.read<BackupProvider>();
-                  final result = await FilePicker.platform.pickFiles(
+                  final result = await FilePicker.pickFile(
                     type: FileType.any,
-                    allowMultiple: false,
                   );
-                  final path = result?.files.single.path;
+                  final path = result?.path;
                   if (path == null) return;
                   if (!context.mounted) return;
                   final f = File(path);
@@ -1036,11 +1041,10 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
                     context,
                     rootNavigator: true,
                   ).context;
-                  final result = await FilePicker.platform.pickFiles(
+                  final result = await FilePicker.pickFile(
                     type: FileType.any,
-                    allowMultiple: false,
                   );
-                  final path = result?.files.single.path;
+                  final path = result?.path;
                   if (path == null) return;
                   final f = File(path);
                   if (!context.mounted) return;
@@ -1098,12 +1102,11 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
                     context,
                     rootNavigator: true,
                   ).context;
-                  final result = await FilePicker.platform.pickFiles(
+                  final result = await FilePicker.pickFile(
                     type: FileType.custom,
                     allowedExtensions: ['json', 'zip'],
-                    allowMultiple: false,
                   );
-                  final path = result?.files.single.path;
+                  final path = result?.path;
                   if (path == null) return;
                   final f = File(path);
                   if (!context.mounted) return;

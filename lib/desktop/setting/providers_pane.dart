@@ -1846,19 +1846,24 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                     filled: false,
                     dense: true,
                     onTap: () async {
-                      final res = await FilePicker.platform.pickFiles(
+                      final file = await FilePicker.pickFile(
                         type: FileType.custom,
                         allowedExtensions: ['json'],
-                        withData: true,
                       );
-                      if (res == null || res.files.isEmpty) return;
+                      if (file == null) return;
 
-                      final file = res.files.first;
-                      // Desktop FilePicker may not include bytes unless withData is true; fall back to disk read.
+                      // file_picker 13 has no in-memory bytes: read the
+                      // picked file on demand, falling back to a disk read.
                       String? content;
-                      if (file.bytes != null && file.bytes!.isNotEmpty) {
-                        content = utf8.decode(file.bytes!);
-                      } else if (file.path != null && file.path!.isNotEmpty) {
+                      try {
+                        final bytes = await file.readAsBytes();
+                        if (bytes.isNotEmpty) {
+                          content = utf8.decode(bytes);
+                        }
+                      } catch (_) {}
+                      if (content == null &&
+                          file.path != null &&
+                          file.path!.isNotEmpty) {
                         try {
                           content = await File(file.path!).readAsString();
                         } catch (_) {}
@@ -2750,26 +2755,19 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                     label: l10n2.sideDrawerChooseImage,
                                     onTap: () async {
                                       try {
-                                        final res = await FilePicker.platform
-                                            .pickFiles(
-                                              allowMultiple: false,
-                                              withData: false,
-                                              type: FileType.custom,
-                                              allowedExtensions: const [
-                                                'png',
-                                                'jpg',
-                                                'jpeg',
-                                                'gif',
-                                                'webp',
-                                                'heic',
-                                                'heif',
-                                              ],
-                                            );
-                                        final f =
-                                            (res != null &&
-                                                res.files.isNotEmpty)
-                                            ? res.files.first
-                                            : null;
+                                        final res = await FilePicker.pickFile(
+                                          type: FileType.custom,
+                                          allowedExtensions: const [
+                                            'png',
+                                            'jpg',
+                                            'jpeg',
+                                            'gif',
+                                            'webp',
+                                            'heic',
+                                            'heif',
+                                          ],
+                                        );
+                                        final f = res;
                                         final path = f?.path;
                                         if (path != null && path.isNotEmpty) {
                                           await sp.setProviderAvatarFilePath(

@@ -397,11 +397,11 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
       return;
     }
     if (choice == 'local') {
-      final res = await FilePicker.platform.pickFiles(
+      final res = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['ttf', 'otf'],
       );
-      final path = res?.files.singleOrNull?.path;
+      final path = res?.path;
       if (path == null) return;
       if (!context.mounted) return;
       if (target == _FontTarget.app) {

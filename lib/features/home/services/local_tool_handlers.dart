@@ -4908,7 +4908,9 @@ String _handleCalculateTool(Map<String, dynamic> args) {
 
   try {
     final parsed = GrammarParser().parse(expression);
-    final result = parsed.evaluate(EvaluationType.REAL, ContextModel());
+    // math_expressions 3 deprecated Expression.evaluate; RealEvaluator is
+    // the exact replacement (the deprecated method delegated to it).
+    final result = RealEvaluator(ContextModel()).evaluate(parsed);
     if (!result.isFinite) {
       return jsonEncode({
         'error': 'math_error',

@@ -667,13 +667,12 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
 
   Future<void> _importGoogleServiceAccount() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['json'],
-        allowMultiple: false,
       );
-      if (result == null || result.files.isEmpty) return;
-      final file = result.files.single;
+      if (result == null) return;
+      final file = result;
       final path = file.path;
       if (path == null) return;
       final text = await File(path).readAsString();

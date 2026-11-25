@@ -82,11 +82,11 @@ Future<SkillImportKind?> showSkillImportMenu(
 }
 
 Future<void> importSkillFromFile(BuildContext context) async {
-  final result = await FilePicker.platform.pickFiles(
+  final result = await FilePicker.pickFile(
     type: FileType.custom,
     allowedExtensions: const ['md', 'zip'],
   );
-  final path = result?.files.single.path;
+  final path = result?.path;
   if (path == null || !context.mounted) return;
   try {
     await context.read<SkillsService>().importFromFile(path);

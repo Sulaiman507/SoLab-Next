@@ -2431,13 +2431,12 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
 
   Future<String?> _pickJsonFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['json'],
-        allowMultiple: false,
       );
-      if (result == null || result.files.isEmpty) return null;
-      final file = result.files.single;
+      if (result == null) return null;
+      final file = result;
       final path = file.path;
       if (path == null) return null;
       final text = await File(path).readAsString();

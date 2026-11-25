@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -343,14 +344,17 @@ class _LocalSnapshotsPageState extends State<LocalSnapshotsPage> {
         fileName: fileName,
       );
     }
-    final savePath = await FilePicker.platform.saveFile(
+    // file_picker 13 requires bytes and always writes them itself, but this
+    // export must stream off disk instead of buffering the whole snapshot
+    // in memory: pass empty bytes so the plugin only opens the save dialog
+    // and creates the destination, then copy onto it.
+    final saveUri = await FilePicker.saveFile(
       dialogTitle: l10n.localSnapshotActionExport,
       fileName: fileName,
-      type: FileType.custom,
-      allowedExtensions: const ['zip'],
+      bytes: Uint8List(0),
     );
-    if (savePath == null) return false;
-    final target = File(savePath);
+    if (saveUri == null) return false;
+    final target = File(saveUri.toFilePath());
     await target.parent.create(recursive: true);
     await source.copy(target.path);
     return true;

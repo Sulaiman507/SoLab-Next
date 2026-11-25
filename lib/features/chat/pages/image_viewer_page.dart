@@ -1852,20 +1852,18 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       }
 
       final defaultName = 'kelivo-${DateTime.now().millisecondsSinceEpoch}$ext';
-      final allowed = [ext.replaceFirst('.', '').toLowerCase()];
-      String? savePath = await FilePicker.platform.saveFile(
-        dialogTitle: l10n.imageViewerPageSaveButton,
-        fileName: defaultName,
-        type: FileType.custom,
-        allowedExtensions: allowed,
-      );
-      if (savePath == null) {
-        // user cancelled
-        return;
-      }
+      // file_picker 13 writes the bytes itself: pass them instead of
+      // picking a path and writing it afterwards.
       try {
-        await File(savePath).parent.create(recursive: true);
-        await File(savePath).writeAsBytes(bytes);
+        final saveUri = await FilePicker.saveFile(
+          dialogTitle: l10n.imageViewerPageSaveButton,
+          fileName: defaultName,
+          bytes: bytes,
+        );
+        if (saveUri == null) {
+          // user cancelled
+          return;
+        }
       } catch (e) {
         if (!mounted) return;
         showAppSnackBar(

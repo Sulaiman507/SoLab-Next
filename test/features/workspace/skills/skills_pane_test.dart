@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:solab/core/models/skill_record.dart';
 import 'package:solab/core/providers/settings_provider.dart';
@@ -15,28 +16,116 @@ import 'package:solab/shared/widgets/markdown_with_highlight.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: depend_on_referenced_packages
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import 'skills_test_fakes.dart';
 
-class _FakeFilePicker extends FilePicker {
+/// file_picker 13 fake: the static FilePicker methods delegate to
+/// FilePickerPlatform.instance, so the fake implements the platform
+/// interface (unused methods throw, as in the real default implementation).
+class _FakeFilePickerPlatform
+    with MockPlatformInterfaceMixin
+    implements FilePickerPlatform {
   @override
-  Future<FilePickerResult?> pickFiles({
+  Future<PlatformFile?> pickFile({
     String? dialogTitle,
     String? initialDirectory,
     FileType type = FileType.any,
     List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileLoading,
-    bool allowCompression = false,
     int compressionQuality = 0,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
-    bool readSequential = false,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
   }) async {
+    // Cancelled pick: the skill import flow returns early.
     return null;
+  }
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    // Cancelled pick in file_picker 13 is an empty list, never null.
+    return <PlatformFile>[];
+  }
+
+  @override
+  Future<List<String>> pickFileAndDirectoryPaths({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+  }) {
+    throw UnimplementedError(
+      'pickFileAndDirectoryPaths() has not been implemented.',
+    );
+  }
+
+  @override
+  Future<Uri?> pickDirectory({
+    String? dialogTitle,
+    String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('pickDirectory() has not been implemented.');
+  }
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('getDirectoryPath() has not been implemented.');
+  }
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('saveFile() has not been implemented.');
+  }
+
+  @override
+  Future<void> clearTemporaryFiles() {
+    throw UnimplementedError('clearTemporaryFiles() has not been implemented.');
+  }
+
+  @override
+  Future<void> skipEntitlementsChecks() {
+    throw UnimplementedError(
+      'skipEntitlementsChecks() has not been implemented.',
+    );
   }
 }
 
@@ -45,21 +134,17 @@ void main() {
 
   late Directory tempDir;
   late FakeSkillsService skills;
-  FilePicker? previousFilePicker;
+  FilePickerPlatform? previousFilePicker;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('kelivo_skills_pane_');
-    try {
-      previousFilePicker = FilePicker.platform;
-    } catch (_) {
-      previousFilePicker = null;
-    }
-    FilePicker.platform = _FakeFilePicker();
+    previousFilePicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _FakeFilePickerPlatform();
   });
 
   tearDown(() async {
     if (previousFilePicker != null) {
-      FilePicker.platform = previousFilePicker!;
+      FilePickerPlatform.instance = previousFilePicker!;
     }
     if (await tempDir.exists()) {
       await tempDir.delete(recursive: true);

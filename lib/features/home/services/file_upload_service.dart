@@ -177,9 +177,7 @@ class FileUploadService {
     try {
       // On desktop, fall back to FilePicker as image_picker is not supported.
       if (PlatformUtils.isDesktopTarget) {
-        final res = await FilePicker.platform.pickFiles(
-          allowMultiple: true,
-          withData: false,
+        final res = await FilePicker.pickFiles(
           type: FileType.custom,
           allowedExtensions: const [
             'png',
@@ -192,9 +190,9 @@ class FileUploadService {
             'heif',
           ],
         );
-        if (res == null || res.files.isEmpty) return;
+        if (res.isEmpty) return;
         final toCopy = <XFile>[];
-        for (final f in res.files) {
+        for (final f in res) {
           if (f.path != null && f.path!.isNotEmpty) {
             toCopy.add(XFile(f.path!));
           }
@@ -440,25 +438,23 @@ class FileUploadService {
   Future<void> onPickFiles() async {
     try {
       // 一律放开类型：需要进工作目录的 APK 等不在旧白名单里，选不到就谈不上分流。
-      final res = await FilePicker.platform.pickFiles(
-        allowMultiple: true,
-        withData: false,
+      final res = await FilePicker.pickFiles(
         type: FileType.any,
       );
-      if (res == null || res.files.isEmpty) return;
+      if (res.isEmpty) return;
       final context = getContext();
       if (!context.mounted) return;
 
       final images = <XFile>[];
       final attachments = <XFile>[];
       final workspaceBound = <({XFile file, String name})>[];
-      for (final f in res.files) {
+      for (final f in res) {
         final path = f.path;
         if (path == null || path.isEmpty) continue;
         final file = XFile(path);
         if (isImageExtension(f.name)) {
           images.add(file);
-        } else if (shouldUseWorkspace(f.name, size: f.size)) {
+        } else if (shouldUseWorkspace(f.name, size: f.lengthSync())) {
           workspaceBound.add((file: file, name: f.name));
         } else {
           attachments.add(file);

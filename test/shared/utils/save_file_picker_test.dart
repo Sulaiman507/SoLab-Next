@@ -6,26 +6,116 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+// ignore: depend_on_referenced_packages
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
-class _SavePicker extends FilePicker {
+/// file_picker 13 fake: the static FilePicker methods delegate to
+/// FilePickerPlatform.instance, so the fake implements the platform
+/// interface (unused methods throw, as in the real default implementation).
+class _SavePickerPlatform with MockPlatformInterfaceMixin implements FilePickerPlatform {
   String? destination;
   String? suggestedName;
-  List<String>? extensions;
 
   @override
-  Future<String?> saveFile({
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
     String? dialogTitle,
-    String? fileName,
+    String? initialDirectory,
+    Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    // The helper passes empty bytes on purpose: the plugin only opens the
+    // save dialog and creates the destination; the file itself is copied
+    // onto it without ever being buffered in Dart memory.
+    expect(bytes, isEmpty, reason: 'Existing files must not be buffered');
+    suggestedName = fileName;
+    return destination == null ? null : Uri.file(destination!);
+  }
+
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
     String? initialDirectory,
     FileType type = FileType.any,
     List<String>? allowedExtensions,
-    Uint8List? bytes,
-    bool lockParentWindow = false,
-  }) async {
-    expect(bytes, isNull, reason: 'Existing files must not be buffered');
-    suggestedName = fileName;
-    extensions = allowedExtensions;
-    return destination;
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('pickFile() has not been implemented.');
+  }
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('pickFiles() has not been implemented.');
+  }
+
+  @override
+  Future<List<String>> pickFileAndDirectoryPaths({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+  }) {
+    throw UnimplementedError(
+      'pickFileAndDirectoryPaths() has not been implemented.',
+    );
+  }
+
+  @override
+  Future<Uri?> pickDirectory({
+    String? dialogTitle,
+    String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('pickDirectory() has not been implemented.');
+  }
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('getDirectoryPath() has not been implemented.');
+  }
+
+  @override
+  Future<void> clearTemporaryFiles() {
+    throw UnimplementedError('clearTemporaryFiles() has not been implemented.');
+  }
+
+  @override
+  Future<void> skipEntitlementsChecks() {
+    throw UnimplementedError(
+      'skipEntitlementsChecks() has not been implemented.',
+    );
   }
 }
 
@@ -53,25 +143,21 @@ void main() {
   const channel = MethodChannel('app.file_save');
   late Directory temp;
   late File source;
-  late _SavePicker picker;
-  FilePicker? originalPicker;
+  late _SavePickerPlatform picker;
+  FilePickerPlatform? originalPicker;
 
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('save_file_picker_test_');
     source = await File(p.join(temp.path, '报告.txt')).writeAsString('hello 世界');
-    try {
-      originalPicker = FilePicker.platform;
-    } catch (_) {
-      originalPicker = null;
-    }
-    picker = _SavePicker();
-    FilePicker.platform = picker;
+    originalPicker = FilePickerPlatform.instance;
+    picker = _SavePickerPlatform();
+    FilePickerPlatform.instance = picker;
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
   });
 
   tearDown(() async {
     debugDefaultTargetPlatformOverride = null;
-    if (originalPicker != null) FilePicker.platform = originalPicker!;
+    if (originalPicker != null) FilePickerPlatform.instance = originalPicker!;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
     await temp.delete(recursive: true);
@@ -84,7 +170,6 @@ void main() {
     expect(await File(saved!).readAsString(), 'hello 世界');
     expect(await source.readAsString(), 'hello 世界');
     expect(picker.suggestedName, '报告.txt');
-    expect(picker.extensions, ['txt']);
   });
 
   test('desktop cancellation does not read or modify the source', () async {

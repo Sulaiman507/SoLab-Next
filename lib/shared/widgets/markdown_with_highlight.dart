@@ -3017,35 +3017,36 @@ class _CollapsibleCodeBlockState extends State<_CollapsibleCodeBlock> {
 
     try {
       if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-        final savePath = await FilePicker.platform.saveFile(
+        // file_picker 13 writes the bytes itself: pass the code instead of
+        // picking a path and writing it afterwards.
+        final saveUri = await FilePicker.saveFile(
           dialogTitle: l10n.backupPageExportToFile,
           fileName: filename,
-          type: FileType.custom,
-          allowedExtensions: [_extensionWithoutDot(extension)],
+          bytes: Uint8List.fromList(utf8.encode(widget.code)),
         );
-        if (savePath == null) return;
-        await File(savePath).parent.create(recursive: true);
-        await File(savePath).writeAsString(widget.code);
+        if (saveUri == null) return;
         if (!context.mounted) return;
         showAppSnackBar(
           context,
-          message: l10n.messageExportSheetExportedAs(p.basename(savePath)),
+          message: l10n.messageExportSheetExportedAs(
+            p.basename(saveUri.toString()),
+          ),
           type: NotificationType.success,
         );
         return;
       }
 
-      final savePath = await FilePicker.platform.saveFile(
+      final saveUri = await FilePicker.saveFile(
         dialogTitle: l10n.backupPageExportToFile,
         fileName: filename,
-        type: FileType.custom,
-        allowedExtensions: [_extensionWithoutDot(extension)],
         bytes: Uint8List.fromList(utf8.encode(widget.code)),
       );
-      if (savePath == null || !context.mounted) return;
+      if (saveUri == null || !context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportedAs(p.basename(savePath)),
+        message: l10n.messageExportSheetExportedAs(
+          p.basename(saveUri.toString()),
+        ),
         type: NotificationType.success,
       );
     } catch (e) {
@@ -3527,10 +3528,6 @@ String _codeFileExtension(String? language) {
   }
 }
 
-String _extensionWithoutDot(String extension) {
-  return extension.startsWith('.') ? extension.substring(1) : extension;
-}
-
 bool _isHtml(String? lang) {
   final l = (lang ?? '').trim().toLowerCase();
   return l == 'html' || l == 'htm' || l == 'rawhtml' || l == 'raw_html';
@@ -3877,35 +3874,36 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
 
     try {
       if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-        final savePath = await FilePicker.platform.saveFile(
+        // file_picker 13 writes the bytes itself: pass the CSV instead of
+        // picking a path and writing it afterwards.
+        final saveUri = await FilePicker.saveFile(
           dialogTitle: l10n.backupPageExportToFile,
           fileName: filename,
-          type: FileType.custom,
-          allowedExtensions: const ['csv'],
+          bytes: Uint8List.fromList(utf8.encode(csv)),
         );
-        if (savePath == null) return;
-        await File(savePath).parent.create(recursive: true);
-        await File(savePath).writeAsString(csv);
+        if (saveUri == null) return;
         if (!context.mounted) return;
         showAppSnackBar(
           context,
-          message: l10n.messageExportSheetExportedAs(p.basename(savePath)),
+          message: l10n.messageExportSheetExportedAs(
+            p.basename(saveUri.toString()),
+          ),
           type: NotificationType.success,
         );
         return;
       }
 
-      final savePath = await FilePicker.platform.saveFile(
+      final saveUri = await FilePicker.saveFile(
         dialogTitle: l10n.backupPageExportToFile,
         fileName: filename,
-        type: FileType.custom,
-        allowedExtensions: const ['csv'],
         bytes: Uint8List.fromList(utf8.encode(csv)),
       );
-      if (savePath == null || !context.mounted) return;
+      if (saveUri == null || !context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportedAs(p.basename(savePath)),
+        message: l10n.messageExportSheetExportedAs(
+          p.basename(saveUri.toString()),
+        ),
         type: NotificationType.success,
       );
     } catch (e) {
@@ -4046,25 +4044,24 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
     required Uint8List bytes,
   }) async {
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      final savePath = await FilePicker.platform.saveFile(
+      // file_picker 13 writes the bytes itself: pass them instead of
+      // picking a path and writing it afterwards. The desktop plugin
+      // returns a file Uri, so its path is the saved file path.
+      final saveUri = await FilePicker.saveFile(
         dialogTitle: dialogTitle,
         fileName: filename,
-        type: FileType.custom,
-        allowedExtensions: const ['png'],
+        bytes: bytes,
       );
-      if (savePath == null) return null;
-      await File(savePath).parent.create(recursive: true);
-      await File(savePath).writeAsBytes(bytes, flush: true);
-      return savePath;
+      if (saveUri == null) return null;
+      return saveUri.toFilePath();
     }
 
-    return FilePicker.platform.saveFile(
+    final saveUri = await FilePicker.saveFile(
       dialogTitle: dialogTitle,
       fileName: filename,
-      type: FileType.custom,
-      allowedExtensions: const ['png'],
       bytes: bytes,
     );
+    return saveUri?.toString();
   }
 
   Future<bool> _writePngToClipboard(Uint8List bytes) async {
@@ -5004,15 +5001,14 @@ class _DiagramBlockState extends State<_DiagramBlock> {
       final suggested =
           '${prefix}_${DateTime.now().millisecondsSinceEpoch}.png';
       if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-        final savePath = await FilePicker.platform.saveFile(
+        // file_picker 13 writes the bytes itself: pass them instead of
+        // picking a path and writing it afterwards.
+        final saveUri = await FilePicker.saveFile(
           dialogTitle: l10n.backupPageExportToFile,
           fileName: suggested,
-          type: FileType.custom,
-          allowedExtensions: const ['png'],
+          bytes: bytes,
         );
-        if (savePath == null || savePath.isEmpty) return false;
-        await File(savePath).parent.create(recursive: true);
-        await File(savePath).writeAsBytes(bytes);
+        if (saveUri == null) return false;
         return true;
       }
       final result = await ImageGallerySaverPlus.saveImage(

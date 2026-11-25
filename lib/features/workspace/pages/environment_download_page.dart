@@ -197,12 +197,11 @@ class _EnvironmentDownloadPageState extends State<EnvironmentDownloadPage> {
 
   Future<void> _pickLocal() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['tar', 'gz', 'xz', 'tgz', 'txz'],
-        withData: false,
       );
-      final path = result?.files.single.path;
+      final path = result?.path;
       if (mounted && path != null) {
         setState(() {
           _localPath = path;

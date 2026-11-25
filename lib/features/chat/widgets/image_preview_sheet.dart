@@ -149,20 +149,17 @@ class _ImagePreviewDesktopDialogState
           ? p.extension(widget.file.path)
           : '.png';
       final defaultName = 'kelivo-${DateTime.now().millisecondsSinceEpoch}$ext';
-      final allowed = [ext.replaceFirst('.', '').toLowerCase()];
-      final String? savePath = await FilePicker.platform.saveFile(
+      // file_picker 13 writes the bytes itself: pass them instead of
+      // picking a path and writing it afterwards.
+      final saveUri = await FilePicker.saveFile(
         dialogTitle: l10n.imageViewerPageSaveButton,
         fileName: defaultName,
-        type: FileType.custom,
-        allowedExtensions: allowed,
+        bytes: bytes,
       );
       if (!mounted) return;
-      if (savePath == null) {
+      if (saveUri == null) {
         return; // cancelled
       }
-
-      await File(savePath).parent.create(recursive: true);
-      await File(savePath).writeAsBytes(bytes);
 
       if (!mounted) return;
       showAppSnackBar(

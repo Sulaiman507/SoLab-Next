@@ -1,0 +1,61 @@
+// Vendored copy of image_gallery_saver_plus 5.1.1 (upstream has no AGP 9
+// release: it pins AGP 8.13.2 and applies kotlin-android unconditionally,
+// both rejected by AGP 9). Patched here: the module now uses the root
+// project's AGP 9.3.1 + built-in Kotlin (no own buildscript), applies the
+// Kotlin plugin only on AGP < 9, and compiles with Java 17. If upstream
+// ever ships an AGP 9-compatible release, delete this directory and the
+// path override in pubspec.yaml. (A maintained alternative is the `gal`
+// package, but it has a different Dart API.)
+
+group = "com.example.image_gallery_saver_plus"
+version = "1.0-SNAPSHOT"
+
+apply plugin: "com.android.library"
+
+// Conditionally apply the Kotlin plugin only if AGP version is earlier than 9
+// (AGP 9 provides Kotlin support natively via built-in Kotlin).
+def agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0] as int
+if (agpMajor < 9) {
+    apply plugin: "org.jetbrains.kotlin.android"
+}
+
+android {
+    namespace = "com.example.image_gallery_saver_plus"
+
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_17.toString()
+    }
+
+    sourceSets {
+        main.java.srcDirs += "src/main/kotlin"
+        test.java.srcDirs += "src/test/kotlin"
+    }
+
+    defaultConfig {
+        minSdk = 21
+    }
+
+    dependencies {
+        testImplementation("org.jetbrains.kotlin:kotlin-test")
+        testImplementation("org.mockito:mockito-core:5.0.0")
+    }
+
+    testOptions {
+        unitTests.all {
+            useJUnitPlatform()
+
+            testLogging {
+               events "passed", "skipped", "failed", "standardOut", "standardError"
+               outputs.upToDateWhen {false}
+               showStandardStreams = true
+            }
+        }
+    }
+}

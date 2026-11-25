@@ -687,17 +687,24 @@ Future<void> _saveExportTextWithPicker(
   final l10n = AppLocalizations.of(context)!;
 
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    final String? savePath = await FilePicker.platform.saveFile(
-      dialogTitle: l10n.backupPageExportToFile,
-      fileName: filename,
-      type: FileType.custom,
-      allowedExtensions: allowedExtensions,
-    );
-    if (savePath == null) return; // user cancelled
-
+    // file_picker 13 writes the bytes itself: pass the content instead of
+    // picking a path and writing it afterwards.
     try {
-      await File(savePath).parent.create(recursive: true);
-      await File(savePath).writeAsString(content);
+      final saveUri = await FilePicker.saveFile(
+        dialogTitle: l10n.backupPageExportToFile,
+        fileName: filename,
+        bytes: Uint8List.fromList(utf8.encode(content)),
+      );
+      if (saveUri == null) return; // user cancelled
+
+      if (!context.mounted) return;
+      showAppSnackBar(
+        context,
+        message: l10n.messageExportSheetExportedAs(
+          p.basename(saveUri.toString()),
+        ),
+        type: NotificationType.success,
+      );
     } catch (e) {
       if (!context.mounted) return;
       showAppSnackBar(
@@ -705,32 +712,24 @@ Future<void> _saveExportTextWithPicker(
         message: l10n.messageExportSheetExportFailed('$e'),
         type: NotificationType.error,
       );
-      return;
     }
-
-    if (!context.mounted) return;
-    showAppSnackBar(
-      context,
-      message: l10n.messageExportSheetExportedAs(p.basename(savePath)),
-      type: NotificationType.success,
-    );
     return;
   }
 
   // Mobile: use FilePicker with bytes parameter (required on Android & iOS).
   final contentBytes = utf8.encode(content);
-  final String? savePath = await FilePicker.platform.saveFile(
+  final saveUri = await FilePicker.saveFile(
     dialogTitle: l10n.backupPageExportToFile,
     fileName: filename,
-    type: FileType.custom,
-    allowedExtensions: allowedExtensions,
     bytes: Uint8List.fromList(contentBytes),
   );
-  if (savePath == null) return;
+  if (saveUri == null) return;
   if (!context.mounted) return;
   showAppSnackBar(
     context,
-    message: l10n.messageExportSheetExportedAs(p.basename(savePath)),
+    message: l10n.messageExportSheetExportedAs(
+      p.basename(saveUri.toString()),
+    ),
     type: NotificationType.success,
   );
 }

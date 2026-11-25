@@ -392,15 +392,14 @@ MermaidViewHandle? createMermaidView(
           if (bytes == null || bytes.isEmpty) return false;
           final suggested =
               'mermaid_${DateTime.now().millisecondsSinceEpoch}.png';
-          final savePath = await FilePicker.platform.saveFile(
+          // file_picker 13 writes the bytes itself: pass them instead of
+          // picking a path and writing it afterwards.
+          final saveUri = await FilePicker.saveFile(
             dialogTitle: 'Save PNG',
             fileName: suggested,
-            type: FileType.custom,
-            allowedExtensions: const ['png'],
+            bytes: bytes,
           );
-          if (savePath == null || savePath.isEmpty) return false; // cancelled
-          await File(savePath).parent.create(recursive: true);
-          await File(savePath).writeAsBytes(bytes);
+          if (saveUri == null) return false; // cancelled
           return true;
         }
       } catch (_) {}
@@ -733,15 +732,14 @@ class _MermaidInlineWebViewState extends State<_MermaidInlineWebView> {
       if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
         final suggested =
             'mermaid_${DateTime.now().millisecondsSinceEpoch}.png';
-        final savePath = await FilePicker.platform.saveFile(
+        // file_picker 13 writes the bytes itself: pass them instead of
+        // picking a path and writing it afterwards.
+        final saveUri = await FilePicker.saveFile(
           dialogTitle: 'Save PNG',
           fileName: suggested,
-          type: FileType.custom,
-          allowedExtensions: const ['png'],
+          bytes: bytes,
         );
-        if (savePath == null || savePath.isEmpty) return false; // cancelled
-        await File(savePath).parent.create(recursive: true);
-        await File(savePath).writeAsBytes(bytes);
+        if (saveUri == null) return false; // cancelled
         return true;
       }
       // Mobile: save directly to gallery

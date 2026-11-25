@@ -152,7 +152,11 @@ class _HiveToSqliteMigrationPageState extends State<HiveToSqliteMigrationPage> {
   }
 
   Future<File?> _createDesktopBackup() async {
-    final path = await FilePicker.platform.getDirectoryPath(
+    // Deprecated in file_picker 13: the replacement pickDirectory() returns
+    // a Uri (a content:// tree Uri on Android), but this flow needs a
+    // filesystem path. Kept deliberately until that migration is decided.
+    // ignore: deprecated_member_use
+    final path = await FilePicker.getDirectoryPath(
       dialogTitle: AppLocalizations.of(context)!.migrationChooseFolderButton,
     );
     if (path == null || path.trim().isEmpty) return null;

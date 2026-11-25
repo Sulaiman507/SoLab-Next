@@ -71,9 +71,7 @@ class _PromptTabState extends State<_PromptTab> {
   Future<void> _importSystemPrompt() async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      final res = await FilePicker.platform.pickFiles(
-        allowMultiple: false,
-        withData: true,
+      final res = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const [
           'txt',
@@ -94,12 +92,21 @@ class _PromptTabState extends State<_PromptTab> {
           'yaml',
         ],
       );
-      if (res == null || res.files.isEmpty) return;
-      final picked = res.files.first;
+      if (res == null) return;
+      final picked = res;
       String? content;
-      if (picked.bytes != null && picked.bytes!.isNotEmpty) {
-        content = utf8.decode(picked.bytes!, allowMalformed: true);
-      } else if (!kIsWeb && picked.path != null && picked.path!.isNotEmpty) {
+      // file_picker 13 has no in-memory bytes: read the picked file on
+      // demand, falling back to a disk read.
+      try {
+        final bytes = await picked.readAsBytes();
+        if (bytes.isNotEmpty) {
+          content = utf8.decode(bytes, allowMalformed: true);
+        }
+      } catch (_) {}
+      if (content == null &&
+          !kIsWeb &&
+          picked.path != null &&
+          picked.path!.isNotEmpty) {
         content = await File(picked.path!).readAsString();
       }
       if (!mounted) return;

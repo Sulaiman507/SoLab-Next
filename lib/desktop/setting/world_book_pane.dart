@@ -54,8 +54,10 @@ class _DesktopWorldBookPaneState extends State<DesktopWorldBookPane> {
 
   Future<String?> _readPickedFileAsString(PlatformFile file) async {
     try {
-      if (file.bytes != null && file.bytes!.isNotEmpty) {
-        return utf8.decode(file.bytes!, allowMalformed: true);
+      // file_picker 13 has no in-memory bytes: read the picked file on demand.
+      final bytes = await file.readAsBytes();
+      if (bytes.isNotEmpty) {
+        return utf8.decode(bytes, allowMalformed: true);
       }
     } catch (_) {}
     final path = file.path;
@@ -121,20 +123,18 @@ class _DesktopWorldBookPaneState extends State<DesktopWorldBookPane> {
     await provider.initialize();
     if (!mounted) return;
 
-    FilePickerResult? result;
+    PlatformFile? result;
     try {
-      result = await FilePicker.platform.pickFiles(
-        allowMultiple: false,
+      result = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['json'],
-        withData: true,
       );
     } catch (_) {
       return;
     }
 
-    if (result == null || result.files.isEmpty) return;
-    final file = result.files.first;
+    if (result == null) return;
+    final file = result;
     final content = await _readPickedFileAsString(file);
     if (!mounted) return;
     if (content == null || content.trim().isEmpty) {
@@ -184,20 +184,21 @@ class _DesktopWorldBookPaneState extends State<DesktopWorldBookPane> {
       final exportName = '$fileName.json';
       final json = jsonEncode(_toRikkaHubExportJson(book));
 
-      final String? savePath = await FilePicker.platform.saveFile(
+      // file_picker 13 writes the bytes itself: pass the export instead
+      // of picking a path and writing it afterwards.
+      final saveUri = await FilePicker.saveFile(
         dialogTitle: l10n.backupPageExportToFile,
         fileName: exportName,
-        type: FileType.custom,
-        allowedExtensions: const ['json'],
+        bytes: Uint8List.fromList(utf8.encode(json)),
       );
-      if (savePath == null) return;
+      if (saveUri == null) return;
 
-      await File(savePath).parent.create(recursive: true);
-      await File(savePath).writeAsString(json);
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportedAs(_baseName(savePath)),
+        message: l10n.messageExportSheetExportedAs(
+          _baseName(saveUri.toString()),
+        ),
         type: NotificationType.success,
       );
     } catch (e) {

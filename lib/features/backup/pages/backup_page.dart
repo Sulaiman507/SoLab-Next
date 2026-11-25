@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:solab/shared/widgets/ios_time_picker.dart';
 import 'package:solab/theme/app_font_weights.dart';
 
@@ -1365,11 +1366,11 @@ class _BackupPageState extends State<BackupPage> {
     if (acknowledged != true) return;
 
     if (!context.mounted) return;
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['zip', 'bak'],
     );
-    final path = result?.files.single.path;
+    final path = result?.path;
     if (path == null) return;
     if (!context.mounted) return;
 
@@ -1418,11 +1419,11 @@ class _BackupPageState extends State<BackupPage> {
   }
 
   Future<void> _doImportChatbox(BuildContext context) async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['json', 'zip'],
     );
-    final path = result?.files.single.path;
+    final path = result?.path;
     if (path == null) return;
     if (!context.mounted) return;
 
@@ -1508,12 +1509,16 @@ class _BackupPageState extends State<BackupPage> {
           );
         }
       } else {
-        final savePath = await FilePicker.platform.saveFile(
+        // file_picker 13 requires bytes and always writes them itself, but
+        // this export must stream off disk instead of buffering the whole
+        // backup in memory: pass empty bytes so the plugin only opens the
+        // save dialog and creates the destination, then copy onto it.
+        final saveUri = await FilePicker.saveFile(
           dialogTitle: l10n.backupPageExportToFile,
           fileName: exported.uri.pathSegments.last,
-          type: FileType.custom,
-          allowedExtensions: ['zip'],
+          bytes: Uint8List(0),
         );
+        final savePath = saveUri?.toFilePath();
         if (savePath != null) {
           try {
             await File(savePath).parent.create(recursive: true);
@@ -1542,11 +1547,11 @@ class _BackupPageState extends State<BackupPage> {
 
   Future<void> _doImportLocal(BuildContext context, BackupProvider vm) async {
     final l10n = AppLocalizations.of(context)!;
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['zip'],
     );
-    final path = result?.files.single.path;
+    final path = result?.path;
     if (path == null) return;
     if (!context.mounted) return;
 

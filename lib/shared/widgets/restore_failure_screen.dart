@@ -194,7 +194,12 @@ class _RestoreFailureScreenState extends State<RestoreFailureScreen> {
       );
       await file.writeAsString(_report.toText(), flush: true);
       if (_isDesktop) {
-        final destination = await FilePicker.platform.getDirectoryPath();
+        // Deprecated in file_picker 13: the replacement pickDirectory()
+        // returns a Uri (a content:// tree Uri on Android), but this flow
+        // needs a filesystem path. Kept deliberately until that migration
+        // is decided.
+        // ignore: deprecated_member_use
+        final destination = await FilePicker.getDirectoryPath();
         if (destination == null || destination.trim().isEmpty) {
           if (mounted) setState(() => _recoveryBusy = false);
           return;
@@ -225,7 +230,12 @@ class _RestoreFailureScreenState extends State<RestoreFailureScreen> {
     });
     try {
       if (_isDesktop) {
-        final destination = await FilePicker.platform.getDirectoryPath();
+        // Deprecated in file_picker 13: the replacement pickDirectory()
+        // returns a Uri (a content:// tree Uri on Android), but this flow
+        // needs a filesystem path. Kept deliberately until that migration
+        // is decided.
+        // ignore: deprecated_member_use
+        final destination = await FilePicker.getDirectoryPath();
         if (destination == null || destination.trim().isEmpty) {
           if (mounted) setState(() => _recoveryBusy = false);
           return;

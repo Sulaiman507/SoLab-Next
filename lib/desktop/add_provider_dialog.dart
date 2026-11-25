@@ -179,13 +179,12 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
 
   Future<void> _importGoogleServiceAccount() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['json'],
-        allowMultiple: false,
       );
-      if (result == null || result.files.isEmpty) return;
-      final f = result.files.single.path;
+      if (result == null) return;
+      final f = result.path;
       if (f == null) return;
       final text = await File(f).readAsString();
       _googleSaJson.text = text;

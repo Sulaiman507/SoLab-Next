@@ -24,19 +24,114 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+// ignore: depend_on_referenced_packages
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 
-class _FolderPicker extends FilePicker {
+/// file_picker 13 fake: the static FilePicker methods delegate to
+/// FilePickerPlatform.instance, so the fake implements the platform
+/// interface (unused methods throw, as in the real default implementation).
+class _FolderPickerPlatform
+    with MockPlatformInterfaceMixin
+    implements FilePickerPlatform {
   String? folder;
 
   @override
   Future<String?> getDirectoryPath({
     String? dialogTitle,
-    bool lockParentWindow = false,
     String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
   }) async => folder;
+
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('pickFile() has not been implemented.');
+  }
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('pickFiles() has not been implemented.');
+  }
+
+  @override
+  Future<List<String>> pickFileAndDirectoryPaths({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+  }) {
+    throw UnimplementedError(
+      'pickFileAndDirectoryPaths() has not been implemented.',
+    );
+  }
+
+  @override
+  Future<Uri?> pickDirectory({
+    String? dialogTitle,
+    String? initialDirectory,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('pickDirectory() has not been implemented.');
+  }
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) {
+    throw UnimplementedError('saveFile() has not been implemented.');
+  }
+
+  @override
+  Future<void> clearTemporaryFiles() {
+    throw UnimplementedError('clearTemporaryFiles() has not been implemented.');
+  }
+
+  @override
+  Future<void> skipEntitlementsChecks() {
+    throw UnimplementedError(
+      'skipEntitlementsChecks() has not been implemented.',
+    );
+  }
 }
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
@@ -117,7 +212,7 @@ void main() {
   late WorkspaceProvider workspaces;
 
   setUp(() async {
-    FilePicker.platform = _FolderPicker();
+    FilePickerPlatform.instance = _FolderPickerPlatform();
     tempDir = Directory.systemTemp.createTempSync('kelivo_workspaces_pane_');
     previousPathProvider = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _FakePathProviderPlatform(tempDir.path);
@@ -333,10 +428,10 @@ void main() {
       tester.view.physicalSize = const Size(1000, 700);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final previousPicker = FilePicker.platform;
-      final picker = _FolderPicker();
-      FilePicker.platform = picker;
-      addTearDown(() => FilePicker.platform = previousPicker);
+      final previousPicker = FilePickerPlatform.instance;
+      final picker = _FolderPickerPlatform();
+      FilePickerPlatform.instance = picker;
+      addTearDown(() => FilePickerPlatform.instance = previousPicker);
       await tester.pumpWidget(harness());
       await _pumpUi(tester);
       await tester.tap(find.byKey(WorkspacesPane.createKey));

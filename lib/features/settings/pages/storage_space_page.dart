@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -2108,12 +2109,16 @@ class _CategoryDetail extends StatelessWidget {
         }
         return;
       }
-      final savePath = await FilePicker.platform.saveFile(
+      // file_picker 13 requires bytes and always writes them itself, but
+      // this export must stream off disk instead of buffering the whole
+      // file in memory: pass empty bytes so the plugin only opens the save
+      // dialog and creates the destination, then copy onto it.
+      final saveUri = await FilePicker.saveFile(
         dialogTitle: l10n.backupPageExportToFile,
         fileName: fileName,
-        type: FileType.custom,
-        allowedExtensions: ['hive'],
+        bytes: Uint8List(0),
       );
+      final savePath = saveUri?.toFilePath();
       if (savePath == null) return;
       await File(savePath).parent.create(recursive: true);
       await File(sourcePath).copy(savePath);

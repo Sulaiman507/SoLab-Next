@@ -21,7 +21,11 @@ final class FlutterSecureStorageSecretsBackend implements SecretsBackend {
     : _storage =
           storage ??
           const FlutterSecureStorage(
-            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            // flutter_secure_storage 10+ encrypts on Android by default
+            // (AES-GCM + RSA key wrapping); the old encryptedSharedPreferences
+            // flag was removed, so plain AndroidOptions() keeps the same
+            // encrypted behavior.
+            aOptions: AndroidOptions(),
           );
 
   final FlutterSecureStorage _storage;
