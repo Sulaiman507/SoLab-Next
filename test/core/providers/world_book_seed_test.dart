@@ -30,8 +30,10 @@ void main() {
     final devBook = provider.getById(devBookId);
     expect(apkBook, isNotNull, reason: '逆向助手的知识书必须存在');
     expect(devBook, isNotNull, reason: '开发助手的知识书必须存在（此前只有逆向那本）');
-    expect(apkBook!.name, '逆向助手 · 知识书');
-    expect(devBook!.name, '开发助手 · 知识书');
+    // UI M2：种子书名是临时名（PROVISIONAL，最终名待用户批准），见
+    // WorldBookProvider.apkModBookName / devBookName。
+    expect(apkBook!.name, WorldBookProvider.apkModBookName);
+    expect(devBook!.name, WorldBookProvider.devBookName);
     expect(devBook.entries.length, greaterThanOrEqualTo(5));
     expect(
       devBook.entries.every((entry) => entry.keywords.isNotEmpty),
@@ -71,7 +73,9 @@ void main() {
     expect(again.activeBookIdsFor(devAssistant).toSet(), firstDevActive.toSet());
   });
 
-  test('旧书名迁移：SoLab 知识书 → 逆向助手 · 知识书', () async {
+  // 版本 29 会跑过 v30 重命名 + v31 同步写回：v31 曾用旧名 currentBook
+  // 把重命名覆盖回去（过期对象写回），本用例同时锁住该回归。
+  test('旧书名迁移：SoLab 知识书 → 临时名', () async {
     final preferences = createBusinessTestPreferences();
     // 预置旧状态：只有旧名的书 + 旧版本号
     final seed = WorldBookProvider(preferences: preferences);
@@ -82,7 +86,42 @@ void main() {
 
     final provider = WorldBookProvider(preferences: preferences);
     await provider.initialize();
-    expect(provider.getById(apkBookId)!.name, '逆向助手 · 知识书');
+    expect(
+      provider.getById(apkBookId)!.name,
+      WorldBookProvider.apkModBookName,
+    );
+  });
+
+  test('旧书名迁移：逆向助手 · 知识书 → 临时名', () async {
+    final preferences = createBusinessTestPreferences();
+    final seed = WorldBookProvider(preferences: preferences);
+    await seed.initialize();
+    final oldBook = seed.getById(apkBookId)!;
+    await seed.updateBook(oldBook.copyWith(name: '逆向助手 · 知识书'));
+    await preferences.setInt(apkVersionKey, 31);
+
+    final provider = WorldBookProvider(preferences: preferences);
+    await provider.initialize();
+    expect(
+      provider.getById(apkBookId)!.name,
+      WorldBookProvider.apkModBookName,
+    );
+  });
+
+  test('旧书名迁移：开发助手 · 知识书 → 临时名', () async {
+    final preferences = createBusinessTestPreferences();
+    final seed = WorldBookProvider(preferences: preferences);
+    await seed.initialize();
+    final oldBook = seed.getById(devBookId)!;
+    await seed.updateBook(oldBook.copyWith(name: '开发助手 · 知识书'));
+    await preferences.setInt(devVersionKey, 2);
+
+    final provider = WorldBookProvider(preferences: preferences);
+    await provider.initialize();
+    expect(
+      provider.getById(devBookId)!.name,
+      WorldBookProvider.devBookName,
+    );
   });
 
   test('v1 旧正文会被 v2 升级覆盖，但用户关掉的条目开关保留', () async {

@@ -1103,6 +1103,13 @@ class HomePageController extends ChangeNotifier {
     streamingContentNotifier.notifyToolHeightChanged(message.id);
     notifyListeners();
 
+    // SoLab：恢复回答里也可能含预算追加授权（Agent M5）——与在线回答同一口径，
+    // 落到本会话守卫上；其余提问或含糊/拒绝回答时无操作。
+    _generationController.toolHandlerService.applyBudgetExtensionAnswer(
+      conversation.id,
+      result,
+    );
+
     await _viewModel.continueAssistantMessageAfterToolAnswer(
       message,
       allowImagesApiRouting: _mediaController.allowImagesApiRouting,

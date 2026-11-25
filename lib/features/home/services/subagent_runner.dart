@@ -3,6 +3,7 @@ import 'dart:async';
 import 'subagent_loop.dart';
 import 'subagent_registry.dart';
 import 'subagent_run_monitor.dart';
+import 'todo_store.dart';
 
 /// 子代理的一次运行请求。
 class SubAgentRunRequest {
@@ -214,9 +215,16 @@ class SubAgentRunner {
         // 进这一层子代理的作用域：循环里的嵌套工具调用据此知道「我是第几层」
         // （SubAgentDepth.current），到 kSubAgentMaxDepth 就不再授予 subagent，
         // 从根上断掉递归派发。异常路径由 runZoned 自己还原。
+        //
+        // M7：同一层再包一层待办清单作用域（SubAgentTodoScope.run）——这轮
+        // 循环里的 todo_read/todo_write 只读写
+        // `conversationId::subagent:<runId>` 自己的清单，主代理的裸会话键
+        // 碰都不碰；嵌套派发换自己的 runId，返回后外层作用域自动恢复。
         final loop = await SubAgentDepth.run(
           SubAgentDepth.current + 1,
-          () => runSubAgentLoop(
+          () => SubAgentTodoScope.run(
+            runId,
+            () => runSubAgentLoop(
             driver: driver,
             categories: request.categories,
             maxSteps: request.effectiveMaxSteps,
@@ -234,6 +242,7 @@ class SubAgentRunner {
             // 对话历史逐步进监看（展开弹窗渲染思考内容/工具轨迹的数据源）。
             onTranscript: (entry) =>
                 SubAgentRunMonitor.instance.appendTranscript(runId, entry),
+            ),
           ),
         );
         outcome = SubAgentOutcome(
@@ -312,6 +321,16 @@ class SubAgentRunner {
       );
       return outcome;
     } finally {
+      // M7：子代理清单是单次派发的草稿——跑完（成功/取消/超时/异常全算）
+      // 就删掉本轮的作用域键，免得 prefs 里无限攒 `::subagent:` 键；主代理
+      // 的裸会话键永远不动。清失败也不影响本次派发结果（尽力而为）。
+      if (scope.isNotEmpty) {
+        try {
+          await TodoStore().clear(TodoStore.subAgentScope(scope, runId));
+        } catch (_) {
+          // 清理失败不改变派发结果。
+        }
+      }
       SubAgentRunMonitor.instance.finish(
         runId,
         status: outcome.status.name,

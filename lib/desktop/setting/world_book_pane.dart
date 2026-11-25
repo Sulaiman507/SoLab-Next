@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/models/world_book.dart';
+import '../../core/models/world_book_keyword_aliases.dart';
 import '../../core/providers/world_book_provider.dart';
 import '../../icons/lucide_adapter.dart' as lucide;
 import '../../l10n/app_localizations.dart';
@@ -1071,8 +1072,10 @@ class _WorldBookEntryEditDialogState extends State<_WorldBookEntryEditDialog> {
   void _addKeywordsFromInput() {
     final text = _keywordInputController.text.trim();
     if (text.isEmpty) return;
+    // 输入显示串时还原为原始关键词（别名 → 中文原文），新词原样存入。
+    final stored = keywordForDisplay(text) ?? text;
     final set = _keywords.toSet();
-    set.add(text);
+    set.add(stored);
     setState(() {
       _keywords = set.toList(growable: false);
       _keywordInputController.clear();
@@ -1333,7 +1336,12 @@ class _WorldBookEntryEditDialogState extends State<_WorldBookEntryEditDialog> {
                                             children: [
                                               for (final k in _keywords)
                                                 InputChip(
-                                                  label: Text(k),
+                                                  // 显示别名（中文关键词只
+                                                  // 显示阿拉伯语/品牌别名），
+                                                  // 删除仍删原始关键词。
+                                                  label: Text(
+                                                    displayKeywordFor(k),
+                                                  ),
                                                   onDeleted: () => setState(
                                                     () => _keywords = _keywords
                                                         .where((e) => e != k)

@@ -1,3 +1,5 @@
+import 'world_book_keyword_aliases.dart';
+
 enum WorldBookInjectionPosition {
   beforeSystemPrompt,
   afterSystemPrompt,
@@ -74,6 +76,21 @@ class WorldBookEntry {
   final int sticky;
   final int cooldown;
   final int delay;
+
+  /// 面向用户显示的关键词：中文关键词按别名表替换为阿拉伯语/品牌名，
+  /// 其余关键词原样显示（UI M2）。原始 [keywords] 不变，仍是检索词。
+  List<String> get displayKeywords => displayKeywordsFor(keywords);
+
+  /// 检索用全部匹配词：原始关键词 + 显示别名（去重）。中文关键词本身
+  /// 保留为隐藏匹配词，别名让阿拉伯语/英语主题也能命中同一条目。
+  List<String> get matchTerms {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final term in <String>[...keywords, ...displayKeywords]) {
+      if (seen.add(term)) out.add(term);
+    }
+    return out;
+  }
 
   const WorldBookEntry({
     required this.id,

@@ -6,9 +6,14 @@ import 'todo_store.dart';
 /// Todo 工具（模型侧任务清单）。
 ///
 /// - `todo_write`：**整表替换**（不是增量），条目形如 `{text, status}`；
-/// - `todo_read`：读回当前会话的清单。
+/// - `todo_read`：读回当前作用域的清单。
 ///
-/// 清单是会话级状态，长任务（尤其配合子代理）靠它做外部记忆。
+/// 清单按**作用域键**隔离（2026-11-25 审计 M7）：主代理用裸会话 id；
+/// 子代理单次派发用 `会话 id::subagent:<runId>`（见 [TodoStore.subAgentScope]，
+/// runId 由 SubAgentRunner 经 [SubAgentTodoScope] 带进 Zone）。同一作用域内
+/// 仍是整表替换 + 后写覆盖；跨作用域互不干扰——子代理再也写不坏主代理的清单，
+/// 也读不到它（父清单只能由主代理在派发 `task`/`context` 里交代）。
+/// 成功回执带 `scope: main | subagent`，模型能分清自己拿的是哪份清单。
 class TodoToolHandler {
   TodoToolHandler({TodoStore? store}) : _store = store ?? TodoStore();
 
@@ -17,9 +22,9 @@ class TodoToolHandler {
   Future<String> handle(
     String toolName,
     Map<String, dynamic> args, {
-    required String? conversationId,
+    required String? scopeKey,
   }) async {
-    final scope = conversationId?.trim() ?? '';
+    final scope = scopeKey?.trim() ?? '';
     if (scope.isEmpty) {
       return jsonEncode(<String, dynamic>{
         'ok': false,
@@ -28,11 +33,13 @@ class TodoToolHandler {
             'The task list is per-session; there is no session context right now',
       });
     }
+    final scopeName = TodoStore.isSubAgentScope(scope) ? 'subagent' : 'main';
     switch (toolName) {
       case LocalToolNames.todoRead:
         final items = await _store.read(scope);
         return jsonEncode(<String, dynamic>{
           'ok': true,
+          'scope': scopeName,
           'todos': items.map((item) => item.toJson()).toList(growable: false),
           'counts': _counts(items),
           'rendered': renderTodoList(items),
@@ -127,6 +134,7 @@ class TodoToolHandler {
         await _store.write(scope, items);
         return jsonEncode(<String, dynamic>{
           'ok': true,
+          'scope': scopeName,
           'todos': items.map((item) => item.toJson()).toList(growable: false),
           'counts': _counts(items),
           'rendered': renderTodoList(items),

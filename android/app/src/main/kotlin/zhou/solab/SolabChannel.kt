@@ -2828,8 +2828,8 @@ class SolabChannel(
         if (output.absolutePath == source.absolutePath) {
             throw StructuralError("invalid_args", "输出文件名不能与源 APK 相同")
         }
-        // 签名产物命名：统一「源名_成品.apk」，中间包只保留连续 v 号。
-        val signedOutput = File(output.parentFile, "${productStem(source, output.parentFile)}_成品.apk")
+        // 签名产物命名：统一「源名_signed.apk」（UI M1：旧名 _成品.apk 只作遗留识别）。
+        val signedOutput = File(output.parentFile, "${productStem(source, output.parentFile)}_signed.apk")
 
         if (dryRun) {
             val (count, bytes) = countDropped(source, dropPrefixes)

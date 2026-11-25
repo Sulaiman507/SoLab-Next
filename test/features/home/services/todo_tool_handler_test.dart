@@ -25,12 +25,12 @@ void main() {
   Future<Map<String, dynamic>> call(
     String tool,
     Map<String, dynamic> args, {
-    String? conversationId,
+    String? scopeKey,
   }) async {
     final raw = await handler.handle(
       tool,
       args,
-      conversationId: conversationId,
+      scopeKey: scopeKey,
     );
     return jsonDecode(raw) as Map<String, dynamic>;
   }
@@ -42,7 +42,7 @@ void main() {
         <String, String>{'text': '补功能', 'status': 'in_progress'},
         <String, String>{'text': '真机验证', 'status': 'pending'},
       ],
-    }, conversationId: 'todo-roundtrip');
+    }, scopeKey: 'todo-roundtrip');
 
     expect(written['ok'], isTrue);
     expect(written['counts'], <String, int>{
@@ -56,7 +56,7 @@ void main() {
     final read = await call(
       LocalToolNames.todoRead,
       const <String, dynamic>{},
-      conversationId: 'todo-roundtrip',
+      scopeKey: 'todo-roundtrip',
     );
     expect(read['ok'], isTrue);
     expect(read['counts'], written['counts']);
@@ -74,18 +74,18 @@ void main() {
         <String, String>{'text': '旧条目一', 'status': 'pending'},
         <String, String>{'text': '旧条目二', 'status': 'pending'},
       ],
-    }, conversationId: scope);
+    }, scopeKey: scope);
 
     await call(LocalToolNames.todoWrite, <String, dynamic>{
       'todos': <Map<String, String>>[
         <String, String>{'text': '只剩这一条', 'status': 'done'},
       ],
-    }, conversationId: scope);
+    }, scopeKey: scope);
 
     final read = await call(
       LocalToolNames.todoRead,
       const <String, dynamic>{},
-      conversationId: scope,
+      scopeKey: scope,
     );
     expect((read['todos'] as List).length, 1);
     expect((read['todos'] as List).first['text'], '只剩这一条');
@@ -96,22 +96,22 @@ void main() {
       'todos': <Map<String, String>>[
         <String, String>{'text': '会话 A 的任务', 'status': 'pending'},
       ],
-    }, conversationId: 'todo-iso-a');
+    }, scopeKey: 'todo-iso-a');
     await call(LocalToolNames.todoWrite, <String, dynamic>{
       'todos': <Map<String, String>>[
         <String, String>{'text': '会话 B 的任务', 'status': 'done'},
       ],
-    }, conversationId: 'todo-iso-b');
+    }, scopeKey: 'todo-iso-b');
 
     final readA = await call(
       LocalToolNames.todoRead,
       const <String, dynamic>{},
-      conversationId: 'todo-iso-a',
+      scopeKey: 'todo-iso-a',
     );
     final readB = await call(
       LocalToolNames.todoRead,
       const <String, dynamic>{},
-      conversationId: 'todo-iso-b',
+      scopeKey: 'todo-iso-b',
     );
     expect((readA['todos'] as List).first['text'], '会话 A 的任务');
     expect((readB['todos'] as List).first['text'], '会话 B 的任务');
@@ -119,7 +119,7 @@ void main() {
     // 写空表 = 清空本会话；另一个会话不受影响。
     final cleared = await call(LocalToolNames.todoWrite, <String, dynamic>{
       'todos': <Object>[],
-    }, conversationId: 'todo-iso-a');
+    }, scopeKey: 'todo-iso-a');
     expect(cleared['ok'], isTrue);
     expect(cleared['counts'], <String, int>{
       'total': 0,
@@ -132,13 +132,13 @@ void main() {
     final readA2 = await call(
       LocalToolNames.todoRead,
       const <String, dynamic>{},
-      conversationId: 'todo-iso-a',
+      scopeKey: 'todo-iso-a',
     );
     expect(readA2['todos'], isEmpty);
     final readB2 = await call(
       LocalToolNames.todoRead,
       const <String, dynamic>{},
-      conversationId: 'todo-iso-b',
+      scopeKey: 'todo-iso-b',
     );
     expect((readB2['todos'] as List).length, 1);
   });
@@ -147,7 +147,7 @@ void main() {
     final result = await call(
       LocalToolNames.todoRead,
       const <String, dynamic>{},
-      conversationId: '   ',
+      scopeKey: '   ',
     );
     expect(result['ok'], isFalse);
     expect(result['error'], 'conversation_required');
@@ -156,7 +156,7 @@ void main() {
   test('todos 不是数组时报 invalid_arguments', () async {
     final result = await call(LocalToolNames.todoWrite, <String, dynamic>{
       'todos': 'not-a-list',
-    }, conversationId: 'todo-bad-args');
+    }, scopeKey: 'todo-bad-args');
     expect(result['ok'], isFalse);
     expect(result['error'], 'invalid_arguments');
   });
@@ -167,7 +167,7 @@ void main() {
         <String, String>{'text': '   ', 'status': 'pending'},
         <String, String>{'status': 'done'},
       ],
-    }, conversationId: 'todo-bad-args');
+    }, scopeKey: 'todo-bad-args');
     expect(result['ok'], isFalse);
     expect(result['error'], 'invalid_arguments');
   });
@@ -176,7 +176,7 @@ void main() {
     final result = await call(
       'todo_nope',
       const <String, dynamic>{},
-      conversationId: 'todo-unknown',
+      scopeKey: 'todo-unknown',
     );
     expect(result['ok'], isFalse);
     expect(result['error'], 'unknown_tool');

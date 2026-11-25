@@ -7,6 +7,7 @@ import 'package:math_expressions/math_expressions.dart';
 import 'package:path/path.dart' as p;
 import '../../../core/services/local_tools/tool_arg_echo.dart';
 import '../../../core/services/local_tools/tool_paging.dart';
+import '../../../core/utils/signed_apk_naming.dart';
 import '../../solab_apk/analyzer/analyzer_tools.dart';
 import '../../solab_apk/services/apk_report_normalizer.dart';
 import '../../../core/models/health_data_type.dart';
@@ -25,6 +26,7 @@ import 'subagent_registry.dart';
 import 'subagent_tool_handler.dart';
 import '../../../core/services/local_tools/fs_observation_guard.dart';
 import 'goal_tools.dart';
+import 'todo_store.dart';
 import 'todo_tool_handler.dart';
 import '../../../core/services/local_tools/dart_tool_stats.dart';
 import '../../../core/services/mcp_server/tool_argument_guard.dart';
@@ -419,12 +421,12 @@ class LocalToolsService {
     LocalToolNames.todoWrite: (args, context) => _todoHandler.handle(
       LocalToolNames.todoWrite,
       args,
-      conversationId: _todoScope(context),
+      scopeKey: _todoStoreKey(context),
     ),
     LocalToolNames.todoRead: (args, context) => _todoHandler.handle(
       LocalToolNames.todoRead,
       args,
-      conversationId: _todoScope(context),
+      scopeKey: _todoStoreKey(context),
     ),
     // 目标（会话模式 /goal）的模型侧入口：建/读/推进。
     LocalToolNames.goalGet: (args, context) => _goalTools.handle(
@@ -490,6 +492,22 @@ class LocalToolsService {
   /// 直接不可用（用户实测 todo_read/todo_write 全失败）。兜底解析器由 App 启动时
   /// 注入（指向当前打开的会话），使端内/MCP/子代理三条链路都能拿到同一个 scope。
   static String? Function()? conversationFallbackResolver;
+
+  /// 任务清单的**存储键**（M7：按代理作用域隔离）。
+  ///
+  /// 主代理 = 裸会话 id（与 M7 之前完全一致，旧数据零迁移）；正处在某次子代理
+  /// 派发里（Zone 里的 [SubAgentTodoScope.currentRunId] 非空）= 会话 id +
+  /// 该次 runId（见 [TodoStore.subAgentScope]）。目标（/goal）工具不走这里，
+  /// 仍用裸会话 id（会话级目标本来就是主代理的状态，不按子代理切）。
+  static String? _todoStoreKey(ToolContext context) {
+    final conversationId = _todoScope(context);
+    if (conversationId == null) return null;
+    final runId = SubAgentTodoScope.currentRunId;
+    if (runId == null || runId.isEmpty) {
+      return TodoStore.mainScope(conversationId);
+    }
+    return TodoStore.subAgentScope(conversationId, runId);
+  }
 
   static String? _todoScope(ToolContext context) {
     final explicit = context.conversationId?.trim();

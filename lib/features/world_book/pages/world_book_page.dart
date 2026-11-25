@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/models/world_book.dart';
+import '../../../core/models/world_book_keyword_aliases.dart';
 import '../../../core/providers/world_book_provider.dart';
 import 'package:solab/shared/services/haptics.dart';
 import '../../../icons/lucide_adapter.dart';
@@ -1400,8 +1401,10 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
       if (parts.isEmpty) return;
       setState(() {
         for (final k in parts) {
-          if (_keywords.contains(k)) continue;
-          _keywords.add(k);
+          // 输入显示串时还原为原始关键词（别名 → 中文原文），新词原样存入。
+          final stored = keywordForDisplay(k) ?? k;
+          if (_keywords.contains(stored)) continue;
+          _keywords.add(stored);
         }
       });
       _keywordInputController.clear();
@@ -1504,6 +1507,8 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
       );
     }
 
+    // [keyword] 是存储的原始关键词；显示时按别名表替换（中文关键词只
+    // 显示阿拉伯语/品牌别名），删除仍删原始关键词。
     Widget keywordChip(String keyword) {
       final color = cs.primary;
       final bg = color.withValues(alpha: isDark ? 0.22 : 0.12);
@@ -1527,7 +1532,7 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                   bottom: 6,
                 ),
                 child: Text(
-                  keyword,
+                  displayKeywordFor(keyword),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,

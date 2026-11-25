@@ -100,6 +100,35 @@ abstract final class SubAgentDepth {
       runZoned(body, zoneValues: <Object, Object>{_key: depth});
 }
 
+/// 本次子代理派发的待办清单作用域（Zone 值，包住整轮循环）。
+///
+/// 2026-11-25 审计 M7：子代理的 `todo_write` 过去与主代理共用裸
+/// `conversationId` 键，整表替换会悄悄吃掉主代理的清单。作用域键是
+/// `conversationId::subagent:<runId>`（见 [TodoStore.subAgentScope]），
+/// runId 由 SubAgentRunner 在派发时生成、每轮唯一；不在子代理里时为 null，
+/// 工具层就退回主代理的裸会话键，行为与 M7 之前完全一致。
+///
+/// 与 [SubAgentDispatchScope] 同一套 Zone 传递：`_runTool` 每调一个工具都
+/// 再包一层 `SubAgentDispatchScope.run`，嵌套 runZoned 会保留外层值，
+/// 所以循环里所有工具调用都能读到它；嵌套派发（子代理再派子代理）会换上
+/// 自己的 runId，返回后外层值自动恢复。
+abstract final class SubAgentTodoScope {
+  static final Object _key = Object();
+
+  /// 当前这次子代理派发的 runId；不在子代理循环里时为 null（= 主代理）。
+  static String? get currentRunId => Zone.current[_key] as String?;
+
+  /// 是否正处在某次子代理派发里。
+  static bool get isSubAgent => currentRunId != null;
+
+  /// 在一次子代理派发的作用域里执行 [body]。
+  static Future<T> run<T>(String runId, Future<T> Function() body) {
+    final id = runId.trim();
+    if (id.isEmpty) return body();
+    return runZoned(body, zoneValues: <Object, Object>{_key: id});
+  }
+}
+
 class SubAgentDefinition {
   const SubAgentDefinition({
     required this.id,

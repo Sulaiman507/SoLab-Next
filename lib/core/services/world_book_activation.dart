@@ -116,6 +116,17 @@ class WorldBookActivation {
         return true;
       }
     }
+    // 显示别名同样参与匹配（阿拉伯语/英语上下文命中同一条目），但只作
+    // 纯文本匹配——别名不是用户写的正则，绝不按 useRegex 解释。
+    for (final raw in entry.displayKeywords) {
+      final keyword = raw.trim();
+      if (keyword.isEmpty) continue;
+      if (entry.caseSensitive
+          ? context.contains(keyword)
+          : context.toLowerCase().contains(keyword.toLowerCase())) {
+        return true;
+      }
+    }
     return false;
   }
 }

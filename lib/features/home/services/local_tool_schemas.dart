@@ -1552,7 +1552,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             'outputApk': {
               'type': 'string',
               'description':
-                  'Output path (default <stem>_成品.apk). Must differ from the input APK path: if the input itself is a *_成品.apk in the workdir root the default output would equal the input, and the call is refused with output_equals_input — pass a different outputApk.',
+                  'Output path (default <stem>_signed.apk). Must differ from the input APK path: if the chosen output equals the input, the call is refused with output_equals_input — pass a different outputApk.',
             },
             'minSdk': {
               'type': 'integer',
@@ -2163,7 +2163,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.todoRead,
         'description':
-            'Read the task list of this conversation (the external memory for long tasks). Returns {todos, counts, rendered}.',
+            'Read your own task list for this conversation (the external memory for long tasks). Each agent has its own list: a subagent reads only its own list, never the main agent\'s list. Returns {todos, counts, rendered}.',
         'parameters': {'type': 'object', 'properties': <String, dynamic>{}},
       },
     });
@@ -2172,7 +2172,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.todoWrite,
         'description':
-            'Replace the task list of this conversation (full table, not a patch). Keep it short and verifiable; mark a step done as soon as it is verified, and always send back the complete list including finished items.',
+            'Replace your own task list for this conversation (full table, not a patch). Each agent has its own list: a subagent\'s write replaces only its own list and never touches the main agent\'s list. Keep it short and verifiable; mark a step done as soon as it is verified, and always send back the complete list including finished items.',
         'parameters': {
           'type': 'object',
           'properties': {

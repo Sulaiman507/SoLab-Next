@@ -303,7 +303,7 @@ class ToolHandlerService {
         'questionArguments': <String, dynamic>{
           'questions': <Map<String, dynamic>>[
             <String, dynamic>{
-              'id': 'apk_budget_extension',
+              'id': apkBudgetExtensionQuestionId,
               'question':
                   l10n?.apkBudgetQuestion ?? '当前 APK 分析预算已用完，是否授权追加一部分预算继续定位？',
               'type': 'single',
@@ -326,6 +326,57 @@ class ToolHandlerService {
       instruction:
           'Do not call again. Switch to an alternative path from the returned result based on the existing report, candidates, and failure state; if there is no new evidence, report the current conclusion directly.',
     );
+  }
+
+  /// SoLab：预算追加提问的问题 id（信封与回答接线共用，见 [budgetGrantForAnswer]）。
+  static const String apkBudgetExtensionQuestionId = 'apk_budget_extension';
+
+  /// SoLab：`apk_budget_extension` 提问的回答 → 追加预算档位（纯函数，便于单测）。
+  ///
+  /// 只有回答**明确指向 40 或 80 其中之一**时才返回对应档位：
+  /// - 按钮文本（中/英/阿三语都含数字，如「追加 40 次」「Add 40 more」「أضف 40」）
+  ///   与自定义文本都按完整数字解析——「400」不会误读成 40；
+  /// - 同时出现 40 与 80、两者皆无、跳过、空值 → 返回 null，不追加。
+  /// 含糊时宁可继续拦，也不能把预算误发给没授权的档位。
+  static int? budgetGrantForAnswer(AskUserAnswerValue? answer) {
+    if (answer == null || answer.skipped) return null;
+    final values = answer.value is List
+        ? (answer.value as List).map((value) => value.toString())
+        : <String>[answer.value.toString()];
+    final matched = <int>{};
+    for (final text in values) {
+      for (final match in _budgetGrantNumberPattern.allMatches(text)) {
+        final number = int.tryParse(match.group(0)!);
+        if (number != null && (number == 40 || number == 80)) {
+          matched.add(number);
+        }
+      }
+    }
+    if (matched.length != 1) return null;
+    return matched.single;
+  }
+
+  static final _budgetGrantNumberPattern = RegExp(r'\d+');
+
+  /// SoLab：把一次 ask-user 回答里的预算追加授权落到给定守卫上（纯函数，便于单测）。
+  ///
+  /// 无预算提问、或回答含糊/拒绝/跳过时什么都不做，守卫保持耗尽状态。
+  static void applyBudgetExtensionToGuard(
+    ApkAnalysisGuard guard,
+    AskUserResult result,
+  ) {
+    final grant = budgetGrantForAnswer(
+      result.answers[apkBudgetExtensionQuestionId],
+    );
+    if (grant != null) guard.grantBudget(grant);
+  }
+
+  /// SoLab：把一次 ask-user 回答里的预算追加授权落到本会话守卫上（Agent M5）。
+  ///
+  /// 守卫按会话持有（`_solabApkGuardFor(conversationId)`），这里必须用**同一
+  /// 个实例**：被拦下的那次调用与这次回答属于同一会话；其它会话的守卫不受影响。
+  void applyBudgetExtensionAnswer(String? conversationId, AskUserResult result) {
+    applyBudgetExtensionToGuard(_solabApkGuardFor(conversationId), result);
   }
 
   static String _toolError({
@@ -954,6 +1005,9 @@ $prompt''';
               arguments: args,
               conversationId: conversationId,
             );
+            // SoLab：预算追加提问的回答直接落到本会话守卫上——否则用户点了
+            // 「追加 40 次」守卫仍耗尽，下一调用照样被拦（Agent M5）。
+            applyBudgetExtensionAnswer(conversationId, result);
             return result.toJsonString();
           } on AskUserInvalidRequestException catch (e) {
             return _toolError(

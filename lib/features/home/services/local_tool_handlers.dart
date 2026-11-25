@@ -310,7 +310,8 @@ Future<String> _handleApkKnowledge(
     for (final entry in book.entries) {
       if (!entry.enabled) continue;
       activeEntryCount++;
-      knownTopicSample.addAll(entry.keywords.take(4));
+      // 主题样本给模型看：只给显示词（中文关键词是隐藏检索词，不外露）。
+      knownTopicSample.addAll(entry.displayKeywords.take(4));
     }
   }
   if (entries.isEmpty) {
@@ -3034,14 +3035,13 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
       args: previewArgs,
     );
     // aggressive 专项预警：统计本次将删除的签名成品数。判定口径与现有
-    // 代码一致——产物名 _signed.apk / _成品.apk（见 _handleApkSign、
+    // 代码一致——产物名 _signed.apk / 遗留 _成品.apk（见 _handleApkSign、
     // already_signed 防呆）或索引登记 kind=build/keep=true 的签名链产物；
     // 落在候选删除路径（如 SoLab/ 目录整体删除）内即视为 at risk。
     var signedArtifactsAtRisk = 0;
     if (aggressive) {
       bool signedName(String fileName) {
-        final n = fileName.toLowerCase();
-        return n.endsWith('_signed.apk') || n.endsWith('_成品.apk');
+        return isSignedApkFileName(fileName);
       }
 
       final atRisk = <String>{};
@@ -4347,7 +4347,7 @@ Future<String> _handleSoPatchIntoApk(
       final stem = _artifactBaseStem(output);
       final signedPath = p.join(
         signedDir,
-        '${stem.isEmpty ? 'app' : stem}_成品.apk',
+        signedApkFileName(stem),
       );
       final signed = await ApkToolchainService.apkSign(
         inputApk: output,
@@ -5051,18 +5051,16 @@ String _artifactBaseStem(String path) {
 
 Future<String> _handleApkSign(Map<String, dynamic> args) async {
   // 防呆（真机实测教训）：无 apkPath 的 apk_sign 会落到「当前活动产物」——
-  // 若那已是签名成品（*_成品.apk），探测性调用会重复签名出垃圾产物。
-  // 隐式目标且看起来已签名时，要求显式 apkPath 或 confirm=true；
-  // 正常链路（patch 产物 _dexpatch.apk 等）不受影响。
+  // 若那已是签名成品（*_signed.apk，遗留 *_成品.apk 同理），探测性调用会
+  // 重复签名出垃圾产物。隐式目标且看起来已签名时，要求显式 apkPath 或
+  // confirm=true；正常链路（patch 产物 _dexpatch.apk 等）不受影响。
   final explicitPath = (args['apkPath'] ?? args['path'] ?? '')
       .toString()
       .trim()
       .isNotEmpty;
   if (!explicitPath && (args['confirm'] != true)) {
     final (probed, _) = await _resolveToolchainPath(const {});
-    if (probed != null &&
-        (p.basename(probed).endsWith('_成品.apk') ||
-            p.basename(probed).toLowerCase().endsWith('_signed.apk'))) {
+    if (probed != null && isSignedApkFileName(p.basename(probed))) {
       return jsonEncode({
         'ok': false,
         'error': 'already_signed_confirm_required',
@@ -5092,7 +5090,7 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
     // 成品直接落**工作目录根**（用户 2026-10-03：「本来也是在工作目录下的，为什么
     // 现在要搞那么多子目录」）。与中间包同级，list/验签一眼能看到全部产物；
     // 中间产物仍在各工具的临时区，不会混进这里。
-    outputApk = p.join(workDir, '${_artifactBaseStem(path)}_成品.apk');
+    outputApk = p.join(workDir, signedApkFileName(_artifactBaseStem(path)));
   } else {
     // T1.1：签名输出路径必须落在统一工作目录内（与输入侧 P0-A 铁律对称）。
     // 绝对路径 guard；相对路径/文件名 join 工作目录。越界一律结构化拒绝，
@@ -5128,9 +5126,10 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
     }
   }
   // M3（2026-11-24 审计）：输出路径不得等于输入 APK 路径。默认输出是
-  // <stem>_成品.apk：输入本身就是 *_成品.apk 时默认输出与输入同路径，
-  // 签名会原地覆盖、毁掉唯一副本；显式 outputApk 等于输入同样拒绝。
-  // 与 deleteZipEntries 同一口径（SolabChannel.kt：输出等于源路径即抛错）。
+  // <stem>_signed.apk：旧版默认名 <stem>_成品.apk 在输入本身就是旧成品时
+  // 与输入同路径、签名会原地覆盖毁掉唯一副本；新版基名保留原后缀，默认
+  // 输出不再撞输入（显式 outputApk 等于输入仍拒绝）。与 deleteZipEntries
+  // 同一口径（SolabChannel.kt：输出等于源路径即抛错）。
   if (p.normalize(p.absolute(outputApk)) == p.normalize(p.absolute(path))) {
     return jsonEncode({
       'ok': false,

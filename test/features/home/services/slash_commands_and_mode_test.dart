@@ -328,7 +328,7 @@ void main() {
             {'text': '真机复验', 'status': 'pending'},
           ],
         },
-        conversationId: 'conv-2',
+        scopeKey: 'conv-2',
       );
       expect(written, contains('"ok":true'));
       expect(written, contains('"done":1'));
@@ -337,7 +337,7 @@ void main() {
       final read = await handler.handle(
         LocalToolNames.todoRead,
         <String, dynamic>{},
-        conversationId: 'conv-2',
+        scopeKey: 'conv-2',
       );
       expect(read, contains('[x] 定位登录入口'));
       expect(read, contains('[~] 改校验逻辑'));
@@ -346,7 +346,7 @@ void main() {
       final other = await handler.handle(
         LocalToolNames.todoRead,
         <String, dynamic>{},
-        conversationId: 'conv-3',
+        scopeKey: 'conv-3',
       );
       // 2026-11-24：渲染文案在中文扫荡后改为英文，旧中文断言恒不匹配。
       expect(other, contains('(No tasks yet)'));
@@ -358,14 +358,14 @@ void main() {
       final noConversation = await handler.handle(
         LocalToolNames.todoWrite,
         <String, dynamic>{'todos': <dynamic>[]},
-        conversationId: null,
+        scopeKey: null,
       );
       expect(noConversation, contains('conversation_required'));
 
       final badArgs = await handler.handle(
         LocalToolNames.todoWrite,
         <String, dynamic>{'todos': 'not-a-list'},
-        conversationId: 'conv-4',
+        scopeKey: 'conv-4',
       );
       expect(badArgs, contains('invalid_arguments'));
     });

@@ -19,6 +19,12 @@ class WorldBookProvider with ChangeNotifier {
   static const String _apkModAssistantId = 'builtin-apk-mod';
   static const String _apkModBookId = 'apk_mod_knowledge_book';
 
+  /// 书名（UI M2，2026-11-25 审计；最终名 بقرار المستخدم 2026-11-25）：
+  /// 单点常量，改名只改这两行。
+  /// APK 书用英文名，开发书用阿拉伯名。
+  static const String apkModBookName = 'APK Assistant Knowledge';
+  static const String devBookName = 'معرفة مساعد التطوير';
+
   /// 开发助手知识书种子（与 APK 种子同构，各自独立版本 key，
   /// 避免先初始化的那份把共用 key 置位导致另一份永不写入）。
   static const String _devSeedVersionKey =
@@ -303,7 +309,8 @@ class WorldBookProvider with ChangeNotifier {
         if (!entry.enabled || entry.content.trim().isEmpty) continue;
         final name = entry.name.toLowerCase();
         final content = entry.content.toLowerCase();
-        final keywords = entry.keywords
+        // 检索词 = 原始关键词（中文隐藏匹配）+ 显示别名（阿拉伯语/英语）。
+        final keywords = entry.matchTerms
             .map((keyword) => keyword.trim().toLowerCase())
             .where((keyword) => keyword.isNotEmpty)
             .toList(growable: false);
@@ -383,6 +390,10 @@ class WorldBookProvider with ChangeNotifier {
   /// 版本 key 27：新增「SO 深度方法（符号/结构/模拟）」条目——三个
   /// 方法论技能索引与模拟结论的证据等级纪律。
   /// 版本 key 28：条目名与正文统一英文（关键词保留中文供检索匹配）。
+  /// 版本 key 32：书名改为最终名（UI M2）——「逆向助手 · 知识书」→
+  /// [apkModBookName]；已存旧名（v13/v30 历史名在内）一并迁移，
+  /// 用户改过名则不动。关键词仍是中文原文，界面显示走别名表
+  /// （world_book_keyword_aliases.dart），无需同步条目数据。
   Future<void> ensureApkModSeed() async {
     try {
       final book = _apkModKnowledgeBook();
@@ -796,7 +807,8 @@ class WorldBookProvider with ChangeNotifier {
           assistantId: _apkModAssistantId,
         );
       }
-      // v30：书名与助手名对齐（「SoLab 知识书」→「逆向助手 · 知识书」）。
+      // v30：书名与助手名对齐（「SoLab 知识书」→ 旧名「逆向助手 · 知识书」；
+      // 自 v32 起 book.name 已是最终名，旧名统一由 v32 迁移块接管）。
       // 用户改过名则不动（按名匹配，与旧迁移一致）。
       if (version < 30) {
         var renamedToAssistantName = false;
@@ -808,6 +820,9 @@ class WorldBookProvider with ChangeNotifier {
         }
         if (renamedToAssistantName) await loadAll();
       }
+      // v30 的重命名只刷新了 _books，currentBook 仍是旧名对象：v31 的
+      // 同步写回若直接用它，会把旧名写回去覆盖重命名——先刷新。
+      currentBook = getById(book.id) ?? currentBook;
 
       // v31：路由层移除——工具选择改由模型自决；工具地图条目与种子同步
       // （旧版含路由调用的历史正文一并刷掉），只覆盖 name/content，
@@ -835,7 +850,28 @@ class WorldBookProvider with ChangeNotifier {
         }
       }
 
-      await preferences.setInt(_apkModSeedVersionKey, 31);
+      // v32：书名迁移到最终名（UI M2）。用户改过名则不动（按名匹配，
+      // 与旧迁移一致）；历史名集合含 v13 与 v30 两个旧名。
+      // 注意：必须从 store 重读——此前迁移块（v13/v30）重命名后
+      // currentBook 仍是旧名对象，后续同步块可能把它写回覆盖重命名，
+      // 这里重读才能兜住被覆盖回去的旧名。
+      if (version < 32) {
+        const legacyNames = <String>{
+          '逆向助手 · 知识书',
+          'SoLab 知识书',
+          'SoLab APK 知识书',
+        };
+        var renamedToFinalName = false;
+        for (final b in await _store.getAll()) {
+          if (b.id == _apkModBookId && legacyNames.contains(b.name.trim())) {
+            await _store.update(b.copyWith(name: apkModBookName));
+            renamedToFinalName = true;
+          }
+        }
+        if (renamedToFinalName) await loadAll();
+      }
+
+      await preferences.setInt(_apkModSeedVersionKey, 32);
       await loadAll();
     } catch (e) {
       debugPrint('Failed to seed SoLab world book: $e');
@@ -891,6 +927,19 @@ class WorldBookProvider with ChangeNotifier {
         currentBook = latest.copyWith(entries: upgraded);
       }
 
+      // v3：书名改为最终名（UI M2，2026-11-25 审计）——「开发助手 · 知识书」
+      // → [devBookName]。用户改过名则不动（按名匹配）。
+      if (version < 3) {
+        final stored = getById(book.id);
+        if (stored != null && stored.name.trim() == '开发助手 · 知识书') {
+          await _store.update(
+            stored.copyWith(name: devBookName),
+          );
+          await loadAll();
+          currentBook = getById(book.id) ?? currentBook;
+        }
+      }
+
       final activeMap = await _store.getActiveIdsByAssistant();
       final key = WorldBookStore.assistantKey(_devAssistantId);
       final existing = activeMap[key] ?? const <String>[];
@@ -900,7 +949,7 @@ class WorldBookProvider with ChangeNotifier {
           assistantId: _devAssistantId,
         );
       }
-      await preferences.setInt(_devSeedVersionKey, 2);
+      await preferences.setInt(_devSeedVersionKey, 3);
       await loadAll();
     } catch (e) {
       debugPrint('Failed to seed dev world book: $e');
@@ -910,7 +959,7 @@ class WorldBookProvider with ChangeNotifier {
   WorldBook _devKnowledgeBook() {
     return WorldBook(
       id: _devBookId,
-      name: '开发助手 · 知识书',
+      name: devBookName,
       description:
           'Always-on engineering knowledge for the development assistant: Android build/packaging pitfalls, Flutter symptom-to-fix table, data-flow scoping, web performance budgets, API error taxonomy, executable testing commands, release discipline and upstream-sync method.',
       enabled: true,
@@ -1082,7 +1131,7 @@ class WorldBookProvider with ChangeNotifier {
   WorldBook _apkModKnowledgeBook() {
     return WorldBook(
       id: _apkModBookId,
-      name: '逆向助手 · 知识书',
+      name: apkModBookName,
       description: 'Built-in knowledge for the APK modification assistant: toolchain flow, ad SDKs, modification risk, slimming and packing judgement.',
       enabled: true,
       entries: const <WorldBookEntry>[

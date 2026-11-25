@@ -49,7 +49,10 @@ app.*.map.json
 # Termux PRoot / talloc / shmem ELFs fetched by tool/fetch_proot.sh
 android/app/src/main/jniLibs/**/*.so
 
-pubspec.lock
+# Build M4: pubspec.lock is COMMITTED (removed from gitignore 2026-11-25).
+# CI used to re-resolve every caret range on each run; build-stable-44.yml
+# pins Flutter 3.47.7 precisely because it resolves vector_math 2.4.2 for
+# vyuh_node_flow 0.32.0 — that resolution now lives in the lockfile.
 /linux/flutter/generated_plugin_registrant.cc
 /windows/flutter/generated_plugin_registrant.cc
 /linux/flutter/generated_plugin_registrant.h
