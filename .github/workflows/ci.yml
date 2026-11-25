@@ -67,7 +67,11 @@ jobs:
           haskell: true
           large-packages: true
           docker-images: true
-          swap-storage: true
+          # Keep swap: with swap-storage: true the runner died twice with a
+          # shutdown signal ~15s into :app:compileDebugKotlin (the most
+          # memory-hungry phase) after passing it with swap intact; removing
+          # the swapfile leaves the OOM killer no headroom.
+          swap-storage: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
