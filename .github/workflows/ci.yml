@@ -54,6 +54,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk space
+        # The Android job downloads the Flutter SDK, Gradle, all plugin
+        # dependencies and builds the full app; the runner ran out of disk
+        # (No space left on device at :app:packageDebugUnitTestForUnitTest).
+        # Keep android: false — the build needs the runner's Android SDK.
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

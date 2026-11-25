@@ -18,7 +18,11 @@ void main() {
       supportsTools: true,
     );
     final actual = sha256
-        .convert(utf8.encode(jsonEncode(_canonical(definitions))))
+        .convert(
+          utf8.encode(
+            _normalizeTimezoneHint(jsonEncode(_canonical(definitions))),
+          ),
+        )
         .toString();
     final expected = File(
       'test/features/home/services/__goldens/tool_schemas.sha256',
@@ -27,6 +31,14 @@ void main() {
     expect(actual, expected, reason: '工具 schema 变更必须显式更新黄金快照');
   });
 }
+
+// schema 描述里嵌了本机实时区时提示（_deviceTimezoneHint），不同机器/时区算出的
+// 哈希必然不同；先把提示归一化为固定占位再算哈希，真正的 schema 变更仍会
+// 改变哈希，只有时区不再影响结果。
+String _normalizeTimezoneHint(String json) => json.replaceAll(
+  RegExp(r"The device timezone is '[^']*' \(UTC offset [+-]\d{2}:\d{2}\)"),
+  "The device timezone is '<TZ>' (UTC offset <OFF>)",
+);
 
 dynamic _canonical(dynamic value) {
   if (value is Map) {
