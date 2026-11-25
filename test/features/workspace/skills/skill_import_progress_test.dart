@@ -7,7 +7,7 @@ import 'package:solab/features/workspace/widgets/skills/skill_import.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/animated_progress_bar.dart';
 import 'package:solab/shared/widgets/form_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 

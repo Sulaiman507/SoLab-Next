@@ -10,7 +10,7 @@ import 'package:solab/core/services/skills/skills_service.dart';
 import 'package:solab/features/workspace/widgets/skills/conversation_skills_sheet.dart';
 import 'package:solab/features/workspace/widgets/skills/skill_detail.dart';
 import 'package:solab/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 

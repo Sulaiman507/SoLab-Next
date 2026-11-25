@@ -10,7 +10,7 @@ import 'package:solab/core/services/workspace/workspace_tools_service.dart';
 import 'package:solab/core/services/logging/context_logger.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/home/widgets/conversation_system_prompt_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 

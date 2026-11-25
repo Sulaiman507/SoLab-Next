@@ -23,7 +23,7 @@ import 'package:solab/shared/widgets/ios_tactile.dart';
 import 'package:solab/shared/widgets/snackbar.dart';
 import 'package:solab/theme/palettes.dart';
 import 'package:solab/theme/theme_factory.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:solab/desktop/widgets/desktop_scheduled_task_form.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';

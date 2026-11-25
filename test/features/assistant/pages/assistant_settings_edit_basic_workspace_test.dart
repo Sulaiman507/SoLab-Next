@@ -10,7 +10,7 @@ import 'package:solab/features/assistant/pages/assistant_settings_edit_page.dart
 import 'package:solab/features/assistant/widgets/assistant_default_workspace_row.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

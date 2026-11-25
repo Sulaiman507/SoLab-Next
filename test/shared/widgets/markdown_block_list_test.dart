@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 import 'package:solab/shared/widgets/export_capture_scope.dart';
 import 'package:solab/shared/widgets/incremental_markdown_document.dart';
 import 'package:solab/shared/widgets/markdown_block_list.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 

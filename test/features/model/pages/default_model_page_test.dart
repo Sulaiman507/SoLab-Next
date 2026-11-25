@@ -7,7 +7,7 @@ import 'package:solab/features/model/pages/default_model_page.dart';
 import 'package:solab/features/model/widgets/model_select_sheet.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/core/services/haptics.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

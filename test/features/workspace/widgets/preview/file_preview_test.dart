@@ -19,7 +19,7 @@ import 'package:solab/shared/widgets/custom_bottom_sheet.dart';
 import 'package:solab/shared/widgets/ios_tile_button.dart';
 import 'package:solab/shared/widgets/markdown_with_highlight.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image_lib;
 import 'package:path/path.dart' as p;

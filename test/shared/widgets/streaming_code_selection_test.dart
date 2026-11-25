@@ -1,7 +1,7 @@
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/markdown_with_highlight.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

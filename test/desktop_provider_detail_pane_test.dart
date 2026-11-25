@@ -7,7 +7,7 @@ import 'package:solab/features/provider/widgets/provider_custom_request_editor.d
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_checkbox.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -6,7 +6,7 @@ import 'package:solab/features/settings/widgets/settings_search_view.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/theme/palettes.dart';
 import 'package:solab/theme/theme_factory.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

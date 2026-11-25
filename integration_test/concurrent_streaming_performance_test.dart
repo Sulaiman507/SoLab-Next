@@ -21,7 +21,7 @@ import 'package:solab/features/home/services/tool_approval_service.dart';
 import 'package:solab/features/home/widgets/chat_input_bar.dart';
 import 'package:solab/features/home/widgets/message_list_view.dart';
 import 'package:solab/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

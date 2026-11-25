@@ -4,7 +4,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/models/conversation.dart';
 import 'package:solab/features/home/widgets/share_destination_sheet.dart';
 import 'package:solab/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

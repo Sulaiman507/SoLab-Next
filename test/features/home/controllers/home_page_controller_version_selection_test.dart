@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../../../support/business_test_harness.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 // ignore: depend_on_referenced_packages

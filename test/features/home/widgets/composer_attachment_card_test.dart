@@ -3,7 +3,7 @@ import 'package:solab/core/models/chat_input_data.dart';
 import 'package:solab/core/services/incoming_share_service.dart';
 import 'package:solab/features/home/widgets/composer_attachment_card.dart';
 import 'package:solab/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget app(Widget child) => MaterialApp(

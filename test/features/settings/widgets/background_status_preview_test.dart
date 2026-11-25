@@ -1,6 +1,6 @@
 import 'package:solab/core/models/mobile_background_settings.dart';
 import 'package:solab/features/settings/widgets/background_status_preview.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

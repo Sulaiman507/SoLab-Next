@@ -1,7 +1,7 @@
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:provider/provider.dart';
 import '../../../support/business_test_harness.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:solab/core/services/workspace/workspace_tool_metadata.dart';

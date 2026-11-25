@@ -9,7 +9,7 @@ import 'package:solab/features/workspace/widgets/files/workspace_file_thumbnail.
 import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/utils/safe_resize_image.dart';
 import 'package:archive/archive.dart' show getCrc32;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 

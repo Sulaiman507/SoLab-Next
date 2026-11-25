@@ -3,7 +3,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/settings/pages/display_settings_page.dart';
 import 'package:solab/shared/widgets/tip_icon.dart';
 import 'package:solab/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';

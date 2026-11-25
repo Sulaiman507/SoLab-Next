@@ -12,7 +12,7 @@ import 'package:solab/shared/utils/format_bytes.dart';
 import 'package:solab/shared/widgets/markdown_with_highlight.dart';
 import 'package:solab/theme/palettes.dart';
 import 'package:solab/theme/theme_factory.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 

@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:solab/core/providers/assistant_provider.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/chat/widgets/chat_assistant_background.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

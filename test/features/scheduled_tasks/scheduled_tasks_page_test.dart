@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart' show CupertinoPicker;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
 import 'package:flutter/foundation.dart';
 import 'package:solab/features/scheduled_tasks/pages/scheduled_task_editor_page.dart';
 import 'package:solab/features/scheduled_tasks/widgets/scheduled_tasks_scaffold.dart';
@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import '../../support/business_test_harness.dart';
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solab/core/models/assistant.dart';

@@ -18,7 +18,7 @@ import 'package:solab/features/home/controllers/stream_controller.dart';
 import 'package:solab/features/home/services/message_builder_service.dart';
 import 'package:solab/features/home/services/message_generation_service.dart';
 import 'package:solab/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';

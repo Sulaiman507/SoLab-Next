@@ -15,7 +15,7 @@ import 'package:solab/features/home/services/ask_user_interaction_service.dart';
 import 'package:solab/features/home/services/tool_approval_service.dart';
 import 'package:solab/features/home/widgets/message_list_view.dart';
 import 'package:solab/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';

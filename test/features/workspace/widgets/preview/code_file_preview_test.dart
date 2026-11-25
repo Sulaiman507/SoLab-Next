@@ -4,7 +4,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/workspace/widgets/preview/code_file_preview.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:solab/features/workspace/widgets/preview/preview_text_document.dart';

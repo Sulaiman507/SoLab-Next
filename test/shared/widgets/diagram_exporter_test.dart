@@ -7,7 +7,7 @@ import 'package:solab/shared/widgets/export_capture_scope.dart';
 import 'package:solab/shared/widgets/markdown_with_highlight.dart';
 import 'package:solab/shared/widgets/mermaid_bridge.dart';
 import 'package:solab/shared/widgets/mermaid_image_cache.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 

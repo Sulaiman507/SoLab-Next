@@ -10,7 +10,7 @@ import 'package:solab/features/settings/widgets/settings_search_view.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/l10n/app_localizations_en.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';

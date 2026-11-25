@@ -6,7 +6,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/home/services/session_mode.dart';
 import 'package:solab/features/home/widgets/chat_input_bar.dart';
 import 'package:solab/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
