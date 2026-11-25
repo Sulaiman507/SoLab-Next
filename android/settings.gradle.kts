@@ -23,4 +23,9 @@ plugins {
 }
 
 include(":app")
-include(":bootstrap-demo")
+// bootstrap-demo is a local-only demo module (not in the repo). Gradle 9
+// refuses to configure an included project whose directory does not exist,
+// so include it only when the directory is present.
+if (file("bootstrap-demo").exists()) {
+    include(":bootstrap-demo")
+}
