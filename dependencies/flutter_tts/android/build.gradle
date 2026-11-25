@@ -1,20 +1,14 @@
+// Vendored flutter_tts — patched for AGP 9 (2026-11-26): the upstream
+// build.gradle pinned AGP 8.11.1 and applied kotlin-android unconditionally,
+// both rejected by AGP 9. This module now uses the root project's AGP 9.3.1
+// + built-in Kotlin (no own buildscript), applies the Kotlin plugin only on
+// AGP < 9, compiles with Java 17, and uses the new `lint` block.
+
 def args = ["-Xlint:deprecation"]
+def kotlin_version = '2.2.20'
 
 group 'com.tundralabs.fluttertts'
 version '1.0-SNAPSHOT'
-
-buildscript {
-    ext.kotlin_version = '2.2.20'
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath 'com.android.tools.build:gradle:8.11.1'
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-    }
-}
 
 rootProject.allprojects {
     repositories {
@@ -28,7 +22,12 @@ project.getTasks().withType(JavaCompile).configureEach {
 }
 
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
+// Conditionally apply the Kotlin plugin only if AGP version is earlier than 9
+// (AGP 9 provides Kotlin support natively via built-in Kotlin).
+def agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0] as int
+if (agpMajor < 9) {
+    apply plugin: 'kotlin-android'
+}
 
 android {
     compileSdk 34
@@ -41,18 +40,18 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    lintOptions {
+    lint {
         disable 'InvalidPackage'
         disable 'GradleDependency'
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = '1.8'
+        jvmTarget = '17'
     }
 }
 dependencies {
