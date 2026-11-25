@@ -18,8 +18,11 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "8.11.1" apply false
-    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
+    id("com.android.application") version "9.3.1" apply false
+    // AGP 9 has built-in Kotlin (android.builtInKotlin=true): the
+    // org.jetbrains.kotlin.android plugin declaration is removed, per
+    // developer.android.com/build/migrate-to-built-in-kotlin. The Kotlin
+    // version now comes from AGP's bundled Kotlin Gradle plugin.
 }
 
 include(":app")
