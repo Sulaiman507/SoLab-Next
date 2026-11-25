@@ -91,6 +91,15 @@ class SolabChannel(
          * 线程；超时后返回 tool_busy（可按原参数重试），不再无限排队。
          */
         private const val HEAVY_GATE_WAIT_TIMEOUT_MINUTES = 5L
+
+        private val ENTRY_ACTIONS = setOf("overwrite", "add", "delete")
+
+        /** 全量分析输入防护（借鉴玄星 ApkAnalyzer）：APK 大小与条目数上限。 */
+        private const val MAX_ANALYZE_BYTES = 512L * 1024L * 1024L
+        private const val MAX_ANALYZE_ENTRIES = 100_000
+
+        /** 读引擎结果缓存总预算（chars ≈ bytes）：整包扫描单条可达数 MB。 */
+        private const val READ_ENGINE_CACHE_CHARS = 6L * 1024 * 1024
     }
 
     /**
@@ -4441,15 +4450,4 @@ class SolabChannel(
             "本地文件真实大小"
         },
     )
-
-    companion object {
-        private val ENTRY_ACTIONS = setOf("overwrite", "add", "delete")
-
-        /** 全量分析输入防护（借鉴玄星 ApkAnalyzer）：APK 大小与条目数上限。 */
-        private const val MAX_ANALYZE_BYTES = 512L * 1024L * 1024L
-        private const val MAX_ANALYZE_ENTRIES = 100_000
-
-        /** 读引擎结果缓存总预算（chars ≈ bytes）：整包扫描单条可达数 MB。 */
-        private const val READ_ENGINE_CACHE_CHARS = 6L * 1024 * 1024
-    }
 }
