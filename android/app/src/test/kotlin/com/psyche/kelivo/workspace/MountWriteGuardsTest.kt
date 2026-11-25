@@ -52,17 +52,21 @@ class MountWriteGuardsTest {
         assertEquals("hello", copy.readText())
     }
 
-    @Test fun removalKeepsUserCommandsAndOnlyDeletesOwnedWrappers() {
+    // F-01: install never deletes guards and the config is a union of every
+    // prefix ever declared (fail-closed). /skills is always readonly, so it
+    // is always added to the config. An empty install keeps the wrappers
+    // and the merged config instead of removing them.
+    @Test fun emptyInstallKeepsUserCommandsAndGuards() {
         val rootfs = temporary.newFolder("rootfs")
         val bin = File(rootfs, "usr/local/bin").apply { mkdirs() }
         val userCommand = File(bin, "cp").apply { writeText("user command") }
         MountWriteGuards.install(rootfs, listOf(BindMount("/host/notes", "/mounts/Notes", true)))
         assertEquals("user command", userCommand.readText())
         assertTrue(File(bin, "touch").canExecute())
-        assertEquals("/mounts/Notes\n", File(rootfs, "run/kelivo/mount-readonly-prefixes").readText())
+        assertEquals("/mounts/Notes\n/skills\n", File(rootfs, "run/kelivo/mount-readonly-prefixes").readText())
         MountWriteGuards.install(rootfs, emptyList())
         assertEquals("user command", userCommand.readText())
-        assertFalse(File(bin, "touch").exists())
-        assertFalse(File(rootfs, "run/kelivo/mount-readonly-prefixes").exists())
+        assertTrue(File(bin, "touch").exists())
+        assertEquals("/mounts/Notes\n/skills\n", File(rootfs, "run/kelivo/mount-readonly-prefixes").readText())
     }
 }
