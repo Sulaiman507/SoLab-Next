@@ -109,6 +109,15 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Install Android API 37 platform
+        # compileSdk is 37 (permission_handler_android 14.x requires it);
+        # install the platform when the runner image does not ship it yet.
+        shell: bash
+        run: |
+          if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
+            echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
+          fi
+
       - name: 📝 Inject fallback
         shell: bash
         run: |

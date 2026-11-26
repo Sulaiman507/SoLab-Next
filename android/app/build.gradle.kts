@@ -8,7 +8,11 @@ plugins {
 
 android {
     namespace = "zhou.solab"
-    compileSdk = flutter.compileSdkVersion
+    // compileSdk 37 (not Flutter 3.50's default 36): permission_handler_android
+    // 14.x (via permission_handler 13) requires compiling against API 37+,
+    // and flutter_local_notifications 23 will need it too. targetSdk stays
+    // at Flutter's default (36) — only the compile API level moves.
+    compileSdk = 37
     ndkVersion = "28.2.13676358"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
