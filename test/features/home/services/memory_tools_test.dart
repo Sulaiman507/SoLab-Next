@@ -249,7 +249,7 @@ void main() {
         'openai',
         'gpt',
         false,
-        isToolModel: (_, __) => true,
+        isToolModel: (_, _) => true,
       );
       expect(
         off.any((d) => MemoryTools.enableMemoryToolNames.contains(toolName(d))),
@@ -262,7 +262,7 @@ void main() {
         'openai',
         'gpt',
         false,
-        isToolModel: (_, __) => true,
+        isToolModel: (_, _) => true,
       );
       final names = on.map(toolName).toSet();
       expect(names.containsAll(MemoryTools.enableMemoryToolNames), isTrue);
@@ -375,7 +375,7 @@ void main() {
           'openai',
           'gpt',
           false,
-          isToolModel: (_, __) => true,
+          isToolModel: (_, _) => true,
         );
         final names = defs.map(toolName).toList();
         // 上游口径：legacy 模式只声明三件套（我方旧的 get_tool_result 续读工具已退役，
@@ -402,7 +402,7 @@ void main() {
               'openai',
               'gpt',
               false,
-              isToolModel: (_, __) => true,
+              isToolModel: (_, _) => true,
             )
             .where(
               (d) => MemoryTools.legacyToolNames.contains(
@@ -433,7 +433,7 @@ void main() {
         'openai',
         'gpt',
         false,
-        isToolModel: (_, __) => true,
+        isToolModel: (_, _) => true,
       );
       expect(defs.map(toolName).where(isMemoryRelated), isEmpty);
     });
@@ -507,7 +507,7 @@ void main() {
           final raw = await call(MemoryTools.memoryUpdate, {
             'type': 'workflow',
             'content': 'User prefers ${policy.name} writes $scopeArg',
-            if (scopeArg != null) 'scope': scopeArg,
+            'scope': ?scopeArg,
           }, a: assistant(memoryWriteScope: policy));
           final payload = decode(raw!);
           expect(payload['action'], 'NEW');

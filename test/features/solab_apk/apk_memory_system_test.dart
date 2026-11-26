@@ -868,7 +868,7 @@ void main() {
     // exactAppOnly 匹配要求双方 appId 一致（缺失=不匹配）。
     Map<String, dynamic> fp(String appId, {String? vendor}) => {
       'appId': appId,
-      'vendors': [if (vendor != null) vendor],
+      'vendors': [?vendor],
       'shell': const <String>[],
       'engine': 'native',
     };

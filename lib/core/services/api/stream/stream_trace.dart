@@ -205,7 +205,7 @@ Map<String, dynamic> _chunkSnapshot(StreamChunk chunk) {
       'type': 'generated_file',
       'uri': uri,
       'name': name,
-      if (mime != null) 'mime': mime,
+      'mime': ?mime,
     },
     Annotations(:final annotations, :final id) => <String, dynamic>{
       'type': 'annotations',
@@ -230,7 +230,7 @@ Map<String, dynamic> _chunkSnapshot(StreamChunk chunk) {
     },
     Finish(:final finishReason) => <String, dynamic>{
       'type': 'finish',
-      if (finishReason != null) 'finishReason': finishReason,
+      'finishReason': ?finishReason,
     },
     RetryPending(:final attempt, :final maxRetries, :final delay) =>
       <String, dynamic>{

@@ -716,7 +716,7 @@ class _PromptTabState extends State<_PromptTab> {
                     // No extra elevation/shadow while dragging; keep rounded clip only
                     return AnimatedBuilder(
                       animation: anim,
-                      builder: (_, __) => ClipRRect(
+                      builder: (_, _) => ClipRRect(
                         borderRadius: BorderRadius.circular(18),
                         child: child,
                       ),

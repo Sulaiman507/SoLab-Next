@@ -137,7 +137,7 @@ class _UserAvatarButtonState extends State<_UserAvatarButton> {
           width: 36,
           height: 36,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) {
+          errorBuilder: (_, _, _) {
             return _initialAvatar(up.name, cs);
           },
         ),

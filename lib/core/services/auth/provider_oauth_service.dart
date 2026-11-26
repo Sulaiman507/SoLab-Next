@@ -502,8 +502,7 @@ ReasoningSpecOverride? oauthDiscoveredReasoning(
         'dialect': ReasoningDialect.kimiThinking.name,
         'levels': levels.isEmpty ? _kimiDefaultLevels : levels,
         'canDisable': !required,
-        if (_oauthDefaultLevel(row) case final defaultLevel?)
-          'defaultLevel': defaultLevel,
+        'defaultLevel': ?_oauthDefaultLevel(row),
       });
     case OAuthProvider.chatgpt:
     case OAuthProvider.grok:

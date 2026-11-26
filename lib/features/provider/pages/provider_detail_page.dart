@@ -1976,7 +1976,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                       style: TextStyle(fontSize: 15, color: c),
                     ),
                   ),
-                  if (trailing != null) trailing,
+                  ?trailing,
                 ],
               ),
             );
@@ -2033,7 +2033,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                       ],
                     ),
                   ),
-                  if (trailing != null) trailing,
+                  ?trailing,
                 ],
               ),
             );
@@ -2361,7 +2361,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                 ),
               ),
             ),
-            if (actions != null) ...actions,
+            ...?actions,
           ],
         ),
         const SizedBox(height: 6),

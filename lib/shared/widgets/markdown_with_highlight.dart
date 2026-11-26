@@ -462,7 +462,7 @@ class _MarkdownWithCodeHighlightState extends State<MarkdownWithCodeHighlight> {
             onTap: () {
               Navigator.of(ctx).push(
                 PageRouteBuilder(
-                  pageBuilder: (_, __, ___) =>
+                  pageBuilder: (_, _, _) =>
                       ImageViewerPage(images: imgs, initialIndex: initial),
                   transitionDuration: const Duration(milliseconds: 360),
                   reverseTransitionDuration: const Duration(milliseconds: 280),
@@ -936,7 +936,7 @@ class _KelivoMarkdownImageState extends State<_KelivoMarkdownImage> {
           onTap: () {
             Navigator.of(context).push(
               PageRouteBuilder<void>(
-                pageBuilder: (_, __, ___) =>
+                pageBuilder: (_, _, _) =>
                     ImageViewerPage(images: [file.path]),
                 transitionDuration: const Duration(milliseconds: 360),
                 reverseTransitionDuration: const Duration(milliseconds: 280),
@@ -3064,7 +3064,7 @@ class _CollapsibleCodeBlockState extends State<_CollapsibleCodeBlock> {
     if (Platform.isAndroid || Platform.isIOS) {
       Navigator.of(context).push(
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => HtmlPreviewPage(html: widget.code),
+          pageBuilder: (_, _, _) => HtmlPreviewPage(html: widget.code),
           transitionDuration: const Duration(milliseconds: 300),
           reverseTransitionDuration: const Duration(milliseconds: 240),
           transitionsBuilder: (context, anim, sec, child) {
@@ -4971,7 +4971,7 @@ class _DiagramBlockState extends State<_DiagramBlock> {
     final provider = MemoryImage(bytes);
     Navigator.of(context).push(
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) =>
+        pageBuilder: (_, _, _) =>
             ImageViewerPage(images: [src], imageProviders: {src: provider}),
         transitionDuration: const Duration(milliseconds: 300),
         reverseTransitionDuration: const Duration(milliseconds: 240),
@@ -6320,7 +6320,7 @@ class _DetailsHtmlBlockState extends State<_DetailsHtmlBlock> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ...previousChildren,
-                  if (currentChild != null) currentChild,
+                  ?currentChild,
                 ],
               );
             },

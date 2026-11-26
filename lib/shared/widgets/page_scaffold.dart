@@ -86,7 +86,7 @@ class SectionLabel extends StatelessWidget {
                 fontWeight: AppFontWeights.semibold,
                 color: cs.onSurface.withValues(alpha: 0.8))),
         const Spacer(),
-        if (trailing != null) trailing!,
+        ?trailing,
       ]),
     );
   }

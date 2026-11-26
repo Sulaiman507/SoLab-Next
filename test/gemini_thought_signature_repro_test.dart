@@ -26,7 +26,7 @@ Map<String, dynamic> _streamChunk(
     'candidates': [
       {
         'content': {'parts': parts},
-        if (finishReason != null) 'finishReason': finishReason,
+        'finishReason': ?finishReason,
       },
     ],
     'usageMetadata': {
@@ -44,7 +44,7 @@ Map<String, dynamic> _functionCallPart({
 }) {
   return {
     'functionCall': {'name': name, 'args': args},
-    if (thoughtSignature != null) 'thoughtSignature': thoughtSignature,
+    'thoughtSignature': ?thoughtSignature,
   };
 }
 
@@ -56,7 +56,7 @@ Map<String, dynamic> _toolCallPart({
 }) {
   return {
     'toolCall': {'toolType': toolType, 'args': args, 'id': id},
-    if (thoughtSignature != null) 'thoughtSignature': thoughtSignature,
+    'thoughtSignature': ?thoughtSignature,
   };
 }
 
@@ -66,7 +66,7 @@ Map<String, dynamic> _textPart({
 }) {
   return {
     'text': text,
-    if (thoughtSignature != null) 'thoughtSignature': thoughtSignature,
+    'thoughtSignature': ?thoughtSignature,
   };
 }
 

@@ -237,7 +237,7 @@ class ModelTagWrap extends StatelessWidget {
                     isDark ? cs.secondary : cs.secondary.withValues(alpha: 0.9),
                     BlendMode.srcIn,
                   ),
-                  errorBuilder: (_, __, ___) {
+                  errorBuilder: (_, _, _) {
                     if (kDebugMode) {
                       debugPrint(
                         '[ModelTagWrap] Failed to load assets/icons/deepthink.svg',
@@ -460,7 +460,7 @@ class ModelCapsulesRow extends StatelessWidget {
                   width: iconSize,
                   height: iconSize,
                   colorFilter: ColorFilter.mode(cs.secondary, BlendMode.srcIn),
-                  errorBuilder: (_, __, ___) {
+                  errorBuilder: (_, _, _) {
                     if (kDebugMode) {
                       debugPrint(
                         '[ModelTagWrap] Failed to load assets/icons/deepthink.svg',

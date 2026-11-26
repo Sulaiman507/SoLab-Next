@@ -51,7 +51,7 @@ class AssistantAvatar extends StatelessWidget {
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
+                errorBuilder: (_, _, _) =>
                     _AssistantInitialAvatar(cs: cs, name: name, size: size),
               ),
             );
@@ -69,7 +69,7 @@ class AssistantAvatar extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) =>
+            errorBuilder: (_, _, _) =>
                 _AssistantInitialAvatar(cs: cs, name: name, size: size),
           ),
         );

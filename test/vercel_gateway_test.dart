@@ -549,7 +549,7 @@ void main() {
                       'type': 'vercel:perplexity_search',
                       'config': {
                         'max_results': 3,
-                        if (explicitQuery != null) 'query': explicitQuery,
+                        'query': ?explicitQuery,
                       },
                     },
                   ]),

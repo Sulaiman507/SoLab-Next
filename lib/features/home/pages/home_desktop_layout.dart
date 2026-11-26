@@ -264,7 +264,7 @@ class HomeDesktopScaffold extends StatelessWidget {
                   onGlobalSearchQueryChanged: (_) {},
                   onEnterGlobalSearch: () {},
                   onExitGlobalSearch: () {},
-                  onOpenGlobalSearchResult: (_, __) async {},
+                  onOpenGlobalSearchResult: (_, _) async {},
                   onSelectConversation: (id, {closeDrawer = true}) =>
                       onSelectConversation(id),
                   onNewConversation: ({closeDrawer = true}) =>
@@ -752,7 +752,7 @@ class DesktopBackgroundLayer extends StatelessWidget {
         bg = Image.network(
           bgRaw,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
         );
       } else {
         try {

@@ -229,7 +229,7 @@ class IosBackgroundGenerationService {
     try {
       await flushUpdates();
       await _channel.invokeMethod<bool>('cancel', <String, Object?>{
-        if (detail != null) 'detail': detail,
+        'detail': ?detail,
       });
     } finally {
       _nativeGenerationActive = false;

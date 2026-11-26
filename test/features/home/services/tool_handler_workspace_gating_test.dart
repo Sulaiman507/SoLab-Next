@@ -95,7 +95,7 @@ void main() {
       'openai',
       'gpt-4.1',
       false,
-      isToolModel: (_, __) => true,
+      isToolModel: (_, _) => true,
     );
     expect(
       without.map(nameOf),
@@ -111,7 +111,7 @@ void main() {
       'openai',
       'gpt-4.1',
       false,
-      isToolModel: (_, __) => true,
+      isToolModel: (_, _) => true,
       workspaceContext: context(),
     );
     expect(withCtx.map(nameOf), containsAll(WorkspaceToolsService.toolNames));
@@ -122,7 +122,7 @@ void main() {
       'openai',
       'gpt',
       false,
-      isToolModel: (_, __) => true,
+      isToolModel: (_, _) => true,
       workspaceContext: context(),
     );
     expect(textOnly.map(nameOf), isNot(contains('view_image')));
@@ -134,7 +134,7 @@ void main() {
       'openai',
       'gpt',
       false,
-      isToolModel: (_, __) => false,
+      isToolModel: (_, _) => false,
       workspaceContext: context(),
     );
     for (final name in WorkspaceToolsService.toolNames) {

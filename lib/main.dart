@@ -958,15 +958,15 @@ class MyApp extends StatelessWidget {
           ),
         ),
         ProxyProvider<_WorkspaceStackHolder, EnvironmentManager?>(
-          update: (_, extras, __) => extras.environmentManager,
+          update: (_, extras, _) => extras.environmentManager,
         ),
         ProxyProvider<_WorkspaceStackHolder, MirrorService?>(
-          update: (_, extras, __) => extras.mirrors,
+          update: (_, extras, _) => extras.mirrors,
         ),
         ListenableProxyProvider<
           _WorkspaceStackHolder,
           EnvironmentDependencies?
-        >(update: (_, extras, __) => extras.dependencies),
+        >(update: (_, extras, _) => extras.dependencies),
         ChangeNotifierProvider(create: (_) => ToolRunRegistry()),
         ChangeNotifierProvider(
           create: (ctx) {

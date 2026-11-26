@@ -507,7 +507,7 @@ Future<bool> _confirmReset(BuildContext context) async {
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: cs.scrim.withValues(alpha: 0.25),
-    pageBuilder: (ctx, _, __) {
+    pageBuilder: (ctx, _, _) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(ctx).maybePop(false),

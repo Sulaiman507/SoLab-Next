@@ -76,7 +76,7 @@ class _WorkflowListPageState extends State<WorkflowListPage> {
       if (decoded is! List) return const <WorkflowDefinition>[];
       return <WorkflowDefinition>[
         for (final entry in decoded)
-          if (WorkflowDefinition.fromJson(entry) case final flow?) flow,
+          ?WorkflowDefinition.fromJson(entry),
       ];
     } catch (_) {
       // 偏好表不可用（如测试环境没挂 Provider）不影响正常工作流读取。

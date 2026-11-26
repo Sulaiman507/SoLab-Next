@@ -787,7 +787,7 @@ final class McpOAuthService {
     unawaited(
       future.then<void>(
         (_) {},
-        onError: (Object _, StackTrace __) {
+        onError: (Object _, StackTrace _) {
           if (identical(_discoveryCache[key], future)) {
             _discoveryCache.remove(key);
           }
@@ -817,7 +817,7 @@ final class McpOAuthService {
     unawaited(
       future.then<void>(
         (_) {},
-        onError: (Object _, StackTrace __) {
+        onError: (Object _, StackTrace _) {
           if (identical(_dynamicRegistrationCache[key], future)) {
             _dynamicRegistrationCache.remove(key);
           }
@@ -1135,7 +1135,7 @@ final class McpOAuthService {
     unawaited(
       future.then<void>(
         (_) {},
-        onError: (Object _, StackTrace __) {
+        onError: (Object _, StackTrace _) {
           if (identical(_publicTargetValidations[key], future)) {
             _publicTargetValidations.remove(key);
           }

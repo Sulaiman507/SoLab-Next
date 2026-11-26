@@ -1359,7 +1359,7 @@ class _SliderTileNew extends StatelessWidget {
                   if (useCustomLabels && stops.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     LayoutBuilder(
-                      builder: (_, __) {
+                      builder: (_, _) {
                         final range = (max - min).abs();
                         return SizedBox(
                           height: 18,

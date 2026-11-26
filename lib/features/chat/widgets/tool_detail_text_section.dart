@@ -99,7 +99,7 @@ class ToolDetailTextSection extends StatelessWidget {
       return SliverMainAxisGroup(
         slivers: [
           header,
-          if (below != null) below,
+          ?below,
           SliverToBoxAdapter(
             child: Container(
               width: double.infinity,
@@ -116,7 +116,7 @@ class ToolDetailTextSection extends StatelessWidget {
     return SliverMainAxisGroup(
       slivers: [
         header,
-        if (below != null) below,
+        ?below,
         DecoratedSliver(
           decoration: decoration,
           sliver: SliverPadding(

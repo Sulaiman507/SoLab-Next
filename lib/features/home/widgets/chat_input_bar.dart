@@ -1225,7 +1225,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                   alignment: Alignment.center,
                   children: <Widget>[
                     ...previousChildren,
-                    if (currentChild != null) currentChild,
+                    ?currentChild,
                   ],
                 ),
                 child: _finishingVoice
@@ -2811,7 +2811,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                     width: 88,
                     height: 88,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
+                    errorBuilder: (_, _, _) => Container(
                       width: 88,
                       height: 88,
                       color: previewFill,
@@ -2918,7 +2918,7 @@ class _ChatInputBarState extends State<ChatInputBar>
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: _images.length + _docs.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
           itemBuilder: (context, index) {
             if (index < _images.length) {
               return KeyedSubtree(

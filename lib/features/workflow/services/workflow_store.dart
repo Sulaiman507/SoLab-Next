@@ -36,7 +36,7 @@ class WorkflowStore {
       if (decoded is! List) return <WorkflowDefinition>[];
       return <WorkflowDefinition>[
         for (final entry in decoded)
-          if (WorkflowDefinition.fromJson(entry) case final flow?) flow,
+          ?WorkflowDefinition.fromJson(entry),
       ];
     } catch (_) {
       // 脏数据不阻断：退回空列表。

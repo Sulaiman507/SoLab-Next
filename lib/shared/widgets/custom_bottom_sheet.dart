@@ -26,7 +26,7 @@ Future<T?> showCustomBottomSheet<T>({
     barrierDismissible: false,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     transitionDuration: Duration.zero,
-    pageBuilder: (dialogContext, _, __) {
+    pageBuilder: (dialogContext, _, _) {
       return CustomBottomSheet(
         title: title,
         count: count,

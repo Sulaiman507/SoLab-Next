@@ -61,7 +61,7 @@ Future<T?> showOptionSheet<T>(
       title: title,
       children: [
         _OptionList<T>(items: items, selected: selected),
-        if (footer != null) footer,
+        ?footer,
       ],
     ),
   );
@@ -96,7 +96,7 @@ class _OptionSheetDialog<T> extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _OptionList<T>(items: items, selected: selected),
-                  if (footer != null) footer!,
+                  ?footer,
                 ],
               ),
             ),

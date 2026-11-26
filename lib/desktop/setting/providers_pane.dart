@@ -5494,7 +5494,7 @@ class _ProviderTypeDropdownState extends State<_ProviderTypeDropdown> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               shrinkWrap: true,
               itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 2),
+              separatorBuilder: (_, _) => const SizedBox(height: 2),
               itemBuilder: (c, i) {
                 final k = items[i].$1;
                 final label = items[i].$2;

@@ -60,7 +60,7 @@ class SpecFieldHeader extends StatelessWidget {
               color: cs.onSurface.withValues(alpha: 0.7),
               onTap: onReset,
             ),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );

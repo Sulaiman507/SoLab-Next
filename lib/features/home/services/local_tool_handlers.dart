@@ -1037,7 +1037,7 @@ Future<String> _handleApkRecordPatchVerification(
               ? 'The user\'s install-verification conclusion has been written to long-term memory; the work directory was cleaned, keeping only the original package and the final artifact.'
               : 'The user\'s install-verification conclusion has been written to long-term memory; work-directory cleanup did not finish (see the cleanup field) — please check the leftover intermediate artifacts.')
         : 'The user\'s install-verification conclusion has been written to long-term memory; the work directory was not cleaned, keeping the scene for further fixes.',
-    if (cleanup != null) 'cleanup': cleanup,
+    'cleanup': ?cleanup,
   });
 }
 
@@ -1879,8 +1879,8 @@ Future<String> _handleApkPatchDexStrings(
       },
       'message': data['message'],
     },
-    if (previewToken != null) 'previewToken': previewToken,
-    if (applyArguments != null) 'applyArguments': applyArguments,
+    'previewToken': ?previewToken,
+    'applyArguments': ?applyArguments,
   });
   // v8-D11（2026-10-04 真机）：写入产物登记进台账——过去 dex 字符串补丁的
   // 产物没有独立条目（只作为下一环的 input/rootSource 出现），跨会话没法按
@@ -3859,7 +3859,7 @@ Future<String> _handleApkAnalyzeWorkspace(
           (currentReport['shellPacking'] as Map)['detected'] == true,
       'signingScheme': normalizeSigningSchemeView(currentReport['signingScheme']),
     },
-    if (projectId != null) 'projectId': projectId,
+    'projectId': ?projectId,
     'signatureCompatibility': effectiveSignatureMode == 'skip'
         ? (requestedSignatureMode.isEmpty && signatureMode == 'off'
               ? 'skipped_by_default'
@@ -4589,7 +4589,7 @@ Future<String> _encodeApkMutationResult(
           'This write operation has executed; all unconsumed previewTokens above are now invalid,'
           'further modifications must use nextInputPath as the input; do not go back to the old APK or reuse an old token',
     },
-    if (nextStep != null) 'nextStep': nextStep,
+    'nextStep': ?nextStep,
   });
 }
 
@@ -4940,7 +4940,7 @@ String _handleCalculateTool(Map<String, dynamic> args) {
           '(use value_calc).'
           '${helper == null ? '' : ' $helper'}',
       'detail': e.toString(),
-      if (helper != null) 'hint': helper,
+      'hint': ?helper,
       if (normalized.literals.isNotEmpty)
         'radixLiterals': normalized.literals,
       'normalizedExpression': expression,
@@ -7015,8 +7015,8 @@ Future<String> _handleFileZip(Map<String, dynamic> args) async {
   final r = await ApkToolchainService.fileOps(<String, Object?>{
     'action': action,
     'path': path,
-    if (resolvedOutput != null) 'output': resolvedOutput,
-    if (resolvedOutputDir != null) 'outputDir': resolvedOutputDir,
+    'output': ?resolvedOutput,
+    'outputDir': ?resolvedOutputDir,
     'dryRun': dryRun,
   });
   return _encodeFileMutation(

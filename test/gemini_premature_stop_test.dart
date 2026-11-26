@@ -17,7 +17,7 @@ String _frame({String? text, String? finishReason}) {
             if (text != null) {'text': text},
           ],
         },
-        if (finishReason != null) 'finishReason': finishReason,
+        'finishReason': ?finishReason,
       },
     ],
   })}\n\n';

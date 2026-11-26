@@ -274,7 +274,7 @@ Cite: append [cite:id] immediately after each statement a result supports, using
         if (result.answer != null) 'answer': result.answer,
         'query': query,
         if (queryUsed != query) 'queryUsed': queryUsed,
-        if (rewriteRetry != null) 'rewriteRetry': rewriteRetry,
+        'rewriteRetry': ?rewriteRetry,
         'items': itemsWithIds.map((item) => item.toJson()).toList(),
         if (droppedTerms.isNotEmpty) 'droppedQueryTerms': droppedTerms,
         if (droppedTerms.isNotEmpty)

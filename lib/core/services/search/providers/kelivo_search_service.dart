@@ -67,7 +67,7 @@ class KelivoSearchService extends SearchService<KelivoOptions> {
       final uri = Uri.https('search.psycheas.top', '/v1/search', {
         'q': query,
         'count': '${commonOptions.resultSize}',
-        if (language != null) 'language': language,
+        'language': ?language,
       });
       final response = await httpClient
           .get(uri, headers: {'Authorization': 'Bearer $_token'})

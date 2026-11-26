@@ -567,7 +567,7 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
                     children: [
                       AnimatedBuilder(
                         animation: _tab,
-                        builder: (_, __) {
+                        builder: (_, _) {
                           final idx = _tab.index;
                           return Column(
                             children: [
@@ -631,7 +631,7 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
                 ),
               ),
             ),
-            if (actions != null) ...actions,
+            ...?actions,
           ],
         ),
         const SizedBox(height: 6),

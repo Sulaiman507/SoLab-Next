@@ -885,8 +885,8 @@ Stream<StreamChunk> runOpenAIChatCompletionsToolFollowUps({
           skipImageParsing: skipImageParsing,
         ),
         'stream': true,
-        if (temperature != null) 'temperature': temperature,
-        if (topP != null) 'top_p': topP,
+        'temperature': ?temperature,
+        'top_p': ?topP,
         if (tools != null && tools.isNotEmpty)
           'tools': cleanToolsForCompatibility(tools),
         if (tools != null && tools.isNotEmpty) 'tool_choice': 'auto',

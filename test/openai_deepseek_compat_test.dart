@@ -446,7 +446,7 @@ void main() {
               },
             },
           ],
-          onToolCall: (_, __, {toolCallId}) async => '2026-08-29',
+          onToolCall: (_, _, {toolCallId}) async => '2026-08-29',
         ).toList();
 
         expect(chunks.isGenerationDone, isTrue);

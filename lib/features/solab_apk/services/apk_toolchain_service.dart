@@ -37,7 +37,7 @@ class ApkToolchainService {
   /// 同步 [fieldRefsModeKey]（Dart 侧模式镜像，供 analyzer 缓存键分模）。
   static Future<ApkStructuralResult> fieldRefsIndexMode({String? mode}) {
     return _invoke('fieldRefsIndexMode', {
-      if (mode != null) 'mode': mode,
+      'mode': ?mode,
     }).then((r) {
       final data = r.data;
       if (r.ok && data != null && data['mode'] is String) {
@@ -61,7 +61,7 @@ class ApkToolchainService {
   /// 未就绪、按新口径重建。返回 data['enabled'] 为切换/查询后的生效值。
   static Future<ApkStructuralResult> semanticIndexSkipNoisyPaths({bool? enabled}) {
     return _invoke('semanticIndexSkipNoisyPaths', {
-      if (enabled != null) 'enabled': enabled,
+      'enabled': ?enabled,
     });
   }
 
@@ -99,8 +99,8 @@ class ApkToolchainService {
       'action': action,
       if (className != null && className.isNotEmpty) 'className': className,
       if (dexName != null && dexName.isNotEmpty) 'dexName': dexName,
-      if (limit != null) 'limit': limit,
-      if (offset != null) 'offset': offset,
+      'limit': ?limit,
+      'offset': ?offset,
       if (workDir != null && workDir.isNotEmpty) 'workDir': workDir,
       // INPUT_TOO_LARGE 后的显式放行位（Kotlin checkInputBudget 消费）。
       if (allowOversize) 'allowOversize': true,
@@ -138,7 +138,7 @@ class ApkToolchainService {
     return _invoke('apkSign', {
       'inputApk': inputApk,
       if (outputApk != null && outputApk.isNotEmpty) 'outputApk': outputApk,
-      if (minSdk != null) 'minSdk': minSdk,
+      'minSdk': ?minSdk,
     });
   }
 
@@ -165,13 +165,13 @@ class ApkToolchainService {
       'action': action,
       if (output != null && output.isNotEmpty) 'output': output,
       if (type != null && type.isNotEmpty) 'type': type,
-      if (dex != null) 'dex': dex,
-      if (force != null) 'force': force,
-      if (cleanMeta != null) 'cleanMeta': cleanMeta,
-      if (fixTypeNames != null) 'fixTypeNames': fixTypeNames,
+      'dex': ?dex,
+      'force': ?force,
+      'cleanMeta': ?cleanMeta,
+      'fixTypeNames': ?fixTypeNames,
       // INPUT_TOO_LARGE 后的显式放行位（2026-09-15 用户基线 L5）：
       // OOM 风险自担的一次性覆盖，Kotlin 侧 checkInputBudget 消费。
-      if (allowOversize != null) 'allowOversize': allowOversize,
+      'allowOversize': ?allowOversize,
       if (workDir != null && workDir.isNotEmpty) 'workDir': workDir,
     });
   }
@@ -207,7 +207,7 @@ class ApkToolchainService {
       'ignoreCase': ignoreCase,
       if (packagePrefix != null && packagePrefix.isNotEmpty)
         'packagePrefix': packagePrefix,
-      if (limit != null) 'limit': limit,
+      'limit': ?limit,
     });
   }
 
@@ -223,9 +223,9 @@ class ApkToolchainService {
     return _invoke('stringScan', {
       'path': path,
       'category': category,
-      if (minLen != null) 'minLen': minLen,
-      if (limit != null) 'limit': limit,
-      if (includePrivate != null) 'includePrivate': includePrivate,
+      'minLen': ?minLen,
+      'limit': ?limit,
+      'includePrivate': ?includePrivate,
     });
   }
 
@@ -254,11 +254,11 @@ class ApkToolchainService {
       if (entry != null && entry.isNotEmpty) 'entry': entry,
       if (entryPrefix != null && entryPrefix.isNotEmpty)
         'entryPrefix': entryPrefix,
-      if (offset != null) 'offset': offset,
-      if (limit != null) 'limit': limit,
-      if (minLen != null) 'minLen': minLen,
+      'offset': ?offset,
+      'limit': ?limit,
+      'minLen': ?minLen,
       if (id != null && id.isNotEmpty) 'id': id,
-      if (withReferences != null) 'withReferences': withReferences,
+      'withReferences': ?withReferences,
     });
   }
 
@@ -282,9 +282,9 @@ class ApkToolchainService {
         'classPrefix': classPrefix,
       'offset': offset,
       'includeGraph': includeGraph,
-      if (limit != null) 'limit': limit,
+      'limit': ?limit,
       'callSiteOffset': callSiteOffset,
-      if (callSiteLimit != null) 'callSiteLimit': callSiteLimit,
+      'callSiteLimit': ?callSiteLimit,
     });
   }
 
@@ -299,8 +299,8 @@ class ApkToolchainService {
     return _invoke('fieldXref', {
       'path': path,
       'fieldTarget': fieldTarget,
-      if (offset != null) 'offset': offset,
-      if (limit != null) 'limit': limit,
+      'offset': ?offset,
+      'limit': ?limit,
     });
   }
 
@@ -317,8 +317,8 @@ class ApkToolchainService {
       'path': path,
       'className': className,
       'offset': offset,
-      if (limit != null) 'limit': limit,
-      if (fieldsOffset != null) 'fieldsOffset': fieldsOffset,
+      'limit': ?limit,
+      'fieldsOffset': ?fieldsOffset,
     });
   }
 

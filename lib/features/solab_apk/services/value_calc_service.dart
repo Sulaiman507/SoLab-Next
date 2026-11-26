@@ -334,7 +334,7 @@ abstract final class ValueCalcService {
       'hexUpper': '${negative ? '-' : ''}0x${magnitude.toRadixString(16).toUpperCase()}',
       'binary': '${negative ? '-' : ''}0b${magnitude.toRadixString(2)}',
       'octal': '${negative ? '-' : ''}0o${magnitude.toRadixString(8)}',
-      if (ascii != null) 'ascii': ascii,
+      'ascii': ?ascii,
       'bitWidths': <String, dynamic>{
         'bit8': <String, dynamic>{
           'unsigned': u8.toInt(),
@@ -626,8 +626,8 @@ abstract final class ValueCalcService {
       'ok': true,
       'action': 'float',
       'input': text,
-      if (f32 != null) 'float32': f32,
-      if (f64 != null) 'float64': f64,
+      'float32': ?f32,
+      'float64': ?f64,
     };
   }
 

@@ -509,7 +509,7 @@ void main() {
             'modelOverrides': {'embedding-model': dirtyOverride},
           },
         }),
-        if (version != null) 'migrations_version_v1': version,
+        'migrations_version_v1': ?version,
       };
       Map<String, dynamic> embeddingOverride(BusinessSnapshot snapshot) {
         final providers =

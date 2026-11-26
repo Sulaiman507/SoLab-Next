@@ -96,7 +96,7 @@ Future<String?> showAssistantMoveSelector(
     barrierDismissible: true,
     barrierLabel: 'assistant-move-selector',
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.15),
-    pageBuilder: (ctx, _, __) {
+    pageBuilder: (ctx, _, _) {
       final l10n = AppLocalizations.of(ctx)!;
       final cs = Theme.of(ctx).colorScheme;
       final isDark = Theme.of(ctx).brightness == Brightness.dark;

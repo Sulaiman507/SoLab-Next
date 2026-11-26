@@ -417,7 +417,7 @@ class CitationSourceCard extends StatelessWidget {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: item.tags.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                separatorBuilder: (_, _) => const SizedBox(width: 6),
                 itemBuilder: (context, index) {
                   return _CitationTag(tag: item.tags[index]);
                 },
@@ -475,7 +475,7 @@ class _FaviconIcon extends StatelessWidget {
         width: 14,
         height: 14,
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Icon(
+        errorBuilder: (_, _, _) => Icon(
           Lucide.Globe,
           size: 14,
           color: cs.onSurface.withValues(alpha: 0.52),

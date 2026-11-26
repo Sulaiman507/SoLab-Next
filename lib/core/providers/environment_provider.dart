@@ -315,7 +315,7 @@ class EnvironmentProvider extends ChangeNotifier {
       jsonEncode(<String, dynamic>{
         'bytes': bytes,
         'at': _cachedDiskAt!.toIso8601String(),
-        if (root != null) 'root': root,
+        'root': ?root,
       }),
     );
   }

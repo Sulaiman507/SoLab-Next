@@ -1492,7 +1492,7 @@ Widget _iosNavRow(
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              if (accessory != null) accessory,
+              ?accessory,
               if (interactive)
                 Icon(Lucide.ChevronRight, size: 16, color: cs.onSurface),
             ],
@@ -1866,7 +1866,7 @@ class _DesktopAssistantMenuState extends State<_DesktopAssistantMenu> {
       child: ListView.separated(
         padding: const EdgeInsets.all(12),
         itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (ctx, i) {
           final selected = widget.selected == items[i].$1;
           final bg = selected

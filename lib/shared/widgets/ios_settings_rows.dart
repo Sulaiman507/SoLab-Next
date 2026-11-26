@@ -139,7 +139,7 @@ class IosNavRow extends StatelessWidget {
                       ],
                     ),
             ),
-            if (labelTrailing != null) labelTrailing!,
+            ?labelTrailing,
             if (detailText != null)
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 6),
@@ -242,7 +242,7 @@ class IosSwitchRow extends StatelessWidget {
                       style: TextStyle(fontSize: 15, color: baseColor),
                     ),
             ),
-            if (labelTrailing != null) labelTrailing!,
+            ?labelTrailing,
             IosSwitch(value: value, onChanged: onChanged),
           ],
         ),

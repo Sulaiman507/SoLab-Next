@@ -197,7 +197,7 @@ Future<void> _showImagePreview(
   final page = ImageViewerPage(images: [file.path]);
   await Navigator.of(context).push(
     PageRouteBuilder<void>(
-      pageBuilder: (_, __, ___) => page,
+      pageBuilder: (_, _, _) => page,
       transitionDuration: const Duration(milliseconds: 360),
       reverseTransitionDuration: const Duration(milliseconds: 280),
       transitionsBuilder: (context, anim, sec, child) {

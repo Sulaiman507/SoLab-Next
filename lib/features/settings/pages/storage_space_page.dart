@@ -1925,7 +1925,7 @@ class _CategoryDetail extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        if (actions != null) actions,
+        ?actions,
         if (actions != null) const SizedBox(height: 14),
         if (StorageContentsList.supports(category.key))
           Expanded(
@@ -2332,7 +2332,7 @@ class _UploadManagerState extends State<_UploadManager> {
     final images = entries.map((e) => e.path).toList(growable: false);
     final route = PlatformUtils.isDesktopTarget
         ? PageRouteBuilder(
-            pageBuilder: (_, __, ___) =>
+            pageBuilder: (_, _, _) =>
                 ImageViewerPage(images: images, initialIndex: initialIndex),
             transitionDuration: const Duration(milliseconds: 180),
             reverseTransitionDuration: const Duration(milliseconds: 160),
@@ -2715,7 +2715,7 @@ class _ImageTile extends StatelessWidget {
                   cacheWidth: cachePx,
                   cacheHeight: cachePx,
                   filterQuality: FilterQuality.low,
-                  errorBuilder: (_, __, ___) {
+                  errorBuilder: (_, _, _) {
                     return Container(
                       color: cs.onSurface.withValues(alpha: 0.04),
                       alignment: Alignment.center,

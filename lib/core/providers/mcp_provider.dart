@@ -550,7 +550,7 @@ class McpProvider extends ChangeNotifier {
     final result = _serverMutationTail.then((_) => operation());
     _serverMutationTail = result.then<void>(
       (_) {},
-      onError: (Object _, StackTrace __) {},
+      onError: (Object _, StackTrace _) {},
     );
     return result;
   }

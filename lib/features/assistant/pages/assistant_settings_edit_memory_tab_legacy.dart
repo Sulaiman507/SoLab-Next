@@ -355,7 +355,7 @@ class _LegacyMemoryTabBody extends StatelessWidget {
           ),
         ),
 
-        if (footer != null) footer!,
+        ?footer,
 
         // Manage memories header with add button
         Padding(

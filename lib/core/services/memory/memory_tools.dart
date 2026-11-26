@@ -456,7 +456,7 @@ abstract final class MemoryTools {
       'error': error,
       'message': message,
       'tool': tool,
-      if (instruction != null) 'instruction': instruction,
+      'instruction': ?instruction,
     });
   }
 

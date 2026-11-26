@@ -1213,7 +1213,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
                   alignment: AlignmentDirectional.centerStart,
                   children: [
                     ...previousChildren,
-                    if (currentChild != null) currentChild,
+                    ?currentChild,
                   ],
                 );
               },
@@ -1779,7 +1779,7 @@ Future<ModelSelection?> _showDesktopModelSelector(
     barrierDismissible: true,
     barrierLabel: 'model-select-desktop',
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.25),
-    pageBuilder: (ctx, _, __) => _DesktopModelSelectDialogBody(
+    pageBuilder: (ctx, _, _) => _DesktopModelSelectDialogBody(
       limitProviderKey: limitProviderKey,
       initialProviderKey: initialProviderKey,
       initialModelId: initialModelId,
@@ -2479,7 +2479,7 @@ class _DesktopModelSelectDialogBodyState
                     nav.push(
                       PageRouteBuilder(
                         // 桌面首页随桌面栈裁剪（Android 端产品）。
-                        pageBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        pageBuilder: (_, _, _) => const SizedBox.shrink(),
                         transitionDuration: const Duration(milliseconds: 220),
                         reverseTransitionDuration: const Duration(
                           milliseconds: 200,

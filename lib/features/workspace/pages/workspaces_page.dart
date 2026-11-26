@@ -445,13 +445,13 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
-              children: [if (header != null) header, empty],
+              children: [?header, empty],
             );
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (header != null) header,
+              ?header,
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, inner) {
@@ -488,8 +488,8 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (header != null) header,
-              if (needsRootHint != null) needsRootHint,
+              ?header,
+              ?needsRootHint,
               list,
             ],
           );
@@ -497,8 +497,8 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (header != null) header,
-            if (needsRootHint != null) needsRootHint,
+            ?header,
+            ?needsRootHint,
             Expanded(child: SingleChildScrollView(child: list)),
           ],
         );
@@ -1028,7 +1028,7 @@ Future<String?> pickHostDirectory(BuildContext context) async {
     granted = (await Permission.storage.request()).isGranted;
   } else if (!granted) {
     // request() 在部分 ROM 会抛 PlatformException，不能让它中断流程。
-    await manage.request().onError((_, __) => manage.status);
+    await manage.request().onError((_, _) => manage.status);
     granted = await manage.isGranted;
   }
   if (!granted) {

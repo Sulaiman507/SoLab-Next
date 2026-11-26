@@ -258,7 +258,7 @@ Widget _buildResolvedImage(
     height: height,
     fit: fit,
     gaplessPlayback: true,
-    errorBuilder: (_, __, ___) => errorWidget(),
+    errorBuilder: (_, _, _) => errorWidget(),
   );
   if (maxLogicalWidth != null) {
     image = ConstrainedBox(
@@ -387,7 +387,7 @@ class _AssistantInlineImageState extends State<_AssistantInlineImage> {
                     }
                     return child;
                   },
-                  errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
+                  errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
                 );
           return ClipRRect(
             borderRadius: BorderRadius.circular(8),
@@ -407,7 +407,7 @@ void _openAssistantImageViewer(
   Navigator.of(context).push(
     PageRouteBuilder<void>(
       opaque: false,
-      pageBuilder: (_, __, ___) =>
+      pageBuilder: (_, _, _) =>
           ImageViewerPage(images: images, initialIndex: initialIndex),
       transitionDuration: const Duration(milliseconds: 360),
       reverseTransitionDuration: const Duration(milliseconds: 280),
@@ -795,7 +795,7 @@ void _showToolFullImage(BuildContext context, String path) {
   Navigator.of(context).push(
     PageRouteBuilder<void>(
       opaque: false,
-      pageBuilder: (_, __, ___) => ImageViewerPage(images: [path]),
+      pageBuilder: (_, _, _) => ImageViewerPage(images: [path]),
       transitionDuration: const Duration(milliseconds: 360),
       reverseTransitionDuration: const Duration(milliseconds: 280),
       transitionsBuilder: (context, anim, sec, child) {
@@ -1077,7 +1077,7 @@ class _ToolDetailBody extends StatelessWidget {
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: images.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
                         itemBuilder: (context, index) {
                           final path = images[index];
                           return GestureDetector(
@@ -1604,7 +1604,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       barrierDismissible: true,
       barrierLabel: 'context-menu',
       barrierColor: cs.scrim.withValues(alpha: 0.08),
-      pageBuilder: (ctx, _, __) {
+      pageBuilder: (ctx, _, _) {
         return Stack(
           children: [
             // Positioned popup
@@ -1958,10 +1958,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 key: ValueKey('user-message-content:${widget.message.id}'),
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  if (mediaPreview != null) mediaPreview,
+                  ?mediaPreview,
                   if (mediaPreview != null && textBubble != null)
                     const SizedBox(height: 8),
-                  if (textBubble != null) textBubble,
+                  ?textBubble,
                 ],
               ),
             ),
@@ -2331,7 +2331,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 : () {
                     Navigator.of(context).push(
                       PageRouteBuilder(
-                        pageBuilder: (_, __, ___) => ImageViewerPage(
+                        pageBuilder: (_, _, _) => ImageViewerPage(
                           images: viewablePaths,
                           initialIndex: viewIndex,
                         ),
@@ -3895,7 +3895,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 width: 32,
                 height: 32,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _assistantInitial(cs),
+                errorBuilder: (_, _, _) => _assistantInitial(cs),
               ),
             );
           },
@@ -5312,7 +5312,7 @@ class _ChainOfThoughtReasoningStepState
             const SizedBox(width: 6),
             ValueListenableBuilder<int>(
               valueListenable: _elapsedTick,
-              builder: (context, _, __) => Text(
+              builder: (context, _, _) => Text(
                 _elapsed(),
                 style: TextStyle(fontSize: 13, color: fg.medium),
               ),
@@ -5731,9 +5731,9 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep> {
     // 非 workspace 步骤：TTS 回放行 / 屏幕时间 / 审批参数行（[summaryContent]
     // 的非摘要分支）原样保留，其余用「失败首行 + 族摘要 + 类型化块」。
     final composedParts = <Widget>[
-      if (failureWidget != null) failureWidget,
-      if (summaryWidget != null) summaryWidget,
-      if (blockWidget != null) blockWidget,
+      ?failureWidget,
+      ?summaryWidget,
+      ?blockWidget,
     ];
     final Widget? composed = composedParts.isEmpty
         ? null
@@ -5759,7 +5759,7 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: imagePaths.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (ctx, i) {
                 final path = imagePaths[i];
                 return GestureDetector(
@@ -5783,10 +5783,10 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep> {
         : Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (stepBody != null) stepBody,
+              ?stepBody,
               if (stepBody != null && imageThumbnails != null)
                 const SizedBox(height: 8),
-              if (imageThumbnails != null) imageThumbnails,
+              ?imageThumbnails,
             ],
           );
 
@@ -6506,7 +6506,7 @@ class _ToolCallItemState extends State<_ToolCallItem> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _imagePaths.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (ctx, i) {
                     final path = _imagePaths[i];
                     return GestureDetector(
@@ -6590,7 +6590,7 @@ class _ToolCallItemState extends State<_ToolCallItem> {
     Navigator.of(context).push(
       PageRouteBuilder<void>(
         opaque: false,
-        pageBuilder: (_, __, ___) => ImageViewerPage(images: [path]),
+        pageBuilder: (_, _, _) => ImageViewerPage(images: [path]),
         transitionDuration: const Duration(milliseconds: 360),
         reverseTransitionDuration: const Duration(milliseconds: 280),
         transitionsBuilder: (context, anim, sec, child) {
@@ -7502,7 +7502,7 @@ class _SourceFavicon extends StatelessWidget {
         width: _SourceFaviconStack._iconSize,
         height: _SourceFaviconStack._iconSize,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) =>
+        errorBuilder: (_, _, _) =>
             const _SourceFaviconFallback(size: _SourceFaviconStack._iconSize),
       ),
     );
@@ -7667,7 +7667,7 @@ class _ReasoningSectionState extends State<_ReasoningSection> {
                     const SizedBox(width: 8),
                     ValueListenableBuilder<int>(
                       valueListenable: _elapsedTick,
-                      builder: (context, _, __) => Text(
+                      builder: (context, _, _) => Text(
                         _elapsed(),
                         style: TextStyle(fontSize: 13, color: fg.medium),
                       ),

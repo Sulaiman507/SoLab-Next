@@ -75,7 +75,7 @@ Future<void> showDesktopContextMenuAt(
     barrierLabel: 'context-menu',
     barrierDismissible: true,
     barrierColor: cs.scrim.withValues(alpha: 0.06),
-    pageBuilder: (ctx, _, __) {
+    pageBuilder: (ctx, _, _) {
       return Material(
         type: MaterialType.transparency,
         child: Stack(

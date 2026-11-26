@@ -142,7 +142,7 @@ void main() {
             },
           },
         ],
-        onToolCall: (_, __, {toolCallId}) async => 'ok',
+        onToolCall: (_, _, {toolCallId}) async => 'ok',
       ).toList();
 
       expect(requestCount, 2);

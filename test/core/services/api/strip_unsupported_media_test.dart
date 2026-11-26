@@ -15,8 +15,8 @@ Map<String, dynamic> _userMessage({
   return <String, dynamic>{
     'role': 'user',
     'content': content,
-    if (media != null) multimodalInternalMediaPathsKey: media,
-    if (documents != null) multimodalInternalDocumentPathsKey: documents,
+    multimodalInternalMediaPathsKey: ?media,
+    multimodalInternalDocumentPathsKey: ?documents,
   };
 }
 

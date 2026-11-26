@@ -123,7 +123,7 @@ Widget _markdownSurface(ValueListenable<String> markdown) {
         body: SingleChildScrollView(
           child: ValueListenableBuilder<String>(
             valueListenable: markdown,
-            builder: (_, value, __) =>
+            builder: (_, value, _) =>
                 MarkdownWithCodeHighlight(text: value, streaming: true),
           ),
         ),

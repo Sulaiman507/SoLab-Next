@@ -74,7 +74,7 @@ class ProviderAvatar extends StatelessWidget {
               width: size,
               height: size,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => _brandOrInitial(
+              errorBuilder: (_, _, _) => _brandOrInitial(
                 context,
                 cfg.name.isNotEmpty ? cfg.name : displayName,
               ),

@@ -876,7 +876,7 @@ class WorkspaceToolStatusText extends StatelessWidget {
       workspaceDurationMs(meta, liveRun),
     );
     final pieces = <String>[
-      if (label != null) label,
+      ?label,
       if (duration.isNotEmpty) duration,
     ];
     if (pieces.isEmpty) return const SizedBox.shrink();
@@ -971,8 +971,8 @@ class WorkspaceToolCardBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (pendingBlock != null) pendingBlock,
-        if (summary != null) summary,
+        ?pendingBlock,
+        ?summary,
         if (extra != null) ...[const SizedBox(height: 6), extra],
         if (showEnv) ...[
           const SizedBox(height: 6),

@@ -833,15 +833,13 @@ List<VisibleTimelineBlock> collapseProjectedTimeline(
 }) {
   return [
     for (final block in blocks)
-      if (_visibleThinkingFromProjected(
+      ?_visibleThinkingFromProjected(
             block,
             showThinkingCards: showThinkingCards,
             showToolCards: showToolCards,
             collapseThinkingSteps: collapseThinkingSteps,
             isPendingApproval: isPendingApproval,
-          )
-          case final visible?)
-        visible,
+          ),
   ];
 }
 

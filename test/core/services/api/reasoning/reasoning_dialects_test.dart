@@ -253,7 +253,7 @@ Map<String, dynamic> _expectedBody({
     case ReasoningDialect.qwenEnableThinking:
       if (effective == ReasoningLevel.auto) return {};
       if (!canDisable) {
-        return {if (budget != null) 'thinking_budget': budget};
+        return {'thinking_budget': ?budget};
       }
       if (effective == ReasoningLevel.off) {
         return {'enable_thinking': false};

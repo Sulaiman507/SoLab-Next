@@ -27,7 +27,7 @@ Map<String, dynamic> _streamChunk(
     'candidates': [
       {
         'content': {'parts': parts},
-        if (finishReason != null) 'finishReason': finishReason,
+        'finishReason': ?finishReason,
       },
     ],
     'usageMetadata': {

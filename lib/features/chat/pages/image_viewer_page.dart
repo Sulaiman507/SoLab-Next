@@ -1480,7 +1480,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
               ),
             );
           },
-          errorBuilder: (_, __, ___) => Semantics(
+          errorBuilder: (_, _, _) => Semantics(
             image: true,
             label: l10n.imageViewerPageImageLoadFailed,
             child: Icon(

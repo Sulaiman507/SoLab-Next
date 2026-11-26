@@ -14,7 +14,7 @@ void main() {
       <String, dynamic>{
         'type': 'object',
         'properties': properties ?? const <String, dynamic>{},
-        if (required != null) 'required': required,
+        'required': ?required,
       };
 
   test('数值参数传非数字字符串 → 结构化错误，指出参数与期望类型', () {

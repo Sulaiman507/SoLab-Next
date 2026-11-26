@@ -15,7 +15,7 @@ Future<List<String>?> showDesktopImportProviderDialog(BuildContext context) {
     barrierDismissible: true,
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.25),
     barrierLabel: 'import-provider-dialog',
-    pageBuilder: (ctx, _, __) => const _ImportProviderDialogBody(),
+    pageBuilder: (ctx, _, _) => const _ImportProviderDialogBody(),
     transitionBuilder: (ctx, anim, _, child) {
       final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
       return FadeTransition(

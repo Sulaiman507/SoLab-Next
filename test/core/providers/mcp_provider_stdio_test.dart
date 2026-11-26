@@ -78,8 +78,8 @@ void main() {
               'guest': {
                 'command': 'python3',
                 'args': ['./mcp_server.py'],
-                if (workspaceId != null) 'workspaceId': workspaceId,
-                if (cwd != null) 'workingDirectory': cwd,
+                'workspaceId': ?workspaceId,
+                'workingDirectory': ?cwd,
               },
             },
           }),

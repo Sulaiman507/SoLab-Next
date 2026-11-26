@@ -390,7 +390,7 @@ class ToolHandlerService {
       'error': error,
       'message': message,
       'tool': tool,
-      if (instruction != null) 'instruction': instruction,
+      'instruction': ?instruction,
     });
   }
 

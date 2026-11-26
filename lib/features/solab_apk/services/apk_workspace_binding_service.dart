@@ -176,7 +176,7 @@ class ApkWorkspaceBindingService {
     final global = prefs.getString(workDirKey);
     final roots = <String>[
       if (global != null && global.trim().isNotEmpty) global.trim(),
-      if (currentWorkspaceRoot != null) currentWorkspaceRoot!,
+      ?currentWorkspaceRoot,
     ];
     return roots.toSet().toList(growable: false);
   }
@@ -1623,7 +1623,7 @@ class ApkWorkspaceBindingService {
       'scope': currentScopeId ?? 'global',
       'activeApk': active,
       'activeApkExists': active != null && await File(active).exists(),
-      if (verifiedExperience != null) 'verifiedExperience': verifiedExperience,
+      'verifiedExperience': ?verifiedExperience,
       if (activeBuild != null)
         'activeArtifact': {
           for (final key in const [

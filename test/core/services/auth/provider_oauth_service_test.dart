@@ -1320,7 +1320,7 @@ void main() {
                   ? [
                       {
                         'model': 'grok-4.7-build-fast',
-                        if (value != null) 'contextWindow': value,
+                        'contextWindow': ?value,
                       },
                     ]
                   : [],

@@ -344,7 +344,7 @@ class _HarnessState extends State<_Harness> with TickerProviderStateMixin {
         ),
         AnimatedBuilder(
           animation: _controller,
-          builder: (_, __) => MessageListView(
+          builder: (_, _) => MessageListView(
             scrollController: _scroll,
             listController: _list,
             messages: _controller.messages,

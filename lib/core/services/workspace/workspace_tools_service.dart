@@ -1470,7 +1470,7 @@ class WorkspaceToolsService {
         'path': resolved.modelPath,
         'bytes': result.bytes,
         'created': result.created,
-        if (link != null) 'link': link,
+        'link': ?link,
       };
       final meta = WorkspaceToolMetadata(
         tool: tool,
@@ -1560,7 +1560,7 @@ class WorkspaceToolsService {
         'strategy': result.strategy,
         'added': result.diff.added,
         'removed': result.diff.removed,
-        if (link != null) 'link': link,
+        'link': ?link,
       };
       final meta = WorkspaceToolMetadata(
         tool: tool,
@@ -1861,7 +1861,7 @@ class WorkspaceToolsService {
         'error': error,
         'message': message,
         'tool': tool,
-        if (instruction != null) 'instruction': instruction,
+        'instruction': ?instruction,
       }),
       metadata:
           (meta ??

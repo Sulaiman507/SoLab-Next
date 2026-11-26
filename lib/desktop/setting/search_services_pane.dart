@@ -2385,7 +2385,7 @@ class _MultiKeyManageDialogState extends State<_MultiKeyManageDialog> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: _keys.length,
-                    separatorBuilder: (_, __) => Divider(
+                    separatorBuilder: (_, _) => Divider(
                       height: 1,
                       thickness: 0.6,
                       indent: 28,
@@ -2568,7 +2568,7 @@ class _ServiceTypeChipsState extends State<_ServiceTypeChips> {
     return ListView.separated(
       scrollDirection: Axis.horizontal,
       itemCount: _types.length,
-      separatorBuilder: (_, __) => const SizedBox(width: 8),
+      separatorBuilder: (_, _) => const SizedBox(width: 8),
       itemBuilder: (_, i) {
         final it = _types[i];
         final selected = it.type == widget.selectedType;

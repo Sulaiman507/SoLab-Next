@@ -898,13 +898,13 @@ class RuntimeTools {
         'notVerified': merged.notVerified,
         if (advancedTo.isNotEmpty) 'status': advancedTo,
         'statusAdvanced': advancedTo.isNotEmpty,
-        if (advanceNote != null) 'statusAdvanceNote': advanceNote,
+        'statusAdvanceNote': ?advanceNote,
       },
       warnings: [
         ...merged.notVerified.isEmpty
             ? const <String>[]
             : ['Unverified items: ${merged.notVerified.join(', ')}'],
-        if (advanceNote != null) advanceNote,
+        ?advanceNote,
       ],
     );
   }
@@ -1171,7 +1171,7 @@ class RuntimeTools {
               : 'Delivery directory is empty, but the ledger has ${registered.length} registered artifacts (possibly not in this directory)',
         if (sourceApkIsWorkspaceCopy)
           'sourceApk is a workspace read-only copy (runtime path); no device original was resolved (old task lacks originPath)',
-        if (advanceNote != null) advanceNote,
+        ?advanceNote,
       ],
     );
   }

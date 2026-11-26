@@ -16,7 +16,7 @@ Future<AssistantProvider> _createProviderWithLoadedAssistants(
   final harness = await createBusinessTestHarness(
     initial: {
       _assistantsKey: jsonEncode(assistants),
-      if (currentAssistantId != null) _currentAssistantKey: currentAssistantId,
+      _currentAssistantKey: ?currentAssistantId,
     },
   );
   final provider = AssistantProvider(preferences: harness.preferences);

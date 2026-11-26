@@ -213,7 +213,7 @@ void main() {
             ? materialFor(locale)
             : ValueListenableBuilder<Locale>(
                 valueListenable: localeListenable,
-                builder: (_, currentLocale, __) => materialFor(currentLocale),
+                builder: (_, currentLocale, _) => materialFor(currentLocale),
               ),
       ),
     );

@@ -694,7 +694,7 @@ void main() {
       'conversation-1',
       () => 'abcdefghijklmnopqrstuvwxyz',
       totalTokens: 26,
-      updateMessageInList: (_, __, ___) => listUpdateCount++,
+      updateMessageInList: (_, _, _) => listUpdateCount++,
     );
 
     expect(updates, isEmpty);
@@ -739,7 +739,7 @@ void main() {
       'conversation-1',
       () => 'a' * 320,
       totalTokens: 320,
-      updateMessageInList: (_, __, ___) {},
+      updateMessageInList: (_, _, _) {},
     );
 
     await tester.pump(const Duration(milliseconds: 50));
@@ -779,7 +779,7 @@ void main() {
       'conversation-1',
       () => 'ok',
       totalTokens: 2,
-      updateMessageInList: (_, __, ___) {},
+      updateMessageInList: (_, _, _) {},
     );
 
     await tester.pump(const Duration(milliseconds: 50));
@@ -818,7 +818,7 @@ void main() {
       'conversation-1',
       () => 'abc',
       totalTokens: 3,
-      updateMessageInList: (_, __, ___) {},
+      updateMessageInList: (_, _, _) {},
     );
 
     await tester.pump(const Duration(milliseconds: 50));
@@ -860,7 +860,7 @@ void main() {
       'conversation-1',
       () => 'final answer',
       totalTokens: 11,
-      updateMessageInList: (_, __, ___) => listUpdateCount++,
+      updateMessageInList: (_, _, _) => listUpdateCount++,
     );
 
     smoothController.cleanupTimers('assistant-message');
@@ -890,7 +890,7 @@ void main() {
       'conversation-1',
       () => 'visible after cancel',
       totalTokens: 18,
-      updateMessageInList: (_, content, ___) => listContent = content,
+      updateMessageInList: (_, content, _) => listContent = content,
     );
 
     smoothController.cleanupTimers('assistant-message');
@@ -920,7 +920,7 @@ void main() {
     await controller.handleToolCallsChunk(
       chunk,
       state,
-      updateReasoningSegmentsInDb: (_, __) async {},
+      updateReasoningSegmentsInDb: (_, _) async {},
       setToolEventsInDb: (_, events) async {
         stored
           ..clear()
@@ -964,7 +964,7 @@ void main() {
       await controller.handleToolCallsChunk(
         end,
         state,
-        updateReasoningSegmentsInDb: (_, __) async {},
+        updateReasoningSegmentsInDb: (_, _) async {},
         setToolEventsInDb: (_, events) async {
           stored
             ..clear()
@@ -977,7 +977,7 @@ void main() {
       await controller.handleToolCallsChunk(
         serverStart,
         state,
-        updateReasoningSegmentsInDb: (_, __) async {},
+        updateReasoningSegmentsInDb: (_, _) async {},
         setToolEventsInDb: (_, events) async {
           stored
             ..clear()

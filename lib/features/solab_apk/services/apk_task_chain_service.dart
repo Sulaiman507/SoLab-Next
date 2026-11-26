@@ -367,7 +367,7 @@ class ApkTaskChainService {
             <String, dynamic>{
               'qualifiedId': qid,
               'isWriter': true,
-              if (body != null) 'smali': body,
+              'smali': ?body,
               if (body == null) 'error': 'smali_read_failed',
             },
           ];
@@ -1494,7 +1494,7 @@ class ApkTaskChainService {
         'tool': 'apk_archive.certificates',
         'ok': signature != null,
         'durationMs': sw3.elapsedMilliseconds,
-        if (signError != null) 'error': signError,
+        'error': ?signError,
       });
     }
 
@@ -1601,7 +1601,7 @@ class ApkTaskChainService {
         'pass': exists && signature?['verified'] == true,
         'detail': signature == null
             ? <String, dynamic>{
-                if (signError != null) 'error': signError,
+                'error': ?signError,
                 if (signError == null) 'message': 'Not executed (artifact does not exist)',
               }
             : <String, dynamic>{

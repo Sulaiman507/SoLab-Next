@@ -18,8 +18,8 @@ Map<String, dynamic> _candidate({
     'candidates': [
       <String, dynamic>{
         'content': <String, dynamic>{'parts': parts},
-        if (finishReason != null) 'finishReason': finishReason,
-        if (grounding != null) 'groundingMetadata': grounding,
+        'finishReason': ?finishReason,
+        'groundingMetadata': ?grounding,
       },
     ],
   };

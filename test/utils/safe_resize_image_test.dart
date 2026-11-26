@@ -179,7 +179,7 @@ void main() {
             width: 32,
             height: 32,
           ),
-          errorBuilder: (_, __, ___) => const Text('decode-error'),
+          errorBuilder: (_, _, _) => const Text('decode-error'),
         ),
       ),
     );

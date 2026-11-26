@@ -612,7 +612,7 @@ class _ProgressCardState extends State<_ProgressCard> {
         ? l10n.apkAnalysisDone(progress.stage)
         : [
             l10n.apkAnalysisProgress(progress.percent, progress.stage),
-            if (soText != null) soText,
+            ?soText,
           ].join('  ·  ');
     return SettingsSectionCard(
       children: [

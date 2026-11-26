@@ -375,23 +375,20 @@ Future<File> _createSqliteBackupFixture({
     jsonEncode({
       'format': 'kelivo-backup',
       'formatVersion': formatVersionOverride ?? 2,
-      if (minimumReadableFormatOverride != null)
-        'minimumReadableFormatVersion': minimumReadableFormatOverride,
+      'minimumReadableFormatVersion': ?minimumReadableFormatOverride,
       'payloadKind': 'sqlite',
       'createdAtUtc': '2026-07-09T00:00:00.000Z',
       'appVersion': '1.0.0-test+1',
       'includeChats': true,
       'includeFiles': includeFiles,
       'secretsIncluded': secretsIncluded,
-      if (businessEntityRowIds != null)
-        'businessEntityRowIds': businessEntityRowIds,
+      'businessEntityRowIds': ?businessEntityRowIds,
       ...extraManifestFields,
       'database': {
         ...extraManifestDatabaseFields,
         'entry': 'database/kelivo.db',
         'schemaVersion': schemaVersionOverride ?? snapshotInfo.schemaVersion,
-        if (minimumReadableOverride != null)
-          SchemaMigrations.minimumReadableManifestKey: minimumReadableOverride,
+        SchemaMigrations.minimumReadableManifestKey: ?minimumReadableOverride,
         'conversationCount': snapshotInfo.conversationCount,
         'messageCount': snapshotInfo.messageCount,
       },

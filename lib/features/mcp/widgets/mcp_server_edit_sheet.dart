@@ -674,7 +674,7 @@ class _McpServerEditSheetState extends State<_McpServerEditSheet>
                       if (isEdit) ...[
                         AnimatedBuilder(
                           animation: _tab!,
-                          builder: (_, __) {
+                          builder: (_, _) {
                             final idx = _tab!.index;
                             if (idx == 0) {
                               return _basicForm();

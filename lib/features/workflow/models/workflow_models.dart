@@ -261,12 +261,12 @@ class WorkflowDefinition {
       nodes: <WorkflowNode>[
         if (raw['nodes'] is List)
           for (final entry in raw['nodes'] as List)
-            if (WorkflowNode.fromJson(entry) case final node?) node,
+            ?WorkflowNode.fromJson(entry),
       ],
       edges: <WorkflowEdge>[
         if (raw['edges'] is List)
           for (final entry in raw['edges'] as List)
-            if (WorkflowEdge.fromJson(entry) case final edge?) edge,
+            ?WorkflowEdge.fromJson(entry),
       ],
       updatedAt: (raw['updatedAt'] as num?)?.toInt() ?? 0,
       // 缺键回落为开（老数据默认可用，与「缺键回落为开」的助手开关同纪律）。

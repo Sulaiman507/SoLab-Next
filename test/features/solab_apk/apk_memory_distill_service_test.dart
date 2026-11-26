@@ -60,7 +60,7 @@ void main() {
     extraJson: {
       'title': title,
       'fingerprint': {
-        if (appId != null) 'appId': appId,
+        'appId': ?appId,
         'vendors': <String>['admob'],
         'shell': <String>['360'],
         'engine': 'native',
@@ -69,7 +69,7 @@ void main() {
       'timestamp': timestamp,
       if (pitfall.isNotEmpty) 'pitfall': pitfall,
       if (targets.isNotEmpty) 'targets': targets,
-      if (workspaceId != null) 'workspaceId': workspaceId,
+      'workspaceId': ?workspaceId,
     },
     createdAt: DateTime.utc(2026),
     updatedAt: DateTime.utc(2026),

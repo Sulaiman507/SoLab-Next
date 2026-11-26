@@ -1326,7 +1326,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       if (!emitted.add(publishedName)) continue;
       final entry = <String, dynamic>{
         'name': publishedName,
-        if (_titleOf(internalName) case final title?) 'title': title,
+        'title': ?_titleOf(internalName),
         'description': function['description'].toString().replaceAll(
           'analyzer.',
           'analyzer_',
@@ -2443,7 +2443,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     if (_computeOnlyToolIds.contains(name) || _deviceIoToolIds.contains(name)) {
       final laneFreeTask = task();
       // 超时后底层 Future 仍可能以错误收尾，显式吞掉避免未处理异常。
-      laneFreeTask.then((_) {}, onError: (Object _, StackTrace __) {});
+      laneFreeTask.then((_) {}, onError: (Object _, StackTrace _) {});
       return laneFreeTask.timeout(_toolTimeoutFor(name, args));
     }
     final gateIndex = isReadOnly ? readGateIndex! : -1;
@@ -2472,7 +2472,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           settle();
           _releaseHeavyHold(heavyHold);
         },
-        onError: (Object _, StackTrace __) {
+        onError: (Object _, StackTrace _) {
           settle();
           _releaseHeavyHold(heavyHold);
         },
@@ -2865,7 +2865,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         'recoverable': ToolErrorPolicy.recoverableFor(normalized),
         'retrySameArguments': false,
       },
-      'nextActions': <dynamic>[if (action != null) action],
+      'nextActions': <dynamic>[?action],
     }, tool: tool));
   }
 
@@ -2915,7 +2915,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       case 'loop_detected':
         return <String, dynamic>{
           'action': 'change_evidence',
-          if (tool != null) 'tool': tool,
+          'tool': ?tool,
           'reason': 'Same parameters already ran inside the sliding window: change parameters / address / page cursor / analysis path, or use the existing result; do not resend as-is.',
         };
       case 'tool_not_found':
@@ -2948,7 +2948,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       case 'task_not_found':
         return <String, dynamic>{
           'action': 'restart',
-          if (tool != null) 'tool': tool,
+          'tool': ?tool,
           'reason': 'Task finished and was reclaimed (or the taskId is wrong): confirm, then restart the original call.',
         };
       case 'missing_argument':
@@ -2957,7 +2957,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       case 'invalid_args':
         return <String, dynamic>{
           'action': 'fix_argument',
-          if (tool != null) 'tool': tool,
+          'tool': ?tool,
           'reason': 'Fix the parameters using parameter/expected/allowedValues, then retry the same tool.',
         };
       case 'confirmation_required':
@@ -2965,7 +2965,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       case 'preview_token_required':
         return <String, dynamic>{
           'action': 'preview_then_apply',
-          if (tool != null) 'tool': tool,
+          'tool': ?tool,
           'reason':
               'Write tools need a preview before landing: use dryRun=true to get a preview and previewToken (when the user has explicitly authorized this exact change, '
               'you may add applyAfterPreview=true in the same dryRun=true call to finish in one step), '
@@ -3010,13 +3010,13 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       case 'tool_failed':
         return <String, dynamic>{
           'action': 'retry_or_report',
-          if (tool != null) 'tool': tool,
+          'tool': ?tool,
           'reason': 'Internal tool error (not a parameter problem): fix the input and retry once; after two consecutive failures, switch implementation path and report a defect.',
         };
       case 'no_match':
         return <String, dynamic>{
           'action': 'change_evidence',
-          if (tool != null) 'tool': tool,
+          'tool': ?tool,
           'reason':
               '0 hits: change keywords, relax matchType from Equals to Contains, or switch evidence dimension; do not resend as-is.',
         };
@@ -3472,7 +3472,7 @@ class _McpToolTask {
       'tool': tool,
       'status': status.name,
       'phase': phase,
-      if (progressPercent != null) 'progressPercent': progressPercent,
+      'progressPercent': ?progressPercent,
       if (status == _McpTaskStatus.running) 'progressIndeterminate': true,
       'elapsedMs': end.difference(createdAt).inMilliseconds,
       if (action != null) 'action': action,

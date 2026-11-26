@@ -545,9 +545,9 @@ Stream<StreamChunk> sendOpenAIStream(
       'input': input,
       'stream': stream,
       if (instructions.isNotEmpty) 'instructions': instructions,
-      if (temperature != null) 'temperature': temperature,
-      if (topP != null) 'top_p': topP,
-      if (maxTokens != null) 'max_output_tokens': maxTokens,
+      'temperature': ?temperature,
+      'top_p': ?topP,
+      'max_output_tokens': ?maxTokens,
       if (toolList.isNotEmpty) 'tools': toResponsesToolsFormat(toolList),
       if (toolList.isNotEmpty) 'tool_choice': 'auto',
     };
@@ -611,8 +611,8 @@ Stream<StreamChunk> sendOpenAIStream(
       'model': upstreamModelId,
       'messages': mm,
       'stream': stream,
-      if (temperature != null) 'temperature': temperature,
-      if (topP != null) 'top_p': topP,
+      'temperature': ?temperature,
+      'top_p': ?topP,
       if (tools != null && tools.isNotEmpty)
         'tools': cleanToolsForCompatibility(tools),
       if (tools != null && tools.isNotEmpty) 'tool_choice': 'auto',

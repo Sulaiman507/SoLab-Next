@@ -283,7 +283,7 @@ void main() {
                     conversationId: 'c1',
                   ),
                   showModelIcon: false,
-                  onRecoveredAskUserAnswer: (_, __) async {},
+                  onRecoveredAskUserAnswer: (_, _) async {},
                   toolParts: const [part],
                 );
               },
@@ -526,7 +526,7 @@ void main() {
                     isStreaming: true,
                   ),
                   showModelIcon: false,
-                  onRecoveredAskUserAnswer: (_, __) async {},
+                  onRecoveredAskUserAnswer: (_, _) async {},
                   toolParts: const [part],
                 );
               },

@@ -16,7 +16,7 @@ SseEvent _chatChoice({Map<String, dynamic>? delta, String? finishReason}) {
   return _json(<String, dynamic>{
     'choices': [
       <String, dynamic>{
-        if (delta != null) 'delta': delta,
+        'delta': ?delta,
         'finish_reason': finishReason,
       },
     ],

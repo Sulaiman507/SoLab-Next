@@ -109,7 +109,7 @@ graph TD; A-->B
                     key: hostKey,
                     builder: (_) => ValueListenableBuilder(
                       valueListenable: showExport,
-                      builder: (_, show, __) => show
+                      builder: (_, show, _) => show
                           ? ExportCaptureScope(
                               enabled: true,
                               child: MarkdownWithCodeHighlight(text: markdown),

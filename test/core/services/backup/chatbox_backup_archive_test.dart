@@ -513,7 +513,7 @@ Uint8List _encodeChatboxZipV2({
       if (settings != null) 'setting',
       if (session != null) 'conversations',
     ],
-    'data': {if (settingsDesc != null) 'settings': settingsDesc},
+    'data': {'settings': ?settingsDesc},
     'sessions': sessionEntries,
     'resources': resourceEntries,
     'warnings': <dynamic>[],

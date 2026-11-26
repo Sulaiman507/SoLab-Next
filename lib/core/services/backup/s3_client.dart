@@ -741,8 +741,7 @@ class S3BackupClient {
           'list-type': '2',
           if (prefix.isNotEmpty) 'prefix': prefix,
           'max-keys': '1000',
-          if (continuationToken != null)
-            'continuation-token': continuationToken,
+          'continuation-token': ?continuationToken,
         },
         cancelToken: cancelToken,
       );

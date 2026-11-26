@@ -53,7 +53,7 @@ Future<bool?> _openDialog(
     barrierDismissible: true,
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.25),
     barrierLabel: 'model-spec-edit-dialog',
-    pageBuilder: (ctx, _, __) => _ModelSpecEditDialogBody(
+    pageBuilder: (ctx, _, _) => _ModelSpecEditDialogBody(
       providerKey: providerKey,
       modelKey: modelKey,
       isNew: isNew,

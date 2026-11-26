@@ -44,7 +44,7 @@ Future<T?> showAppDialog<T>(
     barrierDismissible: dismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.25),
-    pageBuilder: (ctx, _, __) {
+    pageBuilder: (ctx, _, _) {
       final cs = Theme.of(ctx).colorScheme;
       final isDark = Theme.of(ctx).brightness == Brightness.dark;
       return PopScope(

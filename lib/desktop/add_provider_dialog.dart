@@ -19,7 +19,7 @@ Future<String?> showDesktopAddProviderDialog(BuildContext context) async {
     barrierDismissible: true,
     barrierLabel: 'add-provider-dialog',
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.25),
-    pageBuilder: (ctx, _, __) => const _AddProviderDialogBody(),
+    pageBuilder: (ctx, _, _) => const _AddProviderDialogBody(),
     transitionBuilder: (ctx, anim, _, child) {
       final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
       return FadeTransition(
@@ -396,7 +396,7 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: AnimatedBuilder(
                       animation: _tab,
-                      builder: (_, __) {
+                      builder: (_, _) {
                         final idx = _tab.index;
                         return ListView(
                           children: [

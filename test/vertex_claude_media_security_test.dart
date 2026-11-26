@@ -31,7 +31,7 @@ class _VertexMediaHttpOverrides extends HttpOverrides {
   HttpClient createHttpClient(SecurityContext? context) {
     final client = super.createHttpClient(context);
     client.connectionTimeout = const Duration(milliseconds: 500);
-    client.badCertificateCallback = (_, __, ___) => true;
+    client.badCertificateCallback = (_, _, _) => true;
     client.findProxy = (uri) {
       final host = uri.host.toLowerCase();
       final isMediaHost =

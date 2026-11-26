@@ -45,7 +45,7 @@ void main() {
                   'type': 'kimi',
                   'id': 'kimi',
                   'apiKey': 'key',
-                  if (mode != null) 'mode': mode,
+                  'mode': ?mode,
                 })
                 as KimiOptions;
         expect(restored.mode, 'pro');

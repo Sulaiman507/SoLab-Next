@@ -368,9 +368,8 @@ final class StartupFailureReport {
         details: {
           'result code':
               '${error.resultCode} (extended ${error.extendedResultCode})',
-          if (error.explanation case final explanation?)
-            'explanation': explanation,
-          if (error.operation case final operation?) 'operation': operation,
+          'explanation': ?error.explanation,
+          'operation': ?error.operation,
           if (error.causingStatement case final statement?)
             'statement': _shorten(statement, 400),
           // Values are deliberately omitted: statement parameters can carry

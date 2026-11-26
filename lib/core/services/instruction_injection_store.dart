@@ -216,7 +216,7 @@ class InstructionInjectionStore extends JsonBlobStore<InstructionInjection> {
     };
     return [
       for (final id in ids)
-        if (byId[id] case final item?) item,
+        ?byId[id],
     ];
   }
 

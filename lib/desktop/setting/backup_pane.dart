@@ -1655,7 +1655,7 @@ class _RemoteBackupsDialogState extends State<_RemoteBackupsDialog> {
                           controller: _controller,
                           primary: false,
                           itemCount: _items.length,
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const SizedBox(height: 8),
                           itemBuilder: (ctx, i) {
                             final it = _items[i];

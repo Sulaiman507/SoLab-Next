@@ -23,7 +23,7 @@ Future<void> showModelFetchDialog(
     barrierDismissible: true,
     barrierLabel: 'model-fetch-dialog',
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.25),
-    pageBuilder: (ctx, _, __) {
+    pageBuilder: (ctx, _, _) {
       return _ModelFetchDialogBody(
         providerKey: providerKey,
         providerDisplayName: providerDisplayName,

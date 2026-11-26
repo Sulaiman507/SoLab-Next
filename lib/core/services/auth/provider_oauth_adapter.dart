@@ -117,11 +117,11 @@ ProviderOAuthException _requestFailure(
       oauthString(error['type']) ??
       oauthString(data['error']);
   final messages = <String>{
-    if (oauthString(data['message']) case final value?) value,
-    if (oauthString(error['message']) case final value?) value,
-    if (oauthString(error['error_description']) case final value?) value,
-    if (oauthString(data['detail']) case final value?) value,
-    if (oauthString(data['error_description']) case final value?) value,
+    ?oauthString(data['message']),
+    ?oauthString(error['message']),
+    ?oauthString(error['error_description']),
+    ?oauthString(data['detail']),
+    ?oauthString(data['error_description']),
   };
   var quotaExceeded = {
     'insufficient_quota',
@@ -154,9 +154,9 @@ ProviderOAuthException _requestFailure(
         credentials.refreshToken,
       ],
       ...secrets,
-      if (oauthString(data['access_token']) case final token?) token,
-      if (oauthString(data['refresh_token']) case final token?) token,
-      if (oauthString(data['id_token']) case final token?) token,
+      ?oauthString(data['access_token']),
+      ?oauthString(data['refresh_token']),
+      ?oauthString(data['id_token']),
     ]) {
       if (secret.isNotEmpty) value = value.replaceAll(secret, '[redacted]');
     }
@@ -430,8 +430,7 @@ class ChatGptOAuthAdapter extends ProviderOAuthAdapter {
   @override
   Map<String, String> headers(ProviderOAuthCredentials credentials) => {
     ...super.headers(credentials),
-    if (credentials.accountId case final accountId?)
-      'chatgpt-account-id': accountId,
+    'chatgpt-account-id': ?credentials.accountId,
     'originator': 'kelivo',
     'version': codexClientVersion,
     'User-Agent': 'Kelivo',
@@ -778,9 +777,7 @@ class GrokOAuthAdapter extends ProviderOAuthAdapter {
         final levels = <String>[
           if (efforts is List)
             for (final effort in efforts)
-              if (oauthString(effort is Map ? effort['value'] : effort)
-                  case final value?)
-                value,
+              ?oauthString(effort is Map ? effort['value'] : effort),
         ];
         // Prefer Grok Build metadata for models present in both catalogs.
         models.putIfAbsent(
@@ -788,7 +785,7 @@ class GrokOAuthAdapter extends ProviderOAuthAdapter {
           () => {
             ...row.cast<String, dynamic>(),
             'id': id,
-            if (contextWindow != null) 'context_window': contextWindow,
+            'context_window': ?contextWindow,
             if (levels.isNotEmpty) 'supported_reasoning_levels': levels,
           },
         );
@@ -842,7 +839,7 @@ class KimiOAuthAdapter extends ProviderOAuthAdapter {
     'X-Msh-Version': '1.0',
     'X-Msh-Device-Name': 'Kelivo',
     'X-Msh-Device-Model': Platform.operatingSystem,
-    if (deviceId != null) 'X-Msh-Device-Id': deviceId,
+    'X-Msh-Device-Id': ?deviceId,
   };
 
   @override

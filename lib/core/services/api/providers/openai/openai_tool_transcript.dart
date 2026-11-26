@@ -61,7 +61,7 @@ List<Map<String, dynamic>> openaiToolCallMaps(List<EmitToolCall> calls) {
         'name': call.name,
         'arguments': jsonEncode(call.arguments),
       },
-      if (extra != null) 'extra_content': extra,
+      'extra_content': ?extra,
     });
   }
   return out;

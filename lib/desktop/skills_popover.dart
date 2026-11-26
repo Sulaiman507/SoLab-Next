@@ -43,7 +43,7 @@ Future<void> showDesktopSkillsPopover(
         assistant: assistant,
       ),
     ),
-    transitionBuilder: (_, __, ___, child) => child,
+    transitionBuilder: (_, _, _, child) => child,
   );
   if (manage == true && context.mounted) {
     await openSkillsPage(context);

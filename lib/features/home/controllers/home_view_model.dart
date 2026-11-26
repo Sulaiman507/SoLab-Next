@@ -1095,7 +1095,7 @@ class HomeViewModel extends ChangeNotifier {
       );
       await Future.wait([
         _chatController.setCurrentConversationAndLoad(convo),
-        if (assistantSwitch != null) assistantSwitch,
+        ?assistantSwitch,
       ]);
       _streamController.clearGeminiThoughtSigs();
       // Arm the new list's initial position before listeners can paint it with

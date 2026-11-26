@@ -86,8 +86,8 @@ class WorkspaceChannel {
   }) async {
     final raw = await _invoke('ptyOpen', {
       'sessionId': sessionId,
-      if (rootfsDir != null) 'rootfsDir': rootfsDir,
-      if (tmpDir != null) 'tmpDir': tmpDir,
+      'rootfsDir': ?rootfsDir,
+      'tmpDir': ?tmpDir,
       'cwd': cwd,
       'env': env,
       'binds': [for (final bind in binds) bind.toMap()],
@@ -180,12 +180,12 @@ class WorkspaceChannel {
   }) async {
     await _invoke('patchRootfs', {
       'rootfsDir': rootfsDir,
-      if (aptMirrorBaseUrl != null) 'aptMirrorBaseUrl': aptMirrorBaseUrl,
+      'aptMirrorBaseUrl': ?aptMirrorBaseUrl,
       'arch': arch,
       'gids': gids,
       'ubuntuCodename': ubuntuCodename,
-      if (dnsServers != null) 'dnsServers': dnsServers,
-      if (hostname != null) 'hostname': hostname,
+      'dnsServers': ?dnsServers,
+      'hostname': ?hostname,
     });
   }
 

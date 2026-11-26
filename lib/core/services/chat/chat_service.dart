@@ -3199,7 +3199,7 @@ class ChatService extends ChangeNotifier {
     _draftConversations.remove(conversationId);
     _conversationsCache[conversationId] = result.conversation;
     final messages = [
-      if (result.userMessage case final userMessage?) userMessage,
+      ?result.userMessage,
       result.assistantMessage,
     ];
     if (result.userMessage case final userMessage?

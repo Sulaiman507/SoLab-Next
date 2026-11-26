@@ -292,7 +292,7 @@ class ApkAnalysisGuard {
             (failedPayload && _blockedWords.hasMatch(result));
         return jsonEncode(<String, dynamic>{
           ...compacted,
-          if (recovery != null) 'recovery': recovery,
+          'recovery': ?recovery,
           if (needsGuard)
             'analysisGuard': _guardSnapshot(includeElapsed: false),
         });
@@ -399,7 +399,7 @@ class ApkAnalysisGuard {
   }
 
   String? _firstBlockedTrack() {
-    final ordered = <String>[if (_lastTrack != null) _lastTrack!, ..._tracks];
+    final ordered = <String>[?_lastTrack, ..._tracks];
     for (final track in ordered) {
       final status = _reportStatus[track];
       if (status != null && _blockedStatuses.contains(status)) {

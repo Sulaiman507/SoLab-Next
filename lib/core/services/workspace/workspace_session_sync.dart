@@ -50,7 +50,7 @@ Future<T> _serializeSessionMutation<T>(
   final result = (_syncTails[key] ?? Future<void>.value()).then(
     (_) => action(),
   );
-  final tail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+  final tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
   _syncTails[key] = tail;
   tail.then((_) {
     if (identical(_syncTails[key], tail)) _syncTails.remove(key);

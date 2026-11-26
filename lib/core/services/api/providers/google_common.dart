@@ -187,9 +187,7 @@ List<Map<String, dynamic>> _googleApiContents(
         if (content['parts'] is List)
           'parts': [
             for (final part in content['parts'] as List)
-              if ((part is Map ? _googleApiPart(part) : part)
-                  case final apiPart?)
-                apiPart,
+              ?(part is Map ? _googleApiPart(part) : part),
           ],
       },
   ];
@@ -578,10 +576,9 @@ Stream<StreamChunk> sendGoogleStream(
     );
 
     final generationConfig = <String, dynamic>{
-      if (maxTokens ?? effective.maxOutput case final resolvedMaxTokens?)
-        'maxOutputTokens': resolvedMaxTokens,
-      if (temperature != null) 'temperature': temperature,
-      if (topP != null) 'topP': topP,
+      'maxOutputTokens': ?maxTokens ?? effective.maxOutput,
+      'temperature': ?temperature,
+      'topP': ?topP,
       if (wantsImageOutput) 'responseModalities': ['TEXT', 'IMAGE'],
     };
 
@@ -595,7 +592,7 @@ Stream<StreamChunk> sendGoogleStream(
         },
       if (generationConfig.isNotEmpty) 'generationConfig': generationConfig,
       if (toolsArr.isNotEmpty) 'tools': toolsArr,
-      if (geminiToolConfig != null) 'toolConfig': geminiToolConfig,
+      'toolConfig': ?geminiToolConfig,
     };
     final spec = effective;
     applyReasoning(
@@ -1094,10 +1091,9 @@ Stream<StreamChunk> sendGoogleStream(
       lastRoundModelParts = [];
       retryMalformed = false;
       final gen = <String, dynamic>{
-        if (temperature != null) 'temperature': temperature,
-        if (topP != null) 'topP': topP,
-        if (maxTokens ?? effective.maxOutput case final resolvedMaxTokens?)
-          'maxOutputTokens': resolvedMaxTokens,
+        'temperature': ?temperature,
+        'topP': ?topP,
+        'maxOutputTokens': ?maxTokens ?? effective.maxOutput,
         if (wantsImageOutput) 'responseModalities': ['TEXT', 'IMAGE'],
       };
       final body = <String, dynamic>{
@@ -1110,7 +1106,7 @@ Stream<StreamChunk> sendGoogleStream(
           },
         if (gen.isNotEmpty) 'generationConfig': gen,
         if (toolsArr.isNotEmpty) 'tools': toolsArr,
-        if (geminiToolConfig != null) 'toolConfig': geminiToolConfig,
+        'toolConfig': ?geminiToolConfig,
       };
 
       final request = http.Request('POST', uri);
@@ -1400,7 +1396,7 @@ Stream<StreamChunk> sendGoogleStream(
             'functionResponse': {
               'name': name,
               'response': responseObj,
-              if (apiId != null) 'id': apiId,
+              'id': ?apiId,
             },
           });
           responseParts.addAll(result.googleImageParts);

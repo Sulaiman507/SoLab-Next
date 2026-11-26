@@ -517,8 +517,8 @@ Stream<StreamChunk> sendGoogleVertexClaudeStream({
         if (systemPrompt.isNotEmpty) 'system': systemPrompt,
         'messages': convo,
         'stream': stream,
-        if (temperature != null) 'temperature': temperature,
-        if (topP != null) 'top_p': topP,
+        'temperature': ?temperature,
+        'top_p': ?topP,
         if (allTools.isNotEmpty) 'tools': allTools,
         if (allTools.isNotEmpty) 'tool_choice': {'type': 'auto'},
       };

@@ -265,10 +265,10 @@ Stream<StreamChunk> runOpenAIResponsesToolFollowUps({
         if (responsesToolsSpec.isNotEmpty) 'tool_choice': 'auto',
         if (responsesInstructions.isNotEmpty)
           'instructions': responsesInstructions,
-        if (temperature != null) 'temperature': temperature,
-        if (topP != null) 'top_p': topP,
-        if (maxTokens != null) 'max_output_tokens': maxTokens,
-        if (responsesIncludeParam != null) 'include': responsesIncludeParam,
+        'temperature': ?temperature,
+        'top_p': ?topP,
+        'max_output_tokens': ?maxTokens,
+        'include': ?responsesIncludeParam,
       };
       applyOpenAIResolvedRequest(
         body2,

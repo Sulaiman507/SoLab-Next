@@ -1,10 +1,7 @@
 import 'package:dynamic_color/dynamic_color.dart';
-// Flutter 3.50 split package:flutter/material.dart into material_ui. The
-// dynamic scheme from DynamicColorBuilder is still the SDK's ColorScheme,
-// so the builders below take it as the SDK type (prefixed import) and
-// convert it to material_ui's ColorScheme after harmonizing it.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as sdk;
+// dynamic_color 2.x speaks material_ui natively: DynamicColorBuilder yields
+// material_ui ColorSchemes and its `harmonized()` extension applies to them,
+// so no SDK/material_ui conversion seam is needed anymore.
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:solab/theme/app_font_weights.dart';
@@ -152,75 +149,15 @@ TextTheme _withFontFallback(TextTheme base, List<String> fallback) {
 // }
 
 /// Convert an SDK [ColorScheme] (from DynamicColorBuilder) into the
-/// material_ui [ColorScheme] used by the theme builders, copying every
-/// color role. The three deprecated roles (background/onBackground/
-/// surfaceVariant) are omitted: material_ui derives them from
-/// surface/onSurface/surfaceContainerHighest, exactly like the SDK's
-/// own defaults, so a dynamic scheme loses nothing here.
-ColorScheme _toMaterialUiScheme(sdk.ColorScheme scheme) {
-  return ColorScheme(
-    brightness: scheme.brightness,
-    primary: scheme.primary,
-    onPrimary: scheme.onPrimary,
-    primaryContainer: scheme.primaryContainer,
-    onPrimaryContainer: scheme.onPrimaryContainer,
-    primaryFixed: scheme.primaryFixed,
-    primaryFixedDim: scheme.primaryFixedDim,
-    onPrimaryFixed: scheme.onPrimaryFixed,
-    onPrimaryFixedVariant: scheme.onPrimaryFixedVariant,
-    secondary: scheme.secondary,
-    onSecondary: scheme.onSecondary,
-    secondaryContainer: scheme.secondaryContainer,
-    onSecondaryContainer: scheme.onSecondaryContainer,
-    secondaryFixed: scheme.secondaryFixed,
-    secondaryFixedDim: scheme.secondaryFixedDim,
-    onSecondaryFixed: scheme.onSecondaryFixed,
-    onSecondaryFixedVariant: scheme.onSecondaryFixedVariant,
-    tertiary: scheme.tertiary,
-    onTertiary: scheme.onTertiary,
-    tertiaryContainer: scheme.tertiaryContainer,
-    onTertiaryContainer: scheme.onTertiaryContainer,
-    tertiaryFixed: scheme.tertiaryFixed,
-    tertiaryFixedDim: scheme.tertiaryFixedDim,
-    onTertiaryFixed: scheme.onTertiaryFixed,
-    onTertiaryFixedVariant: scheme.onTertiaryFixedVariant,
-    error: scheme.error,
-    onError: scheme.onError,
-    errorContainer: scheme.errorContainer,
-    onErrorContainer: scheme.onErrorContainer,
-    surface: scheme.surface,
-    onSurface: scheme.onSurface,
-    surfaceDim: scheme.surfaceDim,
-    surfaceBright: scheme.surfaceBright,
-    surfaceContainerLowest: scheme.surfaceContainerLowest,
-    surfaceContainerLow: scheme.surfaceContainerLow,
-    surfaceContainer: scheme.surfaceContainer,
-    surfaceContainerHigh: scheme.surfaceContainerHigh,
-    surfaceContainerHighest: scheme.surfaceContainerHighest,
-    onSurfaceVariant: scheme.onSurfaceVariant,
-    outline: scheme.outline,
-    outlineVariant: scheme.outlineVariant,
-    shadow: scheme.shadow,
-    scrim: scheme.scrim,
-    inverseSurface: scheme.inverseSurface,
-    onInverseSurface: scheme.onInverseSurface,
-    inversePrimary: scheme.inversePrimary,
-    surfaceTint: scheme.surfaceTint,
-  );
-}
+/// Harmonize a dynamic scheme (dynamic_color's `harmonized()` extension
+/// applies to material_ui's ColorScheme directly since dynamic_color 2.x).
+ColorScheme? _harmonizedScheme(ColorScheme? scheme) =>
+    scheme?.harmonized();
 
-/// Harmonize an SDK dynamic scheme and convert it to material_ui's
-/// ColorScheme. Harmonization must happen while the scheme is still the
-/// SDK type: dynamic_color's `harmonized()` extension only applies to
-/// the SDK ColorScheme, which is why material_ui's ColorScheme has no
-/// such method.
-ColorScheme? _harmonizedMaterialUiScheme(sdk.ColorScheme? scheme) =>
-    scheme == null ? null : _toMaterialUiScheme(scheme.harmonized());
-
-ThemeData buildLightTheme(sdk.ColorScheme? dynamicScheme) {
+ThemeData buildLightTheme(ColorScheme? dynamicScheme) {
   final fontFallback = _getPlatformFontFallback();
   final scheme = _withDerivedSurfaceContainers(
-    (_harmonizedMaterialUiScheme(dynamicScheme)) ??
+    (_harmonizedScheme(dynamicScheme)) ??
         const ColorScheme(
           brightness: Brightness.light,
           primary: Color(0xFF4D5C92),
@@ -308,12 +245,12 @@ ThemeData buildLightTheme(sdk.ColorScheme? dynamicScheme) {
 // New: Build themes from a provided static palette (with optional dynamic override)
 ThemeData buildLightThemeForScheme(
   ColorScheme staticScheme, {
-  sdk.ColorScheme? dynamicScheme,
+  ColorScheme? dynamicScheme,
   bool pureBackground = false,
   bool layeredSurfaces = false,
 }) {
   final fontFallback = _getPlatformFontFallback();
-  var scheme = _harmonizedMaterialUiScheme(dynamicScheme) ?? staticScheme;
+  var scheme = _harmonizedScheme(dynamicScheme) ?? staticScheme;
   if (pureBackground) {
     scheme = scheme.copyWith(
       surface: const Color(0xFFFFFFFF),
@@ -372,10 +309,10 @@ ThemeData buildLightThemeForScheme(
   );
 }
 
-ThemeData buildDarkTheme(sdk.ColorScheme? dynamicScheme) {
+ThemeData buildDarkTheme(ColorScheme? dynamicScheme) {
   final fontFallback = _getPlatformFontFallback();
   final scheme = _withDerivedSurfaceContainers(
-    (_harmonizedMaterialUiScheme(dynamicScheme)) ??
+    (_harmonizedScheme(dynamicScheme)) ??
         const ColorScheme(
           brightness: Brightness.dark,
           primary: Color(0xFFB6C4FF),
@@ -462,12 +399,12 @@ ThemeData buildDarkTheme(sdk.ColorScheme? dynamicScheme) {
 
 ThemeData buildDarkThemeForScheme(
   ColorScheme staticScheme, {
-  sdk.ColorScheme? dynamicScheme,
+  ColorScheme? dynamicScheme,
   bool pureBackground = false,
   bool layeredSurfaces = false,
 }) {
   final fontFallback = _getPlatformFontFallback();
-  var scheme = _harmonizedMaterialUiScheme(dynamicScheme) ?? staticScheme;
+  var scheme = _harmonizedScheme(dynamicScheme) ?? staticScheme;
   if (pureBackground) {
     scheme = scheme.copyWith(
       surface: const Color(0xFF000000),

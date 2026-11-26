@@ -314,7 +314,7 @@ void main() {
               recoverAdjacentJsonDataRecords: recoveryMode,
             ).listen(
               events.add,
-              onError: (Object _, StackTrace __) => errorSeen.complete(),
+              onError: (Object _, StackTrace _) => errorSeen.complete(),
             );
         input.add(source);
         await Future<void>.delayed(Duration.zero);

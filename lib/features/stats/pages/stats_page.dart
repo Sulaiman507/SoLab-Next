@@ -283,7 +283,7 @@ class _StatsPageState extends State<StatsPage> {
                   _loadingStats = false;
                 });
               },
-              onError: (Object _, StackTrace __) {
+              onError: (Object _, StackTrace _) {
                 if (!mounted || requestId != _statsRequestId) return;
                 setState(() {
                   _pendingStatsSignature = null;

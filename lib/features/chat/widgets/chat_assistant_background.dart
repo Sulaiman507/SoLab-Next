@@ -57,7 +57,7 @@ class ChatAssistantBackground extends StatelessWidget {
         imageWidget = Image.network(
           bg,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
         );
       } else {
         provider = NetworkImage(bg);

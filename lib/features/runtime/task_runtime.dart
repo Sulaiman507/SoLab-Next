@@ -459,7 +459,7 @@ class TaskRuntime {
         'tool': tool,
         'cost': cost,
         if (arguments.isNotEmpty) 'args': arguments,
-        if (errorCode != null) 'errorCode': errorCode,
+        'errorCode': ?errorCode,
         ...extra,
       },
       createdAt: _now(),

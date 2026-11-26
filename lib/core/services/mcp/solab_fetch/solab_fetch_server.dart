@@ -424,7 +424,7 @@ class SolabFetchMcpServerEngine {
   }
 
   Map<String, dynamic> _ok(dynamic id, {required Map<String, dynamic> result}) {
-    return {'jsonrpc': '2.0', if (id != null) 'id': id, 'result': result};
+    return {'jsonrpc': '2.0', 'id': ?id, 'result': result};
   }
 
   Map<String, dynamic> _error(
@@ -434,7 +434,7 @@ class SolabFetchMcpServerEngine {
   }) {
     return {
       'jsonrpc': '2.0',
-      if (id != null) 'id': id,
+      'id': ?id,
       'error': {'code': code, 'message': message},
     };
   }

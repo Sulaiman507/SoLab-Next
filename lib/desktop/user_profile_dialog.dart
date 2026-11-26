@@ -22,7 +22,7 @@ Future<void> showUserProfileDialog(BuildContext context) async {
     barrierDismissible: true,
     barrierLabel: 'user-profile-dialog',
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.25),
-    pageBuilder: (ctx, _, __) {
+    pageBuilder: (ctx, _, _) {
       return const _UserProfileDialogBody();
     },
     transitionBuilder: (ctx, anim, _, child) {
@@ -94,7 +94,7 @@ class _UserProfileDialogBodyState extends State<_UserProfileDialogBody> {
           width: 84,
           height: 84,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _initialAvatar(up.name, cs, size: 84),
+          errorBuilder: (_, _, _) => _initialAvatar(up.name, cs, size: 84),
         ),
       );
     } else if (type == 'file' && value != null && value.isNotEmpty) {

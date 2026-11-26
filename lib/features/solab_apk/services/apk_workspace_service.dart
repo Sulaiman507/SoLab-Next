@@ -652,7 +652,7 @@ class ApkWorkspaceService {
             'activeApkDiffers': normalizedCurrentPath != normalizedSourcePath,
             'reportLastModified': expectedModified,
             'currentLastModified': stat.modified.millisecondsSinceEpoch,
-            if (expectedSize != null) 'reportSize': expectedSize,
+            'reportSize': ?expectedSize,
             'currentSize': stat.size,
           };
           if (stat.modified.millisecondsSinceEpoch != expectedModified ||
@@ -686,7 +686,7 @@ class ApkWorkspaceService {
           'lineageKind': lineageArtifact['kind'],
           'reportLastModified': expectedModified,
           'currentLastModified': stat.modified.millisecondsSinceEpoch,
-          if (expectedSize != null) 'reportSize': expectedSize,
+          'reportSize': ?expectedSize,
           'currentSize': stat.size,
         };
         if (stat.modified.millisecondsSinceEpoch != expectedModified ||
@@ -737,7 +737,7 @@ class ApkWorkspaceService {
           'path': currentPath,
           'reportLastModified': expectedModified,
           'currentLastModified': stat.modified.millisecondsSinceEpoch,
-          if (expectedSize != null) 'reportSize': expectedSize,
+          'reportSize': ?expectedSize,
           'currentSize': stat.size,
         };
         if (stat.modified.millisecondsSinceEpoch != expectedModified ||
@@ -765,7 +765,7 @@ class ApkWorkspaceService {
       'reportAnalysisVersion': reportVersion,
       'currentAnalysisVersion': current,
       'fileReason': fileReason,
-      if (fileFingerprint != null) 'fileFingerprint': fileFingerprint,
+      'fileFingerprint': ?fileFingerprint,
       if (status == 'stale')
         'action': fileReason == 'source_content_changed'
             ? '⚠️ The current file content fingerprint does not match the report record (mtime/size unchanged but content replaced — most likely a toolchain product copied back to the same path). Do not treat this file as the original package and reuse the old report; confirm the file identity first (get_apk_project_info artifactIdentity or get_apk_patch_memory lookupArtifactPath), '
@@ -783,12 +783,12 @@ class ApkWorkspaceService {
     final savedAt = (report['reportSavedAt'] as num?)?.toInt();
     final sourceId = (report['reportConversationId'] as String?)?.trim();
     return {
-      if (savedAt != null) 'reportSavedAt': savedAt,
+      'reportSavedAt': ?savedAt,
       if (savedAt != null)
         'reportSavedAtHuman': DateTime.fromMillisecondsSinceEpoch(
           savedAt,
         ).toLocal().toString().substring(0, 19),
-      if (sourceId != null) 'reportConversationId': sourceId,
+      'reportConversationId': ?sourceId,
     };
   }
 

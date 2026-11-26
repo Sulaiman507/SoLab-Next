@@ -283,7 +283,7 @@ class ClaudeOAuthAdapter extends ProviderOAuthAdapter {
       final url = Uri.parse('${provider.baseUrl}/models').replace(
         queryParameters: {
           'limit': '1000',
-          if (cursor != null) 'after_id': cursor,
+          'after_id': ?cursor,
         },
       );
       final response = await wire.request(

@@ -3778,7 +3778,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
         controller: controller,
         padding: padding ?? EdgeInsets.zero,
         children: [
-          if (leading != null) leading,
+          ?leading,
           const _ConversationListSkeleton(),
         ],
       );

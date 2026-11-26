@@ -338,7 +338,7 @@ Future<bool?> _confirmDeleteDesktop(BuildContext context) async {
     barrierLabel: 'assistant-delete',
     barrierColor: cs.scrim.withValues(alpha: 0.15),
     transitionDuration: const Duration(milliseconds: 160),
-    pageBuilder: (ctx, _, __) {
+    pageBuilder: (ctx, _, _) {
       final dialog = Material(
         color: Colors.transparent,
         child: Center(

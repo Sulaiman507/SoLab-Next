@@ -36,7 +36,7 @@ Future<void> showOAuthProviderDetails(
       barrierDismissible: true,
       barrierLabel: 'oauth-account',
       barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: .25),
-      pageBuilder: (context, _, __) => Center(
+      pageBuilder: (context, _, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -55,11 +55,11 @@ Future<void> showOAuthProviderDetails(
   } else {
     await Navigator.of(context).push<void>(
       PageRouteBuilder(
-        pageBuilder: (_, animation, __) => OAuthProviderDetailPage(
+        pageBuilder: (_, animation, _) => OAuthProviderDetailPage(
           providerId: providerId,
           startLogin: startLogin,
         ),
-        transitionsBuilder: (_, animation, __, child) => SlideTransition(
+        transitionsBuilder: (_, animation, _, child) => SlideTransition(
           position: animation.drive(
             Tween(
               begin: const Offset(1, 0),

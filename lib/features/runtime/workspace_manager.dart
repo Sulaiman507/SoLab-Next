@@ -272,7 +272,7 @@ class WorkspaceManager {
     // 硬上限：保护最新绑定（活跃任务）与最新未绑定样例，其余最旧优先回收。
     final protected = <String>{
       if (retained.isNotEmpty) retained.first.id,
-      if (newestUnboundKept != null) newestUnboundKept,
+      ?newestUnboundKept,
     };
     var retainedBytes = retained.fold<int>(0, (sum, e) => sum + e.bytes);
     for (var i = retained.length - 1; i >= 0 && retainedBytes > maxTotalBytes; i--) {

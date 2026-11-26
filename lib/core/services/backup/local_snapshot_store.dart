@@ -303,7 +303,7 @@ final class LocalSnapshotStore {
         'bytes': bytes,
         'conversationCount': conversationCount,
         'messageCount': messageCount,
-        if (appVersion != null) 'appVersion': appVersion,
+        'appVersion': ?appVersion,
       }),
       flush: true,
     );

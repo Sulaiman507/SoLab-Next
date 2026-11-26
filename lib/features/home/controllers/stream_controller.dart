@@ -410,7 +410,7 @@ class StreamController {
       'v': 2,
       'segments': list,
       if (splits != null) 'contentSplits': splits.toJson(),
-      if (reasoningDetails != null) 'reasoningDetails': reasoningDetails,
+      'reasoningDetails': ?reasoningDetails,
     });
   }
 

@@ -590,7 +590,7 @@ void main() {
               },
             },
           ],
-          onToolCall: (_, __, {toolCallId}) async => 'ok',
+          onToolCall: (_, _, {toolCallId}) async => 'ok',
         ).toList();
 
         expect(requestBodies, hasLength(2));
@@ -724,7 +724,7 @@ void main() {
               },
             },
           ],
-          onToolCall: (_, __, {toolCallId}) async => 'ok',
+          onToolCall: (_, _, {toolCallId}) async => 'ok',
         ).toList();
 
         expect(requestBodies, hasLength(2));
@@ -837,7 +837,7 @@ void main() {
             },
           },
         ],
-        onToolCall: (_, __, {toolCallId}) async => 'ok',
+        onToolCall: (_, _, {toolCallId}) async => 'ok',
       ).toList();
 
       expect(requestBodies, hasLength(2));
@@ -963,7 +963,7 @@ void main() {
               },
             },
           ],
-          onToolCall: (_, __, {toolCallId}) async => 'ok',
+          onToolCall: (_, _, {toolCallId}) async => 'ok',
         ).toList();
 
         expect(requestBodies, hasLength(2));

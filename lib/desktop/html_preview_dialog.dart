@@ -279,7 +279,7 @@ extension _ConsoleDialogExt on _HtmlPreviewDialogState {
       barrierDismissible: true,
       barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.25),
       barrierLabel: 'console-logs',
-      pageBuilder: (ctx, _, __) => _ConsoleDialog(
+      pageBuilder: (ctx, _, _) => _ConsoleDialog(
         title: l10n.messageWebViewConsoleLogs,
         messages: List<_ConsoleMessage>.from(_console),
       ),

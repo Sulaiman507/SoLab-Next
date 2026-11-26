@@ -849,7 +849,7 @@ class _SettingsSection extends StatelessWidget {
                   ),
                 ),
               ),
-              if (titleTrailing != null) titleTrailing!,
+              ?titleTrailing,
             ],
           ),
         ),

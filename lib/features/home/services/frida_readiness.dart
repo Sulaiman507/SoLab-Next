@@ -61,7 +61,7 @@ abstract final class FridaReadiness {
       if (client.isNotEmpty) 'sandboxClientVersion': client,
       if (gadgetSha256 != null && gadgetSha256.isNotEmpty)
         'gadgetSha256': gadgetSha256,
-      if (versionSkew != null) 'versionSkew': versionSkew,
+      'versionSkew': ?versionSkew,
       'archivePresent': archivePresent,
       'sides': const <String, Object?>{
         'deviceGadget':

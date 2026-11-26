@@ -18,8 +18,8 @@ Map<String, dynamic> _choice({
   return <String, dynamic>{
     'choices': [
       <String, dynamic>{
-        if (delta != null) 'delta': delta,
-        if (message != null) 'message': message,
+        'delta': ?delta,
+        'message': ?message,
         'finish_reason': finishReason,
       },
     ],
