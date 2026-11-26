@@ -3907,8 +3907,9 @@ class _NullDigestOutputStream extends OutputStream {
     }
   }
 
-  /// Not an override: no base class declares this; it is the LZ back-reference
-  /// emitter used by the decompressor at the call site.
+  /// LZ back-reference emitter used by the decompressor at the call site.
+  /// (Overrides [OutputStream.writeBackReference] since archive 4.7.)
+  @override
   void writeBackReference(int distance, int count) {
     var remaining = count;
     while (remaining > 0) {
