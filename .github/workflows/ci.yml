@@ -80,15 +80,6 @@ jobs:
         with:
           flutter-version: '3.50.1'
           cache: true
-      - name: Install Android API 37 platform
-        # compileSdk is 37 (permission_handler_android 14.x requires it);
-        # the runner image may not ship the platform yet, so install it
-        # when missing. No-op when already present.
-        shell: bash
-        run: |
-          if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
-            echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
-          fi
       - name: Inject fallback stub
         # Build M2: same stub as the analyze job — the file is gitignored
         # (local-only) but imported unconditionally; keep both jobs identical.
