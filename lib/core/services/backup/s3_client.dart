@@ -547,11 +547,11 @@ class S3BackupClient {
     try {
       final doc = XmlDocument.parse(res.body);
       final code = doc
-          .findAllElements('Code', namespace: '*')
+          .findAllElements('Code', namespaceUri: '*')
           .map((e) => e.innerText.trim())
           .firstWhere((s) => s.isNotEmpty, orElse: () => '');
       final msg = doc
-          .findAllElements('Message', namespace: '*')
+          .findAllElements('Message', namespaceUri: '*')
           .map((e) => e.innerText.trim())
           .firstWhere((s) => s.isNotEmpty, orElse: () => '');
       final parts = <String>[
@@ -571,7 +571,7 @@ class S3BackupClient {
     try {
       final doc = XmlDocument.parse(res.body);
       return doc
-          .findAllElements('Code', namespace: '*')
+          .findAllElements('Code', namespaceUri: '*')
           .map((e) => e.innerText.trim())
           .firstWhere((s) => s.isNotEmpty, orElse: () => '');
     } catch (_) {
@@ -750,12 +750,12 @@ class S3BackupClient {
       }
 
       final doc = XmlDocument.parse(res.body);
-      for (final c in doc.findAllElements('Contents', namespace: '*')) {
-        final key = c.getElement('Key', namespace: '*')?.innerText ?? '';
+      for (final c in doc.findAllElements('Contents', namespaceUri: '*')) {
+        final key = c.getElement('Key', namespaceUri: '*')?.innerText ?? '';
         if (key.trim().isEmpty) continue;
-        final sizeStr = c.getElement('Size', namespace: '*')?.innerText ?? '0';
+        final sizeStr = c.getElement('Size', namespaceUri: '*')?.innerText ?? '0';
         final mtimeStr =
-            c.getElement('LastModified', namespace: '*')?.innerText ?? '';
+            c.getElement('LastModified', namespaceUri: '*')?.innerText ?? '';
         final size = int.tryParse(sizeStr.trim()) ?? 0;
         final mtime = _parseDateTime(mtimeStr);
         final name = _displayNameFromKey(key);
@@ -777,12 +777,12 @@ class S3BackupClient {
 
       final isTruncated =
           doc
-              .findAllElements('IsTruncated', namespace: '*')
+              .findAllElements('IsTruncated', namespaceUri: '*')
               .map((e) => e.innerText.trim().toLowerCase())
               .firstWhere((s) => s.isNotEmpty, orElse: () => 'false') ==
           'true';
       final nextToken = doc
-          .findAllElements('NextContinuationToken', namespace: '*')
+          .findAllElements('NextContinuationToken', namespaceUri: '*')
           .map((e) => e.innerText.trim())
           .firstWhere((s) => s.isNotEmpty, orElse: () => '');
       continuationToken = isTruncated && nextToken.isNotEmpty

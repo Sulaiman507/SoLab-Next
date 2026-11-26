@@ -1623,8 +1623,8 @@ class DataSync {
     final doc = XmlDocument.parse(res.body);
     final items = <BackupFileItem>[];
     final baseStr = uri.toString();
-    for (final resp in doc.findAllElements('response', namespace: '*')) {
-      final href = resp.getElement('href', namespace: '*')?.innerText ?? '';
+    for (final resp in doc.findAllElements('response', namespaceUri: '*')) {
+      final href = resp.getElement('href', namespaceUri: '*')?.innerText ?? '';
       if (href.isEmpty) continue;
       // Skip the collection itself
       final abs = Uri.parse(href).isAbsolute
@@ -1632,16 +1632,16 @@ class DataSync {
           : uri.resolve(href).toString();
       if (abs == baseStr) continue;
       final disp = resp
-          .findAllElements('displayname', namespace: '*')
+          .findAllElements('displayname', namespaceUri: '*')
           .map((e) => e.innerText)
           .toList();
       final sizeStr = resp
-          .findAllElements('getcontentlength', namespace: '*')
+          .findAllElements('getcontentlength', namespaceUri: '*')
           .map((e) => e.innerText)
           .cast<String>()
           .toList();
       final mtimeStr = resp
-          .findAllElements('getlastmodified', namespace: '*')
+          .findAllElements('getlastmodified', namespaceUri: '*')
           .map((e) => e.innerText)
           .cast<String>()
           .toList();
