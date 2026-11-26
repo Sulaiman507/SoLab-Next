@@ -95,7 +95,7 @@ class NotificationService {
       android: androidInit,
     );
     await _plugin.initialize(
-      init,
+      settings: init,
       onDidReceiveNotificationResponse: _handleNotificationResponse,
     );
 
@@ -150,10 +150,10 @@ class NotificationService {
     if (conversationId.trim().isEmpty) return;
     await ensureInitialized();
     await _plugin.show(
-      notificationIdForConversation(conversationId),
-      title ?? 'Generation complete',
-      body ?? 'Assistant reply has been generated',
-      NotificationDetails(
+      id: notificationIdForConversation(conversationId),
+      title: title ?? 'Generation complete',
+      body: body ?? 'Assistant reply has been generated',
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _channel.id,
           _channel.name,

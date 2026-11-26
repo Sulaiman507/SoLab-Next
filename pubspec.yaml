@@ -99,7 +99,7 @@ dependencies:
   permission_handler: ^12.0.3
   flutter_tts:
     path: ./dependencies/flutter_tts
-  flutter_local_notifications: ^17.2.3
+  flutter_local_notifications: ^22.3.3
   image: ^4.8.0
   downsize:
     path: ./dependencies/downsize
@@ -110,7 +110,7 @@ dependencies:
   drift: ^2.34.0
   sqlite3: ^3.3.3
   reel_text: ^0.5.1
-  wakelock_plus: 1.8.0  # exact: 1.8.0 migrated to built-in Kotlin (AGP 9); 1.8.1+ needs dbus ^0.8.0 which conflicts with flutter_local_notifications 17.x
+  wakelock_plus: ^1.8.2  # unpinned after FLN 22: dbus ^0.8.0 no longer conflicts
   diffutil_dart: ^5.0.0
   glob: ^2.2.0
   terminal_view: # ^0.2.1
