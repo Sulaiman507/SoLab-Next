@@ -79,8 +79,10 @@ dependencies:
   syncfusion_flutter_pdf: ^35.2.13
   audioplayers: ^6.5.1
   record: ^7.1.1
-  # 本地 ASR（上游 1.2.7 的 sherpa 离线识别）。版本与上游对齐，勿单独升。
-  sherpa_onnx: 1.12.20
+  # 本地 ASR（上游 1.2.7 的 sherpa 离线识别）。2026-11-26 经用户决定升级到 2.0.3，
+  # 脱离上游对齐：Dart API 兼容（Offline/Online Recognizer 构造器与方法均未变），
+  # 2.0 主要为修复（VAD 长流 SIGSEGV、CTC 时间戳、JSON 转义）+ 移除 espeak-ng/piper（未使用）。
+  sherpa_onnx: ^2.0.3
   speech_to_text: ^7.5.0
   html: ^0.15.6
   html2md: ^1.2.10
