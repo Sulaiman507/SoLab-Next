@@ -16,6 +16,7 @@ import 'package:solab/core/providers/memory_provider_v2.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/chat/chat_service.dart';
 import 'package:solab/core/services/mcp/mcp_tool_service.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 import 'package:solab/core/services/memory/memory_prompts.dart';
 import 'package:solab/core/services/memory/memory_repository.dart';
 import 'package:solab/core/services/memory/memory_tools.dart';
@@ -329,7 +330,15 @@ void main() {
 
     Future<(ToolHandlerService, SettingsProvider, MemoryProvider)>
     pumpLegacyHandler(WidgetTester tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      // SettingsProvider._load() unconditionally reads the MCP token from
+      // the secrets store; the default backend is real secure storage,
+      // whose MethodChannel never answers in a widget test, so `loaded`
+      // hangs forever. Inject the in-memory backend (same pattern as
+      // provider_secrets_migration_test.dart).
+      final settings = SettingsProvider(
+        createBusinessTestPreferences(),
+        secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
+      );
       await settings.loaded;
       final memory = MemoryProvider(
         preferences: createBusinessTestPreferences(),
@@ -416,7 +425,10 @@ void main() {
       final zh = descriptionsFor('zh');
       final en = descriptionsFor('en');
 
-      expect(zh, everyElement(contains('记忆')));
+      // Model-facing descriptions are English for both langs (Chinese
+      // sweep); zh/en still differ in wording ('Add a new…' vs
+      // 'Create a…' in production).
+      expect(zh, everyElement(contains('memory record')));
       expect(en, everyElement(contains('memory record')));
       expect(zh, isNot(equals(en)));
     });
@@ -1389,7 +1401,9 @@ void main() {
       ).first;
       final zhDesc = (zh['function'] as Map)['description'] as String;
       final enDesc = (en['function'] as Map)['description'] as String;
-      expect(zhDesc, contains('长期记忆'));
+      // Model-facing descriptions are English for both langs (Chinese
+      // sweep); zh/en still differ in wording, just not in language.
+      expect(zhDesc, contains('long-term memory'));
       expect(enDesc, contains('long-term memory'));
       expect(zhDesc, isNot(equals(enDesc)));
     });

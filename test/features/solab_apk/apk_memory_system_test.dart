@@ -587,7 +587,7 @@ void main() {
           jsonDecode(await ApkPatchNoteService.readForAi(repo, 'apk-a'))
               as Map<String, dynamic>;
       expect(decoded['needsRelocation'], isTrue);
-      expect(decoded['hint'], contains('不能直接复用'));
+      expect(decoded['hint'], contains('cannot be reused or verified directly'));
       final notes = decoded['modified'] as List;
       final exact = notes.cast<Map>().firstWhere(
         (note) => note['locator'] == 'Lx/A;->isVip()Z',
@@ -1100,7 +1100,7 @@ void main() {
       expect(presence['artifactPresence'], 'missing');
       expect(presence['artifactMissingCount'], 1);
       expect(presence['artifactPresentCount'], 0);
-      expect('${presence['artifactMissingNote']}', contains('不要把它当成可用基线'));
+      expect('${presence['artifactMissingNote']}', contains('Do not treat them as a usable baseline'));
     });
 
     test('产物在场时标 present，不给误导性提示', () async {
@@ -1201,7 +1201,7 @@ void main() {
       expect('${first['title']}', contains('VIP'));
       expect(first.containsKey('solution'), isFalse,
           reason: '跨包方案全文既不是证据也容易误导照搬，只给方法级摘要');
-      expect('${decoded['hint']}', contains('不是本包证据'));
+      expect('${decoded['hint']}', contains('not evidence for this package'));
     });
 
     test('形态不同（vipBucket 不一致）不给方法论——别凭"都是 Flutter"乱猜', () async {

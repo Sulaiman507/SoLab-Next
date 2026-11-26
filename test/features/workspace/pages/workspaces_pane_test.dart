@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 
@@ -735,7 +736,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     final open = tester.getSize(find.byType(FormSheet)).height;
-    expect(open - closed, closeTo(300, 2));
+    // The sheet grows by the keyboard inset, but never past its 90% of
+    // screen max height (showFormSheet caps at 0.9 * 900 = 810). The
+    // isolated-workspace row made the closed sheet tall enough (527.6)
+    // that closed + 300 = 827.6 would exceed the cap.
+    expect(open, closeTo(math.min(closed + 300, 900 * 0.9), 2));
 
     const keyboardTop = 600.0;
     expect(

@@ -221,7 +221,7 @@ void main() {
   });
 
   group('buildConversationText', () {
-    test('uses zh/en prefixes and TextPart text only', () {
+    test('uses User:/Assistant: prefixes and TextPart text only', () {
       final msgs = [
         ChatMessage(
           role: 'user',
@@ -238,8 +238,10 @@ void main() {
         msgs,
         MemoryPromptLang.zh,
       );
-      expect(zh, contains('用户：'));
-      expect(zh, contains('助手：'));
+      // Model prompts are English for both langs (Chinese sweep): the zh
+      // branch returns the same English prefixes as en.
+      expect(zh, contains('User: '));
+      expect(zh, contains('Assistant: '));
       expect(zh, contains('hello  world'));
       expect(zh, isNot(contains('/tmp/a.png')));
       expect(zh, isNot(contains('[image:')));
@@ -354,7 +356,7 @@ void main() {
         window: sampleWindow(conversationId: convo.id, endOrder: 5),
         llmCall: (prompt) async {
           calls++;
-          expect(prompt, contains('分析以下对话'));
+          expect(prompt, contains('Analyse the conversation below'));
           return '<gate><user_memory>false</user_memory></gate>';
         },
       );

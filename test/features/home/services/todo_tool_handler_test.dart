@@ -127,7 +127,7 @@ void main() {
       'inProgress': 0,
       'done': 0,
     });
-    expect(cleared['rendered'], '（当前没有任务）');
+    expect(cleared['rendered'], '(No tasks yet)');
 
     final readA2 = await call(
       LocalToolNames.todoRead,

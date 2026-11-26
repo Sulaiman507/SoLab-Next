@@ -41,8 +41,13 @@ Map<String, String>? providerSessionHeaders(
     return {ApiSessionScope.headerName: id, ...?extraHeaders};
   }
   final scoped = ApiSessionScope.resolveHeaderValue();
+  // No session id and no scope: omit the header rather than inventing a
+  // fresh UUID per request (fork rule, see api_session_scope_test:
+  // "无作用域且未预载：不注入（避免瞎编会话）"). The install-level stable ID
+  // from ApiSessionScope.preload() covers real app runs.
+  if (scoped == null) return extraHeaders;
   return {
-    ApiSessionScope.headerName: scoped ?? const Uuid().v4(),
+    ApiSessionScope.headerName: scoped,
     ...?extraHeaders,
   };
 }

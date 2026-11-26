@@ -631,7 +631,15 @@ void main() {
           conversation: scenario.$2,
         );
         builder.stripInternalRevisionIds(messages);
-        expect(messages.first, {'role': 'system', 'content': scenario.$3});
+        // The override is the FIRST part of the system message; the
+        // standard injections (language rule, goal-mode marker) are
+        // appended after it.
+        expect(messages.first['role'], 'system');
+        expect(
+          (messages.first['content'] as String).startsWith(scenario.$3),
+          isTrue,
+          reason: 'system prompt should start with ${scenario.$3}',
+        );
         expect(messages, hasLength(2));
       }
       final decoded = Assistant.fromJson(

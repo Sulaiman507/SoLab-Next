@@ -22,9 +22,20 @@ void main() {
         final source = RootfsSource(image: image);
         for (final arch in ['armhf', 'arm64', 'amd64']) {
           expect(image.checksums[arch], matches(RegExp(r'^[a-f0-9]{64}$')));
-          expect(source.officialTarballUri(arch).scheme, 'https');
+          // Arch Linux ARM serves its rootfs over plain HTTP upstream
+          // (os.archlinuxarm.org has no HTTPS); every other image is HTTPS.
+          final expectedScheme =
+              image.distro == 'arch' && arch != 'amd64' ? 'http' : 'https';
+          expect(source.officialTarballUri(arch).scheme, expectedScheme);
           expect(image.cacheName(arch), contains(image.id));
-          expect(source.officialTarballUri(arch).path, endsWith(image.format));
+          // Arch amd64 is a .tar.zst bootstrap (the extractor does not
+          // support it yet; the entry exists only so the arch key is
+          // present) — its path ends with .tar.zst, not the image format.
+          final expectedSuffix =
+              image.distro == 'arch' && arch == 'amd64'
+                  ? '.tar.zst'
+                  : image.format;
+          expect(source.officialTarballUri(arch).path, endsWith(expectedSuffix));
         }
         if (image.distro == 'debian') {
           expect(

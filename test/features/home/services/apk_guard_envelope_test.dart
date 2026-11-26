@@ -23,7 +23,7 @@ void main() {
     expect(envelope['error'], 'apk_analysis_guard_blocked');
     expect(envelope['tool'], 'so_analyze');
     expect(envelope['message'], '同一目标的验证预算已用完。');
-    expect(envelope['instruction'], contains('不要重复调用'));
+    expect(envelope['instruction'], contains('Do not call again'));
     expect(envelope.containsKey('questionArguments'), isFalse);
     expect(envelope.containsKey('nextRequiredTool'), isFalse);
   });
@@ -40,7 +40,7 @@ void main() {
     );
     expect(envelope['error'], 'apk_analysis_budget_authorization_required');
     expect(envelope['nextRequiredTool'], 'ask_user_input_v0');
-    expect(envelope['mcpFallback'], contains('文字取得用户明确授权'));
+    expect(envelope['mcpFallback'], contains("user's explicit authorization"));
     final questions = (envelope['questionArguments'] as Map)['questions'] as List;
     expect(questions, hasLength(1));
     final question = questions.single as Map;

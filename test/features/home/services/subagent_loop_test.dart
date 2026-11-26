@@ -137,7 +137,7 @@ void main() {
     final result = await _run(fake, maxSteps: 3);
     expect(result.ok, isFalse);
     expect(result.status, SubAgentStatus.error);
-    expect(result.error, contains('步数上限'));
+    expect(result.error, contains('step limit'));
     expect(result.steps, 3);
     expect(fake.invoked.length, 3);
   });
@@ -157,7 +157,7 @@ void main() {
       userPrompt: 'task',
     );
     expect(result.status, SubAgentStatus.timeout);
-    expect(result.error, contains('超时'));
+    expect(result.error, contains('timed out'));
   });
 
   test('消息线格式钉死：assistant.tool_calls + tool 消息不带 name', () async {
@@ -241,7 +241,7 @@ void main() {
     expect(result.status, SubAgentStatus.cancelled);
     expect(result.steps, 0);
     expect(result.transcript, isEmpty);
-    expect(result.error, contains('已跑 0 步'));
+    expect(result.error, contains('ran 0 steps'));
     expect(fake.toolDeclarations, isEmpty, reason: '中止后不应发出模型请求');
   });
 

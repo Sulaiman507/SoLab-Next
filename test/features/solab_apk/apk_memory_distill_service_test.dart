@@ -301,16 +301,18 @@ void main() {
       final lines = clamped.split('\n');
       expect(lines.first, '第 0 行结论');
       expect(lines[ApkMemoryDistillService.maxSolutionLines - 1], '第 19 行结论');
-      expect(clamped, contains('另有 10 行'));
-      expect(clamped, contains('完整内容见归档条目'));
+      expect(clamped, contains('another 10 lines'));
+      expect(clamped, contains('see the archived entry for the full content'));
     });
 
     test('clampSolution 不超限时原样返回（含字符上限）', () {
       expect(ApkMemoryDistillService.clampSolution('一行结论'), '一行结论');
-      final many = 'x' * (ApkMemoryDistillService.maxSolutionChars + 50);
+      // Over the cap by a margin larger than the omission note itself, so
+      // the clamped output (content + note) is still shorter than the input.
+      final many = 'x' * (ApkMemoryDistillService.maxSolutionChars + 500);
       final clamped = ApkMemoryDistillService.clampSolution(many);
       expect(clamped.length, lessThan(many.length));
-      expect(clamped, contains('已省略'));
+      expect(clamped, contains('omitted'));
     });
 
     test('LLM 半成品（空 title / 超长 solution）回落到确定性结果并收敛长度', () async {

@@ -212,7 +212,6 @@ class SkillsPaneState extends State<SkillsPane> {
         if (group.names.where(matchesQuery).isNotEmpty)
           (title: group.title, names: group.names.where(matchesQuery).toList()),
     ];
-    final hasBuiltin = builtinFilteredGroups.isNotEmpty;
     final filtered = _filtered(skills);
     final showSearch = skills.length > 8;
 
@@ -249,74 +248,78 @@ class SkillsPaneState extends State<SkillsPane> {
               ),
             ),
           Expanded(
-            child: (skills.isEmpty && ourFiltered.isEmpty && !hasBuiltin)
-                ? _emptyState(l10n, cs)
-                : ListView(
-                    key: SkillsPane.listKey,
-                    padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
+            child: ListView(
+              key: SkillsPane.listKey,
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
+              children: [
+                // No skills of his own: the empty state (import guide +
+                // CTAs) stays on top, and the built-in skills list below
+                // it (user decision 2026-11-26).
+                if (skills.isEmpty && ourFiltered.isEmpty)
+                  _emptyState(l10n, cs),
+                if (filtered.isNotEmpty)
+                  SectionCard(
                     children: [
-                      if (filtered.isNotEmpty)
-                        SectionCard(
-                          children: [
-                            for (var i = 0; i < filtered.length; i++) ...[
-                              if (i > 0) const IosRowDivider(),
-                              _SkillTile(skill: filtered[i]),
-                            ],
-                          ],
-                        ),
-                      if (ourFiltered.isNotEmpty) ...[
-                        SizedBox(height: filtered.isEmpty ? 0 : 18),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                          child: Text(
-                            l10n.skillsOurSectionTitle,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: AppFontWeights.semibold,
-                              color: cs.onSurface.withValues(alpha: 0.8),
-                            ),
-                          ),
-                        ),
-                        SectionCard(
-                          children: [
-                            for (var i = 0; i < ourFiltered.length; i++) ...[
-                              if (i > 0) const IosRowDivider(),
-                              _OurSkillTile(skill: ourFiltered[i]),
-                            ],
-                          ],
-                        ),
-                      ],
-                      // 内置技能全量分组展示：通用 + 每个助手的专属（不随当前助手过滤）。
-                      for (final group in builtinFilteredGroups) ...[
-                        SizedBox(
-                          height: (filtered.isEmpty &&
-                                  ourFiltered.isEmpty &&
-                                  group == builtinFilteredGroups.first)
-                              ? 0
-                              : 18,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                          child: Text(
-                            group.title,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: AppFontWeights.semibold,
-                              color: cs.onSurface.withValues(alpha: 0.8),
-                            ),
-                          ),
-                        ),
-                        SectionCard(
-                          children: [
-                            for (var i = 0; i < group.names.length; i++) ...[
-                              if (i > 0) const IosRowDivider(),
-                              _BuiltinSkillTile(name: group.names[i]),
-                            ],
-                          ],
-                        ),
+                      for (var i = 0; i < filtered.length; i++) ...[
+                        if (i > 0) const IosRowDivider(),
+                        _SkillTile(skill: filtered[i]),
                       ],
                     ],
                   ),
+                if (ourFiltered.isNotEmpty) ...[
+                  SizedBox(height: filtered.isEmpty ? 0 : 18),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                    child: Text(
+                      l10n.skillsOurSectionTitle,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: AppFontWeights.semibold,
+                        color: cs.onSurface.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ),
+                  SectionCard(
+                    children: [
+                      for (var i = 0; i < ourFiltered.length; i++) ...[
+                        if (i > 0) const IosRowDivider(),
+                        _OurSkillTile(skill: ourFiltered[i]),
+                      ],
+                    ],
+                  ),
+                ],
+                // 内置技能全量分组展示：通用 + 每个助手的专属（不随当前助手过滤）。
+                for (final group in builtinFilteredGroups) ...[
+                  SizedBox(
+                    height:
+                        (filtered.isEmpty &&
+                            ourFiltered.isEmpty &&
+                            group == builtinFilteredGroups.first)
+                        ? 0
+                        : 18,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                    child: Text(
+                      group.title,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: AppFontWeights.semibold,
+                        color: cs.onSurface.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ),
+                  SectionCard(
+                    children: [
+                      for (var i = 0; i < group.names.length; i++) ...[
+                        if (i > 0) const IosRowDivider(),
+                        _BuiltinSkillTile(name: group.names[i]),
+                      ],
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),

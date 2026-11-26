@@ -362,6 +362,12 @@ void main() {
             usage.snapshot(conversationId)!.usedTokens,
             greaterThanOrEqualTo(100),
           );
+          // Baseline WITH the entry active: the system message alone
+          // carries ~216 tokens of standard injections (language rule,
+          // goal-mode marker, capability hints), so the post-disable
+          // estimate is the system baseline, not 1 token as this test
+          // assumed when it was written.
+          final withEntryTokens = usage.snapshot(conversationId)!.usedTokens;
           await record(prepared);
           await usage.refresh(conversationId, force: true);
           expect(
@@ -376,7 +382,13 @@ void main() {
             usage.snapshot(conversationId)!.state,
             ContextUsageState.estimated,
           );
-          expect(usage.snapshot(conversationId)!.usedTokens, 1);
+          // Disabling the entry removes its tokens: the estimate drops
+          // below the with-entry value and the world-book bucket is 0.
+          expect(
+            usage.snapshot(conversationId)!.usedTokens,
+            lessThan(withEntryTokens),
+          );
+          expect(usage.snapshot(conversationId)!.buckets.worldBook, 0);
 
           await books.updateBook(changed);
           await anchor();
@@ -386,7 +398,13 @@ void main() {
             usage.snapshot(conversationId)!.state,
             ContextUsageState.estimated,
           );
-          expect(usage.snapshot(conversationId)!.usedTokens, 1);
+          // Same baseline reasoning as the entry-disabled check above:
+          // disabling the whole book removes its tokens.
+          expect(
+            usage.snapshot(conversationId)!.usedTokens,
+            lessThan(withEntryTokens),
+          );
+          expect(usage.snapshot(conversationId)!.buckets.worldBook, 0);
         });
       });
     }

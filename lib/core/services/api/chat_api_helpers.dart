@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../../providers/settings_provider.dart';
 import '../../services/api_key_manager.dart';
+import 'api_session_scope.dart';
 import '../../utils/multimodal_input_utils.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import '../logging/flutter_logger.dart';
@@ -96,6 +97,16 @@ Map<String, String> customHeaders(
 }) {
   final ov = _modelOverride(cfg, modelId);
   final automatic = <String, String>{...providerDefaultHeaders(cfg)};
+  // OpenCode session scope (2026-09-05): the gateway wants one stable
+  // session id per conversation. Read it from the Zone scope, falling
+  // back to the install-level id preloaded at startup. Never invent one
+  // here — without scope or preload the header is simply omitted (see
+  // api_session_scope_test). User-defined headers override this automatic
+  // one through the merge layers below.
+  final session = ApiSessionScope.resolveHeaderValue();
+  if (session != null) {
+    automatic.putIfAbsent(ApiSessionScope.headerName, () => session);
+  }
   // AIhubmix promo header (opt-in per-provider)
   if (_isAihubmix(cfg) && cfg.aihubmixAppCodeEnabled == true) {
     automatic.putIfAbsent('APP-Code', () => _aihubmixAppCode);

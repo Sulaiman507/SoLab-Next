@@ -65,22 +65,23 @@ Future<T?> showAppDialog<T>(
                       maxWidth: maxWidth,
                       maxHeight: MediaQuery.of(ctx).size.height * 0.85,
                     ),
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: cs.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(
-                            color: isDark
-                                ? cs.onSurface.withValues(alpha: 0.08)
-                                : cs.outlineVariant.withValues(alpha: 0.25),
-                          ),
+                    child: Material(
+                      // The surface color lives on a Material (not a
+                      // DecoratedBox): ListTile/CheckboxListTile descendants
+                      // paint their ink on the nearest Material, and a
+                      // DecoratedBox with a background color between the
+                      // Material and the tile hides it (Flutter asserts).
+                      color: cs.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: isDark
+                              ? cs.onSurface.withValues(alpha: 0.08)
+                              : cs.outlineVariant.withValues(alpha: 0.25),
                         ),
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: child,
-                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: child,
                     ),
                   ),
                 ),

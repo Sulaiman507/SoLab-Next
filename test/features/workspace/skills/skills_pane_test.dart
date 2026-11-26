@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:solab/core/models/skill_record.dart';
+import 'package:solab/core/providers/agent_skill_provider.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/skills/skills_service.dart';
 import 'package:solab/features/workspace/pages/skills_page.dart';
@@ -188,6 +189,12 @@ void main() {
             create: (_) => SettingsProvider(createBusinessTestPreferences()),
           ),
           ChangeNotifierProvider<SkillsService>.value(value: skills),
+          // SkillsPane watches AgentSkillProvider for the self-built
+          // skills section; main.dart registers it above every SkillsPane.
+          ChangeNotifierProvider(
+            create: (_) =>
+                AgentSkillProvider(preferences: createBusinessTestPreferences()),
+          ),
         ],
         child: MaterialApp(
           locale: const Locale('en'),
@@ -220,6 +227,11 @@ void main() {
             create: (_) => SettingsProvider(createBusinessTestPreferences()),
           ),
           ChangeNotifierProvider<SkillsService>.value(value: skills),
+          // SkillsPane watches AgentSkillProvider (see pumpPane above).
+          ChangeNotifierProvider(
+            create: (_) =>
+                AgentSkillProvider(preferences: createBusinessTestPreferences()),
+          ),
         ],
         child: MaterialApp(
           locale: const Locale('en'),
