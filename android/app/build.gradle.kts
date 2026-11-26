@@ -202,6 +202,7 @@ dependencies {
     // 不会自动带进来**——漏了这条，emulate/emulate_dump/unidbg 会话整条路由在
     // createDalvikVM→loadLibrary 阶段就 NoClassDefFoundError（2026-09-19 QA 报告 D1）。
     implementation("net.dongliu:apk-parser:2.6.10")
-    // Required for core library desugaring (used by flutter_local_notifications)
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    // Required for core library desugaring (used by flutter_local_notifications).
+    // FLN 22.x requires desugar_jdk_libs >= 2.1.4 (AAR metadata check).
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
