@@ -156,16 +156,21 @@ jobs:
       # (the runner was killed mid-build three times). One variant it is.
       # SoLab Next: resource monitor for diagnosis (2026-11-27).
       # The release build was killed 3x at ~900s into assembleRelease with
-      # a runner shutdown signal and no OOM trace in the logs. This samples
-      # memory/disk/top processes every 10s so the next failure can be
-      # attributed to OOM (or ruled out) from evidence.
-      - name: 📊 بدء مراقب الموارد
-        run: |
-          nohup bash tool/monitor_resources.sh /tmp/resource-monitor.log 10 > /tmp/monitor.out 2>&1 &
-          echo $! > /tmp/monitor.pid
-          echo "monitor pid: $(cat /tmp/monitor.pid)"
+      # a runner shutdown signal and no OOM trace in the logs. The monitor
+      # runs backgrounded INSIDE this step so its stdout streams into the
+      # job log live and survives even if the runner dies mid-build (the
+      # full log file is lost with the runner; the stop step below still
+      # uploads it as an artifact when the runner survives).
       - name: 🏗️ 构建 APK
-        run: flutter build apk --release --target-platform android-arm64
+        run: |
+          bash tool/monitor_resources.sh /tmp/resource-monitor.log 10 &
+          MONITOR_PID=$!
+          flutter build apk --release --target-platform android-arm64
+          BUILD_STATUS=$?
+          kill $MONITOR_PID 2>/dev/null || true
+          echo "=== resource monitor tail ==="
+          tail -60 /tmp/resource-monitor.log || true
+          exit $BUILD_STATUS
 
       - name: 📦 重命名 APK
         run: |
@@ -186,12 +191,12 @@ jobs:
           name: Android-arm64-v8a
           path: build/app/outputs/flutter-apk/SoLabNext_android_*_arm64-v8a.apk
 
-      # Always stop the monitor and keep its log, even when the build fails.
+      # Always keep the monitor log, even when the build fails.
+      # (The monitor itself is started/stopped inside the build step;
+      # this only prints the tail and uploads the full log.)
       - name: 📊 إيقاف مراقب الموارد
         if: always()
         run: |
-          if [ -f /tmp/monitor.pid ]; then kill "$(cat /tmp/monitor.pid)" 2>/dev/null || true; fi
-          sleep 2
           echo "=== resource monitor tail ==="
           tail -80 /tmp/resource-monitor.log || true
       - name: 📤 رفع سجل مراقب الموارد

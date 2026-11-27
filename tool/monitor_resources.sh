@@ -24,8 +24,14 @@ INTERVAL="${2:-10}"
 } >> "$LOG" 2>&1
 
 while true; do
+  ts=$(date -u +%FT%TZ)
+  mem=$(free -m | awk '/^Mem:/ {print "Mem total="$2" used="$3" free="$4" avail="$7}')
+  swap=$(free -m | awk '/^Swap:/ {print "Swap total="$2" used="$3}')
+  top=$(ps -eo comm,rss --sort=-rss | tail -n +2 | head -3 | awk '{printf "%s:%sMB ", $1, int($2/1024)}')
+  disk=$(df -h / | tail -1 | awk '{print "disk avail="$4" use%="$5}')
+  oom=$(sudo dmesg 2>/dev/null | grep -ciE "oom|killed process|out of memory" || true)
   {
-    echo "--- $(date -u +%FT%TZ) ---"
+    echo "--- $ts ---"
     free -m
     echo "-- top RSS --"
     ps -eo pid,ppid,comm,%mem,rss --sort=-rss | head -12
@@ -34,5 +40,8 @@ while true; do
     echo "-- dmesg oom --"
     sudo dmesg 2>/dev/null | grep -iE "oom|killed process|out of memory" | tail -5 || true
   } >> "$LOG" 2>&1
+  # Compact summary to stdout: the job log streams it live, so it survives
+  # even if the runner dies (the full log file is lost with the runner).
+  echo "[monitor $ts] $mem | $swap | top: $top| $disk | oom-lines: $oom"
   sleep "$INTERVAL"
 done
