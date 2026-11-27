@@ -1,0 +1,57 @@
+// Vendored copy of super_native_extensions 0.9.1 (latest upstream).
+// Upstream pins compileSdkVersion 31, but its dependencies (device_info_plus
+// 13.x, forced by our pubspec override, plus AndroidX fragment/window/
+// lifecycle 2.7.0 / core-ktx 1.13.1) declare minCompileSdk 33/34/36, so AGP 9's
+// checkReleaseAarMetadata fails with 21 issues. Patched here: compileSdk 31
+// -> 36 (matches the app). The plugin's own buildscript (AGP 7.4.2) is inert:
+// the build uses the root project's AGP 9.3.1. If upstream ever ships a
+// compileSdk 36 release, delete this directory and the path override in
+// pubspec.yaml. The plugin is required by super_clipboard (chat clipboard
+// paste) and imported directly by one test (clipboard channel mocks).
+group 'com.superlist.super_native_extensions'
+version '1.0'
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:7.4.2'
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: 'com.android.library'
+
+android {
+    if (project.android.hasProperty("namespace")) {
+        namespace 'com.superlist.super_native_extensions'
+    }
+
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    defaultConfig {
+        minSdkVersion 23
+    }
+}
+
+
+apply from: "../cargokit/gradle/plugin.gradle"
+
+cargokit {
+    manifestDir = "../rust"
+    libname = "super_native_extensions"
+}

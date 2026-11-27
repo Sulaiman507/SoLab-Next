@@ -158,6 +158,12 @@ dependency_overrides:
   image_gallery_saver_plus:
     path: ./dependencies/image_gallery_saver_plus
 
+  # Vendored super_native_extensions 0.9.1 (see dependencies/super_native_extensions/android/build.gradle
+  # header): upstream pins compileSdkVersion 31, but its deps need 33/34/36, so AGP 9's
+  # checkReleaseAarMetadata fails (21 issues). Patched locally to compileSdk 36.
+  super_native_extensions:
+    path: ./dependencies/super_native_extensions
+
   # AGP 9 (built-in Kotlin) needs device_info_plus >= 12: older versions
   # apply the kotlin-android plugin in android/build.gradle, which AGP 9
   # rejects. super_native_extensions (latest 0.9.1) caps it at <12.0.0, so
