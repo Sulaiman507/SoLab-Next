@@ -154,6 +154,20 @@ jobs:
       # armeabi-v7a/x86_64 APKs would ship without native libs anyway — and
       # building 3 variants exceeds the standard runner's 7GB RAM / disk
       # (the runner was killed mid-build three times). One variant it is.
+      # SoLab Next: extra swap for the release build (2026-11-27).
+      # Proven by the resource monitor: the build dies when RAM+swap are
+      # exhausted (234MB avail, swap 94% full) during the Dart compile
+      # phase. 8G extra swap costs nothing and loses no feature (GitHub
+      # community #160607: same symptoms on a large Android project, fixed
+      # by an 8G swapfile). Disk has ~25G free at this point, so it fits.
+      - name: 💾 زيادة مساحة التبديل
+        run: |
+          sudo fallocate -l 8G /swapfile2 || sudo dd if=/dev/zero of=/swapfile2 bs=1M count=8192
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
+          sudo swapon --show
+          free -m
       # SoLab Next: resource monitor for diagnosis (2026-11-27).
       # The release build was killed 3x at ~900s into assembleRelease with
       # a runner shutdown signal and no OOM trace in the logs. The monitor
