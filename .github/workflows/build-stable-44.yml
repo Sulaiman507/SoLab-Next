@@ -154,6 +154,16 @@ jobs:
       # armeabi-v7a/x86_64 APKs would ship without native libs anyway — and
       # building 3 variants exceeds the standard runner's 7GB RAM / disk
       # (the runner was killed mid-build three times). One variant it is.
+      # SoLab Next: resource monitor for diagnosis (2026-11-27).
+      # The release build was killed 3x at ~900s into assembleRelease with
+      # a runner shutdown signal and no OOM trace in the logs. This samples
+      # memory/disk/top processes every 10s so the next failure can be
+      # attributed to OOM (or ruled out) from evidence.
+      - name: 📊 بدء مراقب الموارد
+        run: |
+          nohup bash tool/monitor_resources.sh /tmp/resource-monitor.log 10 > /tmp/monitor.out 2>&1 &
+          echo $! > /tmp/monitor.pid
+          echo "monitor pid: $(cat /tmp/monitor.pid)"
       - name: 🏗️ 构建 APK
         run: flutter build apk --release --target-platform android-arm64
 
@@ -175,6 +185,21 @@ jobs:
         with:
           name: Android-arm64-v8a
           path: build/app/outputs/flutter-apk/SoLabNext_android_*_arm64-v8a.apk
+
+      # Always stop the monitor and keep its log, even when the build fails.
+      - name: 📊 إيقاف مراقب الموارد
+        if: always()
+        run: |
+          if [ -f /tmp/monitor.pid ]; then kill "$(cat /tmp/monitor.pid)" 2>/dev/null || true; fi
+          sleep 2
+          echo "=== resource monitor tail ==="
+          tail -80 /tmp/resource-monitor.log || true
+      - name: 📤 رفع سجل مراقب الموارد
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resource-monitor-log
+          path: /tmp/resource-monitor.log
 
   # iOS 构建
   ios:
