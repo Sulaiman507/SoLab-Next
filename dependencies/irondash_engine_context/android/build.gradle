@@ -1,0 +1,56 @@
+// Vendored copy of irondash_engine_context 0.5.5.
+// Upstream pins compileSdkVersion 31, but its dependencies (AndroidX
+// fragment 1.7.1 / window 1.2.0 / lifecycle 2.7.0 / core-ktx 1.13.1) declare
+// minCompileSdk 34, so AGP 9's checkReleaseAarMetadata fails with 20 issues.
+// Patched here: compileSdk 31 -> 36 (matches the app). The plugin's own
+// buildscript (AGP 7.2.0) is inert: the build uses the root project's
+// AGP 9.3.1. If upstream ever ships a compileSdk 36 release, delete this
+// directory and the path override in pubspec.yaml. The plugin is a transitive
+// dependency of super_native_extensions (clipboard / drag-and-drop native
+// side) and is imported directly by one test (clipboard channel mocks).
+group 'dev.irondash.engine_context'
+version '1.0'
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:7.2.0'
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: 'com.android.library'
+
+android {
+    if (project.android.hasProperty("namespace")) {
+        namespace 'dev.irondash.engine_context'
+    }
+
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    defaultConfig {
+        minSdkVersion 16
+    }
+}
+
+apply from: "../cargokit/gradle/plugin.gradle"
+
+cargokit {
+    manifestDir = "rust"
+    libname = "irondash_engine_context_native"
+}
