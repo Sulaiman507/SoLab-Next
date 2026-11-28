@@ -59,6 +59,17 @@ on:
         default: false
         type: boolean
 
+      # وضع البناء：debug يعرض صندوق الخطأ أحمر مع نص الاستثناء على الشاشة
+      # (لتشخيص عطل الجسم الرمادي في 2.5.0+207)؛ release هو الافتراضي
+      build_mode:
+        description: 'وضع البناء (release/debug)'
+        required: false
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
+
 jobs:
   # Android 构建
   android:
@@ -181,9 +192,12 @@ jobs:
       # uploads it as an artifact when the runner survives).
       - name: 🏗️ 构建 APK
         run: |
+          MODE="${{ github.event.inputs.build_mode }}"
+          MODE="${MODE:-release}"
+          echo "BUILD_MODE=$MODE" >> $GITHUB_ENV
           bash tool/monitor_resources.sh /tmp/resource-monitor.log 10 &
           MONITOR_PID=$!
-          flutter build apk --release --target-platform android-arm64
+          flutter build apk --$MODE --target-platform android-arm64
           BUILD_STATUS=$?
           kill $MONITOR_PID 2>/dev/null || true
           echo "=== resource monitor tail ==="
@@ -193,7 +207,13 @@ jobs:
       - name: 📦 重命名 APK
         run: |
           cd build/app/outputs/flutter-apk
-          mv app-release.apk "SoLabNext_android_${VERSION}_arm64-v8a.apk"
+          MODE="${{ github.event.inputs.build_mode }}"
+          MODE="${MODE:-release}"
+          if [ "$MODE" = "debug" ]; then
+            mv app-debug.apk "SoLabNext_android_${VERSION}_debug_arm64-v8a.apk"
+          else
+            mv app-release.apk "SoLabNext_android_${VERSION}_arm64-v8a.apk"
+          fi
       - name: 🚀 发布到 Release
         if: ${{ github.event.inputs.publish_release == 'true' && github.event.inputs.release_tag != '' }}
         uses: softprops/action-gh-release@v2

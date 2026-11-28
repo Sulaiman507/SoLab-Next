@@ -77,6 +77,10 @@ android {
     buildTypes {
         // debug 与 release 统一使用 release 签名，debug 包可直接覆盖安装正式版
         getByName("debug") {
+            // debug 诊断包（2026-11-28）：独立包名 zhou.solab.next.debug，与
+            // 正式版并存安装，不覆盖 v111 ولا يمس بياناتها؛全新安装状态与
+            // 复现灰屏的 2.5.0+207 一致。release 不受影响。
+            applicationIdSuffix = ".debug"
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
