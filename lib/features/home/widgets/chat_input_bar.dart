@@ -3555,17 +3555,19 @@ class _ChatInputBarState extends State<ChatInputBar>
   Widget _buildExpandingComposer(bool expandedLayout, Widget composer) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        assert(
-          constraints.hasBoundedHeight,
-          'ChatInputBar needs a host that bounds its height.',
-        );
+        // The composer can be laid out with unbounded height on some hosts
+        // (e.g. inside a min-sized Column); in that case it keeps its
+        // natural height instead of asserting — expansion only fills
+        // available space when the host bounds it.
+        final boundedHeight =
+            constraints.hasBoundedHeight ? constraints.maxHeight : null;
         return AnimatedBuilder(
           animation: _expandProgress,
           builder: (context, child) => SizedBox(
-            height: expandedLayout
+            height: expandedLayout && boundedHeight != null
                 ? ui.lerpDouble(
                     _expandFromHeight,
-                    constraints.maxHeight,
+                    boundedHeight,
                     _expandProgress.value,
                   )
                 : null,
