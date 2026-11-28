@@ -633,7 +633,7 @@ class _RestoreFailureApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'SoLab',
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       home: report.diagnosticCode == 'database_schema_too_new'
@@ -759,7 +759,7 @@ class MigrationApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'SoLab',
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       builder: (context, child) =>
@@ -1292,7 +1292,7 @@ class MyApp extends StatelessWidget {
                 // App UI language; null = follow system (respects iOS per-app language)
                 locale: settings.appLocaleForMaterialApp,
                 supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
                 theme: themedLight,
                 darkTheme: themedDark,
                 themeMode: settings.themeMode,
@@ -1454,7 +1454,7 @@ class _RestoreProgressApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Kelivo',
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       home: RestoreProgressScreen(stage: stage),

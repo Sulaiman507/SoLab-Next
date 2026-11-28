@@ -262,7 +262,7 @@ void phoneControlPreviewAction() {}
 Widget phoneControlSettingsPreview() => MaterialApp(
   debugShowCheckedModeBanner: false,
   locale: const Locale('zh'),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
   supportedLocales: AppLocalizations.supportedLocales,
   theme: buildLightTheme(null),
   darkTheme: buildDarkTheme(null),

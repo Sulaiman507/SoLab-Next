@@ -2676,7 +2676,7 @@ Widget searchServiceEditorPagePreview() {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
     supportedLocales: AppLocalizations.supportedLocales,
     theme: buildLightTheme(null),
     darkTheme: buildDarkTheme(null),
@@ -2706,7 +2706,7 @@ Widget anySearchServiceEditorPagePreview() {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
     supportedLocales: AppLocalizations.supportedLocales,
     theme: buildLightTheme(null),
     darkTheme: buildDarkTheme(null),
@@ -2765,7 +2765,7 @@ Widget _searchUsageCardPreview({
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
     supportedLocales: AppLocalizations.supportedLocales,
     theme: buildLightTheme(null),
     darkTheme: buildDarkTheme(null),
