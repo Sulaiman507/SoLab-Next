@@ -1032,23 +1032,52 @@ class WorkspaceToolsService {
     };
 
     // 报告 2-3：落盘件必须是**全量**。这里边跑边把**归一化后**的文本 tee 到两个
-    // 临时文件（stdout/stderr 各一，进度条帧替换语义与内联一致，但不设字节上限），
+    // 临时文件（stdout/stderr 各一，进度条帧替换语义与内联一致），
     // 需要落盘时按顺序拼成完整文件。
     // 放在系统临时目录：会话目录会被文件快照扫描，临时件不该出现在 changed_files。
+    //
+    // m5（2026-11-24 审计）：tee 文件此前"不设字节上限"，命令刷屏会在
+    // 900s 超时内把磁盘写满。每个流最多保留 ToolOutputOffloader.maxFileBytes
+    // （落盘件上限，超出的字节落盘时本来就会被丢掉），与 BoundedStreamBuffer
+    // 的 head+tail 截断同款思路；截断要记下来（teeTruncated）交给
+    // maybeOffload 标注，否则落盘件会谎称"全量"。
     final teeDir = await Directory.systemTemp.createTemp('solab-shell-tee-');
     final stdoutPart = File(p.join(teeDir.path, 'stdout.part'));
     final stderrPart = File(p.join(teeDir.path, 'stderr.part'));
     IOSink? stdoutSink = stdoutPart.openWrite();
     IOSink? stderrSink = stderrPart.openWrite();
+    var stdoutTeeBytes = 0;
+    var stderrTeeBytes = 0;
+    var teeTruncated = false;
+    int teeAdd(IOSink? sink, String text, int already) {
+      if (sink == null) return already;
+      final bytes = utf8.encode(text);
+      final remaining = ToolOutputOffloader.maxFileBytes - already;
+      if (remaining <= 0) {
+        teeTruncated = true;
+        return already;
+      }
+      if (bytes.length <= remaining) {
+        sink.add(bytes);
+        return already + bytes.length;
+      }
+      // 与 offloader 的截断同款语义：按字节切（可能切断一个多字节字符，
+      // 读出时按 U+FFFD 处理，与落盘件上限处的既有行为一致）。
+      sink.add(bytes.sublist(0, remaining));
+      teeTruncated = true;
+      return already + remaining;
+    }
     final runtimeRunId = const Uuid().v4();
     final run = registry.start(
       toolCallId,
       tool,
       command: command,
       conversationId: conversationId ?? ctx.conversationId,
-      // tee 归一化文本（全量），供落盘用。
-      onStdoutText: (text) => stdoutSink?.add(utf8.encode(text)),
-      onStderrText: (text) => stderrSink?.add(utf8.encode(text)),
+      // tee 归一化文本（每流上限 maxFileBytes，见上），供落盘用。
+      onStdoutText: (text) =>
+          stdoutTeeBytes = teeAdd(stdoutSink, text, stdoutTeeBytes),
+      onStderrText: (text) =>
+          stderrTeeBytes = teeAdd(stderrSink, text, stderrTeeBytes),
       runtimeRunId: runtimeRunId,
     );
     final before = await FileSnapshot.snapshot([
@@ -1193,6 +1222,7 @@ class WorkspaceToolsService {
       outputsDir: ctx.outputsDir,
       stdoutPartFile: stdoutPart,
       stderrPartFile: stderrPart,
+      teeTruncated: teeTruncated,
     );
     final payload = _shellPayload(offload.modelText);
     payload['exit_code'] = exited.exitCode;

@@ -177,6 +177,9 @@ class ToolOutputOffloader {
     File? stderrPartFile,
     /// 落盘件字节上限（默认 [maxFileBytes]；测试用小值验证文件内截断标注）。
     int fileCapBytes = maxFileBytes,
+    /// 调用方在写 tee 时已截断（见 workspace_tools_service 的 tee 上限）：
+    /// 落盘件即使没超 fileCapBytes 也不是全量，必须如实标注截断。
+    bool teeTruncated = false,
   }) async {
     final partBytes = <File, int>{};
     var totalBytes = utf8.encode(stdout).length + utf8.encode(stderr).length;
@@ -212,7 +215,7 @@ class ToolOutputOffloader {
     final file = File(p.join(outputsDir.path, '$toolCallId.txt'));
     final sink = file.openWrite();
     var written = 0;
-    var truncated = false;
+    var truncated = teeTruncated;
 
     Future<void> writeSection(String header, File? part, String fallback) async {
       sink.write(header);
