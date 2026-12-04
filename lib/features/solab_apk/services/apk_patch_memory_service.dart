@@ -532,6 +532,9 @@ class ApkPatchMemoryService {
   /// 同一类型 APK 反复保存措辞各异的方案时不再堆积多条——统一在
   /// 该指纹的唯一条目上增删。退化指纹（无厂商无壳）无同类判定信号，
   /// 不做指纹收敛（保持按 id 覆盖）。
+  /// 指纹收敛只在本工作区可见的条目里找（与 [upsertVerification] 同口径
+  /// [_visibleInScope]）：隔离工作区里其它工作区或未打标的旧条目不参与
+  /// 合并——本次写入若无本工作区同指纹条目则新建，不跨界认领/改写。
   /// 通过 [repo] 的串行队列保证读-改-写原子性。
   static Future<void> add(MemoryRepository repo, ApkPatchMemory memory) {
     return repo.runExclusive(() async {
@@ -543,10 +546,13 @@ class ApkPatchMemoryService {
       // 的原标，不因本次写入被认领；只有真正新建时才在创建点打标。
       var mergedIntoExisting = false;
       if (fpKey.isNotEmpty) {
+        // 隔离工作区：同指纹收敛只找本工作区可见的条目（与 upsertVerification
+        // 同口径）；其它工作区/未打标的旧条目不合并、不改写、不删除。
         final matches = apk.where((e) {
           final old = _fromEntry(e);
-          return _sameApp(old.fingerprint, memory.fingerprint) ||
-              _fingerprintKeyOfEntry(e) == fpKey;
+          return _visibleInScope(old) &&
+              (_sameApp(old.fingerprint, memory.fingerprint) ||
+                  _fingerprintKeyOfEntry(e) == fpKey);
         }).toList();
         if (matches.isNotEmpty) {
           mergedIntoExisting = true;
@@ -837,10 +843,6 @@ class ApkPatchMemoryService {
         ))
           m,
     ];
-  }
-
-  static Future<void> remove(MemoryRepository repo, String id) {
-    return repo.runExclusive(() => repo.deleteOne(id));
   }
 
   /// 匹配当前指纹的历史经验（按匹配度降序，同分按 outcome 优先级，>=0.6 同类）。

@@ -125,7 +125,9 @@ void main() {
       expect(await repo.readByType(MemoryType.workflow), hasLength(1));
       expect(await repo.readByType(MemoryType.apkPatch), hasLength(1));
 
-      await ApkPatchMemoryService.remove(repo, 'patch-direct');
+      // 单行删除走 MemoryRepository.deleteOne（管理页的单条删除入口是
+      // MemoryProviderV2.hardDelete，见 MemoryEntryCard._hardDelete 的确认流程）。
+      await repo.deleteOne('patch-direct');
       expect(await repo.readByType(MemoryType.apkPatch), isEmpty);
       expect(await repo.readByType(MemoryType.workflow), hasLength(1));
     });

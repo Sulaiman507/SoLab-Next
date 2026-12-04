@@ -451,16 +451,22 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
   /// 工具也读不到（[MemoryEntry.visibleInProject] 对任何上下文都是 false），
   /// 等于**孤儿数据**——需要能查出来、能交接（转全局/迁移）、能清理。
   ///
-  /// 只看 [MemoryEntry.projectScopedTypes]：逆向经验（apkPatch/apkNote/apkFailure）
-  /// 不参与隔离，历史误打的标记不影响可见性，不算孤儿。
+  /// 一般记忆只看 [MemoryEntry.projectScopedTypes] 的 `projectId` 标记。
+  /// 逆向经验（apkPatch/apkNote/apkFailure）另认 `workspaceId` 戳：打标为
+  /// 已删工作区的经验在隔离工作区里处处不可见（[MemoryEntry.visibleInIsolatedWorkspace]
+  /// 要求戳等于当前工作区），同样算孤儿、可交接可清理；但经验上的 `projectId`
+  /// 仍是历史误标，不影响可见性、不算孤儿。
   static List<MemoryEntry> orphanProjectEntries(
     List<MemoryEntry> all,
     Set<String> liveProjectIds,
   ) => <MemoryEntry>[
     for (final entry in all)
-      if (entry.projectId != null &&
-          MemoryEntry.projectScopedTypes.contains(entry.type) &&
-          !liveProjectIds.contains(entry.projectId))
+      if ((entry.projectId != null &&
+              MemoryEntry.projectScopedTypes.contains(entry.type) &&
+              !liveProjectIds.contains(entry.projectId)) ||
+          (MemoryEntry.apkTypes.contains(entry.type) &&
+              entry.workspaceId != null &&
+              !liveProjectIds.contains(entry.workspaceId)))
         entry,
   ];
 
@@ -475,6 +481,10 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
 
   /// 交接：把 [projectId] 的记忆转为全局（[toProjectId] 为空）或迁移到另一个
   /// 工作区。返回改动条数。
+  ///
+  /// APK 经验随同一工作区一起交接：`workspaceId` 为该工作区的经验条目同样
+  /// 去戳（转全局）或改戳（迁移），否则删工作区后它们仍挂着已死的工作区 id、
+  /// 在隔离工作区里处处不可见。
   Future<int> releaseProjectMemories(String projectId, {String? toProjectId}) {
     final from = projectId.trim();
     final to = toProjectId?.trim() ?? '';
@@ -484,17 +494,32 @@ class MemoryRepository extends JsonBlobStore<MemoryEntry> {
       var changed = 0;
       final next = <MemoryEntry>[];
       for (final entry in all) {
-        if (entry.projectId != from) {
+        final projectMatch = entry.projectId == from;
+        // APK 经验用 workspaceId 打标（一般记忆用 projectId）：同一工作区的
+        // 经验随交接一起转全局/迁移。
+        final workspaceMatch =
+            MemoryEntry.apkTypes.contains(entry.type) &&
+            entry.workspaceId == from;
+        if (!projectMatch && !workspaceMatch) {
           next.add(entry);
           continue;
         }
         final extra = Map<String, dynamic>.from(
           entry.extraJson ?? const <String, dynamic>{},
         );
-        if (to.isEmpty) {
-          extra.remove('projectId');
-        } else {
-          extra['projectId'] = to;
+        if (projectMatch) {
+          if (to.isEmpty) {
+            extra.remove('projectId');
+          } else {
+            extra['projectId'] = to;
+          }
+        }
+        if (workspaceMatch) {
+          if (to.isEmpty) {
+            extra.remove('workspaceId');
+          } else {
+            extra['workspaceId'] = to;
+          }
         }
         next.add(
           entry.copyWith(

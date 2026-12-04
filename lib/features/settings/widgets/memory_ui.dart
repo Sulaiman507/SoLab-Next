@@ -1884,6 +1884,9 @@ class MemoryOrphanBanner extends StatelessWidget {
 /// 孤儿**项目**记忆横幅：工作区已删除，这些记忆谁都看不到（既不会被注入，
 /// 工具也读不到）。
 ///
+/// 打标为已删工作区的 APK 经验（workspaceId 戳）也列在这里：在隔离工作区里
+/// 它们同样处处不可见，「转为全局」去戳后恢复可见。
+///
 /// 用户 2026-10-04「工作区删了，这些记忆如何交接」：这里给两个出口——
 /// 「转为全局」（把方法论/流程交给所有工作区）与「删除」。与助手孤儿记忆
 /// （[MemoryOrphanBanner]）同一套交互。
@@ -1900,9 +1903,14 @@ class MemoryOrphanProjectBanner extends StatelessWidget {
     final provider = context.watch<MemoryProviderV2>();
     final orphans = provider.orphanProjectEntries(liveProjectIds);
     if (orphans.isEmpty) return const SizedBox.shrink();
+    // 交接 id 集：一般记忆按 projectId，APK 经验按 workspaceId——两类孤儿
+    // 都要能经「转为全局」去戳（见 MemoryRepository.releaseProjectMemories）。
     final projectIds = <String>{
       for (final entry in orphans)
-        if (entry.projectId != null) entry.projectId!,
+        ...[
+          if (entry.projectId != null) entry.projectId!,
+          if (entry.workspaceId != null) entry.workspaceId!,
+        ],
     };
 
     return Padding(

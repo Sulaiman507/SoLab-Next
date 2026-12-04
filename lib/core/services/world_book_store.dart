@@ -3,6 +3,11 @@ import 'dart:convert';
 import '../database/business_preferences.dart';
 import '../models/world_book.dart';
 
+/// 世界书存储：只按助手 id（或 `__global__`）分键，**没有工作区维度**。
+///
+/// 世界书是全局知识（by design）：同一助手在任何工作区读到同一套已激活的书；
+/// 工作区隔离只管记忆（memory），不管世界书。如需按工作区区分知识，应另起
+/// 一套带工作区键的设计，而不是在这里悄悄加维——当前行为是刻意的。
 class WorldBookStore {
   WorldBookStore(this._preferences);
 

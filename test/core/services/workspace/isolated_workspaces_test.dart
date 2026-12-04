@@ -364,7 +364,7 @@ void main() {
       );
     });
 
-    test('M4 add()：隔离工作区合并未打标旧记忆不认领', () async {
+    test('M4 add()：隔离工作区不合并范围外条目（旧全局条目不动）', () async {
       final repo = MemoryRepository(harness.preferences);
       final legacyFp = <String, dynamic>{
         'appId': 'com.demo',
@@ -393,7 +393,8 @@ void main() {
         ),
       ]);
 
-      // add() 不按工作区过滤匹配：同指纹的旧全局条目会被合并重序列化。
+      // add() 只收敛本工作区可见的同指纹条目（与 upsertVerification 同口径）：
+      // 未打标的旧全局条目不参与合并——本次写入新建一条 ws-a 条目，旧条目原样保留。
       await ProjectScope.run('ws-a', '/ws/a', () async {
         await ApkPatchMemoryService.add(
           repo,
@@ -408,20 +409,25 @@ void main() {
       }, isolated: true);
 
       final all = await repo.readByType(MemoryType.apkPatch);
-      expect(all, hasLength(1));
-      final merged = all.single;
-      expect(merged.id, 'm-legacy');
-      expect(merged.content, contains('old-solution'));
-      expect(merged.content, contains('incoming-solution'));
+      expect(all, hasLength(2));
+      final legacy = all.firstWhere((e) => e.id == 'm-legacy');
+      expect(legacy.content, 'old-solution');
       expect(
-        merged.extraJson?['workspaceId'],
+        legacy.extraJson?['workspaceId'],
         isNull,
-        reason: '合并写回不得把未打标旧记忆认领进 ws-a',
+        reason: '旧全局条目未被合并写回、未被认领进 ws-a',
       );
+      final incoming = all.firstWhere((e) => e.id == 'm-incoming');
+      expect(incoming.content, 'incoming-solution');
+      expect(incoming.extraJson?['workspaceId'], 'ws-a');
       final deleted =
           await ApkPatchMemoryService.deleteForWorkspace(repo, 'ws-a');
-      expect(deleted, 0);
+      expect(deleted, 1);
       expect((await repo.readByType(MemoryType.apkPatch)), hasLength(1));
+      expect(
+        (await repo.readByType(MemoryType.apkPatch)).single.id,
+        'm-legacy',
+      );
     });
   });
 

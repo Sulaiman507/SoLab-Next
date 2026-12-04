@@ -33,6 +33,10 @@ class MemoryProviderV2 extends ChangeNotifier {
   int get orphanCount => _orphanCount;
 
   /// Active memories visible for [assistantId] (global ∪ assistant).
+  ///
+  /// 只过滤已加载的缓存（状态 + 助手可见性）；工作区（项目）过滤不在这里——
+  /// 它由 [refresh] 的读路径负责（`queryVisibleMemories` 内部走
+  /// `_applyProjectScope`）。[refreshAll] 之后调它会看到全量（管理页行为）。
   List<MemoryEntry> visibleFor(String? assistantId) {
     return _entries
         .where(
@@ -79,6 +83,9 @@ class MemoryProviderV2 extends ChangeNotifier {
   ///
   /// Pass [assistantId] to include that assistant's scoped entries alongside
   /// globals. `null` loads globals only unless [loadAll] is true.
+  /// [loadAll] 为 true 时走 `queryAllMemories`：不过项目过滤（by design，
+  /// 见 [refreshAll]）；为 false 时走 `queryVisibleMemories`，按当前
+  /// 工作区过滤。
   Future<void> refresh({String? assistantId, bool loadAll = false}) async {
     _focusAssistantId = assistantId;
     _loadAll = loadAll;
@@ -105,6 +112,11 @@ class MemoryProviderV2 extends ChangeNotifier {
   }
 
   /// Convenience for the global management UI (§14.4).
+  ///
+  /// 仅供全局管理页（memory_entries_page）用：加载全部助手、全部工作区的
+  /// 记忆，不做项目过滤——管理页自己按用户选中的工作区在本地过滤
+  /// （`visibleInProject`）。助手维度的页面一律用带 [assistantId] 的
+  /// [refresh]，不要调这里，否则跨项目条目会漏进当前助手视图。
   Future<void> refreshAll() => refresh(loadAll: true);
 
   /// Re-read without changing which entries the UI is currently showing.

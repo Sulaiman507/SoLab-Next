@@ -20,6 +20,12 @@ class MemoryEntry {
   final MemorySource source;
   final List<String> relatedIds;
   final List<String> migrationIds;
+  /// 记忆永不过期（by design）：只有创建/更新时间，没有 TTL/过期字段，
+  /// 读侧不按时间衰减。仅有的收敛是：失败记忆每 APP 最多保留 5 条
+  /// （ApkFailureMemoryService.keepPerApp）、蒸馏对方案/易错点
+  /// 的行数与字符数设上限、新版本验证成功后旧版本条目自动归档——
+  /// 旧结论靠人工复查与归档处理，不靠过期删除。管理页卡片显示更新日期
+  /// （见 memory_ui 的 MemoryEntryCard），即目前唯一的「新旧」信号。
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -59,6 +65,17 @@ class MemoryEntry {
   /// null 也代表「老数据/未标记」：一律按全局可见处理，不丢历史记忆。
   String? get projectId {
     final raw = extraJson?['projectId'];
+    final value = raw?.toString().trim() ?? '';
+    return value.isEmpty ? null : value;
+  }
+
+  /// APK 经验所属工作区 id（extraJson['workspaceId']）；null = 未打标/全局。
+  ///
+  /// 只由 APK 三类（[apkTypes]）使用：隔离工作区写记忆时打标，非隔离工作区
+  /// 读时忽略。见 [visibleInIsolatedWorkspace] 与孤儿统计
+  /// （MemoryRepository.orphanProjectEntries 也认这个戳）。
+  String? get workspaceId {
+    final raw = extraJson?['workspaceId'];
     final value = raw?.toString().trim() ?? '';
     return value.isEmpty ? null : value;
   }
