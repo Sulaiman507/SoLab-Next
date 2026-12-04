@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:solab/theme/app_font_weights.dart';
@@ -6,7 +8,9 @@ import '../../../core/models/memory_entry.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/memory_provider_v2.dart';
 import '../../../core/providers/workspace_provider.dart';
+import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/memory/memory_tools.dart';
+import '../../../core/services/workspace/workspace_tools_service.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
@@ -67,7 +71,15 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
   /// 工作区（项目）过滤：null = 全部；非 null = 只显示在该工作区里可见的记忆
   /// （全局 + 该项目的结论 + 逆向经验）。用**选中的工作区**而不是进程级活动
   /// 项目——管理页与「最后一次生成」无关。
+  ///
+  /// 默认值 = 当前会话绑定的工作区（m5：默认不再列出全部项目；「全部」仍可
+  /// 手动选）。[_projectFilterIsolated] 与它同步维护：隔离工作区的过滤
+  /// 必须显式传隔离标记——UI 线程没有工具 zone，visibleInProject 的进程级
+  /// 兜底在那里恒为不隔离。
   String? _projectFilterId;
+  bool _projectFilterIsolated = false;
+  bool _projectFilterInitialized = false;
+  bool _projectFilterTouched = false;
   final Set<String> _selected = {};
   bool _selecting = false;
   List<MemoryEntry>? _searchResults;
@@ -78,6 +90,46 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<MemoryProviderV2>().refreshAll();
+      unawaited(_initDefaultProjectFilter());
+    });
+  }
+
+  /// 默认工作区筛选 = 当前会话绑定的工作区（m5）。
+  ///
+  /// 未绑定会话 / 工作区表还没加载出该工作区 / 拿不到 provider 时保持
+  /// 「全部」（旧行为）。用户手动改过筛选后不再覆盖他的选择。
+  Future<void> _initDefaultProjectFilter() async {
+    if (_projectFilterInitialized || _projectFilterTouched) return;
+    final wp = context.read<WorkspaceProvider?>();
+    try {
+      await wp?.loaded;
+    } catch (_) {}
+    if (!mounted || _projectFilterTouched) return;
+    final chat = context.read<ChatService?>();
+    final scope = WorkspaceToolsService.resolveConversationProjectSync(
+      conversationId: chat?.currentConversationId,
+      workspaceProvider: wp,
+      chatService: chat,
+    );
+    if (!mounted || _projectFilterTouched) return;
+    _projectFilterInitialized = true;
+    final id = scope.id;
+    if (id == null || id.isEmpty || wp?.byId(id) == null) return;
+    setState(() {
+      _projectFilterId = id;
+      _projectFilterIsolated = scope.isolated;
+    });
+  }
+
+  /// 用户改工作区筛选的唯一入口：筛选 id 与隔离标记同步更新。
+  void _setProjectFilter(String? id) {
+    final isolated = id == null
+        ? false
+        : (context.read<WorkspaceProvider?>()?.byId(id)?.isolated ?? false);
+    setState(() {
+      _projectFilterId = id;
+      _projectFilterIsolated = isolated;
+      _projectFilterTouched = true;
     });
   }
 
@@ -105,7 +157,21 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
       type: _searchType,
     );
     if (!mounted) return;
-    setState(() => _searchResults = results);
+    // searchAllMemories 本身不过滤工作区：工作区筛选激活时，搜索结果按与
+    // 列表同一口径（visibleInProject + 显式隔离标记）在 Dart 侧收口；
+    // 选了「全部」才保持跨工作区搜索。scoped 的 searchMemories 不能直接
+    // 用：它按 assistantId 收窄，会丢掉助手域的条目。
+    final scoped = _projectFilterId == null
+        ? results
+        : results
+              .where(
+                (e) => e.visibleInProject(
+                  _projectFilterId,
+                  isolated: _projectFilterIsolated,
+                ),
+              )
+              .toList(growable: false);
+    setState(() => _searchResults = scoped);
   }
 
   /// 搜索下推的单一类型（APK 合并组下推 null，由 [_filtered] 在本地收口）。
@@ -137,8 +203,13 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
         .where((e) {
           // 工作区可见性：全局/经验类任何工作区都可见，项目结论只在自己的
           // 工作区可见（判定唯一事实源是 MemoryEntry.visibleInProject）。
+          // 隔离标记必须显式传所选工作区的——UI 线程没有工具 zone，进程级
+          // 兜底在那里恒为不隔离，隔离工作区里的 APK 经验会漏进来。
           if (_projectFilterId != null &&
-              !e.visibleInProject(_projectFilterId)) {
+              !e.visibleInProject(
+                _projectFilterId,
+                isolated: _projectFilterIsolated,
+              )) {
             return false;
           }
           final key = _typeKey;
@@ -300,7 +371,7 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
                   ],
                 );
                 if (!mounted) return;
-                setState(() => _projectFilterId = next);
+                _setProjectFilter(next);
               },
             ),
           ],

@@ -144,11 +144,20 @@ class _MemoryTabState extends State<_MemoryTab> {
   Future<void> _goMemorySettings() async {
     if (PlatformUtils.isDesktopTarget) {
       await showDesktopMemorySettingsDialog(context);
-      return;
+    } else {
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const MemorySettingsPage()));
     }
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const MemorySettingsPage()));
+    if (!mounted) return;
+    // 全局管理页会把共享的 MemoryProviderV2 缓存切成全量（refreshAll，
+    // _loadAll=true）：回来后立刻按本助手重新拉取有范围的数据，否则别的
+    // 项目条目会继续显示在本助手页，直到下一次有范围的刷新。
+    // didChangeDependencies 覆盖不到这条路（路由 pop 不触发依赖变化），
+    // 返回点就是正确的重取时机。
+    await context.read<MemoryProviderV2>().refresh(
+      assistantId: widget.assistantId,
+    );
   }
 
   bool get _isDesktopPlatform {
@@ -177,10 +186,28 @@ class _MemoryTabState extends State<_MemoryTab> {
     final modelMissing =
         settings.memoryModelProvider == null || settings.memoryModelId == null;
 
-    final visible = mp.visibleFor(widget.assistantId);
-    final archived = mp.archivedFor(widget.assistantId);
     final chat = context.watch<ChatService>();
     final convId = chat.currentConversationId;
+    // 当前会话绑定的工作区（m5）：共享缓存可能被全局管理页切成全量
+    // （refreshAll），渲染时按本工作区再过滤一次，避免别的项目条目漏进
+    // 本助手页。隔离标记必须显式传——UI 线程没有工具 zone，进程级兜底
+    // 在那里恒为不隔离，隔离工作区里的 APK 经验会漏进来。
+    // 未挂 WorkspaceProvider（测试/独立挂载）时回落到进程级口径。
+    final workspaceScope = WorkspaceToolsService.resolveConversationProjectSync(
+      conversationId: convId,
+      workspaceProvider: context.read<WorkspaceProvider?>(),
+      chatService: chat,
+    );
+    final visible = mp.visibleFor(
+      widget.assistantId,
+      projectId: workspaceScope.id,
+      isolated: workspaceScope.isolated,
+    );
+    final archived = mp.archivedFor(
+      widget.assistantId,
+      projectId: workspaceScope.id,
+      isolated: workspaceScope.isolated,
+    );
     final conv = convId == null ? null : chat.getConversation(convId);
     final canOrganize =
         !modelMissing &&

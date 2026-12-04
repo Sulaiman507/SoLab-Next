@@ -373,6 +373,33 @@ class WorkspaceToolsService {
     return (id: workspace.id, root: root, isolated: workspace.isolated);
   }
 
+  /// 同步解析：这条**会话**绑定的工作区 id + 是否隔离（UI 侧默认筛选/过滤用）。
+  ///
+  /// 与 [resolveConversationProject] 同一口径（会话 extras 绑定 → 工作区表），
+  /// 但不算宿主根（不需要 IO），所以是同步的。UI 线程没有工具 zone，
+  /// 进程级活动项目在那里只是「上一次生成」的残留、隔离标记恒为 false——
+  /// 管理页/助手页要拿「用户现在坐着的工作区」必须走这里（当前会话绑定），
+  /// 不能读进程级兜底。
+  ///
+  /// 未绑定会话 / 工作区已删 / 任一 provider 缺失时返回
+  /// `(id: null, isolated: false)`（按全局处理）；不抛异常。
+  static ({String? id, bool isolated}) resolveConversationProjectSync({
+    required String? conversationId,
+    required WorkspaceProvider? workspaceProvider,
+    required ChatService? chatService,
+  }) {
+    if (conversationId == null || conversationId.isEmpty) {
+      return (id: null, isolated: false);
+    }
+    final conversation = chatService?.getConversation(conversationId);
+    if (conversation == null) return (id: null, isolated: false);
+    final binding = WorkspaceBinding.fromExtras(conversation.extras);
+    if (!binding.isBound) return (id: null, isolated: false);
+    final workspace = workspaceProvider?.byId(binding.workspaceId!);
+    if (workspace == null) return (id: null, isolated: false);
+    return (id: workspace.id, isolated: workspace.isolated);
+  }
+
   List<Map<String, dynamic>> buildToolDefinitions(WorkspaceToolContext ctx) {
     // Frida 运行期驱动：把「在沙盒里跑一条命令」接到 frida 工具上（宿主侧注入
     // 不需要它）。环境没装时命令会以 exitCode!=0 返回，frida 那边会转成

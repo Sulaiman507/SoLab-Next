@@ -34,26 +34,48 @@ class MemoryProviderV2 extends ChangeNotifier {
 
   /// Active memories visible for [assistantId] (global ∪ assistant).
   ///
-  /// 只过滤已加载的缓存（状态 + 助手可见性）；工作区（项目）过滤不在这里——
-  /// 它由 [refresh] 的读路径负责（`queryVisibleMemories` 内部走
-  /// `_applyProjectScope`）。[refreshAll] 之后调它会看到全量（管理页行为）。
-  List<MemoryEntry> visibleFor(String? assistantId) {
+  /// Project scoping is applied on top of the cached entries with
+  /// [MemoryEntry.visibleInProject]: after [refreshAll] the cache holds
+  /// every workspace, and this keeps other projects' entries out of an
+  /// assistant-scoped view (m5). Callers that know the current workspace
+  /// (UI pages resolve it from the current conversation's binding) must
+  /// pass [projectId]/[isolated] explicitly — outside a tool-call zone the
+  /// process-level fallback is stale and the isolated flag is never set.
+  /// When omitted, [MemoryEntry.visibleInProject] falls back to the
+  /// process-level current project, matching the scoped read path
+  /// (queryVisibleMemories). APK-type entries stay visible across
+  /// non-isolated workspaces by design; only project-tagged general
+  /// memories are hidden across projects, and any type is hidden while an
+  /// isolated workspace is active.
+  List<MemoryEntry> visibleFor(
+    String? assistantId, {
+    String? projectId,
+    bool? isolated,
+  }) {
     return _entries
         .where(
           (entry) =>
               entry.status == MemoryStatus.active &&
-              _isVisible(entry, assistantId),
+              _isVisible(entry, assistantId) &&
+              entry.visibleInProject(projectId, isolated: isolated),
         )
         .toList(growable: false);
   }
 
   /// Archived memories visible for [assistantId] (global ∪ assistant).
-  List<MemoryEntry> archivedFor(String? assistantId) {
+  ///
+  /// Same project scoping as [visibleFor] (see there).
+  List<MemoryEntry> archivedFor(
+    String? assistantId, {
+    String? projectId,
+    bool? isolated,
+  }) {
     return _entries
         .where(
           (entry) =>
               entry.status == MemoryStatus.archived &&
-              _isVisible(entry, assistantId),
+              _isVisible(entry, assistantId) &&
+              entry.visibleInProject(projectId, isolated: isolated),
         )
         .toList(growable: false);
   }
