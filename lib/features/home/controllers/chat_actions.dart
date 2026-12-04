@@ -29,6 +29,7 @@ import '../../chat/utils/thinking_tag_parser.dart';
 import '../services/composer_notices.dart';
 import '../services/context_usage_service.dart';
 import '../services/message_generation_service.dart';
+import '../services/subagent_run_monitor.dart';
 import '../services/tool_approval_service.dart';
 import 'active_streaming_message_store.dart';
 import 'chat_controller.dart';
@@ -2060,6 +2061,13 @@ class ChatActions {
     } catch (_) {
       // AskUserInteractionService may not be registered yet
     }
+
+    // Conversation-level stop also closes the sub-agents running inside it:
+    // their loop only polls SubAgentRunMonitor, and the monitor's
+    // requestCancelForConversation had no production caller, so a running
+    // sub-agent previously ignored the main stop button entirely. The loop
+    // notices at the next step boundary and winds down with 'cancelled'.
+    SubAgentRunMonitor.instance.requestCancelForConversation(cid);
 
     // Reset file processing state on cancel, for this conversation's message
     // only: a global reset would hide a bar another conversation still owns.

@@ -5120,7 +5120,7 @@
   "subagentsShellNoGrant": "無需授予",
   "subagentsSectionBudget": "預算與審批",
   "subagentsApprovalSubtitle": "打開後，主助手每次派發都會先徵求你同意。",
-  "subagentsBudgetFootnote": "到步數或超時就停；已完成的軌跡會保留並交回主對話。",
+  "subagentsBudgetFootnote": "無步數或時間上限，一直運行到任務完成或被停止；已完成的軌跡會保留並交回主對話。",
   "subagentsSectionPrompt": "專屬提示詞",
   "subagentsPromptHint": "只寫這個子代理的職責與紀律；留空則用通用紀律。英文對模型更穩。",
   "subagentsValidationName": "名稱不能為空",

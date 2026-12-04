@@ -419,8 +419,6 @@ void main() {
           SubAgentCategory.read,
           SubAgentCategory.write,
         },
-        maxStepsOverride: 4,
-        timeoutMsOverride: 10000,
       ),
     );
     expect(outcome.ok, isTrue, reason: outcome.error ?? outcome.text);

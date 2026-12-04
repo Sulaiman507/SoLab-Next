@@ -204,14 +204,14 @@ class SubAgentLoopResult {
 
   /// 收口原因（2026-10-01 真机实测 B2：返回体没有任何「提前退出/未收敛」
   /// 信号，调用方只能自己拼启发式判据）：
-  /// completed / max_steps / max_tool_calls / timeout / cancelled / error。
+  /// completed / timeout / cancelled / error。
+  /// 2026-12-04 用户定案：循环无上限（max_steps / max_tool_calls /
+  /// timeout 整体预算已拆除），所以这三项不再产生；仅保留作历史值。
   final String finishReason;
 
   /// 预算/步数触顶导致的**截断**（不是任务失败，也不是正常完成）。
   ///
-  /// 报告 2-17：`maxToolCalls` 触顶过去返回 `status ok + text ''`——上层看到成功
-  /// 却拿不到结论，只能靠 finishReason 猜。现在截断有独立信号，且**没有结论时
-  /// 不算成功**（`ok`），与 `maxSteps` 的口径一致。
+  /// 2026-12-04 起不再产生（循环无上限）——仅保留作兼容判断。
   bool get truncated =>
       finishReason == 'max_tool_calls' || finishReason == 'max_steps';
 
@@ -227,22 +227,21 @@ class SubAgentLoopResult {
 ///    拒绝并回结构化结果（不是悄悄丢掉）；
 ///  - 变更类工具只在 /goal（免审批的目标模式）下放行——子代理在后台
 ///    跑，没有 UI 可以弹审批，宁可拒绝也不要挂住；
-///  - 步数上限 = 子代理定义的 maxSteps，整体超时 = timeoutMs（每步吃剩余时间）；
-///  - [isCancelled] 每次发模型请求前与每次执行工具前都会问一次：用户中止后
-///    循环在最近的步骤边界收口，返回 [SubAgentStatus.cancelled]。
+///  - 循环**无上限**（用户定案 2026-12-04，与主循环一致）：无步数上限、
+///    无整体超时、无工具调用总数上限。唯一的守卫是紧急停止按钮——
+///    [isCancelled] 每次发模型请求前与每次执行工具前都会问一次：
+///    用户中止后循环在最近的步骤边界收口，返回 [SubAgentStatus.cancelled]。
+///    单个工具调用仍有自己的分档超时（见 [subagentToolTimeoutFor]），
+///    每轮模型请求仍受 provider 层 120s 无活动超时约束；这两者是
+///    「单次调用别挂住」，不是循环上限。
 Future<SubAgentLoopResult> runSubAgentLoop({
   required SubAgentLoopDriver driver,
   required Set<SubAgentCategory> categories,
-  required int maxSteps,
-  required int timeoutMs,
   required String systemPrompt,
   required String userPrompt,
   /// 该角色启用的技能（SubAgentDefinition.enabledSkills）：非空且技能工具
   /// 真的授予了，才在系统提示里点名「先用哪个工具读技能」——不点名没挂上的调用。
   Set<String> skills = const <String>{},
-  /// 工具调用总数上限（0 = 不限）。真机实测 C2：这个参数此前完全没实现，
-  /// 模型可以一路深挖到步数上限。
-  int maxToolCalls = 0,
   /// 派发它的会话：会话模式（/goal 免审批）按会话查，没有 id 就按 build 处理。
   String? conversationId,
   /// 用户是否已请求中止（监看面板 / 会话级停止写入）。
@@ -278,10 +277,8 @@ Future<SubAgentLoopResult> runSubAgentLoop({
     <String, dynamic>{'role': 'user', 'content': userPrompt},
   ];
   final transcript = <SubAgentToolCall>[];
-  final deadline = DateTime.now().add(Duration(milliseconds: timeoutMs));
   var steps = 0;
-  var toolCallCount = 0;
-  // 非正常终局（超时/中止/预算用尽）也要把**已产出的中间文本**交出去
+  // 非正常终局（中止）也要把**已产出的中间文本**交出去
   // （2026-10-03 报告 F-08：超时回执 text 缺失＝失败即全损，23 步白跑）。
   final partialText = StringBuffer();
   void collectPartial(String text) {
@@ -300,39 +297,16 @@ Future<SubAgentLoopResult> runSubAgentLoop({
         finishReason: 'cancelled',
       );
   try {
-    while (steps < maxSteps) {
-      // 中止优先于超时/步数判定：在步骤边界收口，不再发下一次模型请求。
+    // 无上限循环（用户定案 2026-12-04）：只有模型自己收口（不再发工具调用）
+    // 或用户按紧急停止能结束循环。
+    while (true) {
+      // 中止优先：在步骤边界收口，不再发下一次模型请求。
       if (isCancelled?.call() ?? false) return cancelledResult();
-      final remaining = deadline.difference(DateTime.now());
-      if (remaining.isNegative || remaining == Duration.zero) {
-        return SubAgentLoopResult(
-          status: SubAgentStatus.timeout,
-          text: partialText.toString(),
-          // 机读码在信封层给（SUBAGENT_TIMEOUT）；这里只留人读文案。
-          error: 'Subagent timed out (${timeoutMs ~/ 1000}s, ran $steps steps)',
-          steps: steps,
-          transcript: transcript,
-          finishReason: 'timeout',
-        );
-      }
-      // 工具调用预算（C2）：到顶就收口，不再执行新工具——先把已有结论交出去。
-      if (maxToolCalls > 0 && toolCallCount >= maxToolCalls) {
-        return SubAgentLoopResult(
-          // 截断不是失败，但**也不等于成功**：这里保持 ok 状态 + 空文本，
-          // 由 SubAgentLoopResult.ok getter 判定为「未成功（截断无结论）」。
-          status: SubAgentStatus.ok,
-          text: '',
-          error: 'Tool-call budget reached ($maxToolCalls calls, ran $steps steps)',
-          steps: steps,
-          transcript: transcript,
-          finishReason: 'max_tool_calls',
-        );
-      }
       steps++;
-      onStage?.call('step $steps/$maxSteps');
-      final step = await driver
-          .step(messages: messages, tools: tools)
-          .timeout(remaining);
+      onStage?.call('step $steps');
+      // 注意：这里不再包 .timeout()——整体预算已拆除；单轮模型请求仍受
+      // provider 层 120s 无活动超时约束（kProviderHttpTimeout）。
+      final step = await driver.step(messages: messages, tools: tools);
       if (!step.hasToolCalls) {
         onTranscript?.call(
           SubAgentTranscriptEntry.assistant(
@@ -376,16 +350,12 @@ Future<SubAgentLoopResult> runSubAgentLoop({
         // 一批工具可能有好几个：每执行一个之前再问一次，未执行的调用不进 transcript。
         if (isCancelled?.call() ?? false) return cancelledResult();
         transcript.add(call);
-        toolCallCount++;
         final result = await _runTool(
           driver,
           granted,
           categories,
           call,
           conversationId,
-          // 每调一个工具前重算剩余预算：上一步模型调用与同批前面的工具
-          // 已经吃掉了一部分，过期预算不能再分给新工具（Perf M3）。
-          remaining: deadline.difference(DateTime.now()),
           toolTimeoutOverride: toolTimeoutOverride,
         );
         onTranscript?.call(
@@ -405,19 +375,15 @@ Future<SubAgentLoopResult> runSubAgentLoop({
         });
       }
     }
-    return SubAgentLoopResult(
-      status: SubAgentStatus.error,
-      text: partialText.toString(),
-      error: 'Subagent hit the step limit ($maxSteps) without giving a conclusion',
-      steps: steps,
-      transcript: transcript,
-      finishReason: 'max_steps',
-    );
+    // while (true) 只经由循环内的 return 退出（完成/中止/异常）——执行流
+    // 不可能落到 هنا；不写防御性 return 避免死代码。
   } on TimeoutException {
+    // 驱动自己抛出的超时（如 provider 层）：整体预算已拆除，但单次模型
+    // 请求仍可能超时——按 timeout 收口。
     return SubAgentLoopResult(
       status: SubAgentStatus.timeout,
       text: partialText.toString(),
-      error: 'Subagent timed out (${timeoutMs ~/ 1000}s, ran $steps steps)',
+      error: 'Subagent model call timed out (ran $steps steps)',
       steps: steps,
       transcript: transcript,
       finishReason: 'timeout',
@@ -498,10 +464,6 @@ const Set<String> _heavySubagentToolNames = <String>{
   LocalToolNames.runWorkflow,
 };
 
-/// 工具超时后给模型留的收口余量上限：剩余预算的 1/4，上限 30s。
-/// 余量按比例缩——预算本身只有几秒时，固定 30s 会让工具一起步就超时。
-const Duration _maxToolTimeoutReserve = Duration(seconds: 30);
-
 /// `tool_timeout` 的模型侧回执：与本函数其它错误（`tool_not_granted` /
 /// `tool_failed`）同一形状——`{"ok":false,"error":…,"message":…}` 的 JSON
 /// 字符串，模型收到后可以换更窄的范围重试，而不是整轮卡死。
@@ -523,7 +485,6 @@ Future<String> _runTool(
   Set<SubAgentCategory> categories,
   SubAgentToolCall call,
   String? conversationId, {
-  required Duration remaining,
   Duration? toolTimeoutOverride,
 }) async {
   if (!granted.contains(call.name)) {
@@ -560,32 +521,17 @@ Future<String> _runTool(
   // 本次实际等了多久（预算钳制后的值）：超时回执里要写实数，不能写分档值。
   Duration? attemptedLimit;
   try {
-    // Perf M3：单个工具调用必须有界——此前只有整轮 600s 预算兜底，而预算
-    // 只在步骤边界检查，一个挂住的工具能把整轮预算吃光，模型连收口结论
-    // 的机会都没有。分档见 [subagentToolTimeoutFor]，再用剩余预算钳制：
-    // 工具超时不得吃掉整轮预算，要给模型留余量读超时回执并收口。
-    final limit =
+    // Perf M3：单个工具调用必须有界（分档见 [subagentToolTimeoutFor]）——
+    // 整体预算已拆除（用户定案 2026-12-04），所以不再用剩余预算钳制：
+    // 一个挂住的工具只按自己的分档超时回执，循环继续，不再吃掉整轮预算。
+    final effective =
         toolTimeoutOverride ?? subagentToolTimeoutFor(call.name, call.arguments);
-    // 剩余预算的 1/4（上限 30s）留给模型读超时回执并收口；预算已耗尽时
-    // 不再启动新工具。
-    final quarter = Duration(milliseconds: remaining.inMilliseconds ~/ 4);
-    final reserve =
-        quarter < _maxToolTimeoutReserve ? quarter : _maxToolTimeoutReserve;
-    final budgetCap = remaining - reserve;
-    final effective = budgetCap.isNegative
-        ? Duration.zero
-        : (limit < budgetCap ? limit : budgetCap);
-    if (effective == Duration.zero) {
-      // 预算已耗尽：不再启动新工具，直接回超时（循环下一轮在步骤边界
-      // 按 deadline 收口）。
-      return _toolTimeoutJson(call.name, limit);
-    }
     // 注意：故意不用 .timeout(…, onTimeout: () => …)——Dart 会按 future
     // 的*运行时*类型实参检查 onTimeout，而只抛异常的驱动闭包会被推成
     // Future<Never>，于是 `() => String` 在运行时被拒（实测复现），超时
     // 回执会被误写成 tool_failed。改用抛 TimeoutException 的形态，
     // 由下面的 on TimeoutException 统一转成 tool_timeout 回执——与本文件
-    // 里 driver.step(…).timeout(remaining) 的写法一致。
+    // 里 driver.step(…) 的写法一致。
     attemptedLimit = effective;
     final result = await SubAgentDispatchScope.run<String>(
       conversationId,

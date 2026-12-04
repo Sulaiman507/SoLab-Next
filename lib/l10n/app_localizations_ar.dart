@@ -13965,7 +13965,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subagentsBudgetFootnote =>
-      'يتوقف عند حد الخطوات أو الوقت؛ وتُحفظ الأعمال المنجزة وتُسلَّم إلى المحادثة الرئيسية.';
+      'يعمل بلا حد للخطوات أو الوقت حتى يُنجز المهمة أو توقفه بزر الإيقاف؛ وتُحفظ الأعمال المنجزة وتُسلَّم إلى المحادثة الرئيسية.';
 
   @override
   String get subagentsSectionPrompt => 'الموجّه المخصص';

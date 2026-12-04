@@ -114,7 +114,14 @@ void main() {
     // 专家团：两条预置链都在，并给出成员顺序。
     await scrollTo(tester, find.text(l10n.subagentsSectionTeams));
     for (final team in SubAgentTeamRegistry.builtIns) {
-      expect(find.text(team.name), findsOneWidget);
+      // 页面渲染的是本地化团名（subagent_settings_page.dart 的
+      // _teamDisplayName），不是注册表里的英文原名——按页面实际显示的断言。
+      final displayName = switch (team.id) {
+        'dev-team' => l10n.subagentTeamDevName,
+        'apk-team' => l10n.subagentTeamApkName,
+        _ => team.name,
+      };
+      expect(find.text(displayName), findsOneWidget);
     }
     expect(find.textContaining('调研'), findsWidgets);
   });
@@ -276,18 +283,13 @@ void main() {
       '新子代理',
     );
     await tester.pump();
-    await scrollTo(
-      tester,
-      find.widgetWithText(TextField, l10n.subagentsMaxSteps),
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, l10n.subagentsMaxSteps),
-      '0',
-    );
-    await tester.pump();
+    // 用户定案 2026-12-04：步数/超时字段已从编辑器拆除——名字合法即应保存
+    // 成功并退出编辑器，不再有预算校验。
     await tapSave(tester);
-    expect(find.text(l10n.subagentsValidationSteps), findsOneWidget);
-    expect(find.text(l10n.subagentsValidationTimeout), findsNothing);
+    expect(find.byType(SubagentEditorPage), findsNothing);
+    // 保存后列表要经一次异步重读才出现新行，先滚过去（与角色预设测试同款）。
+    await scrollTo(tester, find.text('新子代理'));
+    expect(find.text('新子代理'), findsOneWidget);
   });
 
   testWidgets('删除：确认后从列表与存储里一起消失（内置不可删）', (tester) async {

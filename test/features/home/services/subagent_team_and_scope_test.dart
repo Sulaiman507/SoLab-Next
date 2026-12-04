@@ -119,8 +119,6 @@ void main() {
       final result = await runSubAgentLoop(
         driver: driver,
         categories: const <SubAgentCategory>{SubAgentCategory.read},
-        maxSteps: 3,
-        timeoutMs: 5000,
         systemPrompt: 's',
         userPrompt: 'u',
       );

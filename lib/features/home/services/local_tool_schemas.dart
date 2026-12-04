@@ -2064,19 +2064,9 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'description':
                   'Short label shown while this instance runs, to tell parallel instances apart.',
             },
-            // 2026-11-24 审计 M8：此前 schema 不暴露这两个上限，模型无法
-            // 调高、只能等 120 秒超时才知道。APK 机内工作（TCG 下 apktool/
-            // jadx）常需数分钟——长任务请主动传大值。
-            'timeoutMs': {
-              'type': 'integer',
-              'description':
-                  'Overall deadline in milliseconds for this subagent (default 600000 = 10 min; max 1800000 = 30 min). APK work on-device (apktool/jadx under TCG emulation) routinely takes minutes — pass a larger value for real APK jobs instead of letting it time out.',
-            },
-            'maxSteps': {
-              'type': 'integer',
-              'description':
-                  'Max agent steps for this subagent (default 64; max 200). Raise it together with timeoutMs for long APK jobs.',
-            },
+            // 2026-12-04 用户定案：子代理循环无上限——timeoutMs / maxSteps
+            // 已从 schema 拆除。长任务不再需要传大值；唯一的守卫是
+            // 紧急停止按钮（监看面板「中止」或会话级「停止生成」）。
             if (teamsEnabled)
               'team': {
                 'type': 'string',

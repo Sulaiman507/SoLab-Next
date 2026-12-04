@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:solab/core/models/token_usage.dart';
 import 'package:solab/core/services/api/chat_api_service.dart';
 import 'package:solab/core/services/api/stream/stream_chunk.dart';
@@ -257,10 +259,9 @@ void main() {
     expect(result.totalUsage!.totalTokens, 750);
   });
 
-  test('runClientToolFollowUps stops at the max-rounds hard cap', () async {
-    // 回归锁（2026-09-15）：此前循环无上限，模型持续换参数发 tool_calls
-    // 时会无限循环。触顶后当前批次结果必须照常执行并回填（协议完整），
-    // 仅不再发起新一轮请求。
+  test('runClientToolFollowUps is unlimited: runs until calls are exhausted', () async {
+    // 用户定案 2026-12-04：主循环无上限——旧的 maxRounds 硬顶已拆除。
+    // 5 轮（超过旧上限 3）必须全部执行并回填；循环只在调用耗尽时收尾。
     final appended = <String>[];
     var followUps = 0;
     var callSeq = 0;
@@ -280,6 +281,7 @@ void main() {
       },
       takeCallsAfterRound: () {
         callSeq += 1;
+        if (callSeq > 4) return <EmitToolCall>[];
         return [
           emitToolCall(
             id: 'call_$callSeq',
@@ -289,12 +291,11 @@ void main() {
         ];
       },
       finish: () => emitFinish(ids: StreamChunkIds('finish')),
-      maxRounds: 3,
     ).toList();
 
-    // 3 轮全部执行并回填；follow-up 只发起 2 次（第 3 轮后不再请求）。
-    expect(appended, ['res-call_0', 'res-call_1', 'res-call_2']);
-    expect(followUps, 2);
+    // 5 轮全部执行并回填；每轮后都发起 follow-up（第 5 轮后才得知调用耗尽）。
+    expect(appended, ['res-call_0', 'res-call_1', 'res-call_2', 'res-call_3', 'res-call_4']);
+    expect(followUps, 5);
     expect(chunks.whereType<Finish>(), hasLength(1));
   });
 
@@ -370,9 +371,46 @@ void main() {
     },
   );
 
-  test('runProviderToolRounds stops at the max-rounds hard cap', () async {
+  test('runProviderToolRounds is unlimited: runs until calls are exhausted', () async {
+    // 用户定案 2026-12-04：主循环无上限——旧的 maxRounds 硬顶已拆除。
+    // 4 轮工具调用（超过旧上限 2）必须全部执行；第 5 次请求拿不到调用才收尾。
     var sends = 0;
     final chunks = await runProviderToolRounds(
+      sendRound: () async* {
+        sends += 1;
+        yield TextDelta(id: 't-$sends', text: 'round-$sends');
+      },
+      takeCalls: () {
+        if (sends >= 5) return <EmitToolCall>[];
+        return [
+          emitToolCall(
+            id: 'call_$sends',
+            name: 'lookup',
+            arguments: <String, dynamic>{'q': '$sends'},
+          ),
+        ];
+      },
+      continueWithoutCalls: () => false,
+      executeAfterRound: true,
+      onToolCall: (name, args, {toolCallId}) async => 'res',
+      append: (_) {},
+      finish: () => emitFinish(ids: StreamChunkIds('finish')),
+    ).toList();
+
+    expect(sends, 5);
+    expect(chunks.whereType<ToolCallResult>(), hasLength(4));
+    expect(chunks.whereType<Finish>(), hasLength(1));
+  });
+
+  test('cancelling the stream subscription halts the loop (emergency stop)', () async {
+    // 紧急停止在主循环里的唯一落点：ChatActions 取消流订阅 + 断开 HTTP。
+    // 取消后生成器在下一个 yield 处收口，不再发起新一轮模型请求。
+    //
+    // 注意：不能用 Future.delayed 轮询来等结果——无限 async* 循环的
+    // yield/恢复微任务链会饿死定时器，轮询永远等不到（实测挂死）。
+    // 必须在事件回调里收到第二个工具结果就直接取消订阅。
+    var sends = 0;
+    final stream = runProviderToolRounds(
       sendRound: () async* {
         sends += 1;
         yield TextDelta(id: 't-$sends', text: 'round-$sends');
@@ -389,12 +427,21 @@ void main() {
       onToolCall: (name, args, {toolCallId}) async => 'res',
       append: (_) {},
       finish: () => emitFinish(ids: StreamChunkIds('finish')),
-      maxRounds: 2,
-    ).toList();
-
+    );
+    final seen = <StreamChunk>[];
+    late final StreamSubscription<StreamChunk> sub;
+    sub = stream.listen((chunk) {
+      seen.add(chunk);
+      if (seen.whereType<ToolCallResult>().length >= 2) {
+        // 生成器正停在 yield 处，取消即收口，不会再有第三轮。
+        unawaited(sub.cancel());
+      }
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(seen.whereType<ToolCallResult>(), hasLength(2));
     expect(sends, 2);
-    expect(chunks.whereType<ToolCallResult>(), hasLength(2));
-    expect(chunks.whereType<Finish>(), hasLength(1));
+    expect(seen.whereType<Finish>(), isEmpty, reason: '被取消的流不应再收尾');
+    await sub.cancel();
   });
 
   test(

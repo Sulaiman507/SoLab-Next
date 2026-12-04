@@ -321,8 +321,9 @@ void main() {
     // 载荷断言，无现存 API 可改写。边界本身的硬限制仍由 Fix 2 组与
     // session_mode_boundary_test 覆盖。
 
-    test('M8：子代理默认超时 10 分钟，且 schema 暴露 timeoutMs/maxSteps', () {
-      expect(SubAgentDefinition.defaultTimeoutMs, 600000);
+    test('M8（已拆除）：子代理循环无上限——无默认超时，schema 不暴露 timeoutMs/maxSteps', () {
+      // 用户定案 2026-12-04 取代了 M8 的 10 分钟默认超时：循环无上限，
+      // schema 不再暴露这两个参数，定义里也没有默认上限字段。
       final functions = definitionsFor(
         Assistant(
           id: 'm8-test',
@@ -334,8 +335,8 @@ void main() {
       final props =
           ((functions[LocalToolNames.subagent]!['parameters'] as Map)['properties']
               as Map<String, dynamic>);
-      expect(props.containsKey('timeoutMs'), isTrue);
-      expect(props.containsKey('maxSteps'), isTrue);
+      expect(props.containsKey('timeoutMs'), isFalse);
+      expect(props.containsKey('maxSteps'), isFalse);
     });
 
     test('M1-MCP：mcp-host 走同一套边界策略源', () async {

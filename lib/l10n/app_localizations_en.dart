@@ -13997,7 +13997,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subagentsBudgetFootnote =>
-      'It stops at the step or time limit; finished work is kept and handed back to the main conversation.';
+      'It runs with no step or time limit until the task is done or you stop it; finished work is kept and handed back to the main conversation.';
 
   @override
   String get subagentsSectionPrompt => 'Dedicated prompt';

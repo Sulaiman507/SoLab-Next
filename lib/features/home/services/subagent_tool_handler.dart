@@ -200,17 +200,9 @@ class SubAgentToolHandler {
     );
     if (blocked != null) return jsonEncode(blocked);
 
-    // C2（2026-10-01 真机实测）：timeoutMs / maxSteps / maxToolCalls 此前
-    // 传了不生效也不提示。现在真正生效（带边界钳制），并把生效值回显在返回
-    // 里——调用方不该以为自己设了限制而实际没设。
-    final timeoutOverride = _boundedInt(
-      args['timeoutMs'],
-      min: 1000,
-      max: 1800000,
-    );
-    final maxStepsOverride = _boundedInt(args['maxSteps'], min: 1, max: 200);
-    // 0 / 未传 = 不限（与循环判定一致）；显式传值才作为预算。
-  final maxToolCalls = _boundedInt(args['maxToolCalls'], min: 0, max: 500) ?? 0;
+    // 2026-12-04 用户定案：子代理循环无上限——timeoutMs / maxSteps /
+    // maxToolCalls 参数已从 schema 拆除；这里不再解析或钳制它们。
+    // 旧调用方若仍传这些参数会被忽略（不再回显生效值）。
     final request = SubAgentRunRequest(
       definition: definition,
       task: task,
@@ -219,9 +211,6 @@ class SubAgentToolHandler {
       conversationId: conversationId,
       categoriesOverride: override,
       mainSystemPrompt: mainSystemPrompt,
-      maxToolCalls: maxToolCalls,
-      maxStepsOverride: maxStepsOverride,
-      timeoutMsOverride: timeoutOverride,
     );
     final outcome = await _runner.run(request);
     final granted = SubAgentRegistry.toolNamesFor(
@@ -240,21 +229,8 @@ class SubAgentToolHandler {
               .where((name) => !granted.contains(name))
               .toList()
           ..sort();
-    final truncated = outcome.truncated;
     return jsonEncode(<String, dynamic>{
       'ok': outcome.ok,
-      if (truncated) 'truncated': true,
-      if (truncated)
-        'truncatedReason': outcome.finishReason == 'max_tool_calls'
-            ? 'Tool-call budget exhausted (maxToolCalls=$maxToolCalls)'
-            : 'Step budget exhausted (maxSteps=${request.effectiveMaxSteps})',
-      if (truncated && outcome.text.trim().isEmpty)
-        'truncationError': 'subagent_truncated',
-      if (truncated && outcome.text.trim().isEmpty)
-        'nextActions': <String>[
-          'Re-dispatch with higher maxToolCalls / maxSteps, or split the task into smaller pieces',
-          'Check steps/toolCalls to see where it got stuck, then decide whether to resume or switch approach',
-        ],
       'agent': definition.slug,
       if ((args['label']?.toString() ?? '').isNotEmpty)
         'label': args['label']?.toString(),
@@ -282,15 +258,11 @@ class SubAgentToolHandler {
       if (droppedByFilter.isNotEmpty)
         'toolsNoteFiltered':
             'These names are not in this subagent\'s tool surface and were ignored: ${droppedByFilter.join(', ')}',
-      'effectiveLimits': <String, dynamic>{
-        'timeoutMs': request.effectiveTimeoutMs,
-        'maxSteps': request.effectiveMaxSteps,
-        // 未设置就不返回（2026-10-03 报告 F-25：0 会被读成「一次调用都不行」）。
-        if (maxToolCalls > 0) 'maxToolCalls': maxToolCalls,
-      },
+      // 循环无上限（2026-12-04）：不再回显生效上限——无上限可回显。
       ...outcome.toJson(),
       // 超时错误码：机读码固定 ASCII（2026-10-03 报告 F-09——自由文本码把
       // 中文空格替换成下划线还把步数内嵌进 code，无法作稳定枚举键）。
+      // timeout 仍可能由驱动自己抛出的 TimeoutException 触发（provider 层）。
       if (outcome.status == SubAgentStatus.timeout)
         'error': <String, dynamic>{
           'code': 'SUBAGENT_TIMEOUT',
@@ -299,7 +271,6 @@ class SubAgentToolHandler {
             'steps': outcome.steps,
             'toolCalls': outcome.toolCalls.length,
             'elapsedMs': outcome.elapsedMs,
-            'timeoutMs': request.effectiveTimeoutMs,
           },
           'recoverable': true,
         },
@@ -324,15 +295,6 @@ class SubAgentToolHandler {
           ..._teamHintFor(domain, enabled: true),
         ],
     });
-  }
-
-  /// 读一个正整数控制参数并钳到边界（null = 未传，用默认）。
-  static int? _boundedInt(Object? raw, {required int min, required int max}) {
-    if (raw == null) return null;
-    final value =
-        raw is num ? raw.toInt() : int.tryParse(raw.toString().trim());
-    if (value == null) return null;
-    return value.clamp(min, max);
   }
 
   /// 单发失败后的团队提示按域给：只提本域能用的预置团（判据 19——点名的

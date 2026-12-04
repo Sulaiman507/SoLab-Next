@@ -6338,7 +6338,7 @@
   "subagentsShellNoGrant": "no grant needed",
   "subagentsSectionBudget": "Budget and approval",
   "subagentsApprovalSubtitle": "When on, the main assistant asks you before every dispatch.",
-  "subagentsBudgetFootnote": "It stops at the step or time limit; finished work is kept and handed back to the main conversation.",
+  "subagentsBudgetFootnote": "It runs with no step or time limit until the task is done or you stop it; finished work is kept and handed back to the main conversation.",
   "subagentsSectionPrompt": "Dedicated prompt",
   "subagentsPromptHint": "Write only this subagent's duties and discipline; leave empty to use the general discipline. English is more stable for models.",
   "subagentsValidationName": "Name is required",

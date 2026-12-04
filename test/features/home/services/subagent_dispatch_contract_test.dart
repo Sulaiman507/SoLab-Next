@@ -199,8 +199,6 @@ void main() {
     await runSubAgentLoop(
       driver: driver,
       categories: const {SubAgentCategory.read},
-      maxSteps: 2,
-      timeoutMs: 5000,
       systemPrompt: 'SYS',
       userPrompt: '看代码',
       skills: const <String>{'so-lab'},
@@ -219,8 +217,6 @@ void main() {
     await runSubAgentLoop(
       driver: plainDriver,
       categories: const {SubAgentCategory.read},
-      maxSteps: 2,
-      timeoutMs: 5000,
       systemPrompt: 'SYS',
       userPrompt: '看代码',
     );
@@ -268,8 +264,6 @@ void main() {
       await runSubAgentLoop(
         driver: driver,
         categories: const {SubAgentCategory.write},
-        maxSteps: 4,
-        timeoutMs: 5000,
         systemPrompt: 'SYS',
         userPrompt: '签名',
         conversationId: conversationId,
@@ -340,7 +334,9 @@ void main() {
     );
   });
 
-  test('C2：控制参数真正生效并回显（timeoutMs/maxSteps/maxToolCalls）', () async {
+  test('C2（已拆除）：控制参数 timeoutMs/maxSteps/maxToolCalls 被忽略，循环无上限', () async {
+    // 用户定案 2026-12-04：子代理循环无上限——旧的控制参数已从 schema 拆除，
+    // 误传时不再生效也不回显 effectiveLimits；运行仍正常完成。
     final handler = handlerReturning('结论');
     final result = jsonDecode(
       await handler.handle(
@@ -355,26 +351,9 @@ void main() {
         assistant: apkAssistant(),
       ),
     ) as Map<String, dynamic>;
-    final limits = result['effectiveLimits'] as Map<String, dynamic>;
-    expect(limits['timeoutMs'], 5000, reason: '传了就要生效（实测 C2 此前被静默忽略）');
-    expect(limits['maxSteps'], 3);
-    expect(limits['maxToolCalls'], 7);
-    // 超界钳制：不能让调用方以为自己设了一个荒谬的限制。
-    final clamped = jsonDecode(
-      await handlerReturning('结论').handle(
-        <String, dynamic>{
-          'task': '看看',
-          'agent': 'general',
-          'timeoutMs': 1,
-          'maxSteps': 9999,
-        },
-        conversationId: 'c-limits-2',
-        assistant: apkAssistant(),
-      ),
-    ) as Map<String, dynamic>;
-    final clampedLimits = clamped['effectiveLimits'] as Map<String, dynamic>;
-    expect(clampedLimits['timeoutMs'], 1000);
-    expect(clampedLimits['maxSteps'], 200);
+    expect(result.containsKey('effectiveLimits'), isFalse);
+    expect(result['ok'], isTrue);
+    expect(result['finishReason'], 'completed');
   });
 
   test('B2：返回体带 finishReason（完成与提前退出可区分）', () async {

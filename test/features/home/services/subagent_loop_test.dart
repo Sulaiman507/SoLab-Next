@@ -24,7 +24,7 @@ class _FakeDriver {
           toolDeclarations.add(tools);
           final steps = script();
           if (steps.isEmpty) return const SubAgentStep(text: '（空脚本）');
-          // 脚本用尽后重复最后一步，便于验证步数上限。
+          // 脚本用尽后重复最后一步（无上限后只作兜底，不再验证步数上限）。
           return steps[_call < steps.length ? _call++ : steps.length - 1];
         },
         invokeTool: (name, args) async {
@@ -46,15 +46,11 @@ SubAgentToolCall _call(String name, [Map<String, dynamic>? args]) =>
 Future<SubAgentLoopResult> _run(
   _FakeDriver fake, {
   Set<SubAgentCategory> categories = const <SubAgentCategory>{SubAgentCategory.read},
-  int maxSteps = 8,
-  int timeoutMs = 5000,
   String? conversationId,
 }) =>
     runSubAgentLoop(
       driver: fake.driver,
       categories: categories,
-      maxSteps: maxSteps,
-      timeoutMs: timeoutMs,
       systemPrompt: 'system',
       userPrompt: 'task',
       conversationId: conversationId,
@@ -130,29 +126,42 @@ void main() {
     expect(todo.invoked, [LocalToolNames.todoWrite]);
   });
 
-  test('步数上限：一直要工具就停下并报上限', () async {
-    final fake = _FakeDriver(() => [
-          SubAgentStep(toolCalls: [_call(LocalToolNames.todoRead)]),
-        ]);
-    final result = await _run(fake, maxSteps: 3);
-    expect(result.ok, isFalse);
-    expect(result.status, SubAgentStatus.error);
-    expect(result.error, contains('step limit'));
-    expect(result.steps, 3);
-    expect(fake.invoked.length, 3);
-  });
-
-  test('整体超时：模型挂住时按 timeout 收口', () async {
+  test('无上限：一直要工具就一直跑，直到模型自己给结论', () async {
+    // 用户定案 2026-12-04：子代理循环无上限——旧的 maxSteps 已拆除。
+    // 脚本前 10 步一直要工具，第 11 步给结论：10 步必须全跑完才收口。
+    var step = 0;
     final driver = SubAgentLoopDriver(
-      step: ({required messages, required tools}) =>
-          Future<SubAgentStep>.delayed(const Duration(milliseconds: 300), () => const SubAgentStep(text: '慢了')),
+      step: ({required messages, required tools}) async {
+        step++;
+        if (step <= 10) {
+          return SubAgentStep(toolCalls: [_call(LocalToolNames.todoRead)]);
+        }
+        return const SubAgentStep(text: '结论：查完了');
+      },
       invokeTool: (name, args) async => '{"ok":true}',
     );
     final result = await runSubAgentLoop(
       driver: driver,
       categories: const <SubAgentCategory>{SubAgentCategory.read},
-      maxSteps: 4,
-      timeoutMs: 60,
+      systemPrompt: 'system',
+      userPrompt: 'task',
+    );
+    expect(result.ok, isTrue);
+    expect(result.text, '结论：查完了');
+    expect(result.steps, 11);
+  });
+
+  test('驱动自己抛 TimeoutException 时按 timeout 收口', () async {
+    // 整体预算已拆除（用户定案 2026-12-04）：不再有「整轮超时」。
+    // 但驱动自己抛出的 TimeoutException（如 provider 层）仍按 timeout 收口。
+    final driver = SubAgentLoopDriver(
+      step: ({required messages, required tools}) async =>
+          throw TimeoutException('model call timed out'),
+      invokeTool: (name, args) async => '{"ok":true}',
+    );
+    final result = await runSubAgentLoop(
+      driver: driver,
+      categories: const <SubAgentCategory>{SubAgentCategory.read},
       systemPrompt: 'system',
       userPrompt: 'task',
     );
@@ -177,8 +186,6 @@ void main() {
     await runSubAgentLoop(
       driver: driver,
       categories: const <SubAgentCategory>{SubAgentCategory.read},
-      maxSteps: 3,
-      timeoutMs: 5000,
       systemPrompt: 'system',
       userPrompt: 'task',
     );
@@ -216,8 +223,6 @@ void main() {
     final result = await runSubAgentLoop(
       driver: driver,
       categories: const <SubAgentCategory>{SubAgentCategory.read},
-      maxSteps: 4,
-      timeoutMs: 5000,
       systemPrompt: 'system',
       userPrompt: 'task',
     );
@@ -232,8 +237,6 @@ void main() {
     final result = await runSubAgentLoop(
       driver: fake.driver,
       categories: const <SubAgentCategory>{SubAgentCategory.read},
-      maxSteps: 8,
-      timeoutMs: 5000,
       systemPrompt: 'system',
       userPrompt: 'task',
       isCancelled: () => true,
@@ -261,8 +264,6 @@ void main() {
     final result = await runSubAgentLoop(
       driver: driver,
       categories: const <SubAgentCategory>{SubAgentCategory.read},
-      maxSteps: 8,
-      timeoutMs: 5000,
       systemPrompt: 'system',
       userPrompt: 'task',
       isCancelled: () => cancelled,
@@ -341,8 +342,6 @@ void main() {
     final result = await runSubAgentLoop(
       driver: driver,
       categories: const <SubAgentCategory>{SubAgentCategory.read},
-      maxSteps: 4,
-      timeoutMs: 5000,
       systemPrompt: 'system',
       userPrompt: 'task',
       toolTimeoutOverride: const Duration(milliseconds: 50),
@@ -358,24 +357,35 @@ void main() {
     );
   });
 
-  test('剩余预算钳制：挂住的工具不得吃掉整轮预算', () async {
-    final started = DateTime.now();
+  test('连续多个挂住的工具：每次都按单工具超时回执，不吃掉整轮', () async {
+    // 整体预算已拆除（用户定案 2026-12-04）：连续挂住的工具不再累计消耗
+    // 整轮预算；每个只按自己的分档超时回执，循环继续直到模型给结论。
+    final seen = <String>[];
     final driver = SubAgentLoopDriver(
-      step: ({required messages, required tools}) async =>
-          SubAgentStep(toolCalls: [_call(LocalToolNames.todoRead)]),
+      step: ({required messages, required tools}) async {
+        if (messages.length <= 2) {
+          return SubAgentStep(toolCalls: [_call(LocalToolNames.todoRead)]);
+        }
+        seen.add(messages.last['content']?.toString() ?? '');
+        if (seen.length < 3) {
+          return SubAgentStep(toolCalls: [_call(LocalToolNames.todoRead)]);
+        }
+        return const SubAgentStep(text: '三次超时后改道完成');
+      },
       invokeTool: (name, args) => Completer<String>().future, // 永不回包
     );
+    final started = DateTime.now();
     final result = await runSubAgentLoop(
       driver: driver,
       categories: const <SubAgentCategory>{SubAgentCategory.read},
-      maxSteps: 64,
-      timeoutMs: 300,
       systemPrompt: 'system',
       userPrompt: 'task',
+      toolTimeoutOverride: const Duration(milliseconds: 50),
     );
-    // 45s 默认档被 300ms 预算钳制到 ~225ms：整轮以 timeout 收口，
-    // 远快于无界等待（此前一个挂住的工具能把 600s 预算吃光）。
-    expect(result.status, SubAgentStatus.timeout);
+    expect(result.ok, isTrue);
+    expect(result.text, '三次超时后改道完成');
+    expect(seen, hasLength(3));
+    expect(seen.every((content) => content.contains('tool_timeout')), isTrue);
     expect(
       DateTime.now().difference(started),
       lessThan(const Duration(seconds: 2)),
@@ -398,8 +408,6 @@ void main() {
     final result = await runSubAgentLoop(
       driver: driver,
       categories: const <SubAgentCategory>{SubAgentCategory.read},
-      maxSteps: 4,
-      timeoutMs: 5000,
       systemPrompt: 'system',
       userPrompt: 'task',
     );
@@ -430,8 +438,6 @@ void main() {
         SubAgentCategory.read,
         SubAgentCategory.write,
       },
-      maxSteps: 8,
-      timeoutMs: 5000,
       systemPrompt: 'system',
       userPrompt: 'task',
       isCancelled: () => cancelled,

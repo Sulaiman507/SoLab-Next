@@ -139,7 +139,6 @@ void main() {
         id: 'reviewer',
         name: 'Reviewer',
         description: 'review',
-        maxSteps: 8,
       ),
       task: '一直要工具',
       conversationId: 'c-cancel-loop',

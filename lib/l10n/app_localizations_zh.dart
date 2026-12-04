@@ -13359,7 +13359,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subagentsApprovalSubtitle => '打开后，主助手每次派发都会先征求你同意。';
 
   @override
-  String get subagentsBudgetFootnote => '到步数或超时就停；已完成的轨迹会保留并交回主对话。';
+  String get subagentsBudgetFootnote =>
+      '无步数或时间上限，一直运行到任务完成或被停止；已完成的轨迹会保留并交回主对话。';
 
   @override
   String get subagentsSectionPrompt => '专属提示词';
@@ -29004,7 +29005,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get subagentsApprovalSubtitle => '打开后，主助手每次派发都会先征求你同意。';
 
   @override
-  String get subagentsBudgetFootnote => '到步数或超时就停；已完成的轨迹会保留并交回主对话。';
+  String get subagentsBudgetFootnote =>
+      '无步数或时间上限，一直运行到任务完成或被停止；已完成的轨迹会保留并交回主对话。';
 
   @override
   String get subagentsSectionPrompt => '专属提示词';
@@ -44728,7 +44730,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get subagentsApprovalSubtitle => '打開後，主助手每次派發都會先徵求你同意。';
 
   @override
-  String get subagentsBudgetFootnote => '到步數或超時就停；已完成的軌跡會保留並交回主對話。';
+  String get subagentsBudgetFootnote =>
+      '無步數或時間上限，一直運行到任務完成或被停止；已完成的軌跡會保留並交回主對話。';
 
   @override
   String get subagentsSectionPrompt => '專屬提示詞';

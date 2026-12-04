@@ -15,7 +15,6 @@ SubAgentDefinition _definition({
   String id = 'reviewer',
   String name = 'Reviewer',
   Set<SubAgentCategory> categories = const <SubAgentCategory>{SubAgentCategory.read},
-  int timeoutMs = 120000,
   bool builtIn = false,
 }) =>
     SubAgentDefinition(
@@ -23,7 +22,6 @@ SubAgentDefinition _definition({
       name: name,
       description: 'review things',
       categories: categories,
-      timeoutMs: timeoutMs,
       builtIn: builtIn,
     );
 
@@ -103,18 +101,21 @@ void main() {
       expect(outcome.elapsedMs, greaterThanOrEqualTo(0));
     });
 
-    test('超时返回 timeout，不抛异常', () async {
+    test('单发调用无人工超时：慢一点的模型调用也能跑完', () async {
+      // 用户定案 2026-12-04：单发路径的 timeoutMs 已拆除——单次请求只受
+      // provider 层无活动超时约束；200ms 的慢调用必须正常跑完。
       final runner = SubAgentRunner(
         generator: ({required prompt, required systemPrompt, required conversationId}) =>
             Future<String>.delayed(const Duration(milliseconds: 200), () => 'too late'),
       );
       final outcome = await runner.run(SubAgentRunRequest(
-        definition: _definition(timeoutMs: 50),
+        definition: _definition(),
         task: '慢慢来',
         conversationId: 'c2',
       ));
-      expect(outcome.status, SubAgentStatus.timeout);
-      expect(outcome.ok, isFalse);
+      expect(outcome.status, SubAgentStatus.ok);
+      expect(outcome.text, 'too late');
+      expect(outcome.ok, isTrue);
     });
 
     test('每会话并发上限：超出的第三次直接拒绝', () async {

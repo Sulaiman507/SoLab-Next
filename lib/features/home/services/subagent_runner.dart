@@ -16,9 +16,6 @@ class SubAgentRunRequest {
     this.categoriesOverride,
     this.mainSystemPrompt,
     this.bypassConcurrencyGate = false,
-    this.maxToolCalls = 0,
-    this.maxStepsOverride,
-    this.timeoutMsOverride,
   });
 
   final SubAgentDefinition definition;
@@ -41,18 +38,6 @@ class SubAgentRunRequest {
   /// 每会话名额，否则 4 人团队会被单发上限直接拒掉。
   final bool bypassConcurrencyGate;
 
-  /// 工具调用总数上限（0 = 用定义默认/不限）。真机实测 C2：调用侧此前无法
-  /// 压低单成员预算，只能等 120s 硬超时。
-  final int maxToolCalls;
-
-  /// 调用侧覆盖（null = 用定义里的值）。同样来自 C2：maxSteps/timeoutMs
-  /// 此前传了也不生效。
-  final int? maxStepsOverride;
-  final int? timeoutMsOverride;
-
-  int get effectiveMaxSteps => maxStepsOverride ?? definition.maxSteps;
-  int get effectiveTimeoutMs => timeoutMsOverride ?? definition.timeoutMs;
-
   Set<SubAgentCategory> get categories =>
       categoriesOverride ?? definition.categories;
 
@@ -69,7 +54,9 @@ class SubAgentRunRequest {
       'state plainly what you could not do.\n',
     );
     buffer.write('Available tool categories: ${categories.map((category) => category.wireName).join(' / ')}.');
-    buffer.write('\nStep limit ${definition.maxSteps}, timeout ${definition.timeoutMs ~/ 1000}s.');
+    // 2026-12-04 用户定案：子代理循环无上限——无步数/时间/工具调用总数上限。
+    // 唯一的守卫是紧急停止按钮（监看面板「中止」或会话级「停止生成」）。
+    buffer.write('\nNo step, time, or tool-call limit: keep working until the task is done or the user stops you.');
     final main = mainSystemPrompt?.trim() ?? '';
     if (main.isNotEmpty) {
       buffer.write('\n\nMain conversation context (read-only reference):\n$main');
@@ -106,11 +93,12 @@ class SubAgentOutcome {
   /// 轨迹里实际用到的工具名（按调用顺序，含被拒绝的）。
   final List<String> toolCalls;
 
-  /// 收口原因（B2）：completed / max_steps / max_tool_calls / timeout /
-  /// cancelled / error / no_output。调用方据此区分「完成」与「提前退出」。
+  /// 收口原因（B2）：completed / timeout / cancelled / error / no_output。
+  /// 2026-12-04 起 max_steps / max_tool_calls 不再产生（循环无上限）。
   final String finishReason;
 
   /// 预算/步数用尽导致的截断（报告 2-17）：不是失败，也不等于有结论。
+  /// 2026-12-04 起不再产生（循环无上限）——仅保留作兼容判断。
   bool get truncated =>
       finishReason == 'max_tool_calls' || finishReason == 'max_steps';
 
@@ -227,9 +215,6 @@ class SubAgentRunner {
             () => runSubAgentLoop(
             driver: driver,
             categories: request.categories,
-            maxSteps: request.effectiveMaxSteps,
-            timeoutMs: request.effectiveTimeoutMs,
-            maxToolCalls: request.maxToolCalls,
             systemPrompt: request.systemPrompt,
             userPrompt: request.userPrompt,
             // enabledSkills 真正生效：授予技能读取工具 + 在提示里点名它们
@@ -267,11 +252,14 @@ class SubAgentRunner {
         return outcome;
       }
       SubAgentRunMonitor.instance.updateStage(runId, 'Waiting for model');
+      // 单发模型调用：无整体超时（循环无上限定案 2026-12-04 的一部分）——
+      // 单次请求仍受 provider 层 120s 无活动超时约束；用户中止在回包后
+      // 按 isCancelled 丢弃产出（见下）。
       final text = await generator!(
         prompt: request.userPrompt,
         systemPrompt: request.systemPrompt,
         conversationId: request.conversationId,
-      ).timeout(Duration(milliseconds: request.effectiveTimeoutMs));
+      );
       if (isCancelled()) {
         outcome = SubAgentOutcome(
           status: SubAgentStatus.cancelled,
@@ -305,9 +293,11 @@ class SubAgentRunner {
             );
       return outcome;
     } on TimeoutException {
+      // 单发模型调用仍可能由 provider 层抛 TimeoutException（整体预算
+      // 已拆除，但单次请求仍受 120s 无活动超时约束）。
       outcome = SubAgentOutcome(
         status: SubAgentStatus.timeout,
-        error: 'Subagent timed out (${request.effectiveTimeoutMs ~/ 1000}s)',
+        error: 'Subagent model call timed out',
         elapsedMs: DateTime.now().difference(started).inMilliseconds,
         finishReason: 'timeout',
       );

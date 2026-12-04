@@ -15,8 +15,8 @@ import '../../features/solab_apk/services/apk_structural_service.dart'
 ///  - [defaultTimeout] 45s：一般结构操作（dex 查询、签名、归档、zip 改写…）。
 ///  - [heavyTimeout] 5min：TCG 仿真下合法地跑数分钟的重工具
 ///    （jadx / apkRebuild / soAnalyze / DEX 补丁 / 整包重建）。必须短于
-///    子代理默认预算 600s（`SubAgentDefinition.defaultTimeoutMs`），这样一次
-///    超时还能留出恢复预算，而不是吃掉整轮。
+///    旧的子代理默认预算 600s，这样一次超时还能留出恢复预算，而不是
+///    吃掉整轮（2026-12-04 起子代理循环无上限，但单工具分档不变）。
 ///  - [installTimeout] 6min：installApk 单独一档——原生侧要等用户在系统安装
 ///    确认页上点确认，最长 5 分钟才回 TIMEOUT；Dart 超时必须比它长，否则会
 ///    在用户正常确认的过程中误杀调用。6min = 原生 5min 界 + 1min 余量，只在

@@ -24935,7 +24935,7 @@ abstract class AppLocalizations {
   /// No description provided for @subagentsBudgetFootnote.
   ///
   /// In en, this message translates to:
-  /// **'It stops at the step or time limit; finished work is kept and handed back to the main conversation.'**
+  /// **'It runs with no step or time limit until the task is done or you stop it; finished work is kept and handed back to the main conversation.'**
   String get subagentsBudgetFootnote;
 
   /// No description provided for @subagentsSectionPrompt.

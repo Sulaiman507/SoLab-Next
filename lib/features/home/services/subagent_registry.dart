@@ -137,27 +137,19 @@ class SubAgentDefinition {
     this.systemPrompt = '',
     this.categories = const <SubAgentCategory>{SubAgentCategory.read},
     this.enabledSkills = const <String>{},
-    this.maxSteps = defaultMaxSteps,
-    this.timeoutMs = defaultTimeoutMs,
     this.requiresApproval = true,
     this.builtIn = false,
     this.domain = SubAgentDomain.any,
   });
 
-  static const int defaultMaxSteps = 64;
-  // 2026-11-24 审计 M8：120 秒对机内 APK 工作太短——TCG 仿真下一个
-  // apktool/jadx 步骤就要数分钟；默认提至 10 分钟（上限 30 分钟由
-  // SubAgentToolHandler 钳制；模型也可经 schema 传 timeoutMs 覆盖）。
-  static const int defaultTimeoutMs = 600000;
-
+  // 2026-12-04 用户定案：子代理循环无上限——maxSteps / timeoutMs 已拆除
+  // （此前默认 64 步 / 10 分钟）。旧存储里的同名字段会被 fromJson 忽略。
   final String id;
   final String name;
   final String description;
   final String systemPrompt;
   final Set<SubAgentCategory> categories;
   final Set<String> enabledSkills;
-  final int maxSteps;
-  final int timeoutMs;
   final bool requiresApproval;
   final bool builtIn;
 
@@ -174,8 +166,6 @@ class SubAgentDefinition {
         'systemPrompt': systemPrompt,
         'categories': categories.map((category) => category.wireName).toList(growable: false),
         'enabledSkills': enabledSkills.toList(growable: false),
-        'maxSteps': maxSteps,
-        'timeoutMs': timeoutMs,
         'requiresApproval': requiresApproval,
         'builtIn': builtIn,
         'domain': domain.wireName,
@@ -204,8 +194,6 @@ class SubAgentDefinition {
         if (raw['enabledSkills'] is List)
           for (final skill in raw['enabledSkills'] as List) skill?.toString() ?? '',
       }..removeWhere((skill) => skill.isEmpty),
-      maxSteps: (raw['maxSteps'] as num?)?.toInt() ?? defaultMaxSteps,
-      timeoutMs: (raw['timeoutMs'] as num?)?.toInt() ?? defaultTimeoutMs,
       requiresApproval: raw['requiresApproval'] != false,
       domain: SubAgentDomain.fromWire(raw['domain']?.toString()),
     );

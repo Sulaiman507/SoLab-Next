@@ -482,11 +482,6 @@ class _SubagentsSettingsPageState extends State<SubagentsSettingsPage> {
                     l10n.subagentsTools,
                     definition.categories.map(_categoryLabel(l10n)).join(' / '),
                   ),
-                  _KeyValue(l10n.subagentsMaxSteps, '${definition.maxSteps}'),
-                  _KeyValue(
-                    l10n.subagentsTimeout,
-                    '${definition.timeoutMs ~/ 1000}',
-                  ),
                   const SizedBox(height: 8),
                   Text(
                     '${l10n.subagentsGrantedNow}（${granted.length}）：'
@@ -613,8 +608,6 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
   late final TextEditingController _name;
   late final TextEditingController _description;
   late final TextEditingController _systemPrompt;
-  late final TextEditingController _maxSteps;
-  late final TextEditingController _timeoutSeconds;
   /// 启用的技能（逗号/空格分隔）。2026-09-29 之前这个字段只有数据模型，
   /// 编辑器里根本没有入口——「启用技能」是个谁也点不到的空开关。
   late final TextEditingController _skills;
@@ -622,8 +615,6 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
   late bool _requiresApproval;
   late SubAgentDomain _domain;
   String? _nameError;
-  String? _stepsError;
-  String? _timeoutError;
 
   @override
   void initState() {
@@ -632,13 +623,6 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
     _name = TextEditingController(text: initial?.name ?? '');
     _description = TextEditingController(text: initial?.description ?? '');
     _systemPrompt = TextEditingController(text: initial?.systemPrompt ?? '');
-    _maxSteps = TextEditingController(
-      text: '${initial?.maxSteps ?? SubAgentDefinition.defaultMaxSteps}',
-    );
-    _timeoutSeconds = TextEditingController(
-      text:
-          '${(initial?.timeoutMs ?? SubAgentDefinition.defaultTimeoutMs) ~/ 1000}',
-    );
     _skills = TextEditingController(
       text: (initial?.enabledSkills ?? const <String>{}).join('，'),
     );
@@ -656,8 +640,6 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
     _name.dispose();
     _description.dispose();
     _systemPrompt.dispose();
-    _maxSteps.dispose();
-    _timeoutSeconds.dispose();
     _skills.dispose();
     super.dispose();
   }
@@ -686,20 +668,12 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
     final l10n = AppLocalizations.of(context)!;
     final name = _name.text.trim();
     final slug = SubAgentDefinition.slugify(name);
-    final steps = int.tryParse(_maxSteps.text.trim());
-    final timeout = int.tryParse(_timeoutSeconds.text.trim());
     setState(() {
       _nameError = name.isEmpty
           ? l10n.subagentsValidationName
           : (widget.takenSlugs.contains(slug) ? l10n.subagentsSlugTaken : null);
-      _stepsError = (steps == null || steps < 1 || steps > 500)
-          ? l10n.subagentsValidationSteps
-          : null;
-      _timeoutError = (timeout == null || timeout < 10 || timeout > 3600)
-          ? l10n.subagentsValidationTimeout
-          : null;
     });
-    if (_nameError != null || _stepsError != null || _timeoutError != null) {
+    if (_nameError != null) {
       return;
     }
     final definition = SubAgentDefinition(
@@ -710,8 +684,6 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
       categories: _categories.isEmpty
           ? const <SubAgentCategory>{SubAgentCategory.read}
           : _categories,
-      maxSteps: steps!,
-      timeoutMs: timeout! * 1000,
       requiresApproval: _requiresApproval,
       domain: _domain,
       enabledSkills: _parseSkills(_skills.text),
@@ -876,37 +848,6 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
           _Section(
             title: l10n.subagentsSectionBudget,
             blocks: [
-              _FieldRow(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _maxSteps,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: l10n.subagentsMaxSteps,
-                          isDense: true,
-                          border: InputBorder.none,
-                          errorText: _stepsError,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: _timeoutSeconds,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: l10n.subagentsTimeout,
-                          isDense: true,
-                          border: InputBorder.none,
-                          errorText: _timeoutError,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               _SwitchRow(
                 title: l10n.subagentsRequiresApproval,
                 subtitle: l10n.subagentsApprovalSubtitle,

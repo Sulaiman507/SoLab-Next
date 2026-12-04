@@ -6,21 +6,15 @@ import '../chat_api_helpers.dart';
 import '../stream/stream_chunk.dart';
 import '../stream/stream_chunk_emit.dart';
 
-/// 工具调用循环的最大轮数硬顶（2026-09-15 审核新增）。
-///
-/// 此前两个 runner 都没有全局上限：LoopGuard 只拦「同参数精确重复」，
-/// ApkAnalysisGuard 只覆盖 APK 工具且可自动续期——换参数的无效探索、
-/// file/外部 MCP 工具不受任何预算约束，模型异常时会无限循环空耗 token。
-/// 达到上限时：当前批次工具照常执行并回填（保证 transcript 里每个
-/// tool_call 都有结果，不破坏协议），随后直接 finish，不再发起新轮次。
-/// 单轮工具循环的轮数上限。
-///
-/// 2026-09-21 用户定案："去除所有限制，只保留熔断机制防止模型死循环"。
-/// 30 轮这种工作性上限已拆掉——它过去还会**静默**收尾（见下面两处到顶
-/// 提示），是"安静停了"的元凶。这里留下的是**兜底量级**的值：正常任务
-/// 永远碰不到，只防跑飞。防"原地打转"由环路闸门（ToolCallLoopGuard，
-/// 同参重复即拦）负责。
-const int kMaxToolLoopRounds = 5000;
+/// The main tool-call loop is UNLIMITED by design (user decision 2026-12-04):
+/// no step cap and no total-time cap. The only guard is the emergency
+/// force-stop button, which aborts the in-flight HTTP request
+/// ([ChatApiService.cancelRequest]) and cancels the stream subscription, so
+/// the loop unwinds at the next round boundary. A previous hard cap
+/// (`kMaxToolLoopRounds = 5000`) was dead code — declared but never enforced —
+/// and was removed so "unlimited" is intentional, not accidental.
+/// Loop-guard against exact-duplicate calls ([ToolCallLoopGuard]) still
+/// applies; per-request HTTP inactivity timeouts still bound each round.
 
 /// Wraps one round's HTTP call so the caller can retry transient failures.
 typedef StreamRoundRunner =
@@ -119,7 +113,6 @@ Stream<StreamChunk> runClientToolFollowUps({
   bool emitCalls = false,
   TokenUsage? Function()? usageOf,
   StreamRoundRunner? retryRound,
-  int maxRounds = kMaxToolLoopRounds,
 }) async* {
   var calls = List<EmitToolCall>.from(initialCalls);
   while (calls.isNotEmpty) {
@@ -164,7 +157,6 @@ Stream<StreamChunk> runProviderToolRounds({
   bool executeAfterRound = true,
   TokenUsage? Function()? usageOf,
   StreamRoundRunner? retryRound,
-  int maxRounds = kMaxToolLoopRounds,
 }) async* {
   while (true) {
     yield* _withRequestUsage(
