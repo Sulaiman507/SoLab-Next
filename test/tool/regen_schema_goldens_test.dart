@@ -46,7 +46,7 @@ void main() {
       supportsTools: true,
     );
     report('AGENT_FACE', agentGolden,
-        sha256.convert(utf8.encode(jsonEncode(_canonical(definitions)))).toString());
+        sha256.convert(utf8.encode(_normalizeTimezoneHint(jsonEncode(_canonical(definitions))))).toString());
   });
 
   test('mcp tools/list snapshot', () async {
@@ -75,7 +75,7 @@ void main() {
           jsonDecode(raw.substring(raw.indexOf('\r\n\r\n') + 4))
               as Map<String, dynamic>;
       report('MCP_FACE', mcpGolden,
-          sha256.convert(utf8.encode(jsonEncode(_canonical(response)))).toString());
+          sha256.convert(utf8.encode(_normalizeTimezoneHint(jsonEncode(_canonical(response))))).toString());
     } finally {
       await server.stop();
     }
@@ -92,3 +92,12 @@ dynamic _canonical(dynamic value) {
   if (value is Iterable) return value.map(_canonical).toList(growable: false);
   return value;
 }
+
+// 与两个快照守卫完全相同的归一化：schema 描述里嵌了本机实时区时提示
+// （_deviceTimezoneHint），不同机器/时区算出的哈希必然不同；先把提示归一化为
+// 固定占位再算哈希。没有这一步，本工具会印出错误的值（2026-12-04：曾印出
+// 80753845… / 793de924…，而守卫与 CI 的正确值是 187debbd… / aa0fb742…）。
+String _normalizeTimezoneHint(String json) => json.replaceAll(
+  RegExp(r"The device timezone is '[^']*' \(UTC offset [+-]\d{2}:\d{2}\)"),
+  "The device timezone is '<TZ>' (UTC offset <OFF>)",
+);
