@@ -215,12 +215,23 @@ abstract final class MemoryTools {
     /// 允许改本工作区的条目。调用方（工具分发）显式传入本轮会话绑定的工作区
     /// 标记——记忆工具在工具分发的 zone 外执行，读不到 zone。
     bool? isolated,
+
+    /// AXIS 1 U2 (2026-12-04)：本轮会话解析出的工作区 id，由工具分发显式
+    /// 传入。记忆工具在工具分发的 zone 外执行，绝不能再读进程级兜底
+    /// [ProjectScope.currentId]——并发的两轮生成会让它指向别的会话的工作区
+    /// （读串区 + edit/delete 越权）。null = 默认/未绑定工作区，即全局作用域
+    /// （与 `runInWorkspaceRoot` 的默认工作区→null 口径一致）。隔离工作区下
+    /// 为 null 时一律 fail-closed（`isolated_workspace_unresolved`）。
+    String? workspaceId,
   }) async {
     // Temporary chats are discarded on exit. Reads stay available, but a
     // recorded trace (title, args, result) would outlive the conversation.
     final temporary =
         chatService?.isTemporaryConversation(conversationId) ?? false;
     final activeRecorder = temporary ? null : traceRecorder;
+    final trimmedWorkspaceId = workspaceId?.trim() ?? '';
+    final effectiveWorkspaceId =
+        trimmedWorkspaceId.isEmpty ? null : trimmedWorkspaceId;
 
     if (name == chatSearch) {
       if (!assistant.allowPastConversationRecall) return null;
@@ -240,8 +251,7 @@ abstract final class MemoryTools {
         // （fail-closed，与 memory_update 的隔离分支同一口径）。
         Set<String>? isolatedConversationIds;
         if (isolated == true && chatService != null) {
-          final workspaceId = ProjectScope.currentId;
-          if (workspaceId == null || workspaceId.isEmpty) {
+          if (effectiveWorkspaceId == null) {
             final result = toolError(
               error: 'isolated_workspace_unresolved',
               message:
@@ -256,7 +266,7 @@ abstract final class MemoryTools {
           isolatedConversationIds = {
             for (final c in chatService.getAllConversations())
               if (WorkspaceBinding.fromExtras(c.extras).workspaceId ==
-                  workspaceId)
+                  effectiveWorkspaceId)
                 c.id,
           };
         }
@@ -319,6 +329,7 @@ abstract final class MemoryTools {
             assistant: assistant,
             chatRepository: chatRepository,
             isolated: isolated,
+            workspaceId: effectiveWorkspaceId,
           );
         case memoryUpdate:
           result = await _handleMemoryUpdate(
@@ -333,6 +344,7 @@ abstract final class MemoryTools {
             smartAddPromptEn: smartAddPromptEn,
             traceStep: step,
             isolated: isolated,
+            workspaceId: effectiveWorkspaceId,
           );
           await onMutated?.call();
         case memorySearchProfile:
@@ -341,6 +353,7 @@ abstract final class MemoryTools {
             assistant: assistant,
             chatRepository: chatRepository,
             isolated: isolated,
+            workspaceId: effectiveWorkspaceId,
           );
         case memoryEdit:
           result = await _handleMemoryEdit(
@@ -350,6 +363,7 @@ abstract final class MemoryTools {
             chatRepository: chatRepository,
             traceStep: step,
             isolated: isolated,
+            workspaceId: effectiveWorkspaceId,
           );
           await onMutated?.call();
         case memoryDelete:
@@ -360,6 +374,7 @@ abstract final class MemoryTools {
             chatRepository: chatRepository,
             traceStep: step,
             isolated: isolated,
+            workspaceId: effectiveWorkspaceId,
           );
           await onMutated?.call();
         case updateUserProfile:
@@ -369,6 +384,7 @@ abstract final class MemoryTools {
             chatRepository: chatRepository,
             traceStep: step,
             isolated: isolated,
+            workspaceId: effectiveWorkspaceId,
           );
           await onMutated?.call();
         default:
@@ -460,6 +476,23 @@ abstract final class MemoryTools {
     });
   }
 
+  /// AXIS 1 U2：隔离工作区下未解析出工作区 id 时的 fail-closed 错误。
+  /// 绝不回落到进程级 [ProjectScope.currentId]——它可能是别的会话残留的
+  /// 旧 id，读/改都会串区。
+  static String _isolatedWorkspaceUnresolved({
+    required String tool,
+    required String refused,
+  }) {
+    return toolError(
+      error: 'isolated_workspace_unresolved',
+      message:
+          'This workspace is isolated but its id could not be resolved; $refused.',
+      tool: tool,
+      instruction:
+          'Do not retry. Tell the user the request could not be completed because the workspace could not be resolved.',
+    );
+  }
+
   /// Resolve write [MemoryScope] from assistant policy + optional tool arg.
   static MemoryScope resolveWriteScope(
     MemoryWriteScope policy,
@@ -490,7 +523,16 @@ abstract final class MemoryTools {
     required Assistant assistant,
     required ChatDatabaseRepository chatRepository,
     bool? isolated,
+    String? workspaceId,
   }) async {
+    // AXIS 1 U2：隔离工作区下未解析出 id 时拒绝读（fail-closed），绝不按
+    // 进程级兜底过滤——那会是别的会话的工作区。
+    if (isolated == true && (workspaceId == null || workspaceId.isEmpty)) {
+      return _isolatedWorkspaceUnresolved(
+        tool: memoryRead,
+        refused: 'the memories were not listed',
+      );
+    }
     final type = _parseMemoryType(args['type']);
     if (args.containsKey('type') && args['type'] != null && type == null) {
       return toolError(
@@ -515,13 +557,17 @@ abstract final class MemoryTools {
     // 项目隔离（用户 2026-10-03）：读回也按项目过滤——项目 A 的结论不该在项目 B
     // 的记忆列表里出现（全局/用户级偏好不受影响）。
     // 隔离工作区（用户 2026-11-24）：只留本工作区的条目（零记忆起步）。
+    // AXIS 1 U2：先关掉仓库层按进程级兜底的预过滤（`applyProjectScope`），
+    // 再按显式传入的 workspaceId 过滤——否则旧 id 已在取数时把本工作区的
+    // 条目滤掉、把别的区条目放进来，显式过滤再也救不回来。
     final all = MemoryRepository.visibleInProject(
       await chatRepository.queryVisibleMemories(
         assistantId: assistant.id,
         type: type,
         includeArchived: includeArchived,
+        applyProjectScope: false,
       ),
-      ProjectScope.currentId,
+      workspaceId,
       isolated: isolated,
     );
     final start = offset.clamp(0, all.length);
@@ -562,6 +608,7 @@ abstract final class MemoryTools {
     String? smartAddPromptEn,
     MemoryTraceStep? traceStep,
     bool? isolated,
+    String? workspaceId,
   }) async {
     final type = _parseMemoryType(args['type']);
     if (type == null) {
@@ -605,10 +652,10 @@ abstract final class MemoryTools {
     final assistantId = scope == MemoryScope.assistant ? assistant.id : null;
 
     // 隔离工作区（用户 2026-11-24）：模型请求保存的记忆不直接落库，先进入
-    // 待批准队列，等用户逐条批准后才成为正式记忆。工作区 id 取本轮生成准备期
-    // 解析出的活动项目（与读过滤同一口径）；解析不出时拒绝写入（fail-closed）。
+    // 待批准队列，等用户逐条批准后才成为正式记忆。工作区 id 用调用方显式传入
+    // 的解析结果（AXIS 1 U2）——进程级活动项目可能是别的会话残留的旧 id；
+    // 解析不出时拒绝写入（fail-closed）。
     if (isolated == true) {
-      final workspaceId = ProjectScope.currentId;
       if (workspaceId == null || workspaceId.isEmpty) {
         return toolError(
           error: 'isolated_workspace_unresolved',
@@ -640,20 +687,29 @@ abstract final class MemoryTools {
     final adder =
         smartAdd ??
         MemorySmartAdd(repository: repository, chatRepository: chatRepository);
-    final result = await adder.addOne(
-      item: SmartAddItem(
-        type: type,
-        content: content,
-        scope: scope,
-        assistantId: assistantId,
+    // AXIS 1 U2：Smart Add 内部的去重检索与落库打标（`withProjectTag`）都
+    // 读 zone/进程级项目——把整次写入包进本轮解析出的工作区 zone（`force`
+    // 保证未绑定时也屏蔽残留的旧 id），去重与打标才与读过滤同一口径。
+    final result = await ProjectScope.run(
+      workspaceId,
+      null,
+      () => adder.addOne(
+        item: SmartAddItem(
+          type: type,
+          content: content,
+          scope: scope,
+          assistantId: assistantId,
+        ),
+        visibilityAssistantId: assistant.id,
+        source: MemorySource.tool,
+        lang: promptLang ?? MemoryPromptLang.en,
+        llmCall: memoryLlmCall,
+        overrideZh: smartAddPromptZh,
+        overrideEn: smartAddPromptEn,
+        traceStep: traceStep,
       ),
-      visibilityAssistantId: assistant.id,
-      source: MemorySource.tool,
-      lang: promptLang ?? MemoryPromptLang.en,
-      llmCall: memoryLlmCall,
-      overrideZh: smartAddPromptZh,
-      overrideEn: smartAddPromptEn,
-      traceStep: traceStep,
+      force: true,
+      isolated: isolated ?? false,
     );
     traceStep?.setParsedJson(result.toToolJson());
     return jsonEncode(result.toToolJson());
@@ -664,7 +720,15 @@ abstract final class MemoryTools {
     required Assistant assistant,
     required ChatDatabaseRepository chatRepository,
     bool? isolated,
+    String? workspaceId,
   }) async {
+    // AXIS 1 U2：隔离工作区下未解析出 id 时拒绝检索（fail-closed）。
+    if (isolated == true && (workspaceId == null || workspaceId.isEmpty)) {
+      return _isolatedWorkspaceUnresolved(
+        tool: memorySearchProfile,
+        refused: 'the memories were not searched',
+      );
+    }
     final query = (args['query'] ?? '').toString();
     if (query.trim().isEmpty) {
       return toolError(
@@ -693,6 +757,8 @@ abstract final class MemoryTools {
 
     // 项目隔离：检索同样只看「全局 + 当前项目」。
     // 隔离工作区（用户 2026-11-24）：只留本工作区的条目（零记忆起步）。
+    // AXIS 1 U2：先关掉仓库层按进程级兜底的预过滤，再按显式传入的
+    // workspaceId 过滤（同 `_handleMemoryRead`）。
     final matched = MemoryRepository.visibleInProject(
       await chatRepository.searchMemories(
         assistantId: assistant.id,
@@ -700,8 +766,9 @@ abstract final class MemoryTools {
         type: type,
         matchAll: true,
         limit: limit,
+        applyProjectScope: false,
       ),
-      ProjectScope.currentId,
+      workspaceId,
       isolated: isolated,
     );
 
@@ -725,7 +792,7 @@ abstract final class MemoryTools {
               _isVisible(e, assistant.id) &&
               // 关联条目也要过项目可见性：否则能从关联边绕出别的项目的结论。
               // 隔离工作区（用户 2026-11-24）：只留本工作区的条目。
-              e.visibleInProject(ProjectScope.currentId, isolated: isolated) &&
+              e.visibleInProject(workspaceId, isolated: isolated) &&
               !matchedIds.contains(e.id),
         )
         .toList();
@@ -763,7 +830,15 @@ abstract final class MemoryTools {
     required ChatDatabaseRepository chatRepository,
     MemoryTraceStep? traceStep,
     bool? isolated,
+    String? workspaceId,
   }) async {
+    // AXIS 1 U2：隔离工作区下未解析出 id 时拒绝改（fail-closed）。
+    if (isolated == true && (workspaceId == null || workspaceId.isEmpty)) {
+      return _isolatedWorkspaceUnresolved(
+        tool: memoryEdit,
+        refused: 'the memory was not edited',
+      );
+    }
     final id = (args['id'] ?? '').toString().trim();
     final content = (args['content'] ?? '').toString();
     if (id.isEmpty) {
@@ -788,7 +863,9 @@ abstract final class MemoryTools {
         !_isVisible(entry, assistant.id) ||
         // 隔离工作区（用户 2026-11-24）：只能改本工作区的记忆；其它工作区/
         // 未打标的条目即使猜到 id 也改不了（按不存在处理，不泄露存在性）。
-        !entry.visibleInProject(ProjectScope.currentId, isolated: isolated)) {
+        // AXIS 1 U2：授权口径用显式传入的 workspaceId——进程级兜底可能是
+        // 别的会话残留的旧 id，会让 A 改掉 B 的记忆。
+        !entry.visibleInProject(workspaceId, isolated: isolated)) {
       return toolError(
         error: 'memory_not_found',
         message: 'No active visible memory was found for id $id.',
@@ -831,7 +908,15 @@ abstract final class MemoryTools {
     required ChatDatabaseRepository chatRepository,
     MemoryTraceStep? traceStep,
     bool? isolated,
+    String? workspaceId,
   }) async {
+    // AXIS 1 U2：隔离工作区下未解析出 id 时拒绝删（fail-closed）。
+    if (isolated == true && (workspaceId == null || workspaceId.isEmpty)) {
+      return _isolatedWorkspaceUnresolved(
+        tool: memoryDelete,
+        refused: 'the memory was not archived',
+      );
+    }
     final id = (args['id'] ?? '').toString().trim();
     if (id.isEmpty) {
       return toolError(
@@ -846,7 +931,8 @@ abstract final class MemoryTools {
     if (entry == null ||
         !_isVisible(entry, assistant.id) ||
         // 隔离工作区（用户 2026-11-24）：只能删本工作区的记忆（同 edit）。
-        !entry.visibleInProject(ProjectScope.currentId, isolated: isolated)) {
+        // AXIS 1 U2：授权口径用显式传入的 workspaceId（同 edit）。
+        !entry.visibleInProject(workspaceId, isolated: isolated)) {
       return toolError(
         error: 'memory_not_found',
         message: 'No visible memory was found for id $id.',
@@ -883,6 +969,7 @@ abstract final class MemoryTools {
     required ChatDatabaseRepository chatRepository,
     MemoryTraceStep? traceStep,
     bool? isolated,
+    String? workspaceId,
   }) async {
     final rawFields = args['fields'];
     if (rawFields is! List) {
@@ -899,10 +986,10 @@ abstract final class MemoryTools {
 
     // 隔离工作区（用户 2026-11-24 决定：走待批准队列）：用户档案是全局的，
     // 模型在隔离工作区里改它不能直接落库——先入队，等用户逐条批准后才写
-    // 全局档案，拒绝则丢弃。工作区 id 解析不出时拒绝写入（fail-closed，
-    // 与 memory_update 的隔离分支同一口径）。无效 key 照旧直接拒绝，不入队。
+    // 全局档案，拒绝则丢弃。工作区 id 用调用方显式传入的解析结果
+    // （AXIS 1 U2）；解析不出时拒绝写入（fail-closed，与 memory_update
+    // 的隔离分支同一口径）。无效 key 照旧直接拒绝，不入队。
     if (isolated == true) {
-      final workspaceId = ProjectScope.currentId;
       if (workspaceId == null || workspaceId.isEmpty) {
         return toolError(
           error: 'isolated_workspace_unresolved',

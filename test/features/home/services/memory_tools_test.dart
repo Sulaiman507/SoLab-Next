@@ -129,6 +129,7 @@ void main() {
     ChatService? chatService,
     String? conversationId,
     bool? isolated,
+    String? workspaceId,
   }) {
     return MemoryTools.handle(
       name: name,
@@ -139,6 +140,7 @@ void main() {
       chatService: chatService,
       conversationId: conversationId,
       isolated: isolated,
+      workspaceId: workspaceId,
     );
   }
 
@@ -1039,9 +1041,7 @@ void main() {
     });
 
     test('isolated queues profile writes for approval (M2)', () async {
-      ProjectScope.activeId = 'ws-a';
-      addTearDown(ProjectScope.clearActive);
-
+      // AXIS 1 U2：工作区 id 由调用方显式传入，不再依赖进程级活动项目。
       final raw = await call(
         MemoryTools.updateUserProfile,
         {
@@ -1052,6 +1052,7 @@ void main() {
           ],
         },
         isolated: true,
+        workspaceId: 'ws-a',
       );
       final payload = decode(raw!);
       expect(payload['action'], 'PENDING_APPROVAL');
@@ -1194,8 +1195,7 @@ void main() {
       final chatService = ChatService(existingRepository: chatRepository);
       addTearDown(chatService.close);
       await chatService.init();
-      ProjectScope.activeId = 'ws-a';
-      addTearDown(ProjectScope.clearActive);
+      // AXIS 1 U2：工作区 id 由调用方显式传入，不再依赖进程级活动项目。
 
       Future<String> bind(String id, String workspaceId) async {
         await chatService.updateConversationExtras(id, (extras) =>
@@ -1253,6 +1253,7 @@ void main() {
         chatService: chatService,
         conversationId: current.id,
         isolated: true,
+        workspaceId: 'ws-a',
       );
       final results = decode(raw!)['results'] as List;
       expect(results, isNotEmpty);
@@ -1269,6 +1270,7 @@ void main() {
         chatService: chatService,
         conversationId: current.id,
         isolated: true,
+        workspaceId: 'ws-a',
       );
       expect(
         decode(foreign!)['error'],
@@ -1291,6 +1293,305 @@ void main() {
         isolated: true,
       );
       expect(decode(raw!)['error'], 'isolated_workspace_unresolved');
+    });
+  });
+
+  group('stale workspace id (AXIS 1 U2)', () {
+    // The race: generation in conversation A (workspace A) sets
+    // ProjectScope.activeId = A and awaits the model; the user switches to
+    // conversation B, whose preparation overwrites activeId = B; the model
+    // for A then returns a memory tool call. The handler must filter and
+    // authorize by the workspace id resolved for A's own generation
+    // (passed explicitly), never by the process-level fallback.
+    Future<(MemoryEntry, MemoryEntry, MemoryEntry)> seedScoped() async {
+      final a = await memoryRepository.create(
+        scope: MemoryScope.global,
+        type: MemoryType.identity,
+        content: 'quokka-alpha belongs to workspace A.',
+        source: MemorySource.manual,
+        extraJson: const {'projectId': 'ws-a'},
+      );
+      final b = await memoryRepository.create(
+        scope: MemoryScope.global,
+        type: MemoryType.identity,
+        content: 'quokka-beta belongs to workspace B.',
+        source: MemorySource.manual,
+        extraJson: const {'projectId': 'ws-b'},
+      );
+      final global = await memoryRepository.create(
+        scope: MemoryScope.global,
+        type: MemoryType.identity,
+        content: 'quokka-global has no workspace tag.',
+        source: MemorySource.manual,
+      );
+      return (a, b, global);
+    }
+
+    void staleActiveId(String id) {
+      // Simulate the other generation's preparation overwriting the
+      // process-level fallback after this conversation was resolved.
+      ProjectScope.activeId = id;
+      addTearDown(ProjectScope.clearActive);
+    }
+
+    test('isolated read follows the explicit id, not the stale activeId',
+        () async {
+      final (a, b, _) = await seedScoped();
+      staleActiveId('ws-b');
+
+      final raw = await call(
+        MemoryTools.memoryRead,
+        {},
+        isolated: true,
+        workspaceId: 'ws-a',
+      );
+      final payload = decode(raw!);
+      expect(payload['total'], 1);
+      final entries = payload['entries'] as List;
+      expect(entries.single['id'], a.id);
+      expect(entries.single['content'], contains('quokka-alpha'));
+      expect(b.id, isNot(entries.single['id']));
+    });
+
+    test('non-isolated read follows the explicit id', () async {
+      final (a, _, global) = await seedScoped();
+      staleActiveId('ws-b');
+
+      final raw = await call(
+        MemoryTools.memoryRead,
+        {},
+        workspaceId: 'ws-a',
+      );
+      final payload = decode(raw!);
+      expect(payload['total'], 2);
+      final ids = {
+        for (final e in payload['entries'] as List) e['id'] as String,
+      };
+      expect(ids, {a.id, global.id});
+    });
+
+    test('null workspaceId means global scope even with a stale activeId',
+        () async {
+      final (_, _, global) = await seedScoped();
+      staleActiveId('ws-b');
+
+      final raw = await call(MemoryTools.memoryRead, {});
+      final payload = decode(raw!);
+      expect(payload['total'], 1);
+      expect(
+        (payload['entries'] as List).single['id'],
+        global.id,
+      );
+    });
+
+    test('isolated search follows the explicit id', () async {
+      final (a, _, _) = await seedScoped();
+      staleActiveId('ws-b');
+
+      final raw = await call(
+        MemoryTools.memorySearchProfile,
+        {'query': 'quokka'},
+        isolated: true,
+        workspaceId: 'ws-a',
+      );
+      final payload = decode(raw!);
+      final matched = payload['matched'] as List;
+      expect(matched, hasLength(1));
+      expect(matched.single['id'], a.id);
+    });
+
+    test('isolated edit authorizes by the explicit id', () async {
+      final (a, b, _) = await seedScoped();
+      staleActiveId('ws-b');
+
+      // B's entry must not be editable from A, even by id.
+      final denied = await call(
+        MemoryTools.memoryEdit,
+        {'id': b.id, 'content': 'quokka-beta overwritten from A.'},
+        isolated: true,
+        workspaceId: 'ws-a',
+      );
+      expect(decode(denied!)['error'], 'memory_not_found');
+      final stillB = await chatRepository.memoriesByIds([b.id]);
+      expect(stillB.single.content, contains('quokka-beta'));
+
+      final allowed = await call(
+        MemoryTools.memoryEdit,
+        {'id': a.id, 'content': 'quokka-alpha edited by its own workspace.'},
+        isolated: true,
+        workspaceId: 'ws-a',
+      );
+      expect(decode(allowed!)['action'], 'EDIT');
+    });
+
+    test('isolated delete authorizes by the explicit id', () async {
+      final (a, b, _) = await seedScoped();
+      staleActiveId('ws-b');
+
+      final denied = await call(
+        MemoryTools.memoryDelete,
+        {'id': b.id},
+        isolated: true,
+        workspaceId: 'ws-a',
+      );
+      expect(decode(denied!)['error'], 'memory_not_found');
+      final stillB = await chatRepository.memoriesByIds([b.id]);
+      expect(stillB.single.status, MemoryStatus.active);
+
+      final allowed = await call(
+        MemoryTools.memoryDelete,
+        {'id': a.id},
+        isolated: true,
+        workspaceId: 'ws-a',
+      );
+      expect(decode(allowed!)['action'], 'ARCHIVE');
+    });
+
+    test('isolated memory_update stages under the explicit id', () async {
+      staleActiveId('ws-b');
+
+      final raw = await call(
+        MemoryTools.memoryUpdate,
+        {'type': 'identity', 'content': 'quokka staged for workspace A.'},
+        isolated: true,
+        workspaceId: 'ws-a',
+      );
+      expect(decode(raw!)['action'], 'PENDING_APPROVAL');
+      expect(await IsolatedPendingMemories.list('ws-a'), hasLength(1));
+      expect(await IsolatedPendingMemories.list('ws-b'), isEmpty);
+    });
+
+    test('isolated profile update stages under the explicit id', () async {
+      staleActiveId('ws-b');
+
+      final raw = await call(
+        MemoryTools.updateUserProfile,
+        {
+          'fields': [
+            {'key': 'preferred_name', 'value': 'Quokka'},
+          ],
+        },
+        isolated: true,
+        workspaceId: 'ws-a',
+      );
+      expect(decode(raw!)['action'], 'PENDING_APPROVAL');
+      expect(await IsolatedPendingMemories.list('ws-a'), hasLength(1));
+      expect(await IsolatedPendingMemories.list('ws-b'), isEmpty);
+    });
+
+    test('non-isolated memory_update tags with the explicit id', () async {
+      staleActiveId('ws-b');
+
+      final raw = await call(
+        MemoryTools.memoryUpdate,
+        {'type': 'identity', 'content': 'quokka-new tagged for workspace A.'},
+        workspaceId: 'ws-a',
+      );
+      final payload = decode(raw!);
+      expect(payload['action'], 'NEW');
+      final stored = await chatRepository.memoriesByIds([
+        payload['id'] as String,
+      ]);
+      expect(stored.single.projectId, 'ws-a');
+    });
+
+    test('isolated tools refuse when the id cannot be resolved', () async {
+      // Even a present-but-stale activeId must not be fallen back to.
+      final (a, _, _) = await seedScoped();
+      staleActiveId('ws-b');
+
+      for (final (name, args) in [
+        (MemoryTools.memoryRead, <String, dynamic>{}),
+        (
+          MemoryTools.memorySearchProfile,
+          <String, dynamic>{'query': 'quokka'},
+        ),
+        (
+          MemoryTools.memoryEdit,
+          <String, dynamic>{'id': a.id, 'content': 'x'},
+        ),
+        (MemoryTools.memoryDelete, <String, dynamic>{'id': a.id}),
+        (
+          MemoryTools.memoryUpdate,
+          <String, dynamic>{
+            'type': 'identity',
+            'content': 'quokka never staged.',
+          },
+        ),
+        (
+          MemoryTools.updateUserProfile,
+          <String, dynamic>{
+            'fields': [
+              {'key': 'preferred_name', 'value': 'Nobody'},
+            ],
+          },
+        ),
+      ]) {
+        final raw = await call(name, args, isolated: true);
+        expect(
+          decode(raw!)['error'],
+          'isolated_workspace_unresolved',
+          reason: '$name must fail closed without an explicit workspace id',
+        );
+      }
+      expect(await IsolatedPendingMemories.list('ws-b'), isEmpty);
+    });
+
+    test('isolated chat_search follows the explicit id', () async {
+      final chatService = ChatService(existingRepository: chatRepository);
+      addTearDown(chatService.close);
+      await chatService.init();
+      staleActiveId('ws-b');
+
+      Future<String> bind(String id, String workspaceId) async {
+        await chatService.updateConversationExtras(id, (extras) =>
+            WorkspaceBinding(workspaceId: workspaceId).applyTo(extras));
+        return id;
+      }
+
+      final inWorkspace = await chatService.createConversation(
+        title: 'In workspace',
+      );
+      await chatService.addMessage(
+        conversationId: inWorkspace.id,
+        role: 'user',
+        content: 'quokka migration notes',
+      );
+      await bind(inWorkspace.id, 'ws-a');
+
+      final otherWorkspace = await chatService.createConversation(
+        title: 'Other workspace',
+      );
+      await chatService.addMessage(
+        conversationId: otherWorkspace.id,
+        role: 'user',
+        content: 'quokka migration notes',
+      );
+      await bind(otherWorkspace.id, 'ws-b');
+
+      final current = await chatService.createConversation(title: 'Current');
+      await chatService.addMessage(
+        conversationId: current.id,
+        role: 'user',
+        content: 'quokka migration notes',
+      );
+      await bind(current.id, 'ws-a');
+
+      final raw = await call(
+        MemoryTools.chatSearch,
+        {'query': 'quokka migration'},
+        a: assistant(enableMemory: false, allowPastConversationRecall: true),
+        chatService: chatService,
+        conversationId: current.id,
+        isolated: true,
+        workspaceId: 'ws-a',
+      );
+      final results = decode(raw!)['results'] as List;
+      expect(results, isNotEmpty);
+      expect(
+        results.every((r) => r['conversationId'] == inWorkspace.id),
+        isTrue,
+      );
     });
   });
 

@@ -7765,6 +7765,11 @@ class ChatDatabaseRepository {
     MemoryType? type,
     bool matchAll = true,
     int limit = 10,
+    // AXIS 1 U2 (2026-12-04): false = skip the process-level
+    // [ProjectScope.currentId] pre-filter; the caller applies its own
+    // explicitly resolved workspace id instead. Default true keeps every
+    // other caller on the old behaviour.
+    bool applyProjectScope = true,
   }) async {
     if (tokens.isEmpty || limit <= 0) {
       return const <MemoryEntry>[];
@@ -7775,6 +7780,7 @@ class ChatDatabaseRepository {
         tokens: tokens,
         type: type,
         limit: limit,
+        applyProjectScope: applyProjectScope,
       );
     }
 
@@ -7806,13 +7812,21 @@ class ChatDatabaseRepository {
           readsFrom: {_db.memoryEntryRows},
         )
         .get();
-    return _applyProjectScope(
-      await _memoryEntriesFromPayloadRows(
-        rows,
-        assistantId: assistantId,
-        dropInvisibleRelated: true,
-      ),
-    ).take(limit).toList(growable: false);
+    return (applyProjectScope
+            ? _applyProjectScope(
+                await _memoryEntriesFromPayloadRows(
+                  rows,
+                  assistantId: assistantId,
+                  dropInvisibleRelated: true,
+                ),
+              )
+            : await _memoryEntriesFromPayloadRows(
+                rows,
+                assistantId: assistantId,
+                dropInvisibleRelated: true,
+              ))
+        .take(limit)
+        .toList(growable: false);
   }
 
   Future<List<MemoryEntry>> _searchMemoriesMatchAny({
@@ -7820,6 +7834,7 @@ class ChatDatabaseRepository {
     required List<String> tokens,
     required MemoryType? type,
     required int limit,
+    bool applyProjectScope = true,
   }) async {
     final hitParts = <String>[
       for (final _ in tokens)
@@ -7858,13 +7873,21 @@ class ChatDatabaseRepository {
           readsFrom: {_db.memoryEntryRows},
         )
         .get();
-    return _applyProjectScope(
-      await _memoryEntriesFromPayloadRows(
-        rows,
-        assistantId: assistantId,
-        dropInvisibleRelated: true,
-      ),
-    ).take(limit).toList(growable: false);
+    return (applyProjectScope
+            ? _applyProjectScope(
+                await _memoryEntriesFromPayloadRows(
+                  rows,
+                  assistantId: assistantId,
+                  dropInvisibleRelated: true,
+                ),
+              )
+            : await _memoryEntriesFromPayloadRows(
+                rows,
+                assistantId: assistantId,
+                dropInvisibleRelated: true,
+              ))
+        .take(limit)
+        .toList(growable: false);
   }
 
   Future<List<MemoryEntry>> memoriesByIds(List<String> ids) async {

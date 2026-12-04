@@ -26,7 +26,6 @@ import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/tools/tool_schema_overrides.dart';
 import '../../../core/services/skills/skills_service.dart';
 import '../../../core/services/workspace/isolated_pending_memories.dart';
-import '../../../core/services/workspace/project_scope.dart';
 import '../../../core/services/workspace/tool_run_registry.dart';
 import '../../../core/services/workspace/workspace_runtime.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
@@ -843,6 +842,22 @@ $prompt''';
 
     final workspaceTools = workspaceContext == null ? null : _workspaceTools();
 
+    // AXIS 1 U2 (2026-12-04)：记忆工具在 `runInWorkspaceRoot` 的 zone 外
+    // 执行，绝不能再读进程级兜底 `ProjectScope.currentId`——并发的两轮生成
+    // 会让它指向别的会话的工作区（读串区 + edit/delete 越权）。本轮会话解析
+    // 出的工作区 id 在此算一次并显式传给记忆工具：默认工作区与 skills-only
+    // 占位工作区映射为 null = 全局作用域（与下面 `runInWorkspaceRoot` 的
+    // 默认工作区→null 口径一致；生成准备期给 skillsOnly 的 `activeId` 同样
+    // 是 null，见 message_generation_service）。
+    final resolvedWorkspaceId =
+        (workspaceContext == null ||
+            workspaceContext.skillsOnly ||
+            workspaceContext.workspace.isDefault)
+        ? null
+        : workspaceContext.workspace.id.trim().isEmpty
+        ? null
+        : workspaceContext.workspace.id.trim();
+
     return (name, args, {toolCallId}) async {
       try {
         // Capture l10n before any await (BuildContext across async gaps).
@@ -880,6 +895,10 @@ $prompt''';
           // 隔离工作区（用户 2026-11-24）：记忆工具在工具分发的 zone 外执行，
           // 把本轮会话绑定的工作区隔离标记显式传下去（读过滤 + 写进待批准队列）。
           isolated: workspaceContext?.workspace.isolated ?? false,
+          // AXIS 1 U2：把本轮解析出的工作区 id 同样显式传下去（默认工作区→
+          // null = 全局）——读过滤与 edit/delete 授权绝不能再读进程级兜底
+          // `ProjectScope.currentId`，并发生成会让它指向别的会话的工作区。
+          workspaceId: resolvedWorkspaceId,
         );
         if (memoryResult != null) {
           return memoryResult;
@@ -1038,17 +1057,27 @@ $prompt''';
   /// Returns null if the tool is not a memory tool or the relevant gate is off.
   /// [isolated]：当前工作区是不是隔离工作区（用户 2026-11-24）——记忆工具
   /// 在工具分发的 zone 外执行，调用方把本轮会话绑定的标记显式传入。
+  /// [workspaceId]：AXIS 1 U2——本轮会话解析出的工作区 id（默认工作区→
+  /// null = 全局）；读过滤与 edit/delete 授权按它走，绝不读进程级兜底
+  /// `ProjectScope.currentId`。
   Future<String?> _handleMemoryToolCall(
     String name,
     Map<String, dynamic> args,
     Assistant? assistant, {
     String? conversationId,
     bool? isolated,
+    String? workspaceId,
   }) async {
     final settings = contextProvider.read<SettingsProvider>();
     if (settings.legacyMemoryMode) {
       if (MemoryTools.allToolNames.contains(name)) return null;
-      return _handleLegacyMemoryToolCall(name, args, assistant, isolated: isolated);
+      return _handleLegacyMemoryToolCall(
+        name,
+        args,
+        assistant,
+        isolated: isolated,
+        workspaceId: workspaceId,
+      );
     }
 
     if (assistant == null) return null;
@@ -1097,6 +1126,7 @@ $prompt''';
       chatService: chatService,
       conversationId: conversationId,
       isolated: isolated,
+      workspaceId: workspaceId,
       // Reload without changing which assistants the open memory UI is showing.
       onMutated: memoryV2.reloadCurrentScope,
       smartAdd: pipeline?.smartAdd,
@@ -1123,6 +1153,9 @@ $prompt''';
     Map<String, dynamic> args,
     Assistant? assistant, {
     bool? isolated,
+    // AXIS 1 U2：与 V2 工具同一口径——隔离入队用的工作区 id 由调用方显式
+    // 传入，绝不读进程级兜底 `ProjectScope.currentId`。
+    String? workspaceId,
   }) async {
     if (assistant?.enableMemory != true) return null;
     if (name != 'create_memory' &&
@@ -1157,8 +1190,9 @@ $prompt''';
           );
         }
         // 隔离工作区（用户 2026-11-24）：不直接落库，先进入待批准队列。
+        // AXIS 1 U2：工作区 id 用调用方显式传入的解析结果；解析不出时拒绝
+        // 写入（fail-closed）。
         if (isolated == true) {
-          final workspaceId = ProjectScope.currentId;
           if (workspaceId == null || workspaceId.isEmpty) {
             return _toolError(
               error: 'isolated_workspace_unresolved',
