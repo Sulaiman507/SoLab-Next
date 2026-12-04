@@ -298,6 +298,41 @@ class McpHostModePage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               children: [
+                // m3：无鉴权运行时的常驻警告——服务在跑且鉴权关着时一直挂在页顶。
+                if (running && !authOn) ...[
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    decoration: BoxDecoration(
+                      color: cs.errorContainer,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: cs.error.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Lucide.TriangleAlert,
+                          size: 18,
+                          color: cs.error,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.mcpAuthNoAuthBanner,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: cs.onErrorContainer,
+                                  height: 1.4,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 // 状态卡：状态 / 连接信息 / 连接指引（一行入口 → 弹层）
                 SectionCard(
                   variant: SectionCardVariant.emphasized,

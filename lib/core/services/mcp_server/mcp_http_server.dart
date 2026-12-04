@@ -22,6 +22,7 @@ import '../../services/local_tools/loop_reminder.dart';
 import '../../services/local_tools/tool_call_loop_guard.dart';
 import '../../services/local_tools/tool_lane_policy.dart';
 import '../../services/local_tools/tool_error_policy.dart';
+import '../../services/logging/flutter_logger.dart';
 import 'tool_argument_guard.dart';
 import '../../services/memory/memory_repository.dart';
 import '../../services/workspace/project_scope.dart';
@@ -91,6 +92,38 @@ class McpHttpServer extends ChangeNotifier {
   DateTime _startedAt = DateTime.now();
   List<String> _lanIps = const <String>[];
   final Map<String, _SseSession> _sseSessions = <String, _SseSession>{};
+
+  /// m2：SSE 会话上限——单机场景客户端数远小于此，只防异常客户端
+  /// 反复建连把 _sseSessions 撑成无界 Map。
+  static const int maxSseSessions = 8;
+
+  /// m2：每 IP 固定窗口限流——60 秒内最多 300 次请求。MCP 客户端正常
+  /// 是「调一次工具等一次结果」的节奏，远低于此；只拦洪水式调用。
+  static const Duration _rateLimitWindow = Duration(seconds: 60);
+  static const int _maxRequestsPerWindow = 300;
+  final Map<String, _RateLimitEntry> _rateLimits = <String, _RateLimitEntry>{};
+
+  /// m2：固定窗口计数。窗口过期时在下次请求里顺手清掉，避免 Map
+  /// 随不同 IP 无界增长（局域网内 IP 数本就很少）。
+  bool _allowRequest(HttpRequest req) {
+    final ip = req.connectionInfo?.remoteAddress.address ?? 'unknown';
+    final now = DateTime.now();
+    _rateLimits.removeWhere(
+      (_, entry) => now.difference(entry.windowStart) >= _rateLimitWindow,
+    );
+    final entry = _rateLimits[ip];
+    if (entry == null) {
+      _rateLimits[ip] = _RateLimitEntry(now, 1);
+      return true;
+    }
+    if (now.difference(entry.windowStart) >= _rateLimitWindow) {
+      entry.windowStart = now;
+      entry.count = 1;
+      return true;
+    }
+    entry.count++;
+    return entry.count <= _maxRequestsPerWindow;
+  }
 
   /// 外部客户端活动登记（2026-09-21 用户实测：全屏页的"是否已连接"永远是 0）。
   ///
@@ -632,25 +665,43 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         return;
       }
       _addCorsHeaders(req);
+      // m2：每 IP 固定窗口限流（发现/健康检查也在内，正常轮询远低于上限）。
+      if (!_allowRequest(req)) {
+        return await _respondJson(req, <String, dynamic>{
+          'ok': false,
+          'error': 'rate_limited',
+        }, status: HttpStatus.tooManyRequests);
+      }
       final path = req.uri.path;
       final method = req.method;
       switch (path) {
         case '/':
         case '/.well-known/mcp':
-          if (method == 'GET') return await _respondJson(req, _discovery());
+          // m1：发现端点不做握手——MCP 客户端直连配置里的 /mcp 做 initialize，
+          // 这里只给未鉴权调用方最小信息：LAN 地址只对已鉴权调用方回。
+          if (method == 'GET') {
+            return await _respondJson(
+              req,
+              _discovery(includeLanUrls: _authorized(req)),
+            );
+          }
           break;
         case '/health':
           if (method == 'GET') {
-            return await _respondJson(req, <String, dynamic>{
+            // m1：未鉴权只回最小存活信号；运行时间与会话数只给已鉴权调用方。
+            final health = <String, dynamic>{
               'ok': true,
               'server': 'kelivo',
               'endpoint': '/mcp',
               'sseEndpoint': '/sse',
-              'sseSessionCount': _sseSessions.length,
-              'uptimeMillis': DateTime.now()
+            };
+            if (_authorized(req)) {
+              health['sseSessionCount'] = _sseSessions.length;
+              health['uptimeMillis'] = DateTime.now()
                   .difference(_startedAt)
-                  .inMilliseconds,
-            });
+                  .inMilliseconds;
+            }
+            return await _respondJson(req, health);
           }
           break;
         // Streamable HTTP 端点
@@ -688,7 +739,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
                 'error': 'method_not_allowed',
               }, status: HttpStatus.methodNotAllowed);
             }
-            return await _respondJson(req, _discovery());
+            return await _respondJson(req, _discovery(includeLanUrls: true));
           }
           break;
         // 旧版 HTTP+SSE 传输端点
@@ -841,6 +892,13 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   Future<void> _handleSseConnect(HttpRequest req) async {
     if (!_authorized(req)) {
       return _respondJson(req, _authError(), status: HttpStatus.unauthorized);
+    }
+    // m2：SSE 会话上限——满 8 个时拒绝新建，等旧会话断开再连。
+    if (_sseSessions.length >= maxSseSessions) {
+      return _respondJson(req, <String, dynamic>{
+        'ok': false,
+        'error': 'too_many_sessions',
+      }, status: HttpStatus.serviceUnavailable);
     }
     final res = req.response;
     final sessionId = _newSessionId();
@@ -1523,6 +1581,12 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     final requestedName = (params['name'] ?? '').toString();
     final name = _internalToolAliases[requestedName] ?? requestedName;
     final args = _toolArguments(params['arguments']);
+    // m2：审计日志——只记工具名与客户端会话键（不记参数，避免路径/密钥进日志），
+    // 落 FlutterLogger（logs/flutter_logs.txt，按天轮转；文件日志开关关着时不写）。
+    FlutterLogger.log(
+      'tool=$name client=$analyzerContextKey',
+      tag: 'McpAudit',
+    );
     if (name == LocalToolNames.apkToolMap) {
       final requestedTool = args['tool']?.toString();
       final internalTool = _internalToolAliases[requestedTool];
@@ -3092,7 +3156,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   // Discovery / auth / responses
   // ---------------------------------------------------------------------------
 
-  Map<String, dynamic> _discovery() {
+  Map<String, dynamic> _discovery({bool includeLanUrls = false}) {
     return <String, dynamic>{
       'ok': true,
       'name': 'SoLab',
@@ -3110,7 +3174,9 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         'resources/list',
         'prompts/list',
       ],
-      'lanUrls': _lanIps.map((ip) => 'http://$ip:$_port/mcp').toList(),
+      // m1：LAN 地址只对已鉴权调用方回——未鉴权发现不泄露本机局域网地址。
+      if (includeLanUrls)
+        'lanUrls': _lanIps.map((ip) => 'http://$ip:$_port/mcp').toList(),
       'authRequired': authRequired,
       'hint':
           'Streamable HTTP: POST JSON-RPC to /mcp. '
@@ -3393,6 +3459,14 @@ class _ChunkForwardSink implements Sink<List<int>> {
 
   @override
   void close() {}
+}
+
+/// m2：每 IP 固定窗口限流的计数项（窗口起始时间 + 窗口内请求数）。
+class _RateLimitEntry {
+  _RateLimitEntry(this.windowStart, this.count);
+
+  DateTime windowStart;
+  int count;
 }
 
 /// 一条旧版 HTTP+SSE 传输的客户端长连接。

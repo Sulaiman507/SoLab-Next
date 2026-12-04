@@ -1031,24 +1031,79 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                           value: authOn,
                           onChanged: (v) async {
                             if (!v) {
+                              // m3：关闭鉴权要 typed confirmation——只点「确定」
+                              // 不够，必须照着写出确认词才生效。
+                              final confirmWord =
+                                  l10n.mcpAuthDisableConfirmWord;
+                              final inputCtrl = TextEditingController();
+                              var typedOk = false;
                               final ok = await showDialog<bool>(
                                 context: context,
-                                builder: (dctx) => AlertDialog(
-                                  title: Text(l10n.mcpServerAuthTitle),
-                                  content: Text(l10n.mcpAuthDisableConfirm),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.of(dctx).pop(false),
-                                      child: Text(l10n.mcpPageCancel),
+                                builder: (dctx) => StatefulBuilder(
+                                  builder: (dctx, setDialogState) =>
+                                      AlertDialog(
+                                    title: Text(l10n.mcpServerAuthTitle),
+                                    content: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(l10n.mcpAuthDisableConfirm),
+                                        const SizedBox(height: 12),
+                                        Text(l10n.mcpAuthDisableTypePrompt),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          confirmWord,
+                                          style: TextStyle(
+                                            fontWeight:
+                                                AppFontWeights.semibold,
+                                            color: Theme.of(
+                                              dctx,
+                                            ).colorScheme.error,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        TextField(
+                                          controller: inputCtrl,
+                                          autofocus: true,
+                                          decoration: InputDecoration(
+                                            hintText: confirmWord,
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          onChanged: (text) {
+                                            final matches =
+                                                text.trim() == confirmWord;
+                                            if (matches != typedOk) {
+                                              setDialogState(
+                                                () => typedOk = matches,
+                                              );
+                                            }
+                                          },
+                                        ),
+                                      ],
                                     ),
-                                    FilledButton(
-                                      onPressed: () => Navigator.of(dctx).pop(true),
-                                      child: Text(l10n.mcpPageClose),
-                                    ),
-                                  ],
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.of(dctx).pop(false),
+                                        child: Text(l10n.mcpPageCancel),
+                                      ),
+                                      FilledButton(
+                                        onPressed: typedOk
+                                            ? () => Navigator.of(
+                                                dctx,
+                                              ).pop(true)
+                                            : null,
+                                        child: Text(l10n.mcpPageClose),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               );
+                              inputCtrl.dispose();
                               if (ok != true) return;
                             }
                             await sp.setMcpServerAuthEnabled(v);
