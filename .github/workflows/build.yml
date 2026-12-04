@@ -1,3 +1,7 @@
+# SUPERSEDED — DO NOT USE. This workflow is stale (Flutter master channel)
+# and is kept only for history. The current build workflow is
+# .github/workflows/build-stable-44.yml (Flutter 3.50.1). Dispatch that one.
+# Deletion needs the user's word (axis 7 m4, 2026-12-04).
 name: Flutter Multi-Platform Build Master
 
 env:

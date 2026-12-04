@@ -31,6 +31,15 @@ abstract final class BuiltinApkMod {
   /// 的精确位置例外（M13）——与 promptHint、schema、路由器同一措辞。
   /// v111（2026-11-24）：移除 route_task 与轨道层——模型自行决定工具
   /// （get_solab_tool_map 为发现入口）；边界按钮与拦截层不变。
+  //
+  // Axis 7 m6 (2026-12-04): `version` is the BUILTIN-ASSISTANT TEMPLATE
+  // schema version, NOT the app version. Bump it ONLY when the assistant
+  // template (system prompt / name / tool set) changes — a bump force-syncs
+  // the user's stored assistant name + prompt from the template (see
+  // assistant_provider_solab.dart), so bumping it on every release would
+  // wipe user customizations at each update. The app release version lives
+  // in pubspec.yaml (2.5.0+207) and is independent by design; do NOT derive
+  // one from the other, and do NOT change either number here.
   static const String versionKey = 'builtin_apk_mod_assistant_version';
   static const int version = 111;
 
