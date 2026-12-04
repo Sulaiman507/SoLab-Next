@@ -96,6 +96,10 @@ abstract final class IsolatedWorkspaceWipe {
         clearedGoals++;
       }
       await modes.clearConversation(conversationId);
+      // 只清 prefs 不够：进程内策略/边界/免审批登记活在
+      // SessionModeRuntime 的静态表里，reset 才清它们，否则删掉的
+      // 工作区会话的模式在进程内继续生效。
+      SessionModeRuntime.reset(conversationId);
     }
     return IsolatedWorkspaceWipeResult(
       builds: builds,

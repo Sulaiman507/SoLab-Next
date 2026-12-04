@@ -67,6 +67,7 @@ abstract final class IsolatedWorkspaceGate {
   /// workspaceId、locator、editSessionId 等）不在此列，不会被误拦。
   static const Set<String> _pathArgKeys = {
     'apkPath',
+    'apkName',
     'path',
     'output',
     'outputApk',

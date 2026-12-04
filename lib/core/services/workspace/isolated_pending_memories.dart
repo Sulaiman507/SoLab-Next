@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -111,6 +112,14 @@ class IsolatedPendingMemory {
 abstract final class IsolatedPendingMemories {
   static const _key = 'isolated_pending_memories_v1';
 
+  /// 每工作区待批准队列上限：整条队列是一条 SharedPreferences JSON，
+  /// 不设上限会无限增长；满了先删最旧的一条（见 [_append]）。
+  static const _maxPerWorkspace = 50;
+
+  /// 新条目 id（`pending_<毫秒时间戳>_<随机>`）：随机后缀是真随机数，
+  /// 同一毫秒内两次入队也不会撞 id（曾用 `now % 100000` 纯推导后缀，
+  /// 同毫秒两次入队会生成相同 id，remove 时误删两条）。
+
   static Future<List<IsolatedPendingMemory>> list(String workspaceId) async {
     final all = await _readAll();
     final items = [
@@ -138,8 +147,7 @@ abstract final class IsolatedPendingMemories {
     final now = DateTime.now().millisecondsSinceEpoch;
     return _append(
       IsolatedPendingMemory(
-        id:
-            'pending_${now}_${(now % 100000).toString().padLeft(5, '0')}',
+        id: _newId(now),
         workspaceId: workspaceId,
         assistantId: assistantId,
         type: type,
@@ -161,8 +169,7 @@ abstract final class IsolatedPendingMemories {
     final now = DateTime.now().millisecondsSinceEpoch;
     return _append(
       IsolatedPendingMemory(
-        id:
-            'pending_${now}_${(now % 100000).toString().padLeft(5, '0')}',
+        id: _newId(now),
         workspaceId: workspaceId,
         assistantId: null,
         type: '',
@@ -182,6 +189,21 @@ abstract final class IsolatedPendingMemories {
   ) async {
     final prefs = await SharedPreferences.getInstance();
     final all = await _readAll();
+    // 完全相同的待批准条目只留一条：重复入队直接返回已有的，不再追加。
+    for (final existing in all) {
+      if (_isDuplicate(existing, item)) return existing;
+    }
+    // 每工作区上限 [_maxPerWorkspace] 条：满了先删本工作区最旧的一条，
+    // 再追加新条目（不抛错：调用方均未处理入队失败，抛错会让记忆工具
+    // 直接失败；被删的是用户一直未处理的最旧待批准条目）。
+    final mine = [
+      for (final e in all)
+        if (e.workspaceId == item.workspaceId) e,
+    ];
+    if (mine.length >= _maxPerWorkspace) {
+      mine.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      all.remove(mine.first);
+    }
     all.add(item);
     await prefs.setString(
       _key,
@@ -189,6 +211,22 @@ abstract final class IsolatedPendingMemories {
     );
     return item;
   }
+
+  static String _newId(int now) =>
+      'pending_${now}_${Random().nextInt(1 << 32)}';
+
+  static bool _isDuplicate(
+    IsolatedPendingMemory a,
+    IsolatedPendingMemory b,
+  ) =>
+      a.workspaceId == b.workspaceId &&
+      a.kind == b.kind &&
+      a.assistantId == b.assistantId &&
+      a.type == b.type &&
+      a.content == b.content &&
+      a.scope == b.scope &&
+      a.profileKey == b.profileKey &&
+      a.profileValue == b.profileValue;
 
   /// 拒绝/删除一条待批准记忆。返回是否删掉。
   static Future<bool> remove(String id) async {

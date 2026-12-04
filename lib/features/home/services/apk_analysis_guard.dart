@@ -31,7 +31,10 @@ class ApkAnalysisGuard {
   // 大结果会在工具层截断成预览后才交给模型；守卫仍读取完整 JSON 提取状态，
   // 但预算必须按模型实际可见的上限估算，不能把本地索引全文算进去。
   static const _maxDeliveredToolTokens = 4000;
-  static const _phaseTokenCaps = <ApkAnalysisPhase, int>{
+  // 阶段 token 预算只是展示用的软提示（快照里的 phaseSoftCaps）：before()
+  // 从不按阶段拦截，只执行全局 token 上限与 verify 调用上限。不要把它
+  // 们当成硬上限来读——数值仅供模型自行节制参考。
+  static const _phaseTokenSoftCaps = <ApkAnalysisPhase, int>{
     ApkAnalysisPhase.startup: 8000,
     ApkAnalysisPhase.locate: 15000,
     ApkAnalysisPhase.verify: 25000,
@@ -512,7 +515,7 @@ class ApkAnalysisGuard {
       'tokenUsedEst': _tokenEstimate,
       'tokenCap': _effectiveTokenCap,
       'phaseSoftCaps': {
-        for (final entry in _phaseTokenCaps.entries)
+        for (final entry in _phaseTokenSoftCaps.entries)
           entry.key.name: entry.value,
       },
       'sharedCalls': _phaseSnapshot(_sharedCalls),

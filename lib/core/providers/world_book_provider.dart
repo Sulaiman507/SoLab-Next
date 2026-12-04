@@ -68,6 +68,8 @@ class WorldBookProvider with ChangeNotifier {
     }
   }
 
+  /// 某助手已激活的知识书 id（全局口径：世界书不按工作区隔离，同一助手在
+  /// 任何工作区读到同一套激活列表；见 [WorldBookStore]）。
   List<String> activeBookIdsFor(String? assistantId) {
     final key = WorldBookStore.assistantKey(assistantId);
     if (_activeIdsByAssistant.containsKey(key)) {
@@ -1390,7 +1392,7 @@ class WorldBookProvider with ChangeNotifier {
             '跳过',
           ],
           content:
-              'Analysis performance discipline: there is no fixed call count and stage budgets are soft hints; the ~80K visible-evidence cap stops runaway, not a quota to fill. Every call must be able to change candidate ranking, evidence level or patch approach — otherwise stop. Membership and ads may share one workspace analysis and Blutter index while keeping separate locating evidence. Long results default to compact summaries; paginate only when hasMore/nextOffset exists and the next page would change the decision; after a failure on the same parameters, switch evidence dimension.',
+              'Analysis performance discipline: there is no fixed call count and stage budgets are soft hints; the 150K-token evidence budget (ApkAgentPolicy.maxEvidenceTokens) stops runaway, not a quota to fill. Every call must be able to change candidate ranking, evidence level or patch approach — otherwise stop. Membership and ads may share one workspace analysis and Blutter index while keeping separate locating evidence. Long results default to compact summaries; paginate only when hasMore/nextOffset exists and the next page would change the decision; after a failure on the same parameters, switch evidence dimension.',
         ),
         WorldBookEntry(
           id: 'apk_mod_entry_user_hint_first',
