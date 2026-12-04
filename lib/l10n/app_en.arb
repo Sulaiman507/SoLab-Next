@@ -2265,6 +2265,20 @@
       }
     }
   },
+  "importProviderSheetImportErrorEmptyInput": "Empty input",
+  "importProviderSheetImportErrorInvalidPrefix": "Invalid share-code prefix",
+  "importProviderSheetImportErrorMissingOAuthProvider": "Missing OAuth provider",
+  "importProviderSheetImportErrorNoValidLines": "No valid lines",
+  "importProviderSheetImportErrorQrNotDetected": "QR code not detected",
+  "importProviderSheetImportErrorUnknownProviderType": "Unknown provider type: {type}",
+  "@importProviderSheetImportErrorUnknownProviderType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "importProviderSheetImportErrorUnsupportedFormat": "Unsupported format",
   "importProviderSheetDescription": "Paste share strings (multi-line supported) or ChatBox JSON",
   "importProviderSheetInputHint": "ai-provider:v1:... or JSON",
   "importProviderSheetCancelButton": "Cancel",
@@ -2331,6 +2345,11 @@
   "searchServicesAddDialogAdd": "Add",
   "searchServicesAddDialogApiKeyRequired": "API Key is required",
   "searchServicesFieldCustomUrlOptional": "Custom URL (optional)",
+  "searchServicesFieldCountry": "Country",
+  "searchServicesFieldExcludeDomains": "Exclude domains",
+  "searchServicesFieldIncludeDomains": "Include domains",
+  "searchServicesFieldLanguage": "Language",
+  "searchServicesFieldLocation": "Location",
   "searchServicesDialogApiKey": "API Key",
   "searchServicesDialogModel": "Model",
   "searchServicesDialogSystemPrompt": "System Prompt",
@@ -6626,6 +6645,8 @@
       }
     }
   },
+  "apkDistillFailedTitlesDialogTitle": "Failed titles",
+  "apkDistillViewFailedTitles": "View failed titles",
   "apkFieldRefsSwitchFailed": "Failed to switch FieldRefs mode",
   "apkInstallVerifyBroken": "Doesn't work",
   "apkInstallVerifyQuestion": "Install and run the finished build — did the modification work?",
@@ -7160,6 +7181,9 @@
   },
   "mcpAllowSubagents": "Allow subagents",
   "mcpAuthDisableConfirm": "After turning it off, devices on the same LAN can access this device’s MCP tool surface without a token. Turn it off?",
+  "mcpAuthDisableConfirmWord": "DISABLE",
+  "mcpAuthDisableTypePrompt": "To confirm, type the confirmation word shown below into the field.",
+  "mcpAuthNoAuthBanner": "MCP server is running without access protection on the LAN — any device on the network can use this device’s tools without a token.",
   "mcpAuthOff": "Access protection off",
   "mcpAuthOn": "Access protection on",
   "mcpAuthOpenDetail": "LAN devices can connect directly",

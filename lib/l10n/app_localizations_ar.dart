@@ -5040,6 +5040,33 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get importProviderSheetImportErrorEmptyInput => 'الإدخال فارغ';
+
+  @override
+  String get importProviderSheetImportErrorInvalidPrefix =>
+      'بادئة رمز المشاركة غير صالحة';
+
+  @override
+  String get importProviderSheetImportErrorMissingOAuthProvider =>
+      'مزود OAuth مفقود';
+
+  @override
+  String get importProviderSheetImportErrorNoValidLines => 'لا توجد أسطر صالحة';
+
+  @override
+  String get importProviderSheetImportErrorQrNotDetected =>
+      'تعذّر قراءة رمز QR';
+
+  @override
+  String importProviderSheetImportErrorUnknownProviderType(String type) {
+    return 'نوع مزود غير معروف: $type';
+  }
+
+  @override
+  String get importProviderSheetImportErrorUnsupportedFormat =>
+      'التنسيق غير مدعوم';
+
+  @override
   String get importProviderSheetDescription =>
       'الصق سلاسل المشاركة (يدعم أسطرًا متعددة) أو JSON الخاص بـ ChatBox';
 
@@ -5223,6 +5250,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get searchServicesFieldCustomUrlOptional => 'URL مخصص (اختياري)';
+
+  @override
+  String get searchServicesFieldCountry => 'البلد';
+
+  @override
+  String get searchServicesFieldExcludeDomains => 'النطاقات المستثناة';
+
+  @override
+  String get searchServicesFieldIncludeDomains => 'النطاقات المضمّنة';
+
+  @override
+  String get searchServicesFieldLanguage => 'اللغة';
+
+  @override
+  String get searchServicesFieldLocation => 'الموقع';
 
   @override
   String get searchServicesDialogApiKey => 'مفتاح API';
@@ -14444,6 +14486,12 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get apkDistillFailedTitlesDialogTitle => 'العناوين التي فشلت';
+
+  @override
+  String get apkDistillViewFailedTitles => 'عرض العناوين الفاشلة';
+
+  @override
   String get apkFieldRefsSwitchFailed => 'فشل تبديل وضع FieldRefs';
 
   @override
@@ -15569,6 +15617,17 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get mcpAuthDisableConfirm =>
       'بعد الإيقاف، يمكن لأجهزة نفس الشبكة المحلية الوصول إلى واجهة أدوات MCP على هذا الجهاز دون رمز. هل تريد الإيقاف؟';
+
+  @override
+  String get mcpAuthDisableConfirmWord => 'تعطيل';
+
+  @override
+  String get mcpAuthDisableTypePrompt =>
+      'للتأكيد، اكتب كلمة التأكيد الظاهرة أدناه في الحقل.';
+
+  @override
+  String get mcpAuthNoAuthBanner =>
+      'خادم MCP يعمل الآن دون حماية وصول على الشبكة المحلية — يمكن لأي جهاز في الشبكة استخدام أدوات هذا الجهاز دون رمز.';
 
   @override
   String get mcpAuthOff => 'حماية الوصول غير مفعّلة';

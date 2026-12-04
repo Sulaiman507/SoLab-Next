@@ -245,6 +245,37 @@ _ImportResult _decodeSingle(BuildContext context, String s) {
   }
 }
 
+/// 把导入失败的原始异常转成本地化说明；未知错误保留原文（技术细节）。
+String _localizedImportError(AppLocalizations l10n, Object error) {
+  if (error is FormatException) {
+    final message = error.message;
+    if (message == 'Invalid prefix') {
+      return l10n.importProviderSheetImportErrorInvalidPrefix;
+    }
+    if (message == 'Missing OAuth provider') {
+      return l10n.importProviderSheetImportErrorMissingOAuthProvider;
+    }
+    if (message.startsWith('Unknown provider type:')) {
+      return l10n.importProviderSheetImportErrorUnknownProviderType(
+        message.substring('Unknown provider type:'.length).trim(),
+      );
+    }
+    if (message == 'Empty input') {
+      return l10n.importProviderSheetImportErrorEmptyInput;
+    }
+    if (message == 'Unsupported format') {
+      return l10n.importProviderSheetImportErrorUnsupportedFormat;
+    }
+    if (message == 'No valid lines') {
+      return l10n.importProviderSheetImportErrorNoValidLines;
+    }
+  }
+  if (error is String && error == 'QR not detected') {
+    return l10n.importProviderSheetImportErrorQrNotDetected;
+  }
+  return error.toString();
+}
+
 /// Decodes share strings (`ai-provider:v1:`) or ChatBox JSON, one per line,
 /// saves them and moves them to the front. Returns the imported keys.
 Future<List<String>> importProvidersFromText(
@@ -389,7 +420,7 @@ Future<void> showImportProviderSheet(BuildContext context) async {
                                   ctx,
                                   message: l10n
                                       .importProviderSheetImportFailedMessage(
-                                        e.toString(),
+                                        _localizedImportError(l10n, e),
                                       ),
                                   type: NotificationType.error,
                                 );
@@ -461,7 +492,7 @@ Future<void> showImportProviderSheet(BuildContext context) async {
                                   ctx,
                                   message: l10n
                                       .importProviderSheetImportFailedMessage(
-                                        e.toString(),
+                                        _localizedImportError(l10n, e),
                                       ),
                                   type: NotificationType.error,
                                 );
@@ -556,7 +587,7 @@ Future<void> showImportProviderSheet(BuildContext context) async {
                                 ctx,
                                 message: l10n
                                     .importProviderSheetImportFailedMessage(
-                                      e.toString(),
+                                      _localizedImportError(l10n, e),
                                     ),
                                 type: NotificationType.error,
                               );

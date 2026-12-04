@@ -299,12 +299,53 @@ class _SolabApkPageState extends State<SolabApkPage> {
               )) +
         skipNote;
     // 成功也走 error 样式会让用户以为失败（2026-09-29 修复）：按失败数定类型。
+    // 失败时给一个“查看详情”入口：SnackBar 只列前 3 条，全量标题在弹层里。
     showAppSnackBar(
       context,
       message: message,
       type: failedTitles.isEmpty
           ? NotificationType.success
           : NotificationType.warning,
+      duration: failedTitles.isEmpty
+          ? const Duration(seconds: 3)
+          : const Duration(seconds: 6),
+      actionLabel: failedTitles.isEmpty
+          ? null
+          : l10n.apkDistillViewFailedTitles,
+      onAction: failedTitles.isEmpty
+          ? null
+          : () {
+              if (!mounted) return;
+              _showFailedTitlesDialog(failedTitles);
+            },
+    );
+  }
+
+  /// 列出全部失败的蒸馏标题（SnackBar 只列前 3 条）。
+  Future<void> _showFailedTitlesDialog(List<String> titles) async {
+    final l10n = AppLocalizations.of(context)!;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.apkDistillFailedTitlesDialogTitle),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: titles.length,
+            itemBuilder: (ctx, i) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(titles[i]),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(l10n.apkCancel),
+          ),
+        ],
+      ),
     );
   }
 

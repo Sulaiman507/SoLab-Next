@@ -1243,6 +1243,20 @@
   "importProviderSheetFromGalleryTooltip": "من المعرض",
   "importProviderSheetImportButton": "استيراد",
   "importProviderSheetImportFailedMessage": "فشل الاستيراد: {error}",
+  "importProviderSheetImportErrorEmptyInput": "الإدخال فارغ",
+  "importProviderSheetImportErrorInvalidPrefix": "بادئة رمز المشاركة غير صالحة",
+  "importProviderSheetImportErrorMissingOAuthProvider": "مزود OAuth مفقود",
+  "importProviderSheetImportErrorNoValidLines": "لا توجد أسطر صالحة",
+  "importProviderSheetImportErrorQrNotDetected": "تعذّر قراءة رمز QR",
+  "importProviderSheetImportErrorUnknownProviderType": "نوع مزود غير معروف: {type}",
+  "@importProviderSheetImportErrorUnknownProviderType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "importProviderSheetImportErrorUnsupportedFormat": "التنسيق غير مدعوم",
   "importProviderSheetImportSuccessMessage": "تم استيراد {count} مزود",
   "importProviderSheetInputHint": "ai-provider:v1:... أو JSON",
   "importProviderSheetScanQrTooltip": "مسح رمز QR",
@@ -2763,6 +2777,11 @@
   "searchServicesEditDialogUrlRequired": "URL مطلوب",
   "searchServicesEditDialogUsernameOptional": "اسم المستخدم (اختياري)",
   "searchServicesFieldCustomUrlOptional": "URL مخصص (اختياري)",
+  "searchServicesFieldCountry": "البلد",
+  "searchServicesFieldExcludeDomains": "النطاقات المستثناة",
+  "searchServicesFieldIncludeDomains": "النطاقات المضمّنة",
+  "searchServicesFieldLanguage": "اللغة",
+  "searchServicesFieldLocation": "الموقع",
   "searchServicesPageAddProvider": "إضافة مزود",
   "searchServicesPageApiKeyRequiredStatus": "يلزم مفتاح API",
   "searchServicesPageAtLeastOneServiceRequired": "يلزم وجود خدمة بحث واحدة على الأقل",
@@ -4446,6 +4465,8 @@
       }
     }
   },
+  "apkDistillFailedTitlesDialogTitle": "العناوين التي فشلت",
+  "apkDistillViewFailedTitles": "عرض العناوين الفاشلة",
   "apkFieldRefsSwitchFailed": "فشل تبديل وضع FieldRefs",
   "apkInstallVerifyBroken": "لا يعمل",
   "apkInstallVerifyQuestion": "ثبّت النسخة النهائية وجرّبها، هل نجح التعديل؟",
@@ -4980,6 +5001,9 @@
   },
   "mcpAllowSubagents": "السماح بالوكلاء الفرعيين",
   "mcpAuthDisableConfirm": "بعد الإيقاف، يمكن لأجهزة نفس الشبكة المحلية الوصول إلى واجهة أدوات MCP على هذا الجهاز دون رمز. هل تريد الإيقاف؟",
+  "mcpAuthDisableConfirmWord": "تعطيل",
+  "mcpAuthDisableTypePrompt": "للتأكيد، اكتب كلمة التأكيد الظاهرة أدناه في الحقل.",
+  "mcpAuthNoAuthBanner": "خادم MCP يعمل الآن دون حماية وصول على الشبكة المحلية — يمكن لأي جهاز في الشبكة استخدام أدوات هذا الجهاز دون رمز.",
   "mcpAuthOff": "حماية الوصول غير مفعّلة",
   "mcpAuthOn": "حماية الوصول مفعّلة",
   "mcpAuthOpenDetail": "يمكن لأجهزة الشبكة المحلية الاتصال مباشرة",

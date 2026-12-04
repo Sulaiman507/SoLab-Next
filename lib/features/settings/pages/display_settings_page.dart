@@ -42,9 +42,8 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
     String paletteName() {
       final settings = context.read<SettingsProvider>();
       final palette = ThemePalettes.byId(settings.themePaletteId);
-      return Localizations.localeOf(context).languageCode == 'zh'
-          ? palette.displayNameZh
-          : palette.displayNameEn;
+      // 使用本地化名称（含阿拉伯语），见 ThemePalette.localizedName。
+      return palette.localizedName(l10n);
     }
 
     return Scaffold(

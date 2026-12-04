@@ -5049,6 +5049,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get importProviderSheetImportErrorEmptyInput => 'Empty input';
+
+  @override
+  String get importProviderSheetImportErrorInvalidPrefix =>
+      'Invalid share-code prefix';
+
+  @override
+  String get importProviderSheetImportErrorMissingOAuthProvider =>
+      'Missing OAuth provider';
+
+  @override
+  String get importProviderSheetImportErrorNoValidLines => 'No valid lines';
+
+  @override
+  String get importProviderSheetImportErrorQrNotDetected =>
+      'QR code not detected';
+
+  @override
+  String importProviderSheetImportErrorUnknownProviderType(String type) {
+    return 'Unknown provider type: $type';
+  }
+
+  @override
+  String get importProviderSheetImportErrorUnsupportedFormat =>
+      'Unsupported format';
+
+  @override
   String get importProviderSheetDescription =>
       'Paste share strings (multi-line supported) or ChatBox JSON';
 
@@ -5232,6 +5259,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchServicesFieldCustomUrlOptional => 'Custom URL (optional)';
+
+  @override
+  String get searchServicesFieldCountry => 'Country';
+
+  @override
+  String get searchServicesFieldExcludeDomains => 'Exclude domains';
+
+  @override
+  String get searchServicesFieldIncludeDomains => 'Include domains';
+
+  @override
+  String get searchServicesFieldLanguage => 'Language';
+
+  @override
+  String get searchServicesFieldLocation => 'Location';
 
   @override
   String get searchServicesDialogApiKey => 'API Key';
@@ -14481,6 +14523,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get apkDistillFailedTitlesDialogTitle => 'Failed titles';
+
+  @override
+  String get apkDistillViewFailedTitles => 'View failed titles';
+
+  @override
   String get apkFieldRefsSwitchFailed => 'Failed to switch FieldRefs mode';
 
   @override
@@ -15613,6 +15661,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mcpAuthDisableConfirm =>
       'After turning it off, devices on the same LAN can access this device’s MCP tool surface without a token. Turn it off?';
+
+  @override
+  String get mcpAuthDisableConfirmWord => 'DISABLE';
+
+  @override
+  String get mcpAuthDisableTypePrompt =>
+      'To confirm, type the confirmation word shown below into the field.';
+
+  @override
+  String get mcpAuthNoAuthBanner =>
+      'MCP server is running without access protection on the LAN — any device on the network can use this device’s tools without a token.';
 
   @override
   String get mcpAuthOff => 'Access protection off';

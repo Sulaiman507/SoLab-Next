@@ -9243,6 +9243,48 @@ abstract class AppLocalizations {
   /// **'Import failed: {error}'**
   String importProviderSheetImportFailedMessage(String error);
 
+  /// No description provided for @importProviderSheetImportErrorEmptyInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty input'**
+  String get importProviderSheetImportErrorEmptyInput;
+
+  /// No description provided for @importProviderSheetImportErrorInvalidPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid share-code prefix'**
+  String get importProviderSheetImportErrorInvalidPrefix;
+
+  /// No description provided for @importProviderSheetImportErrorMissingOAuthProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing OAuth provider'**
+  String get importProviderSheetImportErrorMissingOAuthProvider;
+
+  /// No description provided for @importProviderSheetImportErrorNoValidLines.
+  ///
+  /// In en, this message translates to:
+  /// **'No valid lines'**
+  String get importProviderSheetImportErrorNoValidLines;
+
+  /// No description provided for @importProviderSheetImportErrorQrNotDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code not detected'**
+  String get importProviderSheetImportErrorQrNotDetected;
+
+  /// No description provided for @importProviderSheetImportErrorUnknownProviderType.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown provider type: {type}'**
+  String importProviderSheetImportErrorUnknownProviderType(String type);
+
+  /// No description provided for @importProviderSheetImportErrorUnsupportedFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported format'**
+  String get importProviderSheetImportErrorUnsupportedFormat;
+
   /// No description provided for @importProviderSheetDescription.
   ///
   /// In en, this message translates to:
@@ -9596,6 +9638,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom URL (optional)'**
   String get searchServicesFieldCustomUrlOptional;
+
+  /// No description provided for @searchServicesFieldCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get searchServicesFieldCountry;
+
+  /// No description provided for @searchServicesFieldExcludeDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude domains'**
+  String get searchServicesFieldExcludeDomains;
+
+  /// No description provided for @searchServicesFieldIncludeDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Include domains'**
+  String get searchServicesFieldIncludeDomains;
+
+  /// No description provided for @searchServicesFieldLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get searchServicesFieldLanguage;
+
+  /// No description provided for @searchServicesFieldLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get searchServicesFieldLocation;
 
   /// No description provided for @searchServicesDialogApiKey.
   ///
@@ -25730,6 +25802,18 @@ abstract class AppLocalizations {
   /// **'{titles}, etc. ({count} in total)'**
   String apkDistillTitlesMore(int count, String titles);
 
+  /// No description provided for @apkDistillFailedTitlesDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed titles'**
+  String get apkDistillFailedTitlesDialogTitle;
+
+  /// No description provided for @apkDistillViewFailedTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'View failed titles'**
+  String get apkDistillViewFailedTitles;
+
   /// No description provided for @apkFieldRefsSwitchFailed.
   ///
   /// In en, this message translates to:
@@ -27607,6 +27691,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'After turning it off, devices on the same LAN can access this device’s MCP tool surface without a token. Turn it off?'**
   String get mcpAuthDisableConfirm;
+
+  /// No description provided for @mcpAuthDisableConfirmWord.
+  ///
+  /// In en, this message translates to:
+  /// **'DISABLE'**
+  String get mcpAuthDisableConfirmWord;
+
+  /// No description provided for @mcpAuthDisableTypePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'To confirm, type the confirmation word shown below into the field.'**
+  String get mcpAuthDisableTypePrompt;
+
+  /// No description provided for @mcpAuthNoAuthBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP server is running without access protection on the LAN — any device on the network can use this device’s tools without a token.'**
+  String get mcpAuthNoAuthBanner;
 
   /// No description provided for @mcpAuthOff.
   ///

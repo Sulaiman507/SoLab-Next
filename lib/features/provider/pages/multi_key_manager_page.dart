@@ -1151,7 +1151,9 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
     final out = List<ApiKeyConfig>.from(fullList);
     for (int i = 0; i < toTest.length; i++) {
       final k = toTest[i];
-      final ok = await _testSingleKey(base, modelId, k);
+      // 存储底层错误文本而非写死的英文；该字段不直接展示，状态文本已本地化。
+      final testError = await _testSingleKey(base, modelId, k);
+      final ok = testError == null;
       final idx = out.indexWhere((e) => e.id == k.id);
       if (idx >= 0) {
         out[idx] = k.copyWith(
@@ -1163,7 +1165,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
             consecutiveFailures: ok ? 0 : (k.usage.consecutiveFailures + 1),
             lastUsed: DateTime.now().millisecondsSinceEpoch,
           ),
-          lastError: ok ? null : 'Test failed',
+          lastError: ok ? null : testError,
           updatedAt: DateTime.now().millisecondsSinceEpoch,
         );
       }
@@ -1176,7 +1178,8 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
     );
   }
 
-  Future<bool> _testSingleKey(
+  /// 测试单个 key；成功返回 null，失败返回底层错误文本。
+  Future<String?> _testSingleKey(
     ProviderConfig baseCfg,
     String modelId,
     ApiKeyConfig key,
@@ -1188,9 +1191,9 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
         apiKeys: const [],
       );
       await ProviderManager.testConnection(cfg2, modelId);
-      return true;
-    } catch (_) {
-      return false;
+      return null;
+    } catch (e) {
+      return e.toString();
     }
   }
 }

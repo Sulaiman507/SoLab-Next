@@ -446,9 +446,8 @@ Widget _paletteRow(
   required VoidCallback onTap,
 }) {
   final cs = Theme.of(context).colorScheme;
-  final title = Localizations.localeOf(context).languageCode == 'zh'
-      ? palette.displayNameZh
-      : palette.displayNameEn;
+  // 使用本地化名称（含阿拉伯语），见 ThemePalette.localizedName。
+  final title = palette.localizedName(AppLocalizations.of(context)!);
   final color = palette.light.primary;
   return _TactileRow(
     onTap: onTap,

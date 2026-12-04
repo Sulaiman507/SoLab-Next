@@ -548,8 +548,8 @@ class _SearchServiceEditorPageState extends State<SearchServiceEditorPage> {
           hint: FirecrawlOptions.defaultUrl,
           keyboardType: TextInputType.url,
         ),
-        field(key: 'country', label: 'Country', hint: 'US'),
-        field(key: 'location', label: 'Location'),
+        field(key: 'country', label: l10n.searchServicesFieldCountry, hint: 'US'),
+        field(key: 'location', label: l10n.searchServicesFieldLocation),
       ];
     }
     if (service is TinyFishOptions) {
@@ -567,10 +567,20 @@ class _SearchServiceEditorPageState extends State<SearchServiceEditorPage> {
           hint: TinyFishOptions.defaultUrl,
           keyboardType: TextInputType.url,
         ),
-        field(key: 'location', label: 'Location', hint: 'US'),
-        field(key: 'language', label: 'Language', hint: 'en'),
-        field(key: 'includeDomains', label: 'Include domains'),
-        field(key: 'excludeDomains', label: 'Exclude domains'),
+        field(
+          key: 'location',
+          label: l10n.searchServicesFieldLocation,
+          hint: 'US',
+        ),
+        field(key: 'language', label: l10n.searchServicesFieldLanguage, hint: 'en'),
+        field(
+          key: 'includeDomains',
+          label: l10n.searchServicesFieldIncludeDomains,
+        ),
+        field(
+          key: 'excludeDomains',
+          label: l10n.searchServicesFieldExcludeDomains,
+        ),
       ];
     }
     if (service is AnySearchOptions) {

@@ -1775,6 +1775,20 @@
   "importProviderSheetFromGalleryTooltip": "從相簿匯入",
   "importProviderSheetImportSuccessMessage": "已匯入{count}個供應商",
   "importProviderSheetImportFailedMessage": "匯入失敗: {error}",
+  "importProviderSheetImportErrorEmptyInput": "輸入為空",
+  "importProviderSheetImportErrorInvalidPrefix": "分享碼前綴無效",
+  "importProviderSheetImportErrorMissingOAuthProvider": "缺少 OAuth 服務商",
+  "importProviderSheetImportErrorNoValidLines": "沒有有效行",
+  "importProviderSheetImportErrorQrNotDetected": "未偵測到 QR 碼",
+  "importProviderSheetImportErrorUnknownProviderType": "未知的服務商類型：{type}",
+  "@importProviderSheetImportErrorUnknownProviderType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "importProviderSheetImportErrorUnsupportedFormat": "不支援的格式",
   "importProviderSheetDescription": "貼上分享字串（可多行，每行一個）或 ChatBox JSON",
   "importProviderSheetInputHint": "ai-provider:v1:...",
   "importProviderSheetCancelButton": "取消",
@@ -1829,6 +1843,11 @@
   "searchServicesAddDialogAdd": "新增",
   "searchServicesAddDialogApiKeyRequired": "API Key 必填",
   "searchServicesFieldCustomUrlOptional": "自訂 URL（可選）",
+  "searchServicesFieldCountry": "國家",
+  "searchServicesFieldExcludeDomains": "排除網域",
+  "searchServicesFieldIncludeDomains": "包含網域",
+  "searchServicesFieldLanguage": "語言",
+  "searchServicesFieldLocation": "位置",
   "searchServicesDialogApiKey": "API Key",
   "searchServicesDialogModel": "模型",
   "searchServicesDialogSystemPrompt": "系統提示詞",
@@ -5397,6 +5416,8 @@
       }
     }
   },
+  "apkDistillFailedTitlesDialogTitle": "失敗的標題",
+  "apkDistillViewFailedTitles": "查看失敗的標題",
   "apkFieldRefsSwitchFailed": "切換 FieldRefs 模式失敗",
   "apkInstallVerifyBroken": "無效",
   "apkInstallVerifyQuestion": "請安裝並運行成品，修改是否有效？",
@@ -5931,6 +5952,9 @@
   },
   "mcpAllowSubagents": "允許子代理",
   "mcpAuthDisableConfirm": "關閉後，同一局域網內的設備無需令牌即可訪問本機 MCP 工具面。確定關閉？",
+  "mcpAuthDisableConfirmWord": "關閉",
+  "mcpAuthDisableTypePrompt": "要確認，請在下方輸入顯示的確認詞。",
+  "mcpAuthNoAuthBanner": "MCP 伺服器正在局域網內無訪問保護運行——網絡中的任何設備無需令牌即可使用本機工具。",
   "mcpAuthOff": "訪問保護未開啟",
   "mcpAuthOn": "訪問保護已開啟",
   "mcpAuthOpenDetail": "局域網內可直接連接",

@@ -4881,6 +4881,30 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get importProviderSheetImportErrorEmptyInput => '输入为空';
+
+  @override
+  String get importProviderSheetImportErrorInvalidPrefix => '分享码前缀无效';
+
+  @override
+  String get importProviderSheetImportErrorMissingOAuthProvider =>
+      '缺少 OAuth 服务商';
+
+  @override
+  String get importProviderSheetImportErrorNoValidLines => '没有有效行';
+
+  @override
+  String get importProviderSheetImportErrorQrNotDetected => '未检测到二维码';
+
+  @override
+  String importProviderSheetImportErrorUnknownProviderType(String type) {
+    return '未知的服务商类型：$type';
+  }
+
+  @override
+  String get importProviderSheetImportErrorUnsupportedFormat => '不支持的格式';
+
+  @override
   String get importProviderSheetDescription =>
       '粘贴分享字符串（可多行，每行一个）或 ChatBox JSON';
 
@@ -5061,6 +5085,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchServicesFieldCustomUrlOptional => '自定义 URL（可选）';
+
+  @override
+  String get searchServicesFieldCountry => '国家';
+
+  @override
+  String get searchServicesFieldExcludeDomains => '排除域名';
+
+  @override
+  String get searchServicesFieldIncludeDomains => '包含域名';
+
+  @override
+  String get searchServicesFieldLanguage => '语言';
+
+  @override
+  String get searchServicesFieldLocation => '位置';
 
   @override
   String get searchServicesDialogApiKey => 'API Key';
@@ -13812,6 +13851,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get apkDistillFailedTitlesDialogTitle => '失败的标题';
+
+  @override
+  String get apkDistillViewFailedTitles => '查看失败的标题';
+
+  @override
   String get apkFieldRefsSwitchFailed => '切换 FieldRefs 模式失败';
 
   @override
@@ -14848,6 +14893,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mcpAuthDisableConfirm => '关闭后，同一局域网内的设备无需令牌即可访问本机 MCP 工具面。确定关闭？';
+
+  @override
+  String get mcpAuthDisableConfirmWord => '关闭';
+
+  @override
+  String get mcpAuthDisableTypePrompt => '要确认，请在下方输入显示的确认词。';
+
+  @override
+  String get mcpAuthNoAuthBanner =>
+      'MCP 服务器正在局域网内无访问保护运行——网络中的任何设备无需令牌即可使用本机工具。';
 
   @override
   String get mcpAuthOff => '访问保护未开启';
@@ -20545,6 +20600,30 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String get importProviderSheetImportErrorEmptyInput => '输入为空';
+
+  @override
+  String get importProviderSheetImportErrorInvalidPrefix => '分享码前缀无效';
+
+  @override
+  String get importProviderSheetImportErrorMissingOAuthProvider =>
+      '缺少 OAuth 服务商';
+
+  @override
+  String get importProviderSheetImportErrorNoValidLines => '没有有效行';
+
+  @override
+  String get importProviderSheetImportErrorQrNotDetected => '未检测到二维码';
+
+  @override
+  String importProviderSheetImportErrorUnknownProviderType(String type) {
+    return '未知的服务商类型：$type';
+  }
+
+  @override
+  String get importProviderSheetImportErrorUnsupportedFormat => '不支持的格式';
+
+  @override
   String get importProviderSheetDescription =>
       '粘贴分享字符串（可多行，每行一个）或 ChatBox JSON';
 
@@ -20725,6 +20804,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get searchServicesFieldCustomUrlOptional => '自定义 URL（可选）';
+
+  @override
+  String get searchServicesFieldCountry => '国家';
+
+  @override
+  String get searchServicesFieldExcludeDomains => '排除域名';
+
+  @override
+  String get searchServicesFieldIncludeDomains => '包含域名';
+
+  @override
+  String get searchServicesFieldLanguage => '语言';
+
+  @override
+  String get searchServicesFieldLocation => '位置';
 
   @override
   String get searchServicesDialogApiKey => 'API Key';
@@ -29402,6 +29496,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String get apkDistillFailedTitlesDialogTitle => '失败的标题';
+
+  @override
+  String get apkDistillViewFailedTitles => '查看失败的标题';
+
+  @override
   String get apkFieldRefsSwitchFailed => '切换 FieldRefs 模式失败';
 
   @override
@@ -30438,6 +30538,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mcpAuthDisableConfirm => '关闭后，同一局域网内的设备无需令牌即可访问本机 MCP 工具面。确定关闭？';
+
+  @override
+  String get mcpAuthDisableConfirmWord => '关闭';
+
+  @override
+  String get mcpAuthDisableTypePrompt => '要确认，请在下方输入显示的确认词。';
+
+  @override
+  String get mcpAuthNoAuthBanner =>
+      'MCP 服务器正在局域网内无访问保护运行——网络中的任何设备无需令牌即可使用本机工具。';
 
   @override
   String get mcpAuthOff => '访问保护未开启';
@@ -36134,6 +36244,30 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get importProviderSheetImportErrorEmptyInput => '輸入為空';
+
+  @override
+  String get importProviderSheetImportErrorInvalidPrefix => '分享碼前綴無效';
+
+  @override
+  String get importProviderSheetImportErrorMissingOAuthProvider =>
+      '缺少 OAuth 服務商';
+
+  @override
+  String get importProviderSheetImportErrorNoValidLines => '沒有有效行';
+
+  @override
+  String get importProviderSheetImportErrorQrNotDetected => '未偵測到 QR 碼';
+
+  @override
+  String importProviderSheetImportErrorUnknownProviderType(String type) {
+    return '未知的服務商類型：$type';
+  }
+
+  @override
+  String get importProviderSheetImportErrorUnsupportedFormat => '不支援的格式';
+
+  @override
   String get importProviderSheetDescription => '貼上分享字串（可多行，每行一個）或 ChatBox JSON';
 
   @override
@@ -36313,6 +36447,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get searchServicesFieldCustomUrlOptional => '自訂 URL（可選）';
+
+  @override
+  String get searchServicesFieldCountry => '國家';
+
+  @override
+  String get searchServicesFieldExcludeDomains => '排除網域';
+
+  @override
+  String get searchServicesFieldIncludeDomains => '包含網域';
+
+  @override
+  String get searchServicesFieldLanguage => '語言';
+
+  @override
+  String get searchServicesFieldLocation => '位置';
 
   @override
   String get searchServicesDialogApiKey => 'API Key';
@@ -45071,6 +45220,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get apkDistillFailedTitlesDialogTitle => '失敗的標題';
+
+  @override
+  String get apkDistillViewFailedTitles => '查看失敗的標題';
+
+  @override
   String get apkFieldRefsSwitchFailed => '切換 FieldRefs 模式失敗';
 
   @override
@@ -46107,6 +46262,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get mcpAuthDisableConfirm => '關閉後，同一局域網內的設備無需令牌即可訪問本機 MCP 工具面。確定關閉？';
+
+  @override
+  String get mcpAuthDisableConfirmWord => '關閉';
+
+  @override
+  String get mcpAuthDisableTypePrompt => '要確認，請在下方輸入顯示的確認詞。';
+
+  @override
+  String get mcpAuthNoAuthBanner =>
+      'MCP 伺服器正在局域網內無訪問保護運行——網絡中的任何設備無需令牌即可使用本機工具。';
 
   @override
   String get mcpAuthOff => '訪問保護未開啟';
