@@ -13,9 +13,14 @@ import 'package:solab/core/services/sandbox/workspace_channel.dart';
 abstract class EnvironmentManager {
   EnvironmentProvider get env;
   Set<MirrorCategory> get mirrorCategories;
-  Future<void> install({void Function(EnvironmentState)? onProgress});
+
+  /// m5: يعيد true عندما بدأ هذا الاستدعاء التثبيت فعلًا، وfalse عندما
+  /// كان تثبيت/إصلاح آخر يعمل أصلًا فلم يفعل شيئًا — بدل العودة الصامتة.
+  Future<bool> install({void Function(EnvironmentState)? onProgress});
   Future<void> cancel();
-  Future<void> repair();
+
+  /// m5: كـ [install] — false عندما كان تثبيت/إصلاح آخر يعمل أصلًا.
+  Future<bool> repair();
   Future<void> reset();
   Future<bool> checkForUpdate();
   Future<void> ensureInstalled();
@@ -55,16 +60,20 @@ class IosRootfsManager implements EnvironmentManager {
   void Function(EnvironmentState)? _onProgress;
 
   @override
-  Future<void> install({void Function(EnvironmentState)? onProgress}) {
-    return _install(onProgress: onProgress, force: false);
+  Future<bool> install({void Function(EnvironmentState)? onProgress}) async {
+    if (_installFuture != null) return false;
+    await _install(onProgress: onProgress, force: false);
+    return true;
   }
 
   @override
   Future<void> cancel() async {}
 
   @override
-  Future<void> repair() {
-    return _install(force: true);
+  Future<bool> repair() async {
+    if (_installFuture != null) return false;
+    await _install(force: true);
+    return true;
   }
 
   @override

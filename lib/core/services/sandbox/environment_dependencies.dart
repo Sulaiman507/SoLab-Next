@@ -387,11 +387,13 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
         'install -y --no-install-recommends ca-certificates $packages\n';
   }
 
-  Future<void> refresh() async {
+  /// m5: يعيد true عندما بدأ هذا الاستدعاء الفحص فعلًا، وfalse عندما
+  /// كان عمل آخر يعمل أصلًا أو كانت البيئة غير جاهزة.
+  Future<bool> refresh() async {
     if (busy ||
         !supportsPackages ||
         env.state.phase != EnvironmentPhase.ready) {
-      return;
+      return false;
     }
     busy = true;
     _cancelled = false;
@@ -406,6 +408,7 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
       busy = false;
       notifyListeners();
     }
+    return true;
   }
 
   /// 需要安装的依赖（一键安装的输入）：支持包管理且当前不是「已安装」。
@@ -424,11 +427,13 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
     ];
   }
 
-  Future<void> install(EnvironmentDependency dependency) async {
+  /// m5: يعيد true عندما بدأ هذا الاستدعاء التثبيت فعلًا، وfalse عندما
+  /// كان عمل آخر يعمل أصلًا أو كانت البيئة غير جاهزة/لا تدعم الحزم.
+  Future<bool> install(EnvironmentDependency dependency) async {
     if (busy ||
         !supportsPackages ||
         env.state.phase != EnvironmentPhase.ready) {
-      return;
+      return false;
     }
     busy = true;
     _cancelled = false;
@@ -478,6 +483,7 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
       busy = false;
       notifyListeners();
     }
+    return true;
   }
 
   Future<void> _applyMirrors(Set<MirrorCategory> categories) async {
@@ -538,11 +544,14 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
   /// streamed to [log] (shown in the system-update dialog); cancellable
   /// via [cancel]. Re-probes the preset dependencies afterwards, since
   /// the upgrade may have installed some of them.
-  Future<void> updateSystem() async {
+  ///
+  /// m5: يعيد true عندما بدأ هذا الاستدعاء التحديث فعلًا، وfalse عندما
+  /// كان عمل آخر يعمل أصلًا أو كانت البيئة غير جاهزة/لا تدعم الحزم.
+  Future<bool> updateSystem() async {
     if (busy ||
         !supportsPackages ||
         env.state.phase != EnvironmentPhase.ready) {
-      return;
+      return false;
     }
     busy = true;
     systemUpdating = true;
@@ -581,6 +590,7 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
       busy = false;
       notifyListeners();
     }
+    return true;
   }
 
   Future<void> cancel() async {

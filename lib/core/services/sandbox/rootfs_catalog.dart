@@ -299,22 +299,19 @@ abstract final class RootfsCatalog {
   );
 
   // Arch Linux (rolling release). ARM rootfs from Arch Linux ARM
-  // (os.archlinuxarm.org, .tar.gz); x86_64 uses the Arch Linux bootstrap
-  // (.tar.zst). The ARM checksums were computed from the tarballs
-  // downloaded 2026-11-22; the amd64 checksum is the published value from
-  // https://geo.mirror.pkgbuild.com/iso/latest/sha256sums.txt
-  // (archlinux-bootstrap-2026.11.01). NOTE: the "latest" ARM tarballs are
-  // replaced upstream without a version bump, so these pinned checksums
-  // will go stale when Arch Linux ARM publishes a new rootfs — installs
-  // will then fail with checksum_mismatch until the pins are refreshed.
-  // There is no published upstream checksum manifest for the ARM
-  // "latest" tarballs to fetch live, so on mismatch the installer keeps
-  // the downloaded archive and tries the next mirror/URI instead of
-  // deleting it and forcing a full re-download on every retry.
-  // NOTE: the amd64 bootstrap is .tar.zst, which the extractor does not
-  // support yet (format is per-image, 'tar.gz' for Arch), so Arch on
-  // x86_64 will fail at extraction; the entry exists so the arch key is
-  // present (the app is arm64-only in practice).
+  // (os.archlinuxarm.org, .tar.gz). The x86_64 bootstrap is a .tar.zst
+  // archive, which the extractor does not support, so Arch has no amd64
+  // catalog entry: offering it would download, pass the checksum, then
+  // fail at extraction (m1). The ARM checksums were computed from the
+  // tarballs downloaded 2026-11-22.
+  // NOTE: the "latest" ARM tarballs are replaced upstream without a
+  // version bump, so these pinned checksums will go stale when Arch
+  // Linux ARM publishes a new rootfs — installs will then fail with
+  // checksum_mismatch until the pins are refreshed. There is no
+  // published upstream checksum manifest for the ARM "latest" tarballs
+  // to fetch live, so on mismatch the installer keeps the downloaded
+  // archive and tries the next mirror/URI instead of deleting it and
+  // forcing a full re-download on every retry.
   static const archlinux = RootfsImage(
     id: 'archlinux',
     distro: 'arch',
@@ -325,16 +322,12 @@ abstract final class RootfsCatalog {
       'armhf': 'http://os.archlinuxarm.org/os/ArchLinuxARM-armv7-latest.tar.gz',
       'arm64':
           'http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz',
-      'amd64':
-          'https://geo.mirror.pkgbuild.com/iso/latest/archlinux-bootstrap-x86_64.tar.zst',
     },
     checksums: {
       'armhf':
           'ebe0fa119dea45e3af0aa61785676bdbf417bc5f754d529b87255dbf0ca4e3f0',
       'arm64':
           '42a4eeaa038994ffd31fa173256ef2f0ef511358eeb41b9ea1f8626391b9b319',
-      'amd64':
-          '655bc99849b80859173fa39338a6c910185e952173f6a1a61526cfa34ab8339c',
     },
   );
 }

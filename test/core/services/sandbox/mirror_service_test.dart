@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 
 import 'package:solab/core/models/environment_state.dart';
 import 'package:solab/core/providers/environment_provider.dart';
+import 'package:solab/core/services/sandbox/guest_script_runner.dart';
 import 'package:solab/core/services/sandbox/guest_scripts.dart';
 import 'package:solab/core/services/sandbox/mirror_service.dart';
 import 'package:solab/core/services/sandbox/mirror_speed_test.dart';
@@ -27,7 +28,7 @@ void main() {
     http.Client? client,
     Duration timeout = const Duration(seconds: 8),
     Duration guestTimeout = const Duration(seconds: 30),
-    Future<int> Function(String script)? runInGuest,
+    Future<GuestScriptResult> Function(String script)? runInGuest,
     Future<void> Function()? cancelGuest,
     List<String>? scripts,
   }) {
@@ -40,7 +41,7 @@ void main() {
           runInGuest ??
           (script) async {
             scripts?.add(script);
-            return 0;
+            return (exitCode: 0, outputTail: '');
           },
       cancelGuest: cancelGuest,
       client: client,
@@ -321,8 +322,10 @@ void main() {
       scripts: scripts,
       runInGuest: (script) async {
         scripts.add(script);
-        if (script.contains('mirrors.aliyun.com')) return 0;
-        return 1;
+        if (script.contains('mirrors.aliyun.com')) {
+          return (exitCode: 0, outputTail: '');
+        }
+        return (exitCode: 1, outputTail: 'apt failed: 404 Not Found');
       },
     );
     await mirrors.applyEntry(MirrorCategory.apk, aliyun);
@@ -413,7 +416,7 @@ void main() {
     final tuna = MirrorService.findEntry(MirrorCategory.pip, id: 'pip.tuna')!;
     await expectLater(
       service(
-        runInGuest: (_) => Completer<int>().future,
+        runInGuest: (_) => Completer<GuestScriptResult>().future,
         cancelGuest: () async {
           cancelCalls += 1;
         },

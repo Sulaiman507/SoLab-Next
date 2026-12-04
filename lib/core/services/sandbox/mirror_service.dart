@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:solab/core/models/environment_state.dart';
 import 'package:solab/core/providers/environment_provider.dart';
+import 'package:solab/core/services/sandbox/guest_script_runner.dart';
 import 'package:solab/core/services/sandbox/guest_scripts.dart';
 import 'package:solab/core/services/sandbox/mirror_speed_test.dart';
 
@@ -170,7 +171,7 @@ class MirrorService {
 
   final EnvironmentProvider env;
   final MirrorSpeedTest speedTest;
-  final Future<int> Function(String shellScript) runInGuest;
+  final Future<GuestScriptResult> Function(String shellScript) runInGuest;
   final Future<void> Function()? cancelGuest;
   final http.Client _client;
   final Duration probeTimeout;
@@ -356,9 +357,12 @@ class MirrorService {
         await restoreOfficial(category, manual: manual);
         return;
       }
-      final code = await _runGuest(_applyScript(category, entry.baseUri));
-      if (code != 0) {
-        throw StateError('guest mirror apply exited $code');
+      final result = await _runGuest(_applyScript(category, entry.baseUri));
+      if (result.exitCode != 0) {
+        throw StateError(
+          'guest mirror apply exited ${result.exitCode}'
+          '${_guestOutputSuffix(result.outputTail)}',
+        );
       }
       await env.setMirror(
         category,
@@ -380,8 +384,13 @@ class MirrorService {
   }) {
     return _withCancel(cancelToken, () async {
       final official = officialEntry(category, arch: _arch, distro: _distro);
-      final code = await _runGuest(_applyScript(category, official.baseUri));
-      if (code != 0) throw StateError('guest mirror restore exited $code');
+      final result = await _runGuest(_applyScript(category, official.baseUri));
+      if (result.exitCode != 0) {
+        throw StateError(
+          'guest mirror restore exited ${result.exitCode}'
+          '${_guestOutputSuffix(result.outputTail)}',
+        );
+      }
       await env.setMirror(
         category,
         MirrorSelection(
@@ -529,7 +538,10 @@ class MirrorService {
     final sw = Stopwatch()..start();
     try {
       try {
-        if (await _tryRequest('HEAD', uri, timeout, cancelToken: cancelToken)) {
+        // m9: احفظ رمز الحالة بدل رميه — مرآة تعيد 404 كانت تُبلَّغ
+        // 'HTTP error' فقط بلا أي دليل على السبب.
+        if (await _tryRequest('HEAD', uri, timeout, cancelToken: cancelToken) <
+            400) {
           sw.stop();
           return MirrorProbeResult(
             category: category,
@@ -545,13 +557,14 @@ class MirrorService {
         // HEAD unsupported or rejected — fall back to a ranged GET.
       }
       cancelToken?.throwIfCancelled();
-      if (await _tryRequest(
+      final getStatus = await _tryRequest(
         'GET',
         uri,
         timeout,
         range: true,
         cancelToken: cancelToken,
-      )) {
+      );
+      if (getStatus < 400) {
         sw.stop();
         return MirrorProbeResult(
           category: category,
@@ -563,7 +576,7 @@ class MirrorService {
       return MirrorProbeResult(
         category: category,
         entry: entry,
-        error: 'HTTP error',
+        error: 'HTTP $getStatus',
       );
     } on TimeoutException {
       sw.stop();
@@ -580,7 +593,9 @@ class MirrorService {
     }
   }
 
-  Future<bool> _tryRequest(
+  /// m9: يعيد رمز حالة HTTP بدل bool — فالمستدعي يحتاج الرمز نفسه
+  /// في التشخيص، لا مجرد نجاح/فشل. أخطاء النقل ما زالت تُرمى.
+  Future<int> _tryRequest(
     String method,
     Uri uri,
     Duration timeout, {
@@ -596,7 +611,6 @@ class MirrorService {
       _client.send(request).timeout(timeout),
       cancelToken,
     );
-    if (response.statusCode >= 400) return false;
     if (method == 'GET') {
       await _guarded(
         response.stream.drain<void>().timeout(timeout),
@@ -605,7 +619,7 @@ class MirrorService {
     } else {
       unawaited(response.stream.drain<void>());
     }
-    return true;
+    return response.statusCode;
   }
 
   Future<T> _withCancel<T>(
@@ -654,7 +668,7 @@ class MirrorService {
     ]);
   }
 
-  Future<int> _runGuest(String script) async {
+  Future<GuestScriptResult> _runGuest(String script) async {
     _throwIfCancelled();
     try {
       return await _guarded(runInGuest(script).timeout(guestTimeout), null);
@@ -667,6 +681,13 @@ class MirrorService {
       await cancelGuest?.call();
       rethrow;
     }
+  }
+
+  /// m9: ذيل مخرجات الضيف (إن وجد) يُلحق برسالة فشل تطبيق المرآة،
+  /// فلا يبقى رمز الخروج وحده بلا أي دليل على ما قاله الضيف.
+  static String _guestOutputSuffix(String outputTail) {
+    final tail = outputTail.trim();
+    return tail.isEmpty ? '' : '\nGuest output:\n$tail';
   }
 
   String _applyScript(MirrorCategory category, Uri base) {

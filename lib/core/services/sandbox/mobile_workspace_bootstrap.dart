@@ -113,9 +113,11 @@ class _MirrorGuestRunner {
   final WorkspaceRuntime runtime;
   String? lastRunId;
 
-  Future<int> run(String script) {
+  /// m9: شغّل السكربت مع التقاط مخرجاته، فيحمل خطأ تطبيق المرآة
+  /// ذيل ما طبعه الضيف بدل رمز الخروج وحده.
+  Future<GuestScriptResult> run(String script) {
     lastRunId = 'mirror-guest-${DateTime.now().microsecondsSinceEpoch}';
-    return runGuestScript(
+    return runGuestScriptWithOutput(
       runtime,
       script,
       runId: lastRunId,

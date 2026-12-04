@@ -40,12 +40,13 @@ class FakeEnvironmentManager implements EnvironmentManager {
   String? updateVersion;
 
   @override
-  Future<void> install({void Function(EnvironmentState)? onProgress}) async {
+  Future<bool> install({void Function(EnvironmentState)? onProgress}) async {
     installCalls += 1;
     final result = installResult;
     if (result != null) {
       onProgress?.call(result);
     }
+    return true;
   }
 
   @override
@@ -54,8 +55,9 @@ class FakeEnvironmentManager implements EnvironmentManager {
   }
 
   @override
-  Future<void> repair() async {
+  Future<bool> repair() async {
     repairCalls += 1;
+    return true;
   }
 
   @override
@@ -83,7 +85,7 @@ class FakeMirrorService extends MirrorService {
         speedTest: MirrorSpeedTest(
           client: MockClient((_) async => http.Response('', 200)),
         ),
-        runInGuest: (_) async => 0,
+        runInGuest: (_) async => (exitCode: 0, outputTail: ''),
       );
 
   List<MirrorProbe> probes = const [];

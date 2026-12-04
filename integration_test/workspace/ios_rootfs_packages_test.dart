@@ -77,7 +77,7 @@ apk --no-network --repositories-file /dev/null add --simulate musl
       final mirrors = MirrorService(
         env: env,
         speedTest: MirrorSpeedTest(),
-        runInGuest: (script) => runGuestScript(runtime, script),
+        runInGuest: (script) => runGuestScriptWithOutput(runtime, script),
       );
       final dependencies = EnvironmentDependencies(
         runtime: runtime,

@@ -37,6 +37,13 @@ const List<int> kAndroidNetworkGids = <int>[3003, 9997];
 const int kMinFreeBytes = 600 * 1024 * 1024;
 const String kKelivoVersionFile = '.kelivo-version';
 
+/// m8: تنزيل بلا مهلة إجمالية يبقى حيًا إلى الأبد على تقاطر بطيء
+/// (مهلة الدفق 30 ثانية تُصفَّر مع كل قطعة). حدّان: بلا بيانات جديدة
+/// لمدة 30 ثانية يُعدّ التنزيل متوقفًا، ومهلة إجمالية 120 دقيقة
+/// للتنزيل كله مهما كان بطيئًا.
+const Duration kDownloadStallTimeout = Duration(seconds: 30);
+const Duration kDownloadOverallDeadline = Duration(minutes: 120);
+
 /// APK ABI changes preserve app data, including the previous guest system.
 /// Reject an incompatible install without deleting it or changing its metadata.
 Future<bool> validateInstalledRootfsArchitecture({
@@ -124,9 +131,12 @@ class EnvironmentInstaller implements EnvironmentManager {
   Directory get downloadsDir =>
       Directory(p.join(_requireEnvDir().path, 'downloads'));
 
+  /// m5: يعيد true عندما بدأ هذا الاستدعاء التثبيت فعلًا، وfalse عندما
+  /// كان تثبيت/إصلاح آخر يعمل أصلًا فلم يفعل شيئًا — بدل العودة الصامتة.
+  /// النجاح/الفشل يُقرأ من [env].state كالمعتاد، لا من القيمة المرجَعة.
   @override
-  Future<void> install({void Function(EnvironmentState)? onProgress}) async {
-    if (_installing) return;
+  Future<bool> install({void Function(EnvironmentState)? onProgress}) async {
+    if (_installing) return false;
     _installing = true;
     _cancelled = false;
     _abortDownload = Completer<void>();
@@ -170,6 +180,7 @@ class EnvironmentInstaller implements EnvironmentManager {
       } catch (_) {}
       _installing = false;
     }
+    return true;
   }
 
   @override
@@ -181,9 +192,11 @@ class EnvironmentInstaller implements EnvironmentManager {
     _downloadSub = null;
   }
 
+  /// m5: يعيد true عندما بدأ هذا الاستدعاء الإصلاح فعلًا، وfalse عندما
+  /// كان تثبيت/إصلاح آخر يعمل أصلًا أو عندما رفض فحص المعمارية الإصلاح.
   @override
-  Future<void> repair() async {
-    if (_installing) return;
+  Future<bool> repair() async {
+    if (_installing) return false;
     await env.loaded;
     await _resolveEnvDir();
     _cancelled = false;
@@ -192,7 +205,7 @@ class EnvironmentInstaller implements EnvironmentManager {
     // could read a half-patched guest.
     await channel.setEnvironmentBusy(true);
     try {
-      if (!await _validateInstalledArchitecture()) return;
+      if (!await _validateInstalledArchitecture()) return false;
       await _setPhase(
         env.state.copyWith(
           phase: EnvironmentPhase.patching,
@@ -201,6 +214,7 @@ class EnvironmentInstaller implements EnvironmentManager {
       );
       await channel.patchRootfs(
         rootfsDir: rootfsDir.path,
+        aptMirrorBaseUrl: _aptMirrorBaseUrlFor(env.state.distro ?? ''),
         arch: env.state.arch ?? 'arm64',
         gids: patchGids,
         ubuntuCodename: env.state.codename ?? '',
@@ -228,6 +242,7 @@ class EnvironmentInstaller implements EnvironmentManager {
     } finally {
       await channel.setEnvironmentBusy(false);
     }
+    return true;
   }
 
   @override
@@ -397,6 +412,18 @@ class EnvironmentInstaller implements EnvironmentManager {
       }
     } else {
       format = image.format;
+      // m1: الكتالوج لم يعد يعرض Arch على amd64 (حزمة .tar.zst بلا
+      // دعم فك ضغط) — ارفض قبل أي تنزيل بدل تنزيل 540 م.ب ثم الفشل
+      // عند الاستخراج؛ urls[arch] اللاحقة تفترض وجود المدخل.
+      if (!image.urls.containsKey(arch)) {
+        await _fail(
+          EnvironmentError.invalidRootfs,
+          details:
+              'أرشيف ${image.label} غير متاح لمعمارية $arch في الكتالوج '
+              '(حزمة .tar.zst غير مدعومة) — اختر توزيعة أخرى.',
+        );
+        return;
+      }
       final basePart = File(
         p.join(downloadsDir.path, '${source.tarballFileName(arch)}.part'),
       );
@@ -508,6 +535,22 @@ class EnvironmentInstaller implements EnvironmentManager {
     await _deleteIfExists(staging);
     await staging.create(recursive: true);
     await tmpDir.create(recursive: true);
+    // m8: فحص المساحة عند بدء التنزيل قديم الآن (ومعدوم أصلًا عندما
+    // كان الحجم الكلي مجهولًا) — أعد الفحص بحجم الأرشيف الفعلي
+    // مباشرة قبل الاستخراج، وإلا فشل منتصف فك الحزمة بانعدام مساحة.
+    final archiveBytes = await archive.length();
+    final neededBeforeExtract = max(
+      _minFreeBytes,
+      image.peakFreeBytesRequired(
+        archiveBytes: archiveBytes,
+        existingRootfsBytes: existingRootfsBytes,
+      ),
+    );
+    final spaceBeforeExtract = await _safeFreeSpace(_requireEnvDir().path);
+    if (spaceBeforeExtract.freeBytes < neededBeforeExtract) {
+      await _fail(EnvironmentError.insufficientDisk);
+      return;
+    }
     await _setPhase(
       env.state.copyWith(
         phase: EnvironmentPhase.extracting,
@@ -579,6 +622,7 @@ class EnvironmentInstaller implements EnvironmentManager {
     try {
       await channel.patchRootfs(
         rootfsDir: staging.path,
+        aptMirrorBaseUrl: _aptMirrorBaseUrlFor(distro),
         arch: arch,
         gids: patchGids,
         ubuntuCodename: codename,
@@ -798,8 +842,36 @@ class EnvironmentInstaller implements EnvironmentManager {
 
     final sink = partFile.openWrite(mode: FileMode.append);
     var downloaded = existing;
+    // m8: مهلة الدفق (30 ثانية) تُصفَّر مع كل قطعة، فتقاطر بايت واحد
+    // كل 29 ثانية يبقي تنزيلًا ميتًا حيًا إلى الأبد. مؤقت دوري يراقب
+    // التقدم الفعلي: بلا بايتات جديدة لـ kDownloadStallTimeout يُعدّ
+    // التنزيل متوقفًا، وتجاوز kDownloadOverallDeadline ينهيه مهما كان
+    // بطيئًا؛ كلاهما يرمي TimeoutException يلتقطها المثبّت ويعيد
+    // المحاولة على المصدر التالي.
+    Timer? stallTimer;
     try {
       final completer = _downloadDone = Completer<void>();
+      final downloadStartedAt = DateTime.now();
+      var lastProgressAt = downloadStartedAt;
+      var lastDownloaded = downloaded;
+      stallTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+        final now = DateTime.now();
+        if (downloaded != lastDownloaded) {
+          lastDownloaded = downloaded;
+          lastProgressAt = now;
+        }
+        final stalled =
+            now.difference(lastProgressAt) > kDownloadStallTimeout;
+        final expired =
+            now.difference(downloadStartedAt) > kDownloadOverallDeadline;
+        if (!stalled && !expired) return;
+        if (!completer.isCompleted) {
+          completer.completeError(
+            TimeoutException(expired ? 'deadline' : 'stalled'),
+          );
+        }
+        unawaited(_downloadSub?.cancel());
+      });
       _downloadSub = response.stream
           .timeout(const Duration(seconds: 30))
           .listen(
@@ -834,6 +906,7 @@ class EnvironmentInstaller implements EnvironmentManager {
       await completer.future;
       await sink.flush();
     } finally {
+      stallTimer?.cancel();
       await sink.close();
       await _downloadSub?.cancel();
       _downloadSub = null;
@@ -865,6 +938,19 @@ class EnvironmentInstaller implements EnvironmentManager {
     throw const _InstallStopped();
   }
 
+  /// m11: مرآة apt التي اختارها المستخدم (إن وجدت) تُمرَّر إلى
+  /// patchRootfs وقت التثبيت/الإصلاح، فيُعاد كتابة مصادر apt في
+  /// الجذر الجديد مباشرة بدل انتظار سكربت الضيف لاحقًا. تعيد null
+  /// عندما لا توجد مرآة مختارة، أو عندما تكون التوزيعة بلا apt
+  /// (Alpine/Arch) — فيُحذف المعامل من استدعاء القناة.
+  String? _aptMirrorBaseUrlFor(String distro) {
+    if (distro != 'ubuntu' && distro != 'debian') return null;
+    final selection = env.mirrors[MirrorCategory.apt];
+    if (selection == null || !selection.useMirror) return null;
+    final url = selection.selectedBaseUrl?.trim();
+    return url == null || url.isEmpty ? null : url;
+  }
+
   Future<void> _fail(String code, {String? details}) async {
     await _setPhase(
       (_previousState ?? env.state).copyWith(
@@ -886,6 +972,14 @@ class EnvironmentInstaller implements EnvironmentManager {
   static String _downloadErrorDetails(Object error, Uri? uri) {
     final where = uri == null ? '' : '\nالمصدر: $uri';
     if (error is TimeoutException) {
+      // m8: مهلتا مؤقت التنزيل تحملان علامة داخلية ('stalled' /
+      // 'deadline') بدل رسالة TimeoutException الافتراضية.
+      if (error.message == 'stalled') {
+        return 'توقف التنزيل: لم تصل أي بيانات لمدة 30 ثانية — يبدو أن الخادم أو الشبكة متوقفة.$where';
+      }
+      if (error.message == 'deadline') {
+        return 'تجاوز التنزيل المهلة الإجمالية (120 دقيقة).$where';
+      }
       return 'انتهت مهلة التنزيل (30 ثانية) دون اكتمال الاستجابة — قد تكون الشبكة بطيئة أو الخادم لا يستجيب.$where';
     }
     if (error is SocketException) {

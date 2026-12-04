@@ -45,9 +45,10 @@ class _Installer extends EnvironmentInstaller {
   int calls = 0;
   RootfsDownloadSource? usedSource;
   @override
-  Future<void> install({void Function(EnvironmentState)? onProgress}) async {
+  Future<bool> install({void Function(EnvironmentState)? onProgress}) async {
     calls++;
     usedSource = env.downloadSource;
+    return true;
   }
 }
 
@@ -147,7 +148,13 @@ void main() {
         theme: buildLightTheme(null),
         locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        // material_ui's AppBar needs material_ui's own MaterialLocalizations
+        // (same delegate the app adds in main.dart); Flutter's
+        // GlobalMaterialLocalizations alone does not satisfy it.
+        localizationsDelegates: [
+          ...AppLocalizations.localizationsDelegates,
+          GlobalMaterialLocalizations.delegate,
+        ],
         home: home,
       ),
     ),
