@@ -683,7 +683,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
       'function': {
         'name': LocalToolNames.apkKnowledge,
         'description':
-            'Retrieve the small set of active APK world-book entries relevant to the task. Pass the knowledge topics for the task. This is the APK Agent\'s knowledge manual; do not rely on automatic keyword prompt injection.',
+            'Retrieve the small set of active APK world-book entries relevant to the task. Pass the knowledge topics for the task. This is the APK Agent\'s knowledge manual; do not rely on automatic keyword prompt injection. World books are global by design: the same active books apply in every workspace, with no per-workspace scoping.',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -1508,7 +1508,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
               'type': 'string',
               'enum': ['save', 'class', 'list'],
               'description':
-                  'save (default) exports all; class returns one class source; list returns class names.',
+                  'list (default) returns class names; class returns one class source (default when className is given); save exports all — only for a confirmed export need.',
             },
             'className': {
               'type': 'string',
@@ -1552,7 +1552,7 @@ List<Map<String, dynamic>> buildLocalToolSchemas({
             'outputApk': {
               'type': 'string',
               'description':
-                  'Output path (default <stem>_signed.apk). Must differ from the input APK path: if the chosen output equals the input, the call is refused with output_equals_input — pass a different outputApk.',
+                  'Output path (default <stem>_signed.apk; when that name is already taken the default is numbered <stem>_v2_signed.apk, <stem>_v3_signed.apk... instead of overwriting the previous finished artifact). Must differ from the input APK path: if the chosen output equals the input, the call is refused with output_equals_input — pass a different outputApk.',
             },
             'minSdk': {
               'type': 'integer',

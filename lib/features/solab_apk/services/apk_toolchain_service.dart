@@ -83,10 +83,11 @@ class ApkToolchainService {
     return _invoke('installApk', {'path': path});
   }
 
-  /// A1: jadx DEX→Java 反编译。action ∈ {save, class, list}。
+  /// A1: jadx DEX→Java 反编译。action ∈ {save, class, list}；缺省 list
+  /// （m4：save 全量导出不再是默认，见 _handleJadxDecompile）。
   static Future<ApkStructuralResult> jadxDecompile({
     required String path,
-    String action = 'save',
+    String action = 'list',
     String? className,
     String? dexName,
     int? limit,

@@ -254,6 +254,8 @@ Future<String> _handleAgentRuntimeGuide(
   );
 }
 
+/// APK 知识书读取：刻意不接工作区/项目参数——世界书是全局知识（见
+/// [WorldBookStore]），同一助手在任何工作区读同一套已激活的书。
 Future<String> _handleApkKnowledge(
   Map<String, dynamic> args,
   Assistant assistant,
@@ -1687,7 +1689,7 @@ Future<String> _handleApkPatchDex(
             .where(patched.contains)
             .toList(growable: false);
         if (overlap.isNotEmpty) {
-          final map = jsonDecode(encoded) as Map<String, dynamic>;
+          final map = await _decodeToolJson(encoded) as Map<String, dynamic>;
           map['alreadyPatchedOverlap'] = overlap;
           // 基线判定：当前目标与登记链的源头是否同一文件（内容 sha256）。
           // 同包重补 → 提示移除重叠项；换基线重做（用户指示在旧成品上
@@ -2166,16 +2168,41 @@ Future<String> _handleApkSignatureBypass(
     activeRestored = true;
   }
   final driftedActive = await ApkWorkspaceBindingService.activeApkPath();
+  // m7（2026-11-24 审计）：dpatch / original_apk 把未改动的原包整个嵌进
+  // 产物（assets/base.apk / assets/solab/original.apk），输出约原包两倍；
+  // DPatch 只支持 arm64-v8a。把输入/输出实际字节数与倍数说明写进结果，
+  // 让模型/用户对安装体积与多路签名路径有预期。
+  int? inputSizeBytes;
+  int? outputSizeBytes;
+  try {
+    inputSizeBytes = await File(path).length();
+  } catch (_) {}
+  try {
+    outputSizeBytes = await File(output).length();
+  } catch (_) {}
+  String? sizeNote;
+  if (mode == 'dpatch' || mode == 'original_apk') {
+    final embeddedEntry =
+        mode == 'dpatch' ? 'assets/base.apk' : 'assets/solab/original.apk';
+    final sizeText = inputSizeBytes != null && outputSizeBytes != null
+        ? ' (${(inputSizeBytes / 1048576).toStringAsFixed(1)} MB → ${(outputSizeBytes / 1048576).toStringAsFixed(1)} MB)'
+        : '';
+    sizeNote =
+        'This mode embeds the unmodified original APK as $embeddedEntry, so the output is roughly twice the original size$sizeText.'
+        ' Expect the larger install size and the multiplexed signing path (v1 first, then v2/v3).'
+        '${mode == 'dpatch' ? ' DPatch only works on arm64-v8a targets.' : ''}';
+  }
   return jsonEncode({
     'ok': true,
     'mode': mode,
     'outputPath': output,
+    'inputSizeBytes': ?inputSizeBytes,
+    'outputSizeBytes': ?outputSizeBytes,
+    'sizeNote': ?sizeNote,
     if (mode == 'dpatch')
       'signatureCheckHits': await _scanSignatureCheckHits(path),
-    if (r.data?['signatureBypass'] != null)
-      'signatureBypass': r.data?['signatureBypass'],
-    if (r.data?['signatureBypassVerification'] != null)
-      'signatureBypassVerification': r.data?['signatureBypassVerification'],
+    'signatureBypass': ?r.data?['signatureBypass'],
+    'signatureBypassVerification': ?r.data?['signatureBypassVerification'],
     if (reusableHistory.isNotEmpty) 'outputNameReusedFromHistory': true,
     if (reusableHistory.isNotEmpty)
       'outputNameReuseNote':
@@ -4329,7 +4356,7 @@ Future<String> _handleSoPatchIntoApk(
         : null,
     previewToken: previewToken,
   );
-  encoded = _withPreviewFlow(
+  encoded = await _withPreviewFlow(
     encoded,
     applyArguments: applyArguments,
     previewData: previewData,
@@ -4360,7 +4387,7 @@ Future<String> _handleSoPatchIntoApk(
           // 签名成品内容指纹：freshness 校验活动产物、验证对账依赖。
           outputSha256: await _sha256OfFile(signedPath),
         );
-        final map = jsonDecode(encoded) as Map<String, dynamic>;
+        final map = await _decodeToolJson(encoded) as Map<String, dynamic>;
         map['signedPath'] = signedPath;
         _markApkAwaitingVerification(map);
         // 目录净化：补丁 so 已写入签名 APK，使命完成即删，
@@ -4381,29 +4408,29 @@ Future<String> _handleSoPatchIntoApk(
         }
         encoded = jsonEncode(map);
       } else {
-        final map = jsonDecode(encoded) as Map<String, dynamic>;
+        final map = await _decodeToolJson(encoded) as Map<String, dynamic>;
         map['signError'] = signed.message ?? signed.error ?? 'sign_failed';
         encoded = jsonEncode(map);
       }
     }
   }
   if (autoResolved) {
-    final map = jsonDecode(encoded) as Map<String, dynamic>;
+    final map = await _decodeToolJson(encoded) as Map<String, dynamic>;
     map['autoResolvedEntry'] = entryName;
     encoded = jsonEncode(map);
   }
   return encoded;
 }
 
-String _withPreviewFlow(
+Future<String> _withPreviewFlow(
   String encoded, {
   Map<String, dynamic>? applyArguments,
   Map<String, Object?>? previewData,
   bool appliedAfterPreview = false,
   bool autoApplyBlocked = false,
   bool previewMissedTarget = false,
-}) {
-  final decoded = jsonDecode(encoded);
+}) async {
+  final decoded = await _decodeToolJson(encoded);
   if (decoded is! Map) return encoded;
   final payload = decoded.map((key, value) => MapEntry(key.toString(), value));
   // 工具执行层真错误（ok:false）：预览归因模板（"预览无变更/warning"）与
@@ -4519,6 +4546,86 @@ String _withPreviewFlow(
   return jsonEncode(payload);
 }
 
+/// m5/m6：META-INF 签名条目判定，与原生 ApkStructuralOps.isSignatureEntry
+/// 同口径（META-INF/ + .SF/.RSA/.DSA/.EC，后缀不区分大小写）。
+bool _isMetaInfSignatureEntry(String name) {
+  if (!name.startsWith('META-INF/')) return false;
+  final lower = name.toLowerCase();
+  return lower.endsWith('.sf') ||
+      lower.endsWith('.rsa') ||
+      lower.endsWith('.dsa') ||
+      lower.endsWith('.ec');
+}
+
+/// m6：只读 ZIP 中央目录，判断 APK 是否带 META-INF 签名条目（即输入是
+/// 已签名包）。只读 EOCD + 中央目录、不整包加载进内存；中央目录超过 4MB
+/// 或结构异常时返回 false（不警告、不报错——宁可漏报一次警告也不为一次
+/// 提示冒 OOM/误报风险）。ZIP64 中央目录不解析，同样返回 false。
+Future<bool> _apkHasMetaInfSignature(String apkPath) async {
+  try {
+    final file = File(apkPath);
+    final length = await file.length();
+    if (length < 22) return false;
+    final raf = await file.open(mode: FileMode.read);
+    try {
+      // EOCD 在文件尾部（+ 注释最长 64KB）；倒序找最后一个签名。
+      final tailSize = length < 65557 ? length : 65557;
+      await raf.setPosition(length - tailSize);
+      final tail = await raf.read(tailSize);
+      var eocd = -1;
+      for (var i = tail.length - 22; i >= 0; i--) {
+        if (tail[i] == 0x50 &&
+            tail[i + 1] == 0x4b &&
+            tail[i + 2] == 0x05 &&
+            tail[i + 3] == 0x06) {
+          eocd = i;
+          break;
+        }
+      }
+      if (eocd < 0) return false;
+      int u16(int off) => tail[eocd + off] | (tail[eocd + off + 1] << 8);
+      int u32(int off) =>
+          tail[eocd + off] |
+          (tail[eocd + off + 1] << 8) |
+          (tail[eocd + off + 2] << 16) |
+          (tail[eocd + off + 3] << 24);
+      final count = u16(10);
+      final cdSize = u32(12);
+      final cdOffset = u32(16);
+      if (count <= 0 || cdSize <= 0 || cdSize > 4 * 1024 * 1024) return false;
+      if (cdOffset == 0xffffffff || cdOffset + cdSize > length) return false;
+      await raf.setPosition(cdOffset);
+      final cd = await raf.read(cdSize);
+      var pos = 0;
+      for (var n = 0; n < count && pos + 46 <= cd.length; n++) {
+        if (cd[pos] != 0x50 ||
+            cd[pos + 1] != 0x4b ||
+            cd[pos + 2] != 0x01 ||
+            cd[pos + 3] != 0x02) {
+          break;
+        }
+        final nameLen = cd[pos + 28] | (cd[pos + 29] << 8);
+        final extraLen = cd[pos + 30] | (cd[pos + 31] << 8);
+        final commentLen = cd[pos + 32] | (cd[pos + 33] << 8);
+        final nameStart = pos + 46;
+        final nameEnd = nameStart + nameLen;
+        if (nameEnd > cd.length) break;
+        final name = utf8.decode(
+          cd.sublist(nameStart, nameEnd),
+          allowMalformed: true,
+        );
+        if (_isMetaInfSignatureEntry(name)) return true;
+        pos = nameEnd + extraLen + commentLen;
+      }
+      return false;
+    } finally {
+      await raf.close();
+    }
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<String> _encodeApkMutationResult(
   ApkStructuralResult result, {
   required String sourcePath,
@@ -4558,6 +4665,41 @@ Future<String> _encodeApkMutationResult(
     // ——此前指纹只在验证回填时才落台账，验证前的成品被改内容不会判 stale。
     if (outputSha != null) {
       await ApkWorkspaceBindingService.attachBuildOutputSha(output, outputSha);
+    }
+  }
+  // m5（2026-11-24 审计）：原生 writeZipEntry 对 META-INF 签名条目的
+  // delete 只回 per-entry action:"skipped" + 顶层 ok:true——调用方以为删
+  // 掉了，实际什么都没删（Kotlin 侧改不了，见 SolabChannel.kt:2714）。
+  // 真写（非 dryRun）且有签名条目被跳过时，把整次调用翻成显式
+  // protected_entry 错误；data 原样附上供对账。
+  if (!dryRun && result.ok) {
+    final results = data['results'];
+    if (results is List) {
+      String? skippedSignatureEntry;
+      for (final item in results) {
+        if (item is! Map) continue;
+        if (item['action']?.toString() != 'skipped') continue;
+        final locator = (item['locator'] ?? item['name'] ?? '').toString();
+        final name = locator.startsWith('zip_entry:')
+            ? locator.substring('zip_entry:'.length)
+            : locator;
+        if (_isMetaInfSignatureEntry(name)) {
+          skippedSignatureEntry = name;
+          break;
+        }
+      }
+      if (skippedSignatureEntry != null) {
+        return jsonEncode({
+          'ok': false,
+          'error': 'protected_entry',
+          'message':
+              'Cannot delete signature entry $skippedSignatureEntry: META-INF signature files are protected and were not deleted.'
+              ' The other entries in this call were still written; re-signing (apk_sign) is what replaces signatures, not deleting them.',
+          'protectedEntry': skippedSignatureEntry,
+          'basedOnApk': sourcePath,
+          'data': data,
+        });
+      }
     }
   }
   return jsonEncode({
@@ -4993,6 +5135,21 @@ Future<(String?, String?)> _resolveToolchainPath(
   return _resolveLocalApkPath(args, null, bindActive: bindActive);
 }
 
+/// 大结果 JSON 解码阈值（字符数，JSON 主要是 ASCII，字符数 ≈ 字节数）：
+/// 超过它走 Isolate，避免主 isolate 被多 MB 的工具结果阻塞
+/// （dex_search/smali_read 的大结果；2026-11-24 审计 m2）。
+/// 小结果保持内联——Isolate.spawn 本身有毫秒级开销，不值得为几 KB 付。
+const _largeToolJsonThreshold = 256 * 1024;
+
+/// 解码工具结果 JSON：大负载走 Isolate，小负载内联。
+/// 调用方全是 async（Isolate.run 必须 await）。
+Future<dynamic> _decodeToolJson(String encoded) {
+  if (encoded.length <= _largeToolJsonThreshold) {
+    return Future.value(jsonDecode(encoded));
+  }
+  return Isolate.run(() => jsonDecode(encoded));
+}
+
 String _encodeToolResult(ApkStructuralResult r) => jsonEncode(
   r.data ??
       {
@@ -5026,9 +5183,19 @@ Future<String> _handleJadxDecompile(Map<String, dynamic> args) async {
       'message': 'Please set the workdir first; decompiled artifacts are only written to the workdir.',
     });
   }
+  // m4（2026-11-24 审计）：缺省 action 不再是 save（最重路径：全量导出）——
+  // 无 action 时默认 list（只列类名）；给了 className 则默认 class（只反
+  // 编译那一个类）。显式传的 action 原样尊重；Dart 层恒传显式 action，
+  // Kotlin 侧默认 save 从此不再触发。
+  final requestedAction = (args['action'] ?? '').toString().trim();
+  final jadxAction = requestedAction.isNotEmpty
+      ? requestedAction
+      : ((args['className'] ?? '').toString().trim().isNotEmpty
+            ? 'class'
+            : 'list');
   final r = await ApkToolchainService.jadxDecompile(
     path: path,
-    action: (args['action'] ?? 'save').toString(),
+    action: jadxAction,
     className: (args['className'] ?? '').toString(),
     dexName: (args['dexName'] ?? '').toString(),
     limit: (args['limit'] as num?)?.toInt(),
@@ -5042,13 +5209,38 @@ Future<String> _handleJadxDecompile(Map<String, dynamic> args) async {
 
 String _artifactBaseStem(String path) {
   final source = File(path);
-  final stem = p.basenameWithoutExtension(path);
+  var stem = p.basenameWithoutExtension(path);
+  // m1（2026-11-24 审计）：先剥掉尾部签名后缀再走 _vN 剥离（foo_v2_signed →
+  // foo_v2 → foo），否则二次签名会套娃出 foo_v2_signed_signed。剥后缀是
+  // 有意的改动：输入本身就是 foo_signed.apk 时基名回到 foo，输出再由
+  // _numberedSignedApkPath 编号避开输入自身；_vN 仍只在同目录存在
+  // $previous.apk 时才剥（旧守卫不变）。
+  if (stem.endsWith('_signed')) {
+    stem = stem.substring(0, stem.length - '_signed'.length);
+  } else if (stem.endsWith('_成品')) {
+    stem = stem.substring(0, stem.length - '_成品'.length);
+  }
   final match = RegExp(r'^(.*)_v\d+$', caseSensitive: false).firstMatch(stem);
   final previous = match?.group(1) ?? '';
   return previous.isNotEmpty &&
           File(p.join(source.parent.path, '$previous.apk')).existsSync()
       ? previous
       : stem;
+}
+
+// m1（2026-11-24 审计）：默认签名输出名防覆盖——<stem>_signed.apk 已存在
+// 时依次试 <stem>_v2_signed.apk、<stem>_v3_signed.apk…，上一版成品的字节
+// 不再被静默覆盖（只留 overwrittenSha256 标记）。新名仍以 _signed.apk
+// 结尾，故 isSignedApkFileName / isGeneratedArtifactName 口径不变；
+// 上一版不在新产物链祖先集合里，一级自动清理也不会删它。
+String _numberedSignedApkPath(String workDir, String stem) {
+  var candidate = p.join(workDir, signedApkFileName(stem));
+  if (!File(candidate).existsSync()) return candidate;
+  for (var n = 2; n <= 99; n++) {
+    candidate = p.join(workDir, signedApkFileName('${stem}_v$n'));
+    if (!File(candidate).existsSync()) return candidate;
+  }
+  return p.join(workDir, signedApkFileName(stem));
 }
 
 Future<String> _handleApkSign(Map<String, dynamic> args) async {
@@ -5092,7 +5284,7 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
     // 成品直接落**工作目录根**（用户 2026-10-03：「本来也是在工作目录下的，为什么
     // 现在要搞那么多子目录」）。与中间包同级，list/验签一眼能看到全部产物；
     // 中间产物仍在各工具的临时区，不会混进这里。
-    outputApk = p.join(workDir, signedApkFileName(_artifactBaseStem(path)));
+    outputApk = _numberedSignedApkPath(workDir, _artifactBaseStem(path));
   } else {
     // T1.1：签名输出路径必须落在统一工作目录内（与输入侧 P0-A 铁律对称）。
     // 绝对路径 guard；相对路径/文件名 join 工作目录。越界一律结构化拒绝，
@@ -5257,6 +5449,21 @@ Future<String> _handleApkRebuild(Map<String, dynamic> args) async {
     allowOversize: args['allowOversize'] as bool?,
     workDir: workDir,
   );
+  // m6（2026-11-24 审计）：merge/refactor 在 cleanMeta 默认 true 时清掉
+  // META-INF 旧签名——输入是已签名包时，产物悄悄变成未签名包。只读中央
+  // 目录探一次输入是否带签名条目，是则在结果里显式警告（cleanMeta=false
+  // 时签名保留，不警告；decode/build 不走 cleanMeta，不警告）。
+  if (r.ok &&
+      (action == 'merge' || action == 'refactor') &&
+      (args['cleanMeta'] as bool?) != false &&
+      await _apkHasMetaInfSignature(path)) {
+    final payload = Map<String, dynamic>.from(_toolResultMap(r));
+    payload['inputWasSigned'] = true;
+    payload['signedInputWarning'] =
+        'The input APK was signed (META-INF signature entries present) and cleanMeta defaults to true,'
+        ' so this merged/refactored output is UNSIGNED. Sign it with apk_sign before installing.';
+    return jsonEncode(payload);
+  }
   return _encodeToolResult(r);
 }
 
@@ -5282,6 +5489,16 @@ Future<(String?, String?)> _resolveDecodedApkDirectory(
   return (candidate, null);
 }
 
+// m3（2026-11-24 审计，文档化例外、不改 Kotlin）：DEX 只读工具
+// （dex_search / class_outline / dex_xref / smali_read / string_scan）
+// 有意不在原生 checkInputBudget 的 dexFullParseMethods 集合里
+// （SolabChannel.kt:1287-1288 只有 patchDexMethods / patchDexStrings /
+// jadxDecompile / apkRebuild）。理由：只读路径不做全量解析——底层是懒
+// 磁化 DexBackedDexFile（tools/DexIo.kt:39-46,184-187，进程级弱引用实例
+// 缓存，上限 8 个，解压缓存总量上限 512MB），单次调用只按需读类/方法/
+// 字符串，不把整个 dex 展开进堆。残余风险：单个超大 classes.dex 的懒
+// 映射本身仍可能吃内存——这是一次调用的上限问题，不是无防护的敞口；
+// 如未来出现超大 dex 导致的 OOM，再把这批读工具也接进预算门。
 Future<String> _handleDexSearch(Map<String, dynamic> args) async {
   final (path, err) = await _resolveToolchainPath(args, bindActive: false);
   if (path == null) {
@@ -6257,6 +6474,16 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       }
     }
   }
+  // m2（2026-11-24 审计）：Rizin 缺失时原生回 .byte 伪反汇编并标
+  // disasmBackend:"pseudo-fallback"，但 instructionCount 照数 .byte 行——
+  // .byte 行会被误读成真指令（Kotlin 侧改不了，见 EngineRuntimeRead.kt:285）。
+  // 这里把计数清零并加显式警告；只有命中伪回退的 disasm 结果才改动。
+  if (data['disasmBackend']?.toString() == 'pseudo-fallback') {
+    data['instructionCount'] = 0;
+    data['warning'] =
+        'Disassembly fell back to .byte pseudo-instructions because Rizin is unavailable (disasmBackend=pseudo-fallback):'
+        ' the text window is raw bytes, not real instructions — instructionCount is 0, do not count or reason about .byte lines as instructions.';
+  }
   // 成功打开的 SO 工作区无需审批；修改类 action 走 dryRun/confirm 链由提示词约束
   return jsonEncode(data);
 }
@@ -6775,7 +7002,7 @@ Future<String> _encodeFileMutation(
       );
     }
   }
-  final decoded = jsonDecode(_encodeToolResult(result));
+  final decoded = await _decodeToolJson(_encodeToolResult(result));
   if (decoded is! Map) return _encodeToolResult(result);
   final payload = Map<String, dynamic>.from(decoded);
   if (result.ok && !dryRun) {
