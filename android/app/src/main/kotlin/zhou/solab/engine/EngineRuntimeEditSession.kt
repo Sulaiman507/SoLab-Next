@@ -11,9 +11,9 @@ import java.io.File
 import java.util.UUID
 
 internal fun EngineRuntime.editOpen(workspaceId: String): JSONObject = guarded {
-    val ws = workspaces[workspaceId] ?: return@guarded workspaceGoneError(workspaceId)
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded workspaceGoneError(workspaceId)
     val id = "so-edit-${UUID.randomUUID()}"
-    ws.edits[id] = EditSession(id, ws.data.copyOf())
+    ws.edits[id] = EditSession(id, ws.data.copyOf(), ownerWorkspaceId = ws.ownerWorkspaceId, ownerIsolated = ws.ownerIsolated)
     // F-05（2026-10-04 复查）：回执补生命周期与可恢复性——旧回执只有一个
     // editSessionId，调用方无从知道它活多久、失效了怎么办（真机失败率 ~20%
     // 大多是把失效 id 反复重发）。
@@ -40,10 +40,10 @@ internal fun EngineRuntime.editOpen(workspaceId: String): JSONObject = guarded {
  * edit_open → EDIT_SESSION_NOT_FOUND 的死循环。
  */
 internal fun EngineRuntime.editSessionOrRestore(workspaceId: String, editSessionId: String): Pair<String, EditSession>? {
-    val ws = workspaces[workspaceId] ?: return null
+    val ws = scopedWorkspace(workspaceId) ?: return null
     ws.edits[editSessionId]?.let { return editSessionId to it }
     val id = "so-edit-${UUID.randomUUID()}"
-    val session = EditSession(id, ws.data.copyOf())
+    val session = EditSession(id, ws.data.copyOf(), ownerWorkspaceId = ws.ownerWorkspaceId, ownerIsolated = ws.ownerIsolated)
     ws.edits[id] = session
     return id to session
 }
@@ -62,11 +62,13 @@ internal fun EngineRuntime.workspaceGoneError(workspaceId: String): JSONObject =
         "workspaceId",
         workspaceId,
         "recovery" to "so_analyze(action=open, path=<same so>) then so_analyze(action=edit_open)",
-        "liveWorkspaceIds" to JSONArray(workspaces.keys.toList()),
+        // U1: only ids visible to the current scope — never enumerate
+        // another scope's live workspaces in an error payload.
+        "liveWorkspaceIds" to JSONArray(visibleWorkspaceIds()),
     )
 
 internal fun EngineRuntime.editSessionGoneError(workspaceId: String, editSessionId: String): JSONObject {
-    val live = workspaces[workspaceId]?.edits
+    val live = scopedWorkspace(workspaceId)?.edits
     val detail = if (live == null) {
         "workspace $workspaceId itself is gone — re-open the source SO with so_analyze(action=open) first"
     } else {
@@ -84,7 +86,7 @@ internal fun EngineRuntime.editSessionGoneError(workspaceId: String, editSession
 }
 
 internal fun EngineRuntime.editSnapshot(workspaceId: String, editSessionId: String, label: String = ""): JSONObject = guarded {
-    val ws = workspaces[workspaceId] ?: return@guarded workspaceGoneError(workspaceId)
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded workspaceGoneError(workspaceId)
     val session = ws.edits[editSessionId] ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
     val settings = SettingsStore(context)
     if (session.snapshots.size >= settings.maxSnapshots) {
@@ -104,7 +106,7 @@ internal fun EngineRuntime.editSnapshot(workspaceId: String, editSessionId: Stri
 }
 
 internal fun EngineRuntime.editRollback(workspaceId: String, editSessionId: String, snapshotIndex: Int = -1): JSONObject = guarded {
-    val ws = workspaces[workspaceId] ?: return@guarded workspaceGoneError(workspaceId)
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded workspaceGoneError(workspaceId)
     val session = ws.edits[editSessionId] ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
     if (session.snapshots.isEmpty()) return@guarded err("NO_SNAPSHOT", "No snapshot exists in this session. Call so_analyze(action=edit_snapshot) first.")
     val idx = if (snapshotIndex < 0) session.snapshots.size - 1 else snapshotIndex
@@ -136,7 +138,7 @@ internal fun EngineRuntime.editRollback(workspaceId: String, editSessionId: Stri
 }
 
 internal fun EngineRuntime.editRollbackById(workspaceId: String, editSessionId: String, snapshotId: String): JSONObject = guarded {
-    val ws = workspaces[workspaceId] ?: return@guarded workspaceGoneError(workspaceId)
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded workspaceGoneError(workspaceId)
     val session = ws.edits[editSessionId] ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
     val index = session.snapshots.indexOfFirst { it.id == snapshotId }
     if (index < 0) return@guarded err("SNAPSHOT_NOT_FOUND", "Snapshot id not found", "snapshotId", snapshotId)
@@ -146,7 +148,7 @@ internal fun EngineRuntime.editRollbackById(workspaceId: String, editSessionId: 
 }
 
 internal fun EngineRuntime.editDropSnapshotById(workspaceId: String, editSessionId: String, snapshotId: String): JSONObject = guarded {
-    val session = workspaces[workspaceId]?.edits?.get(editSessionId)
+    val session = scopedWorkspace(workspaceId)?.edits?.get(editSessionId)
         ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
     val dropped = session.snapshots.removeAll { it.id == snapshotId }
     if (dropped) sessionSnapshotFile(session, snapshotId).delete()
@@ -154,7 +156,7 @@ internal fun EngineRuntime.editDropSnapshotById(workspaceId: String, editSession
 }
 
 internal fun EngineRuntime.editUndo(workspaceId: String, editSessionId: String, count: Int = 1): JSONObject = guarded {
-    val ws = workspaces[workspaceId] ?: return@guarded workspaceGoneError(workspaceId)
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded workspaceGoneError(workspaceId)
     val session = ws.edits[editSessionId] ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
     if (session.patches.isEmpty()) return@guarded err("NOTHING_TO_UNDO", "No patches to undo in this session")
     val n = count.coerceIn(1, session.patches.size)
@@ -177,7 +179,7 @@ internal fun EngineRuntime.editUndo(workspaceId: String, editSessionId: String, 
 }
 
 internal fun EngineRuntime.editRedo(workspaceId: String, editSessionId: String, count: Int = 1): JSONObject = guarded {
-    val ws = workspaces[workspaceId] ?: return@guarded workspaceGoneError(workspaceId)
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded workspaceGoneError(workspaceId)
     val session = ws.edits[editSessionId] ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
     if (session.undone.isEmpty()) return@guarded err("NOTHING_TO_REDO", "No undone patches to redo in this session")
     val n = count.coerceIn(1, session.undone.size)
@@ -201,7 +203,7 @@ internal fun EngineRuntime.editRedo(workspaceId: String, editSessionId: String, 
 }
 
 internal fun EngineRuntime.editReset(workspaceId: String, editSessionId: String): JSONObject = guarded {
-    val ws = workspaces[workspaceId] ?: return@guarded workspaceGoneError(workspaceId)
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded workspaceGoneError(workspaceId)
     val session = ws.edits[editSessionId] ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
     val beforePatches = session.patches.size
     val beforeUndone = session.undone.size
@@ -272,7 +274,7 @@ internal fun EngineRuntime.maybeAutoPersist(workspaceId: String, session: EditSe
 }
 
 internal fun EngineRuntime.editCheck(workspaceId: String, editSessionId: String): JSONObject = guarded {
-    val ws = workspaces[workspaceId] ?: return@guarded workspaceGoneError(workspaceId)
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded workspaceGoneError(workspaceId)
     val session = ws.edits[editSessionId] ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
     val bytes = session.data
     val failures = JSONArray()

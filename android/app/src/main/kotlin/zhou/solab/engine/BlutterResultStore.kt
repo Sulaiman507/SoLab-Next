@@ -110,6 +110,9 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
         val cutoff = System.currentTimeMillis() - idleMillis.coerceAtLeast(0)
         jobsDir().listFiles()?.forEach { dir ->
             val state = readState(dir.name) ?: return@forEach
+            // U1: only reap this scope's own stale jobs — a foreign scope's
+            // running job must not be killed by another scope's bind.
+            if (!stateVisible(state)) return@forEach
             if (state.optString("status") in setOf("running", "queued")) {
                 val updatedAt = state.optLong("updatedAt", 0L)
                 if (updatedAt in 1..cutoff) {
@@ -125,7 +128,11 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
     fun create(request: JSONObject): String {
         val id = "blutter-${UUID.randomUUID()}"
         val dir = File(jobsDir(), id).apply { mkdirs() }
-        write(File(dir, "state.json"), JSONObject().put("jobId", id).put("status", "queued").put("stage", "created").put("createdAt", System.currentTimeMillis()).put("updatedAt", System.currentTimeMillis()).put("request", request))
+        // U1: record the owning scope in state.json; every coordinator read
+        // path checks it (status/result/search/pool/xref/disasm/report/diff).
+        // Legacy states without an owner read as "" (default scope).
+        val scope = SoScopeHolder.current()
+        write(File(dir, "state.json"), JSONObject().put("jobId", id).put("status", "queued").put("stage", "created").put("createdAt", System.currentTimeMillis()).put("updatedAt", System.currentTimeMillis()).put("ownerWorkspaceId", scope.workspaceId).put("ownerIsolated", scope.isolated).put("request", request))
         return id
     }
 
@@ -166,6 +173,10 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
             .put("outputFiles", outputFiles.coerceAtLeast(0)))
     }
 
+    /** U1: a job state belongs to the current call's owner scope ("" = legacy / default scope). */
+    private fun stateVisible(state: JSONObject): Boolean =
+        state.optString("ownerWorkspaceId") == SoScopeHolder.current().workspaceId
+
     @Synchronized
     fun claimAnalysisKey(jobId: String, analysisKey: String): String? {
         requireValidJobId(jobId)
@@ -174,7 +185,10 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
             .mapNotNull { dir -> readState(dir.name) }
             .firstOrNull { state ->
                 state.optString("status") in setOf("queued", "running") &&
-                    state.optString("analysisKey") == analysisKey
+                    state.optString("analysisKey") == analysisKey &&
+                    // U1: dedup only against this scope's own running jobs —
+                    // handing back a foreign jobId would leak its existence.
+                    stateVisible(state)
             }
             ?.optString("jobId")
         if (existing != null) return existing
@@ -209,10 +223,10 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
         return runCatching { file.takeIf(File::isFile)?.let { JSONObject(it.readText()) } }.getOrNull()
     }
 
-    /** 最近一次成功任务（search/xref 不传 jobId 时用）。 */
+    /** 最近一次成功任务（search/xref 不传 jobId 时用）。U1：只取本 scope 的。 */
     @Synchronized
     fun latestSucceededJobId(): String? = jobsDir().listFiles().orEmpty()
-        .mapNotNull { dir -> readState(dir.name)?.takeIf { it.optString("status") == "succeeded" }?.let { dir.name to it.optLong("updatedAt", 0L) } }
+        .mapNotNull { dir -> readState(dir.name)?.takeIf { it.optString("status") == "succeeded" && stateVisible(it) }?.let { dir.name to it.optLong("updatedAt", 0L) } }
         .maxByOrNull { it.second }?.first
 
     @Synchronized
@@ -255,6 +269,8 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
             .forEach { dir ->
                 val state = runCatching { JSONObject(File(dir, "state.json").readText()) }
                     .getOrNull() ?: return@forEach
+                // U1: only this scope's jobs are listed.
+                if (!stateVisible(state)) return@forEach
                 val request = state.optJSONObject("request") ?: JSONObject()
                 val key = state.optString("resultKey").takeIf { it.isNotBlank() }
                 seenJobIds.add(dir.name)
@@ -280,6 +296,15 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
                 val result = runCatching { JSONObject(File(dir, "result.json").readText()) }
                     .getOrNull() ?: return@forEach
                 val jobId = result.optString("jobId").takeIf { it.isNotBlank() } ?: return@forEach
+                // U1: a rebuilt entry has no recorded owner (its state.json
+                // is gone), so it is visible only to the default scope —
+                // never to an isolated scope that cannot prove ownership.
+                // And if jobs/<jobId>/ still exists, the first loop already
+                // decided this job's visibility — never resurrect a job it
+                // skipped (that would leak a foreign job through the
+                // rebuild path).
+                if (SoScopeHolder.current().workspaceId.isNotEmpty()) return@forEach
+                if (File(jobsDir(), jobId).isDirectory) return@forEach
                 if (!seenJobIds.add(jobId)) return@forEach   // jobs/ 里已有，别重复
                 val input = result.optJSONObject("input") ?: JSONObject()
                 val libapp = input.optJSONObject("libapp") ?: JSONObject()
@@ -491,7 +516,11 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
         val jobCandidates = jobsDir().listFiles().orEmpty().filter { dir ->
             val state = readState(dir.name)
             val terminal = state?.optString("status") in setOf("succeeded", "failed", "cancelled", "interrupted")
-            terminal && (state?.optLong("updatedAt", Long.MAX_VALUE) ?: Long.MAX_VALUE) < cutoff
+            // U1: prune only this scope's own jobs — another scope's jobs
+            // (and their results, see `referenced` below) are never deleted
+            // by this scope's prune. analyze() prunes on every run, so an
+            // unscoped prune would delete foreign jobs wholesale.
+            terminal && (state?.optLong("updatedAt", Long.MAX_VALUE) ?: Long.MAX_VALUE) < cutoff && state != null && stateVisible(state)
         }
         jobCandidates.forEach { dir ->
             val bytes = directoryBytes(dir)

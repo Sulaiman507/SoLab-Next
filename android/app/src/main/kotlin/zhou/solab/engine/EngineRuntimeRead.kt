@@ -85,7 +85,8 @@ internal fun EngineRuntime.hexdump(workspaceId: String, editSessionId: String, l
     }
 
 internal fun EngineRuntime.readState(workspaceId: String, editSessionId: String): JSONObject {
-    val workspace = workspaces[workspaceId] ?: return JSONObject()
+    // U1: foreign workspaces read as "unknown" — same as missing, no leak.
+    val workspace = scopedWorkspace(workspaceId) ?: return JSONObject()
         .put("dataSource", "unknown")
         .put("sessionDirty", false)
     val session = editSessionId.takeIf(String::isNotBlank)?.let(workspace.edits::get)
@@ -632,18 +633,29 @@ internal fun EngineRuntime.continuePage(cursor: String): JSONObject = guarded {
     }
 
 internal fun EngineRuntime.resolveWorkspaceId(workspaceId: String, pathHint: String = ""): String {
-        if (workspaceId.isNotBlank() && workspaces.containsKey(workspaceId)) return workspaceId
+        // U1: a bare id is trusted only when the workspace belongs to the
+        // current call's owner scope. A foreign id falls through to the
+        // pathHint/findSource open below (tagged with the current scope) or
+        // errors as not-found — never resolves to another scope's workspace.
+        if (workspaceId.isNotBlank() && scopedWorkspace(workspaceId) != null) return workspaceId
         if (pathHint.isNotBlank()) return openWorkspace(pathHint, temporary = true).id
         if (workspaceId.isNotBlank()) {
             findSource(workspaceId)?.let { return openWorkspace(it.path, temporary = true).id }
         }
-        if (workspaceId.isBlank() && workspaces.size == 1) return workspaces.keys.first()
+        // Single-workspace fallback: only when exactly one workspace is
+        // visible to this scope (a foreign workspace must not be silently
+        // picked up by a call without an id).
+        if (workspaceId.isBlank()) {
+            val visible = workspaces.values.filter { isWorkspaceVisible(it) }
+            if (visible.size == 1) return visible.first().id
+        }
         error("Workspace not found: $workspaceId")
     }
 
-internal fun EngineRuntime.workspace(id: String): Workspace = (workspaces[id] ?: error("Workspace not found: $id")).also {
-    it.lastAccessMillis = System.currentTimeMillis()
-}
+internal fun EngineRuntime.workspace(id: String): Workspace =
+    // U1: scoped lookup — a foreign id errors exactly like a missing one
+    // (WORKSPACE_NOT_FOUND, no existence leak; see guarded() in EngineRuntime.kt).
+    scopedWorkspace(id) ?: error("Workspace not found: $id")
 
 internal fun EngineRuntime.dataFor(workspaceId: String, editSessionId: String): ByteArray = if (editSessionId.isBlank()) workspace(workspaceId).data else workspace(workspaceId).edits[editSessionId]?.data ?: error("Edit session not found")
 

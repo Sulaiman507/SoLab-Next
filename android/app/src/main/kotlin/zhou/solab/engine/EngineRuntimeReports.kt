@@ -46,7 +46,7 @@ internal fun EngineRuntime.analysisReport(workspaceId: String, editSessionId: St
 }
 
 internal fun EngineRuntime.editAudit(workspaceId: String, editSessionId: String): JSONObject = guarded {
-    val ws = workspaces[workspaceId] ?: return@guarded err("WORKSPACE_NOT_FOUND", "Workspace not found")
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded err("WORKSPACE_NOT_FOUND", "Workspace not found")
     // P1-2 前置提示：audit 需要活动编辑会话，未建会话时明确告知第一步
     val session = ws.edits[editSessionId] ?: return@guarded err("EDIT_SESSION_NOT_FOUND",
         "Edit session not found: audit 需要活动编辑会话，请先 so_analyze(action=edit_open) 创建，再用相应编辑 action 修改，并传入返回的 editSessionId。当前 workspace 已有会话: ${if (ws.edits.isEmpty()) "无" else ws.edits.keys.joinToString(", ")}")
@@ -122,7 +122,7 @@ internal fun EngineRuntime.reportDir(): File {
 internal fun EngineRuntime.persistAudit(workspaceId: String, editSessionId: String): JSONObject = guarded {
     val settings = SettingsStore(context)
     if (!settings.auditPersist) return@guarded ok(JSONObject().put("persisted", false).put("reason", "auditPersist disabled"))
-    val ws = workspaces[workspaceId] ?: return@guarded err("WORKSPACE_NOT_FOUND", "Workspace not found")
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded err("WORKSPACE_NOT_FOUND", "Workspace not found")
     val session = ws.edits[editSessionId] ?: return@guarded err("EDIT_SESSION_NOT_FOUND", "Edit session not found")
     val dir = auditDir()
     val existing = dir.listFiles { f -> f.isFile && f.name.startsWith("$editSessionId-") }?.toList() ?: emptyList()
@@ -202,9 +202,9 @@ internal fun EngineRuntime.loadAudit(file: String): JSONObject = guarded {
 internal fun EngineRuntime.diff(workspaceId: String, editSessionId: String, limit: Int, compareSessionId: String = "", compareWorkspaceId: String = ""): JSONObject = guarded {
     val settings = SettingsStore(context)
     val cap = limit.coerceIn(1, settings.maxCompareRanges)
-    val ws = workspaces[workspaceId] ?: return@guarded err("WORKSPACE_NOT_FOUND", "Workspace not found")
+    val ws = scopedWorkspace(workspaceId) ?: return@guarded err("WORKSPACE_NOT_FOUND", "Workspace not found")
     val session = ws.edits[editSessionId] ?: return@guarded err("EDIT_SESSION_NOT_FOUND", "Edit session not found")
-    val baselineWs = if (compareWorkspaceId.isNotBlank()) workspaces[compareWorkspaceId] ?: return@guarded err("WORKSPACE_NOT_FOUND", "Compare workspace not found") else ws
+    val baselineWs = if (compareWorkspaceId.isNotBlank()) scopedWorkspace(compareWorkspaceId) ?: return@guarded err("WORKSPACE_NOT_FOUND", "Compare workspace not found") else ws
     val compareData = if (compareSessionId.isBlank()) ws.data else baselineWs.edits[compareSessionId]?.data ?: return@guarded err("EDIT_SESSION_NOT_FOUND", "Compare edit session not found: $compareSessionId")
     val ranges = JSONArray()
     var i = 0
@@ -271,7 +271,7 @@ internal fun EngineRuntime.soSuggest(workspaceId: String, editSessionId: String 
 
 internal fun EngineRuntime.writePatchReport(workspaceId: String, session: EditSession, output: File): File {
     val report = File(output.parentFile, "${output.nameWithoutExtension}.patch-report.json")
-    val ws = workspaces[workspaceId]
+    val ws = scopedWorkspace(workspaceId)
     val emptyPatches = session.patches.count { it.newHex.isBlank() }
     val diffRanges = JSONArray()
     if (ws != null) {

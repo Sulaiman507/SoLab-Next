@@ -184,7 +184,9 @@ internal fun EngineRuntime.openUrl(url: String, outputName: String = "", tempora
 
 internal fun EngineRuntime.listWorkspaces(): JSONObject = guarded {
     val items = JSONArray()
-    workspaces.values.sortedBy { it.source.path }.forEach { ws -> items.put(JSONObject().put("workspaceId", ws.id).put("path", ws.source.path).put("filePath", ws.source.path).put("soFileName", ws.source.name).put("source", ws.source.source).put("apkPath", ws.source.apkPath).put("apkEntry", ws.source.apkEntry).put("abi", ws.source.abi).put("architecture", ws.elf.architecture).put("bits", ws.elf.bits).put("temporary", ws.temporary)) }
+    // U1: list only the workspaces visible to the current call's owner
+    // scope — never enumerate another scope's live handles or source paths.
+    workspaces.values.filter { isWorkspaceVisible(it) }.sortedBy { it.source.path }.forEach { ws -> items.put(JSONObject().put("workspaceId", ws.id).put("path", ws.source.path).put("filePath", ws.source.path).put("soFileName", ws.source.name).put("source", ws.source.source).put("apkPath", ws.source.apkPath).put("apkEntry", ws.source.apkEntry).put("abi", ws.source.abi).put("architecture", ws.elf.architecture).put("bits", ws.elf.bits).put("temporary", ws.temporary)) }
     ok(JSONObject().put("items", items).put("count", items.length()))
 }
 
@@ -285,9 +287,12 @@ internal fun linkArtifactHandles(workspaceItems: JSONArray, blutterJobs: JSONArr
 }
 
 internal fun EngineRuntime.close(workspaceId: String): JSONObject = guarded {
-    workspaces.remove(workspaceId)?.let { workspace ->
+    // U1: only the owner scope can close a workspace. A foreign id is a
+    // silent no-op success (idempotent close, no existence leak).
+    scopedWorkspace(workspaceId)?.let { workspace ->
+        workspaces.remove(workspace.id)
         workspace.edits.values.forEach(::clearSessionSnapshots)
-        workspaceBySourceKey.entries.removeAll { it.value == workspaceId }
+        workspaceBySourceKey.entries.removeAll { it.value == workspace.id }
     }
     pageStore.clear()
     searchCache.clear()
@@ -345,17 +350,41 @@ internal fun EngineRuntime.openWorkspace(path: String, temporary: Boolean): Work
     val keyFallback = "local:$path"
     val src = apkResolved ?: (findSource(path) ?: resolveLocalSoSource(path) ?: error("SO path not found: $path"))
     val key = sourceKey(src).ifBlank { keyFallback }
-    workspaceBySourceKey[key]?.let { existingId -> workspaces[existingId]?.let {
-        it.lastAccessMillis = System.currentTimeMillis()
-        return it
+    // U1: one workspace slot per (source, owner scope). The id is derived
+    // from the scope + source key, so the same file re-opened in another
+    // project gets its own isolated workspace instead of silently reusing
+    // (and editing) the first project's live session. The default scope ("")
+    // keeps the legacy derivation, so ids saved before this fix still revive.
+    val scope = SoScopeHolder.current()
+    val scopedKey = if (scope.workspaceId.isEmpty()) key else "${scope.workspaceId}|$key"
+    val ownerRootCanonical = workDir?.takeIf { it.isPathMode }?.rootPath
+        ?.let { runCatching { File(it).canonicalPath }.getOrNull() } ?: ""
+    workspaceBySourceKey[scopedKey]?.let { existingId -> workspaces[existingId]?.let {
+        if (!isWorkspaceVisible(it)) {
+            // Stale entry of this scope (its root moved away): drop it so
+            // this open creates a fresh workspace instead of dead-ending on
+            // WORKSPACE_NOT_FOUND. (A hit here is always this scope's own —
+            // the map key carries the scope — so dropping cannot touch a
+            // foreign workspace.)
+            workspaces.remove(existingId)
+            workspaceBySourceKey.entries.removeAll { entry -> entry.value == existingId }
+        } else {
+            it.lastAccessMillis = System.currentTimeMillis()
+            return it
+        }
     } }
     // id 是确定性的（见下），清理内存缓存后索引可能被裁剪——按 id 再命中一次，
     // 命中即复用（**保留其中的编辑会话**），并顺手修复索引。
-    val derivedId = "so-ws-" + sha256(key.toByteArray()).take(16)
+    val derivedId = "so-ws-" + sha256(scopedKey.toByteArray()).take(16)
     workspaces[derivedId]?.let { existing ->
-        existing.lastAccessMillis = System.currentTimeMillis()
-        workspaceBySourceKey[key] = derivedId
-        return existing
+        if (!isWorkspaceVisible(existing)) {
+            workspaces.remove(derivedId)
+            workspaceBySourceKey.entries.removeAll { entry -> entry.value == derivedId }
+        } else {
+            existing.lastAccessMillis = System.currentTimeMillis()
+            workspaceBySourceKey[scopedKey] = derivedId
+            return existing
+        }
     }
     val original = when (src.source) { "build_output", "local_file", "extracted" -> runCatching { File(src.path).readBytes() }.getOrElse { error("SO path not found: $path") }; else -> (workDir ?: error("No work directory selected")).readSource(src) }
     require(original.size >= 4 && original[0] == 0x7f.toByte() && original[1] == 'E'.code.toByte() && original[2] == 'L'.code.toByte() && original[3] == 'F'.code.toByte()) { "NOT_ELF_INPUT: ${src.path} is not an ELF SO file. Use apk_analyze or an APK MCP tool." }
@@ -363,12 +392,14 @@ internal fun EngineRuntime.openWorkspace(path: String, temporary: Boolean): Work
     // id 由 sourceKey 确定性派生（非随机 UUID）：进程被杀重启后重新 open
     // 同一文件得到相同 id，AI 手里的旧 workspaceId 直接复活，长任务跨
     // 进程重启不断链（WORKSPACE_NOT_FOUND 只需重 open 一次）。
-    val ws = Workspace("so-ws-" + sha256(key.toByteArray()).take(16), src, prepared.first, lief.parse(prepared.first), temporary, sha256(original), prepared.second, prepared.third)
+    // U1：同一文件在不同 owner scope 下取不同 id（scopedKey，见上）——
+    // 默认 scope（""）的派生与旧版完全一致，旧 id 继续复活。
+    val ws = Workspace("so-ws-" + sha256(scopedKey.toByteArray()).take(16), src, prepared.first, lief.parse(prepared.first), temporary, sha256(original), prepared.second, prepared.third, ownerWorkspaceId = scope.workspaceId, ownerIsolated = scope.isolated, ownerRootCanonical = ownerRootCanonical)
     while (workspaces.size >= EngineRuntime.MAX_WORKSPACES) {
         if (!evictWorkspaceForOpen()) error("WORKSPACE_CAPACITY_REACHED: close an active edit session before opening another workspace")
     }
     workspaces[ws.id] = ws
-    workspaceBySourceKey[key] = ws.id
+    workspaceBySourceKey[scopedKey] = ws.id
     AppLog.i("Opened ${src.path} as ${ws.id}")
     return ws
 }

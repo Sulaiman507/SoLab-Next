@@ -213,7 +213,7 @@ internal fun EngineRuntime.editHex(workspaceId: String, editSessionId: String, l
     }
 
 internal fun EngineRuntime.editHexVa(workspaceId: String, editSessionId: String, va: Long, patch: ByteArray, dryRun: Boolean = false, targetVersion: String = ""): JSONObject = guarded {
-        val session = workspaces[workspaceId]?.edits?.get(editSessionId) ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
+        val session = scopedWorkspace(workspaceId)?.edits?.get(editSessionId) ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
         if (!dryRun && targetVersion.isNotBlank() && targetVersion != sha256(session.data)) {
             return@guarded err("VERSION_DRIFT", "targetVersion does not match current edit session bytes; the session changed after the preview. Re-run dryRun and confirm with the fresh targetVersion.", "targetVersion", targetVersion)
         }
@@ -483,7 +483,7 @@ internal fun EngineRuntime.editAsm(workspaceId: String, editSessionId: String, l
     }
 
 internal fun EngineRuntime.editSymbol(workspaceId: String, editSessionId: String, locator: String, edits: JSONArray, dryRun: Boolean = false, targetVersion: String = ""): JSONObject = guarded {
-        val session = workspaces[workspaceId]?.edits?.get(editSessionId) ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
+        val session = scopedWorkspace(workspaceId)?.edits?.get(editSessionId) ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
         if (!dryRun && targetVersion.isNotBlank() && targetVersion != sha256(session.data)) {
             return@guarded err("VERSION_DRIFT", "targetVersion does not match current edit session bytes; the session changed after the preview. Re-run dryRun and confirm with the fresh targetVersion.", "targetVersion", targetVersion)
         }

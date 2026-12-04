@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import '../../../core/services/apk_channel_invoke.dart';
 import '../../../core/services/logging/flutter_logger.dart';
+import '../../../core/services/workspace/project_scope.dart';
 import 'apk_structural_service.dart';
 
 /// 静态分析/SO 引擎工具链的 MethodChannel 封装。
@@ -332,8 +333,19 @@ class ApkToolchainService {
   }
 
   /// M3: SO 引擎统一入口。action 覆盖 workspace/read/edit/emulate/backend/blutter 全部分域。
+  ///
+  /// U1 (2026-12-04)：每次调用都把当前会话解析出的工作区/项目 id + 隔离标记
+  /// 随通道参数下发（`ownerWorkspaceId` / `ownerIsolated`）。Kotlin 侧
+  /// （SolabChannel.soEngineDispatch）据此给本次调用定 owner scope：打开的
+  /// Workspace / EditSession / Blutter job 按 owner 打标，跨 scope 的
+  /// workspaceId/editSessionId/jobId 引用一律按 WORKSPACE_NOT_FOUND /
+  /// JOB_NOT_FOUND 拒绝，不泄露存在性。默认/未绑定 scope 的 id 为 ""。
+  /// 调用方显式传了这两个键时以调用方为准（putIfAbsent）。
   static Future<ApkStructuralResult> soAnalyze(Map<String, Object?> args) {
-    return _invoke('soAnalyze', args);
+    final scoped = Map<String, Object?>.from(args);
+    scoped.putIfAbsent('ownerWorkspaceId', () => ProjectScope.currentId ?? '');
+    scoped.putIfAbsent('ownerIsolated', () => ProjectScope.currentIsolated);
+    return _invoke('soAnalyze', scoped);
   }
 
   /// 按需下载可选引擎资源。

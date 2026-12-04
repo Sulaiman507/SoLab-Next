@@ -16,6 +16,15 @@ data class Workspace(
     val structureRecovery: JSONObject,
     val edits: MutableMap<String, EditSession> = ConcurrentHashMap(),
     var lastAccessMillis: Long = System.currentTimeMillis(),
+    // U1 (2026-12-04): owning Dart workspace/project id ("" = default/unbound
+    // scope) + isolation flag, tagged at open time. A workspace is visible
+    // only to calls from its owner scope (see EngineRuntimeScope.kt).
+    val ownerWorkspaceId: String = "",
+    val ownerIsolated: Boolean = false,
+    // Canonical engine work-dir root the workspace was opened under ("" when
+    // opened with no path-mode work directory). Isolated scopes re-validate
+    // the source against this root on every use.
+    val ownerRootCanonical: String = "",
 )
 
 internal data class SourceSummary(
@@ -44,6 +53,11 @@ data class EditSession(
     val patches: MutableList<PatchRecord> = mutableListOf(),
     val snapshots: MutableList<Snapshot> = mutableListOf(),
     val undone: MutableList<PatchRecord> = mutableListOf(),
+    // U1 (2026-12-04): inherited from the parent Workspace at creation.
+    // Enforcement happens at workspace resolution (a session is never
+    // reached without its parent), this records the owner for the record.
+    val ownerWorkspaceId: String = "",
+    val ownerIsolated: Boolean = false,
 )
 
 internal data class EmulatorSession(

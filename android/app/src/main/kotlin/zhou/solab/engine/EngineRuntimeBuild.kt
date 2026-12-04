@@ -16,8 +16,8 @@ internal fun EngineRuntime.build(workspaceId: String, editSessionId: String, out
     val strategy = (conflictStrategy.ifBlank { settings.outputConflictStrategy }).let { if (it == "overwrite") "overwrite" else "rename" }
     val out = resolveOutputFile(outputName.ifBlank { "patched.so" }, strategy)
     out.writeBytes(bytes)
-    val session = workspaces[workspaceId]?.edits?.get(editSessionId)
-    val source = workspaces[workspaceId]?.source
+    val session = scopedWorkspace(workspaceId)?.edits?.get(editSessionId)
+    val source = scopedWorkspace(workspaceId)?.source
     val report = if (session != null && (writeReport ?: settings.writePatchReport)) writePatchReport(workspaceId, session, out) else null
     AppLog.i("Built ${out.absolutePath}")
     val requestedWorkDirCopy = writeToWorkDir ?: settings.buildCopyToWorkDir
@@ -27,7 +27,7 @@ internal fun EngineRuntime.build(workspaceId: String, editSessionId: String, out
     // 人读变更摘要：有编辑会话即产出（不依赖 writePatchReport 开关），
     // 交付/回滚一眼可判（改了什么、SHA 前后、规模）。
     val changeSummary = if (session != null) buildString {
-        val ws = workspaces[workspaceId]
+        val ws = scopedWorkspace(workspaceId)
         append("已生成补丁 SO: ").append(out.name).append('\n')
         append("源文件: ").append(ws?.source?.name ?: "unknown").append('\n')
         append("SHA256 前: ").append(ws?.let { sha256(it.data) } ?: "unknown").append('\n')
@@ -59,8 +59,8 @@ internal fun EngineRuntime.buildMany(workspaceId: String, editSessionId: String,
     if (outputs.length() > settings.defaultBuildVariants) return@guarded err("TOO_MANY_VARIANTS", "outputs length ${outputs.length()} exceeds defaultBuildVariants ${settings.defaultBuildVariants}", "outputs", outputs.length())
     val bytes = dataFor(workspaceId, editSessionId)
     val strategy = (conflictStrategy.ifBlank { settings.outputConflictStrategy }).let { if (it == "overwrite") "overwrite" else "rename" }
-    val session = workspaces[workspaceId]?.edits?.get(editSessionId)
-    val source = workspaces[workspaceId]?.source
+    val session = scopedWorkspace(workspaceId)?.edits?.get(editSessionId)
+    val source = scopedWorkspace(workspaceId)?.source
     val results = JSONArray()
     for (i in 0 until outputs.length()) {
         val entry = outputs.optJSONObject(i)
@@ -131,7 +131,7 @@ internal fun EngineRuntime.fixSections(workspaceId: String, editSessionId: Strin
         .put("afterProgramHeaders", elfAfter.programHeaders.size)
         .put("beforeDynamicEntries", elfBefore.dynamicEntries.size)
         .put("afterDynamicEntries", elfAfter.dynamicEntries.size))
-    val targetSession = editSessionId.takeIf { it.isNotBlank() }?.let { workspaces[workspaceId]?.edits?.get(it) }
+    val targetSession = editSessionId.takeIf { it.isNotBlank() }?.let { scopedWorkspace(workspaceId)?.edits?.get(it) }
     val sessionId = when {
         targetSession != null && targetSession.data.size == fixed.size -> {
             System.arraycopy(fixed, 0, targetSession.data, 0, fixed.size)
@@ -143,8 +143,11 @@ internal fun EngineRuntime.fixSections(workspaceId: String, editSessionId: Strin
         }
         else -> {
             val newSessionId = "fix-${UUID.randomUUID()}"
-            val session = EditSession(newSessionId, fixed)
-            workspaces[workspaceId]?.edits?.put(newSessionId, session)
+            // U1: the new session inherits its parent workspace's owner
+            // (fixSections already validated the workspace via dataFor).
+            val parentWs = scopedWorkspace(workspaceId)
+            val session = EditSession(newSessionId, fixed, ownerWorkspaceId = parentWs?.ownerWorkspaceId.orEmpty(), ownerIsolated = parentWs?.ownerIsolated == true)
+            parentWs?.edits?.put(newSessionId, session)
             newSessionId
         }
     }
@@ -178,7 +181,7 @@ internal fun EngineRuntime.fixSections(workspaceId: String, editSessionId: Strin
  */
 private fun EngineRuntime.rejectBuildWithoutPatchedSession(workspaceId: String, editSessionId: String): JSONObject? {
     if (editSessionId.isNotBlank()) return null
-    val ws = workspaces[workspaceId] ?: return null
+    val ws = scopedWorkspace(workspaceId) ?: return null
     val patched = ws.edits.values.filter { it.patches.isNotEmpty() }
     if (patched.isEmpty()) return null
     val listing = patched.joinToString(", ") { "${it.id}(${it.patches.size} patches)" }

@@ -6123,6 +6123,11 @@ Future<String> _handleClassOutline(Map<String, dynamic> args) async {
         'message': 'A Dart class query needs the current APK\'s Blutter jobId. Analyze first, then pass its jobId.',
       });
     }
+    // U1：与 _handleSoAnalyze 同款工作目录同步——此前这条路径不做同步，
+    // 引擎 workDir 仍指向上一个 scope 的根时，会解析到那个 scope 的
+    // Blutter job（jobId 已知即可跨 scope 读结果）。同步后 Kotlin 侧
+    // 另按 ownerWorkspaceId 校验 job 归属（见 ApkToolchainService.soAnalyze）。
+    final dir = await _syncSoEngineWorkDir();
     final r = await ApkToolchainService.soAnalyze({
       'action': 'blutter',
       'blutterAction': 'search',
@@ -6131,6 +6136,7 @@ Future<String> _handleClassOutline(Map<String, dynamic> args) async {
       'scope': 'asm',
       'includePath': className,
       'limit': (args['limit'] as num?)?.toInt() ?? 50,
+      if (dir != null && dir.isNotEmpty) 'blutterWorkDir': dir,
     });
     return _encodeToolResult(r);
   }
@@ -6165,6 +6171,29 @@ Future<String> _handleClassOutline(Map<String, dynamic> args) async {
 }
 
 // ===== M3/M5: SO 引擎 + root 工具处理 =====
+
+/// U1 (2026-12-04)：把 APK 工作目录（= 当前 scope 的根）同步给 SO 引擎，
+/// 并返回同步后的目录。引擎的 workDir 是进程级单一可变变量——不同 scope
+/// 先后调用时，旧值会把后一个调用的 Blutter job 解析到前一个 scope 的根
+/// 下；每次 so_analyze / class_outline(dart) 调用前都必须先同步。
+/// 返回 null 表示未设置工作目录。
+Future<String?> _syncSoEngineWorkDir() async {
+  final dir = await ApkWorkspaceBindingService.workDir();
+  if (dir != null &&
+      dir.isNotEmpty &&
+      LocalToolsService._lastSyncedSoWorkDir != dir) {
+    try {
+      final sync = await ApkToolchainService.soAnalyze(<String, Object?>{
+        'action': 'set_work_dir',
+        'path': dir,
+      });
+      if (sync.ok) LocalToolsService._lastSyncedSoWorkDir = dir;
+    } catch (_) {
+      // 同步失败不阻塞主调用（引擎可能未就绪）
+    }
+  }
+  return dir;
+}
 
 Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
   // B4：blutterAction 是 blutter 专属参数；外部 agent 按压缩 schema 自行
@@ -6320,21 +6349,11 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
   // 保证工作目录内的 .so/.apk 可被 so_analyze 识别（免 SAF，path 模式）。
   // native setWorkDirectoryPath 同路径幂等短路，无额外开销；
   // 不只 open/analyze_apk — list_sources/suggest 等也依赖工作目录。
-  {
-    final dir = await ApkWorkspaceBindingService.workDir();
-    if (dir != null &&
-        dir.isNotEmpty &&
-        LocalToolsService._lastSyncedSoWorkDir != dir) {
-      try {
-        final sync = await ApkToolchainService.soAnalyze(<String, Object?>{
-          'action': 'set_work_dir',
-          'path': dir,
-        });
-        if (sync.ok) LocalToolsService._lastSyncedSoWorkDir = dir;
-      } catch (_) {
-        // 同步失败不阻塞主调用（引擎可能未就绪）
-      }
-    }
+  // U1：Blutter 调用额外把本次解析出的根随参数下发（blutterWorkDir），
+  // Kotlin 侧据此绑定产物根，而不是用进程级可变的引擎 workDir。
+  final syncedDir = await _syncSoEngineWorkDir();
+  if (action == 'blutter' && syncedDir != null && syncedDir.isNotEmpty) {
+    args['blutterWorkDir'] = syncedDir;
   }
   if (autoOpenFromPathActions.contains(action) &&
       (args['workspaceId']?.toString().trim().isEmpty ?? true) &&

@@ -590,7 +590,7 @@ internal fun EngineRuntime.rzCommand(workspaceId: String, editSessionId: String 
             System.arraycopy(patchBytes, 0, patched, offset, patchBytes.size)
         }
         val sessionId = "rizin-${UUID.randomUUID()}"
-        workspace(workspaceId).edits[sessionId] = EditSession(sessionId, patched)
+        createEditSession(workspaceId, sessionId, patched)
         payload.put("editSessionId", sessionId).put("sha256Before", sha256(bytes)).put("sha256After", sha256(patched)).put("patchCount", patches.length())
     }
     ok(payload)

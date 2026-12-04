@@ -95,14 +95,19 @@ internal fun EngineRuntime.unidbgDispatch(workspaceId: String, editSessionId: St
             emulatorSessions[id] = EmulatorSession(id, workspaceId, editSessionId, elf.architecture, dataFor(workspaceId, editSessionId), live)
             ok(open.put("emulatorSessionId", id).put("workspaceId", workspaceId).put("editSessionId", editSessionId).put("architecture", elf.architecture).put("persistent", true))
         }
-        "session_list" -> ok(JSONObject().put("sessions", JSONArray(emulatorSessions.values.map { JSONObject().put("id", it.id).put("workspaceId", it.workspaceId).put("editSessionId", it.editSessionId).put("architecture", it.architecture).put("createdAt", it.createdAt) })))
+        // U1: list only emulator sessions whose workspace belongs to the
+        // current call's owner scope — never enumerate another scope's sessions.
+        "session_list" -> ok(JSONObject().put("sessions", JSONArray(emulatorSessions.values.filter { scopedWorkspace(it.workspaceId) != null }.map { JSONObject().put("id", it.id).put("workspaceId", it.workspaceId).put("editSessionId", it.editSessionId).put("architecture", it.architecture).put("createdAt", it.createdAt) })))
         "session_close" -> {
-            val session = emulatorSessions.remove(args.optString(0))
+            // U1: only the owner scope can close an emulator session; a
+            // foreign id reports closed=false without touching it.
+            val closeId = args.optString(0)
+            val session = scopedEmulatorSession(closeId)?.also { emulatorSessions.remove(closeId) }
             if (session?.live != null) unidbg.closeSession(session.live)
-            ok(JSONObject().put("closed", session != null).put("emulatorSessionId", args.optString(0)))
+            ok(JSONObject().put("closed", session != null).put("emulatorSessionId", closeId))
         }
         "session_call" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val symbol = method.ifBlank { args.optString(1) }
             val callArgs = args.optJSONArray(2) ?: JSONArray()
             val trace = args.optBoolean(3, false)
@@ -111,7 +116,7 @@ internal fun EngineRuntime.unidbgDispatch(workspaceId: String, editSessionId: St
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("symbolName", symbol).put("architecture", session.architecture))
         }
         "session_call_address" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val addr = parseHexLong(args.optString(1)) ?: return@guarded err("INVALID_ARGUMENT", "args[1] must be a hex address", "args", args)
             val callArgs = args.optJSONArray(2) ?: JSONArray()
             val result = session.live?.let { unidbg.sessionCallAddress(it, addr, callArgs) }
@@ -119,7 +124,7 @@ internal fun EngineRuntime.unidbgDispatch(workspaceId: String, editSessionId: St
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_dump" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val addr = parseHexLong(args.optString(1)) ?: return@guarded err("INVALID_ARGUMENT", "args[1] must be a hex address", "args", args)
             val size = args.optInt(2, 256)
             val result = session.live?.let { unidbg.sessionDump(it, addr, size.coerceIn(1, 65536)) }
@@ -127,31 +132,31 @@ internal fun EngineRuntime.unidbgDispatch(workspaceId: String, editSessionId: St
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_memory_maps" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val result = session.live?.let { unidbg.sessionMemoryMaps(it) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED").put("message", "memory maps require a live emulator session"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_registers" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val result = session.live?.let { unidbg.sessionRegisters(it) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED").put("message", "registers require a live emulator session"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_modules" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val result = session.live?.let { unidbg.sessionModules(it) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED").put("message", "modules require a live emulator session"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_exports" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val result = session.live?.let { unidbg.sessionExports(it) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED").put("message", "exports require a live emulator session"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_trace_code" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val begin = parseHexLong(args.optString(1)) ?: return@guarded err("INVALID_ARGUMENT", "args[1] must be a hex begin address", "args", args)
             val end = parseHexLong(args.optString(2)) ?: return@guarded err("INVALID_ARGUMENT", "args[2] must be a hex end address", "args", args)
             val result = session.live?.let { unidbg.sessionTraceCode(it, begin, end) }
@@ -159,68 +164,68 @@ internal fun EngineRuntime.unidbgDispatch(workspaceId: String, editSessionId: St
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_trace_start" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val begin = parseHexLong(args.optString(2)) ?: 1L
             val end = parseHexLong(args.optString(3)) ?: 0L
             wrapUnidbgResult((session.live?.let { unidbg.sessionTraceStart(it, args.optString(1, "code"), begin, end) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_trace_events" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             wrapUnidbgResult((session.live?.let { unidbg.sessionTraceEvents(it, args.optInt(1, 0), args.optInt(2, 100)) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_trace_stop" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             wrapUnidbgResult((session.live?.let { unidbg.sessionTraceStop(it, args.optString(1)) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_trace_clear" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             wrapUnidbgResult((session.live?.let { unidbg.sessionTraceClear(it) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_hook_start" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             wrapUnidbgResult((session.live?.let { unidbg.sessionHookStart(it, args.optString(1, "syscall"), parseHexLong(args.optString(2)) ?: 1L, parseHexLong(args.optString(3)) ?: 0L) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_hook_list" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             wrapUnidbgResult((session.live?.let { unidbg.sessionHookList(it) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_hook_stop" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             wrapUnidbgResult((session.live?.let { unidbg.sessionHookStop(it, args.optString(1)) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_breakpoint_add" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val addr = parseHexLong(args.optString(1)) ?: return@guarded err("INVALID_ARGUMENT", "args[1] must be a hex address", "args", args)
             val result = session.live?.let { unidbg.sessionBreakpointAdd(it, addr) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED").put("message", "breakpoints require a live emulator session"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_debugger_status" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             wrapUnidbgResult((session.live?.let { unidbg.sessionDebuggerStatus(it) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_breakpoint_remove" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val addr = parseHexLong(args.optString(1)) ?: return@guarded err("INVALID_ARGUMENT", "args[1] must be a hex address", "args", args)
             wrapUnidbgResult((session.live?.let { unidbg.sessionBreakpointRemove(it, addr) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_single_step" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             wrapUnidbgResult((session.live?.let { unidbg.sessionSingleStep(it, args.optInt(1, 1)) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_emu_stop" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             wrapUnidbgResult((session.live?.let { unidbg.sessionEmuStop(it) } ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))).put("emulatorSessionId", session.id))
         }
         "session_memory_write" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val addr = parseHexLong(args.optString(1)) ?: return@guarded err("INVALID_ARGUMENT", "args[1] must be a hex address", "args", args)
             val result = session.live?.let { unidbg.sessionMemoryWrite(it, addr, args.optString(2)) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED").put("message", "memory write requires a live emulator session"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_memory_map" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val addr = parseHexLong(args.optString(1)) ?: return@guarded err("INVALID_ARGUMENT", "args[1] must be a hex address", "args", args)
             val size = (args.opt(2) as? Number)?.toLong() ?: parseHexLong(args.optString(2)) ?: 0L
             val result = session.live?.let { unidbg.sessionMemoryMap(it, addr, size, args.optInt(3, 3)) }
@@ -228,7 +233,7 @@ internal fun EngineRuntime.unidbgDispatch(workspaceId: String, editSessionId: St
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_memory_protect" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val addr = parseHexLong(args.optString(1)) ?: return@guarded err("INVALID_ARGUMENT", "args[1] must be a hex address", "args", args)
             val size = (args.opt(2) as? Number)?.toLong() ?: parseHexLong(args.optString(2)) ?: 0L
             val result = session.live?.let { unidbg.sessionMemoryProtect(it, addr, size, args.optInt(3, 3)) }
@@ -236,7 +241,7 @@ internal fun EngineRuntime.unidbgDispatch(workspaceId: String, editSessionId: St
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "session_memory_unmap" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val addr = parseHexLong(args.optString(1)) ?: return@guarded err("INVALID_ARGUMENT", "args[1] must be a hex address", "args", args)
             val size = (args.opt(2) as? Number)?.toLong() ?: parseHexLong(args.optString(2)) ?: 0L
             val result = session.live?.let { unidbg.sessionMemoryUnmap(it, addr, size) }
@@ -244,31 +249,31 @@ internal fun EngineRuntime.unidbgDispatch(workspaceId: String, editSessionId: St
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "reflect_roots" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val result = session.live?.let { unidbg.sessionReflectRoots(it) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED").put("message", "reflection requires a live emulator session"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "reflect_methods" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val result = session.live?.let { unidbg.sessionReflectMethods(it, args.optString(1)) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED").put("message", "reflection requires a live emulator session"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "reflect_invoke" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val result = session.live?.let { unidbg.sessionReflectInvoke(it, args.optString(1), method, args.optJSONArray(2) ?: JSONArray()) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED").put("message", "reflection requires a live emulator session"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId).put("architecture", session.architecture))
         }
         "native_schemas" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val result = session.live?.let { unidbg.sessionNativeToolSchemas(it) }
                 ?: JSONObject().put("ok", false).put("error", JSONObject().put("code", "LIVE_SESSION_REQUIRED"))
             wrapUnidbgResult(result.put("emulatorSessionId", session.id).put("workspaceId", session.workspaceId))
         }
         "native_tool" -> {
-            val session = emulatorSessions[args.optString(0)] ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
+            val session = scopedEmulatorSession(args.optString(0)) ?: return@guarded err("EMULATOR_SESSION_NOT_FOUND", "Emulator session not found", "emulatorSessionId", args.optString(0))
             val toolName = method.ifBlank { args.optString(1) }
             if (toolName.isBlank()) return@guarded err("INVALID_ARGUMENT", "native_tool requires a tool name", "method", method)
             val toolArgs = args.optJSONObject(2) ?: JSONObject()

@@ -384,6 +384,10 @@ internal class BlutterCoordinator(private val context: Context, private val stor
     }
 
     private fun status(jobId: String): JSONObject {
+        // U1: a foreign job reads as not-found (no existence leak).
+        if (!jobVisible(jobId)) {
+            return err("JOB_NOT_FOUND", "Blutter job was not found", "jobId", jobId)
+        }
         val record = store.get(jobId)
             ?: return err("JOB_NOT_FOUND", "Blutter job was not found", "jobId", jobId)
         val payload = ok(record)
@@ -1658,12 +1662,29 @@ internal class BlutterCoordinator(private val context: Context, private val stor
 
     private fun resolveResultDir(jobId: String): Pair<String, File>? {
         val id = jobId.takeIf { it.isNotBlank() } ?: store.latestSucceededJobId() ?: return null
+        // U1: a foreign job resolves as "no result" — same as a missing one.
+        if (!jobVisible(id)) return null
         return store.resultDir(id)?.let { id to it }
+    }
+
+    /**
+     * U1: a Blutter job is visible only to the owner scope recorded in its
+     * state.json at creation ("" = legacy / default scope). A missing job
+     * and a foreign job are indistinguishable to the caller.
+     */
+    private fun jobVisible(jobId: String): Boolean {
+        if (jobId.isBlank()) return false
+        val state = store.get(jobId) ?: return false
+        return state.optString("ownerWorkspaceId") == SoScopeHolder.current().workspaceId
     }
 
     private fun result(jobId: String, kind: String?, cursor: String?, limit: Int, fullInventory: Boolean): JSONObject {
         if (!fullInventory && !cursor.isNullOrBlank()) {
             return err("REFERENCE_PAGING_BLOCKED", "类/函数/对象清单只作参考，禁止无目标顺序翻页。请用 locate/search/xref/disasm 按证据定位；只有用户明确要求导出完整清单时才传 fullInventory=true。", "cursor", cursor)
+        }
+        // U1: a foreign job reads as "no result" (no existence leak).
+        if (jobId.isNotBlank() && !jobVisible(jobId)) {
+            return err("RESULT_NOT_FOUND", "Blutter result is not available", "jobId", jobId)
         }
         return runCatching {
             val safeLimit = if (fullInventory) limit.coerceIn(1, 1000) else limit.coerceIn(1, 100)
@@ -1679,6 +1700,9 @@ internal class BlutterCoordinator(private val context: Context, private val stor
         }.getOrElse { err("INVALID_RESULT_REQUEST", it.message ?: "Invalid result request", "jobId", jobId) }
     }
     private fun cancel(jobId: String): JSONObject {
+        // U1: a foreign job cannot be cancelled (and its runners are not
+        // touched); report it as not-cancellable, same as a missing job.
+        if (!jobVisible(jobId)) return err("JOB_NOT_CANCELLABLE", "Job was not found or already finished", "jobId", jobId)
         embedded.cancel(jobId)
         exec.cancel(jobId)
         return if (store.cancel(jobId)) ok(JSONObject().put("jobId", jobId).put("status", "cancelled")) else err("JOB_NOT_CANCELLABLE", "Job was not found or already finished", "jobId", jobId)

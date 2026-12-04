@@ -40,6 +40,8 @@ import zhou.solab.tools.SmaliReadTool
 import zhou.solab.engine.FieldRefsIndexStore
 import zhou.solab.engine.BlutterSearchIndex
 import zhou.solab.engine.NativeSoEngine
+import zhou.solab.engine.SoOwnerScope
+import zhou.solab.engine.SoScopeHolder
 import zhou.solab.tools.err
 import zhou.solab.tools.DexIo
 import zhou.solab.tools.ApkAdRules
@@ -1942,12 +1944,22 @@ class SolabChannel(
         val start = System.nanoTime()
         zhou.solab.tools.TaskCancel.check()
         emitSoProgress(5, "so_analyze:$action")
-        val result = dispatchSoAction(args, action)
-        val workspaceId = args.optString("workspaceId")
-        val editSessionId = args.optString("editSessionId")
-        if (action in setOf("read_elf", "crypto_scan", "jni_bridge", "read_stats", "disasm", "hexdump", "strings", "search", "list", "overview", "analysis_report") &&
-            result.optBoolean("ok") && workspaceId.isNotBlank()) {
-            result.optJSONObject("data")?.put("readState", soEngine.readState(workspaceId, editSessionId))
+        // U1 (2026-12-04): install the calling scope for this one dispatch.
+        // Dart threads the resolved workspace/project id + isolation flag
+        // down the channel (ApkToolchainService.soAnalyze); every workspace
+        // / edit-session / Blutter-job lookup below enforces it, and the
+        // scope is cleared when the dispatch returns. The readState post-hook
+        // runs inside the same scope — it resolves the same workspace.
+        val scope = SoOwnerScope(args.optString("ownerWorkspaceId"), args.optBoolean("ownerIsolated"))
+        val result = SoScopeHolder.run(scope) {
+            val dispatched = dispatchSoAction(args, action)
+            val workspaceId = args.optString("workspaceId")
+            val editSessionId = args.optString("editSessionId")
+            if (action in setOf("read_elf", "crypto_scan", "jni_bridge", "read_stats", "disasm", "hexdump", "strings", "search", "list", "overview", "analysis_report") &&
+                dispatched.optBoolean("ok") && workspaceId.isNotBlank()) {
+                dispatched.optJSONObject("data")?.put("readState", soEngine.readState(workspaceId, editSessionId))
+            }
+            dispatched
         }
         emitSoProgress(100, "so_analyze:$action:done")
         val micros = (System.nanoTime() - start) / 1000
