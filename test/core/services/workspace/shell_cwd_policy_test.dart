@@ -51,4 +51,42 @@ void main() {
       throwsA(isA<PathResolutionException>()),
     );
   });
+
+  // direct（native）模式下文件族用宿主词表，但 shell 仍跑在 PRoot 里：cwd 必须
+  // 翻成 guest 词表，否则 `-w /storage/...` 在 rootfs 内不存在，命令从 `/` 起步。
+  group('direct 模式 → shell 的 guest cwd', () {
+    WorkspacePaths nativePaths() => WorkspacePaths.native(
+      workspaceHostRoot: workspace.path,
+      sessionHostDir: p.join(workspace.path, 'chat'),
+      skillsHostDir: p.join(workspace.path, 'chat', 'skills'),
+    );
+
+    test('工作目录根：翻译为 /workspace', () {
+      expect(nativePaths().runtimeCwd(workspace.path), '/workspace');
+      expect(
+        nativePaths().runtimeCwd(p.join(workspace.path, 'SoLab')),
+        '/workspace/SoLab',
+      );
+    });
+
+    test('runtimeView：/workspace 映射回真实工作目录', () {
+      final resolved = nativePaths().runtimeView().resolve(
+        '/workspace/SoLab',
+        cwd: '/workspace',
+      );
+      expect(resolved.zone, WorkspaceZone.workspace);
+      expect(resolved.hostPath, p.join(workspace.path, 'SoLab'));
+    });
+
+    test('挂载根之外的路径：回落到 /workspace', () {
+      expect(
+        nativePaths().runtimeCwd('/storage/emulated/0/Other'),
+        '/workspace',
+      );
+    });
+
+    test('sandboxed：保持原词表不变', () {
+      expect(paths().runtimeCwd('/workspace/SoLab'), '/workspace/SoLab');
+    });
+  });
 }

@@ -87,6 +87,31 @@ class WorkspacePaths {
 
   List<Mount> get mounts => sandboxed ? _workspaceMounts : const <Mount>[];
 
+  /// 同一批根的**运行时（ضيف）视图**。
+  ///
+  /// direct（native）模式下文件族直接读写宿主真实路径，但 `shell` 仍跑在 PRoot 里：
+  /// PRoot 只认自己的 guest 树（/workspace、/chat…），`-w /storage/...` 在 rootfs
+  /// 里根本不存在，进程会从 `/` 起步——这就是「shell 看不见工作目录」的根因。
+  /// shell 侧用本视图解析 cwd，挂载表仍走 [runtimeMounts]。
+  WorkspacePaths runtimeView() {
+    if (sandboxed) return this;
+    return WorkspacePaths.sandboxed(
+      workspaceHostRoot: workspaceHostRoot,
+      sessionHostDir: sessionHostDir,
+      skillsHostDir: skillsHostDir,
+    );
+  }
+
+  /// 把 native（宿主）cwd 翻成运行时的 guest 词表。
+  ///
+  /// 落在挂载根之外时回落到 [guestWorkspace]：PRoot 无法 chdir 到未挂载的树，
+  /// 静默换到工作区根总比让命令从 `/` 起步 / 直接失败更可预期。
+  String runtimeCwd(String nativeCwd) {
+    if (sandboxed) return normalizeCwd(nativeCwd);
+    final view = runtimeView();
+    return view.normalizeCwd(view.toModelPath(nativeCwd));
+  }
+
   /// 交给**运行时**（PRoot / Linux 环境）的挂载表。
   ///
   /// 与 [mounts] 只在 direct（native）模式下不同：那时 file 族直接读写宿主真实路径
