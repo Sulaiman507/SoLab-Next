@@ -18,6 +18,21 @@ import java.nio.file.Path
  */
 object SolabJadxTool {
 
+    // jadx 1.5.1 的 FileUtils / TempFilesGetter 静态初始化器在类加载时就调
+    // Files.createTempDirectory()（走 java.io.tmpdir），早于 setFilesGetter 重定向。
+    // 宿主默认 tmpdir 不可写会直接 ExceptionInInitializerError，所以必须在任何
+    // jadx 类加载前把 java.io.tmpdir 指到 app 私有目录。
+    @Volatile private var tmpReady = false
+    private fun ensureJadxTmp(context: Context) {
+        if (tmpReady) return
+        synchronized(this) {
+            if (tmpReady) return
+            val dir = File(context.cacheDir, "jadx-sys-tmp").apply { mkdirs() }
+            System.setProperty("java.io.tmpdir", dir.absolutePath)
+            tmpReady = true
+        }
+    }
+
     // 整包 load/save 的 dex 总量闸门：超过则禁止整包路径（jadx 内存模型对 dex
     // 有约 10 倍膨胀，512MB 堆上 16MB dex 展开已 160MB+，再叠
     // 加 Flutter 引擎驻留就会把堆压穿——堆耗尽后任何线程分配 16 字节都会
@@ -108,6 +123,7 @@ object SolabJadxTool {
     }
 
     fun handle(context: Context, args: JSONObject): JSONObject {
+        ensureJadxTmp(context)
         val (input, inputErr) = resolveInputFile(args)
         if (inputErr != null) return inputErr
         val inputPath = input!!.absolutePath
@@ -273,7 +289,13 @@ object SolabJadxTool {
             } else {
                 // ExceptionInInitializerError 等 jadx 内部静态初始化失败：Android 宿主下
                 // 整包 load 常见（线程/内存受限触发），单 dex 可绕过——归为可降级的限制
-                val initFailure = causeChain.any { it is ExceptionInInitializerError }
+                val initFailure = causeChain.any {
+                    it is ExceptionInInitializerError || it is NoClassDefFoundError
+                }
+                val rootCause = causeChain.last()
+                val causeText = causeChain.joinToString(" <- ") {
+                    "${it.javaClass.name}: ${it.message ?: ""}"
+                }
                 val code = if (initFailure) "JADX_LIMIT" else "JADX_FAILED"
                 val wholeApk = input.extension.equals("apk", true)
                 val workaround = if (wholeApk)
@@ -282,7 +304,7 @@ object SolabJadxTool {
                         "仅确需全量源码时才使用 save。勿逐个全量反编译（Flutter 包业务逻辑在 libapp.so，dex 里主要是广告 SDK/原生层）。"
                 else
                     "可尝试 action=class 只反编译目标类。"
-                err(code, "jadx 反编译失败: ${e.message ?: e.javaClass.simpleName}。$workaround", "path", inputPath)
+                err(code, "jadx 反编译失败: ${e.message ?: e.javaClass.simpleName}。根因链(Caused by): $causeText（最内层: ${rootCause.javaClass.name}）。$workaround", "path", inputPath)
             }
         }
         // D1: class 成功结果写缓存（err 与命中结果不写；命中已带 cache 标记）
@@ -349,3 +371,4 @@ object SolabJadxTool {
         }
     }
 }
+
