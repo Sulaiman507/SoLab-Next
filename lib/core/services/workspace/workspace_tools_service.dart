@@ -948,6 +948,11 @@ class WorkspaceToolsService {
     }
 
     final sandboxed = status.sandboxed;
+    // shell 始终跑在运行时里（PRoot），而路径词表跟的是工作区模式：direct 模式
+    // 下 ctx.paths 是宿主词表，若把宿主 cwd（/storage/...）直接交给 PRoot，
+    // `-w` 指向 guest 树里不存在的目录，命令从 `/` 起步 = 看不见工作目录。
+    // 用运行时（guest）视图解析 cwd；挂载表两种视图一致（runtimeMounts）。
+    final runtimePaths = sandboxed ? ctx.paths : ctx.paths.runtimeView();
     final needsApproval =
         (ctx.workspace.shellNeedsApproval || !sandboxed) &&
         !ctx.binding.allowAll;
@@ -974,13 +979,18 @@ class WorkspaceToolsService {
     // 切过去了。现在显式判定：区外 → invalid_cwd（列出可见分区）；分区内但不存在
     // → cwd_not_found。两者都带 requested/resolved，绝不无声换目录。
     final requestedCwd = _stringArg(args, 'cwd');
+    final runtimeDefaultCwd = sandboxed && !ctx.paths.sandboxed
+        ? ctx.paths.runtimeCwd(ctx.cwd)
+        : runtimePaths.normalizeCwd(ctx.cwd);
     final String cwd;
     if (requestedCwd.trim().isEmpty) {
-      cwd = ctx.paths.normalizeCwd(ctx.cwd);
+      cwd = runtimeDefaultCwd;
     } else {
-      final resolvedCwd = ctx.paths.resolve(
+      final resolvedCwd = runtimePaths.resolve(
         requestedCwd,
-        cwd: ctx.cwd.isEmpty ? '/' : ctx.cwd,
+        cwd: runtimePaths.sandboxed
+            ? runtimeDefaultCwd
+            : (ctx.cwd.isEmpty ? '/' : ctx.cwd),
       );
       if (resolvedCwd.zone == WorkspaceZone.outside) {
         return _errorResult(
@@ -2154,7 +2164,8 @@ class WorkspaceToolsService {
         CommandRequest(
           runId: 'frida-${DateTime.now().microsecondsSinceEpoch}',
           command: command,
-          cwd: ctx.cwd,
+          // 与 shell 同一口径：运行时只认 guest 词表。
+          cwd: ctx.paths.runtimeCwd(ctx.cwd),
           timeout: Duration(milliseconds: timeoutMs),
           env: const <String, String>{},
           mounts: ctx.paths.runtimeMounts,
