@@ -60,7 +60,10 @@ jobs:
         run: |
           mapfile -t files < <(find test -name '*_test.dart' | sort | awk "NR % 4 == ${{ matrix.shard }}")
           echo "Shard ${{ matrix.shard }} of 4: ${#files[@]} test files"
-          flutter test "${files[@]}"
+          # Diagnostic 2026-12-06: expanded reporter so the log names the exact
+          # file/test in flight when a hang burns the step timeout; the compact
+          # reporter overwrites its status line and leaves no trace.
+          flutter test -r expanded "${files[@]}"
 
   android:
     name: Android unit tests and Kotlin compile
