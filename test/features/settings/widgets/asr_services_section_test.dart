@@ -17,6 +17,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -267,7 +268,7 @@ void main() {
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setAsrServices([
       SystemAsrOptions(id: 'alpha', name: 'Alpha ASR'),
       SystemAsrOptions(id: 'beta', name: 'Beta ASR'),
@@ -313,7 +314,7 @@ void main() {
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setAsrServices([
       SystemAsrOptions(id: 'alpha', name: 'Alpha ASR'),
       SystemAsrOptions(id: 'beta', name: 'Beta ASR'),
