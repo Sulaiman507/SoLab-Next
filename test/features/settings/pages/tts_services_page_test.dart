@@ -18,6 +18,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -353,7 +354,7 @@ void main() {
 
   testWidgets('mobile reorders network TTS after a long press', (tester) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setTtsServices([
       _tts('alpha', 'Alpha Voice'),
       _tts('beta', 'Beta Voice'),
@@ -402,7 +403,7 @@ void main() {
 
   testWidgets('desktop reorders TTS by dragging a card', (tester) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setTtsServices([
       _tts('alpha', 'Alpha Voice'),
       _tts('beta', 'Beta Voice'),
@@ -439,7 +440,7 @@ void main() {
   ) async {
     for (final desktop in [false, true]) {
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await settings.setTtsServices([
         _tts('alpha', 'Alpha Voice'),
         _tts('beta', 'Beta Voice'),
