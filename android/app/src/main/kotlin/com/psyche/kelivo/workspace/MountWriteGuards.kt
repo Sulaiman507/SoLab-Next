@@ -90,16 +90,32 @@ internal object MountWriteGuards {
             |}
             |# Match Minis' common-command coverage. Redirection, interpreters,
             |# absolute executable paths and other programs can bypass wrappers.
-            |for arg do
-            |    case "${'$'}arg" in
-            |        -*) continue;;
-            |    esac
-            |    if [ "$name" = dd ]; then
-            |        case "${'$'}arg" in of=*) check_target "${'$'}{arg#of=}";; esac
-            |    else
-            |        check_target "${'$'}arg"
-            |    fi
-            |done
+            |if [ "$name" = cp ]; then
+            |    # B15: cp only writes to its destination (last operand, or the -t /
+            |    # --target-directory value). Sources may live on a read-only mount.
+            |    cp_last=""; cp_has_t=""; cp_next_t=""
+            |    for arg do
+            |        if [ -n "${'$'}cp_next_t" ]; then check_target "${'$'}arg"; cp_next_t=""; continue; fi
+            |        case "${'$'}arg" in
+            |            -t|--target-directory) cp_has_t=1; cp_next_t=1; continue;;
+            |            --target-directory=*) cp_has_t=1; check_target "${'$'}{arg#--target-directory=}"; continue;;
+            |            -*) continue;;
+            |        esac
+            |        cp_last="${'$'}arg"
+            |    done
+            |    if [ -z "${'$'}cp_has_t" ] && [ -n "${'$'}cp_last" ]; then check_target "${'$'}cp_last"; fi
+            |else
+            |    for arg do
+            |        case "${'$'}arg" in
+            |            -*) continue;;
+            |        esac
+            |        if [ "$name" = dd ]; then
+            |            case "${'$'}arg" in of=*) check_target "${'$'}{arg#of=}";; esac
+            |        else
+            |            check_target "${'$'}arg"
+            |        fi
+            |    done
+            |fi
             |PATH=/usr/bin:/bin exec $name "${'$'}@"
             |""".trimMargin()
     }
