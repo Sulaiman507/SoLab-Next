@@ -10,6 +10,7 @@ import 'package:solab/features/chat/widgets/frosted/frosted_surface.dart';
 import 'package:solab/theme/chat_bubble_style.dart';
 
 import '../support/business_test_harness.dart';
+import '../support/loaded_async.dart';
 
 /// Pixel goldens that call [ui.Image.toByteData] hang in this test VM.
 /// These cases lock the layer/widget contract the goldens were meant to guard:
@@ -36,9 +37,9 @@ void main() {
     final assistants = AssistantProvider(
       preferences: createBusinessTestPreferences(),
     );
-    await assistants.loaded;
+    await awaitLoadedInRunAsync(assistants.loaded);
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       _app(
@@ -70,7 +71,7 @@ void main() {
       final assistants = AssistantProvider(
         preferences: createBusinessTestPreferences(),
       );
-      await assistants.loaded;
+      await awaitLoadedInRunAsync(assistants.loaded);
       final id = await assistants.addAssistant(name: 'Wallpaper');
       await assistants.setCurrentAssistant(id);
       await assistants.updateAssistant(
@@ -79,7 +80,7 @@ void main() {
         ),
       );
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
 
       await tester.pumpWidget(
         _app(
