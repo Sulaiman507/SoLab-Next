@@ -27,6 +27,7 @@ import 'package:solab/features/home/services/tool_approval_service.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/custom_bottom_sheet.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
+import '../../../support/loaded_async.dart';
 
 Future<SettingsProvider> _createSettings(
   ChatMessageBackgroundStyle style,
@@ -40,7 +41,7 @@ Future<SettingsProvider> _createSettings(
     initial: {'display_chat_message_background_style_v1': rawStyle},
   );
   final settings = SettingsProvider(harness.preferences);
-  await settings.loaded;
+  await awaitLoadedInRunAsync(settings.loaded);
   return settings;
 }
 
