@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_sliders/sliders.dart';
 
 import '../../support/business_test_harness.dart';
+import '../../support/loaded_async.dart';
 
 void main() {
   testWidgets(
@@ -17,14 +18,14 @@ void main() {
       final assistants = AssistantProvider(
         preferences: createBusinessTestPreferences(),
       );
-      await assistants.loaded;
+      await awaitLoadedInRunAsync(assistants.loaded);
       final id = await assistants.addAssistant(name: 'Gradient');
       await assistants.setCurrentAssistant(id);
       await assistants.updateAssistant(
         assistants.currentAssistant!.copyWith(useGradientBackground: true),
       );
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       addTearDown(assistants.dispose);
       addTearDown(settings.dispose);
       await tester.pumpWidget(
