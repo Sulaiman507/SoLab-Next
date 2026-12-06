@@ -321,7 +321,9 @@ object ApkArchiveTool {
 
     private fun dexStringsOf(zip: java.util.zip.ZipFile, apk: File): Set<String> {
         val key = apk.canonicalPath + "|" + apk.lastModified() + "|" + apk.length()
-        dexStringCache[key]?.let { return it }
+        // B12：轻量池 2+ 线程并发调用本工具，LinkedHashMap 非线程安全；
+        // 读/写/淘汰都在 dexStringCache 监视器内（耗时的 dex 读取在锁外）。
+        synchronized(dexStringCache) { dexStringCache[key] }?.let { return it }
         val out = HashSet<String>()
         val entries = zip.entries()
         while (entries.hasMoreElements()) {
@@ -332,10 +334,12 @@ object ApkArchiveTool {
                 out += DexStringPool.read(bytes, minLen = 3, limit = 200_000)
             }
         }
-        if (dexStringCache.size >= 4) {
-            dexStringCache.remove(dexStringCache.keys.first())
+        synchronized(dexStringCache) {
+            if (dexStringCache.size >= 4) {
+                dexStringCache.remove(dexStringCache.keys.first())
+            }
+            dexStringCache[key] = out
         }
-        dexStringCache[key] = out
         return out
     }
 
