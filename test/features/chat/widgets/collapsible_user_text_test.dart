@@ -16,6 +16,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/l10n/app_localizations_en.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +39,7 @@ void main() {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
@@ -101,7 +102,7 @@ void main() {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
@@ -150,7 +151,7 @@ void main() {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
@@ -241,7 +242,7 @@ void main() {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setEnableUserMarkdown(false);
     await settings.setCollapseLongUserMessages(collapseEnabled);
     await settings.setCollapseLongUserMessageChars(100);
@@ -312,7 +313,7 @@ void main() {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setAutoCollapseCodeBlock(true);
     await settings.setAutoCollapseCodeBlockLines(2);
     await settings.setCollapseLongUserMessages(true);
@@ -382,7 +383,7 @@ void main() {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setCollapseLongUserMessages(true);
     await settings.setCollapseLongUserMessageChars(100);
 
