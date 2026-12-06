@@ -44,7 +44,9 @@ class SettingsStore(context: Context) {
         set(value) = prefs.edit().putInt("port", value.coerceIn(1024, 65535)).apply()
 
     var bindHost: String
-        get() = prefs.getString("bindHost", "0.0.0.0") ?: "0.0.0.0"
+        // B21：默认只绑回环。0.0.0.0 + 默认关闭认证 = 局域网内任何设备都能调用 MCP 工具。
+        // 只影响「从未保存过 bindHost」的新安装；已保存过的值不变，用户要局域网访问时显式切到 0.0.0.0。
+        get() = prefs.getString("bindHost", "127.0.0.1") ?: "127.0.0.1"
         set(value) = prefs.edit().putString("bindHost", if (value == "127.0.0.1") "127.0.0.1" else "0.0.0.0").apply()
 
     var authEnabled: Boolean
