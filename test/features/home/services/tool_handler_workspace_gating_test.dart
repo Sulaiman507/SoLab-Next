@@ -18,6 +18,7 @@ import 'package:solab/features/home/services/built_in_tool_names.dart';
 import 'package:solab/features/home/services/tool_handler_service.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -68,7 +69,7 @@ void main() {
     addTearDown(assistants.dispose);
     addTearDown(mcpProvider.dispose);
     addTearDown(settings.dispose);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       MultiProvider(
