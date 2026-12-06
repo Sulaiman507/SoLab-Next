@@ -316,8 +316,11 @@ void main() {
       );
       expect(template.edges, isNotEmpty, reason: '${template.name} 必须有连线');
       // ③ 能真的跑完并给出输出（假 host + 假 HTTP）。
-      final result = await WorkflowEngine(host: _FakeHost(aiReply: 'ok'))
-          .run(definition: template, input: 'https://example.com/api');
+      final result = await WorkflowEngine(
+        host: _FakeHost(aiReply: 'ok'),
+        // SSRF 检查要解析主机名；测试不依赖外网 DNS，固定解析到一个公网地址。
+        hostResolver: (_) async => <InternetAddress>[InternetAddress('93.184.216.34')],
+      ).run(definition: template, input: 'https://example.com/api');
       expect(
         result.ok,
         isTrue,
@@ -537,6 +540,44 @@ void main() {
     expect(result.error, contains('环'));
   });
 
+  test('B11：条件死分支的跳过沿出边传播，汇聚节点不再永远等不齐', () async {
+    final flow = WorkflowDefinition(
+      id: 'w',
+      name: 'w',
+      nodes: <WorkflowNode>[
+        node('s', WorkflowNodeType.start),
+        node('c', WorkflowNodeType.condition,
+            config: <String, dynamic>{'expression': 'contains:yes'}),
+        node('t', WorkflowNodeType.text,
+            config: <String, dynamic>{'text': 'T'}),
+        node('f', WorkflowNodeType.text,
+            config: <String, dynamic>{'text': 'F'}),
+        node('f2', WorkflowNodeType.text,
+            config: <String, dynamic>{'text': 'F2'}),
+        node('m', WorkflowNodeType.merge,
+            config: <String, dynamic>{'separator': '+'}),
+        node('o', WorkflowNodeType.output),
+      ],
+      edges: <WorkflowEdge>[
+        edge('s', 'c'),
+        wfEdge('c', 't', fromPort: 'true'),
+        wfEdge('c', 'f', fromPort: 'false'),
+        edge('f', 'f2'),
+        wfEdge('t', 'm', toPort: 'a'),
+        wfEdge('f2', 'm', toPort: 'b'),
+        edge('m', 'o'),
+      ],
+    );
+    final result = await WorkflowEngine(host: _FakeHost())
+        .run(definition: flow, input: 'yes');
+    expect(result.ok, isTrue, reason: result.error);
+    expect(result.output, 'T', reason: '走 true 侧：merge 只收到活跃入边，且必须执行');
+    expect(
+      result.logs.where((e) => e.nodeId == 'm' && e.status == 'success'),
+      hasLength(1),
+    );
+  });
+
   test('上游失败：下游计入 skipped，不会被当成跑过', () async {
     final flow = WorkflowDefinition(
       id: 'w',
@@ -553,6 +594,30 @@ void main() {
     final result =
         await WorkflowEngine(host: _FakeHost(aiThrows: true)).run(definition: flow);
     expect(result.skipped, contains('after'));
+  });
+
+  test('B10：HTTP 节点拒绝本机/内网目标（不发请求）', () async {
+    for (final url in <String>[
+      'http://127.0.0.1:8080/x',
+      'http://localhost/x',
+      'http://169.254.169.254/latest/meta-data',
+      'http://192.168.1.10/',
+      'http://[::1]/',
+    ]) {
+      final flow = WorkflowDefinition(
+        id: 'w',
+        name: 'w',
+        nodes: <WorkflowNode>[
+          node('s', WorkflowNodeType.start),
+          node('h', WorkflowNodeType.httpRequest,
+              config: <String, dynamic>{'url': url, 'method': 'GET'}),
+        ],
+        edges: <WorkflowEdge>[edge('s', 'h')],
+      );
+      final result = await WorkflowEngine(host: _FakeHost()).run(definition: flow);
+      expect(result.ok, isFalse, reason: url);
+      expect(result.error, contains('禁止访问'), reason: url);
+    }
   });
 
   test('变量替换：未命中的引用变空串', () {
