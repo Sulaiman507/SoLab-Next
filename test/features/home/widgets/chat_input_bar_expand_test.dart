@@ -10,6 +10,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/home/widgets/chat_input_bar.dart';
 import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   const barKey = Key('bar');
@@ -22,7 +23,7 @@ void main() {
     bool showBar = true,
   }) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final expandedEvents = <bool>[];
     await tester.pumpWidget(
       MultiProvider(
