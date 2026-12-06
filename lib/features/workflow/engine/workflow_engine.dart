@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -27,7 +29,10 @@ import 'workflow_validation.dart';
 /// 带序号的列表透传，**子图重复执行**仍未做——它需要「循环体」这个结构概念，
 /// 不是当前定义模型能表达的。
 class WorkflowEngine {
-  WorkflowEngine({required this.host});
+  WorkflowEngine({required this.host, this.hostResolver});
+
+  /// 主机名解析（SSRF 检查用）。默认走系统 DNS；测试可注入固定结果，避免依赖外网。
+  final Future<List<InternetAddress>> Function(String host)? hostResolver;
 
   /// 外部能力注入（AI 生成走当前 provider/model，命令走沙盒工具链）。
   final WorkflowExecutorHost host;
@@ -129,6 +134,29 @@ class WorkflowEngine {
       queue.add(nodeId);
     }
 
+    // B11：条件没走的那一侧，其下游整条死分支也要把「跳过」沿出边传下去，
+    // 否则死分支末端连到 merge 的那条入边既没到达也没被跳过，merge 永远等不齐、
+    // 运行却以 ok 结束且输出缺一块。入边全被跳过的节点 = 死节点，它的出边同样跳过。
+    // 返回受影响的下游节点，供调用方重新判定是否就绪。
+    Set<String> propagateSkips(Iterable<WorkflowEdge> newlySkipped) {
+      final touched = <String>{};
+      final pending = ListQueue<WorkflowEdge>.from(newlySkipped);
+      while (pending.isNotEmpty) {
+        final edge = pending.removeFirst();
+        final target = edge.toNodeId;
+        touched.add(target);
+        if (executed.contains(target) || failed.contains(target)) continue;
+        final targetIncoming = incoming[target] ?? const <WorkflowEdge>[];
+        final allSkipped = targetIncoming.isNotEmpty &&
+            targetIncoming.every((e) => skippedEdges.contains(e.id));
+        if (!allSkipped) continue;
+        for (final out in outgoing[target] ?? const <WorkflowEdge>[]) {
+          if (skippedEdges.add(out.id)) pending.add(out);
+        }
+      }
+      return touched;
+    }
+
     for (final node in definition.nodes) {
       if (node.type == WorkflowNodeType.start) enqueue(node.id);
     }
@@ -158,10 +186,18 @@ class WorkflowEngine {
       String output = '';
       String? error;
       try {
-        output = await _execute(node, nodeInput, outputs, host, l10n);
+        // B10：长节点（延迟/HTTP/AI/命令）期间按下「停止」要立刻生效，
+        // 不能等节点自然结束；这里与取消开关竞速。
+        output = await _awaitUnlessCancelled(
+          _execute(node, nodeInput, outputs, host, l10n),
+          control,
+        );
+      } on _WorkflowCancelled {
+        cancelled = true;
       } catch (err) {
         error = err.toString();
       }
+      if (cancelled) break;
 
       // 条件节点：**判定只用来选边（并留在运行日志里），数据原样透传**。
       //
@@ -198,15 +234,21 @@ class WorkflowEngine {
       final branch = isCondition ? output.trim() : null;
       final delivered = isCondition ? nodeInput : output;
       final edges = outgoing[nodeId] ?? const <WorkflowEdge>[];
+      final newlySkipped = <WorkflowEdge>[];
       for (final edge in edges) {
         if (branch != null && edge.fromPort != branch) {
           skippedEdges.add(edge.id); // 条件没走的那一侧
+          newlySkipped.add(edge);
           continue;
         }
         arrived[edge.id] = delivered;
       }
+      final touched = propagateSkips(newlySkipped);
       for (final edge in edges) {
         if (isReady(edge.toNodeId)) enqueue(edge.toNodeId);
+      }
+      for (final id in touched) {
+        if (isReady(id)) enqueue(id);
       }
     }
 
@@ -342,6 +384,31 @@ class WorkflowEngine {
     }
   }
 
+  /// 与取消开关竞速：开关一打开就抛 [_WorkflowCancelled]（原任务在后台自然结束，结果丢弃）。
+  Future<T> _awaitUnlessCancelled<T>(
+    Future<T> work,
+    WorkflowRunControl? control,
+  ) {
+    if (control == null) return work;
+    final completer = Completer<T>();
+    final timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (control.isCancelled && !completer.isCompleted) {
+        completer.completeError(const _WorkflowCancelled());
+      }
+    });
+    work.then<void>(
+      (value) {
+        if (!completer.isCompleted) completer.complete(value);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!completer.isCompleted) completer.completeError(error, stackTrace);
+      },
+    );
+    return completer.future.whenComplete(timer.cancel);
+  }
+
+  static const int _maxHttpRedirects = 5;
+
   Future<String> _http(
     WorkflowNode node,
     String Function(String) resolve,
@@ -359,21 +426,151 @@ class WorkflowEngine {
     if (uri == null || !uri.hasScheme) {
       throw StateError(l10n?.workflowHttpInvalidUrl(url) ?? 'HTTP URL 无效：$url');
     }
-    final request = http.Request(method, uri)
-      ..headers['content-type'] = 'application/json';
-    if (method != 'GET' && method != 'HEAD' && body.isNotEmpty) {
-      request.body = body;
+    // B10：SSRF 防护——与 Kotlin 侧 UrlTargetGuard 同口径：只允许 http/https，
+    // 目标（含每一跳重定向）解析出的地址必须全是公网地址。
+    var currentUri = uri;
+    var currentMethod = method;
+    var currentBody = body;
+    late http.Response response;
+    for (var hop = 0;; hop++) {
+      await _assertPublicHttpTarget(currentUri);
+      final request = http.Request(currentMethod, currentUri)
+        ..followRedirects = false
+        ..headers['content-type'] = 'application/json';
+      if (currentMethod != 'GET' &&
+          currentMethod != 'HEAD' &&
+          currentBody.isNotEmpty) {
+        request.body = currentBody;
+      }
+      response = await http.Response.fromStream(await request.send()).timeout(
+        const Duration(seconds: 30),
+      );
+      final status = response.statusCode;
+      final location = response.headers['location'];
+      final isRedirect = (status == 301 ||
+              status == 302 ||
+              status == 303 ||
+              status == 307 ||
+              status == 308) &&
+          location != null &&
+          location.isNotEmpty;
+      if (!isRedirect) break;
+      if (hop >= _maxHttpRedirects) {
+        throw StateError('HTTP 重定向超过 $_maxHttpRedirects 次');
+      }
+      currentUri = currentUri.resolve(location);
+      if (status != 307 && status != 308 && currentMethod != 'HEAD') {
+        currentMethod = 'GET';
+        currentBody = '';
+      }
     }
-    final response =
-        await http.Response.fromStream(await request.send()).timeout(
-      const Duration(seconds: 30),
-    );
     if (response.statusCode >= 400) {
       throw StateError('HTTP ${response.statusCode}');
     }
     final text = utf8.decode(response.bodyBytes, allowMalformed: true);
     return text.length > 20000 ? '${text.substring(0, 20000)}…' : text;
   }
+
+  static const Set<String> _blockedHosts = <String>{
+    'localhost',
+    'localhost.localdomain',
+    'ip6-localhost',
+    'ip6-loopback',
+    'metadata',
+    'metadata.google.internal',
+    'instance-data',
+  };
+  static const List<String> _blockedSuffixes = <String>[
+    '.localhost',
+    '.local',
+    '.internal',
+    '.home.arpa',
+  ];
+
+  Future<void> _assertPublicHttpTarget(Uri uri) async {
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
+      throw StateError('HTTP 节点只支持 http/https：$uri');
+    }
+    var host = uri.host.trim().toLowerCase();
+    if (host.endsWith('.')) host = host.substring(0, host.length - 1);
+    if (host.isEmpty) throw StateError('URL 缺少主机名');
+    if (_blockedHosts.contains(host) ||
+        _blockedSuffixes.any((suffix) => host.endsWith(suffix))) {
+      throw StateError('禁止访问本机/内网主机：$host');
+    }
+    final literal = InternetAddress.tryParse(host);
+    final List<InternetAddress> addresses;
+    if (literal != null) {
+      addresses = <InternetAddress>[literal];
+    } else {
+      try {
+        addresses = await (hostResolver ?? InternetAddress.lookup)(host);
+      } on SocketException {
+        throw StateError('无法解析主机：$host');
+      }
+    }
+    if (addresses.isEmpty) throw StateError('无法解析主机：$host');
+    for (final address in addresses) {
+      if (!_isPublicAddress(address)) {
+        throw StateError(
+          '禁止访问非公网地址：${address.address}（本机/环回/私有/保留网段）',
+        );
+      }
+    }
+  }
+}
+
+class _WorkflowCancelled implements Exception {
+  const _WorkflowCancelled();
+}
+
+/// 公网可达判定（与 Kotlin UrlTargetGuard 同口径）：排除环回、私有、链路本地、
+/// 组播、保留网段，以及内嵌 IPv4 的 IPv6 形式（mapped / 6to4 / NAT64）。
+bool _isPublicAddress(InternetAddress address) {
+  if (address.isLoopback || address.isLinkLocal || address.isMulticast) {
+    return false;
+  }
+  final bytes = address.rawAddress;
+  if (bytes.length == 4) return _isPublicIpv4(bytes);
+  if (bytes.length != 16) return false;
+  if (bytes.every((b) => b == 0)) return false; // ::
+  if ((bytes[0] & 0xfe) == 0xfc) return false; // fc00::/7
+  if (bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0x80) return false; // fe80::/10
+  if (bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0xc0) return false; // fec0::/10
+  final zerosPrefix = bytes.sublist(0, 10).every((b) => b == 0);
+  if (zerosPrefix && bytes[10] == 0xff && bytes[11] == 0xff) {
+    return _isPublicIpv4(bytes.sublist(12, 16)); // ::ffff:a.b.c.d
+  }
+  if (zerosPrefix && bytes[10] == 0 && bytes[11] == 0) {
+    return false; // ::a.b.c.d（IPv4 兼容，已弃用）
+  }
+  if (bytes[0] == 0x20 && bytes[1] == 0x02) {
+    return _isPublicIpv4(bytes.sublist(2, 6)); // 2002::/16 6to4
+  }
+  if (bytes[0] == 0x00 &&
+      bytes[1] == 0x64 &&
+      bytes[2] == 0xff &&
+      bytes[3] == 0x9b &&
+      bytes.sublist(4, 12).every((b) => b == 0)) {
+    return _isPublicIpv4(bytes.sublist(12, 16)); // 64:ff9b::/96 NAT64
+  }
+  return true;
+}
+
+bool _isPublicIpv4(List<int> b) {
+  final a = b[0], c = b[1], d = b[2];
+  if (a == 0 || a == 10 || a == 127) return false;
+  if (a == 100 && c >= 64 && c <= 127) return false; // CGNAT
+  if (a == 169 && c == 254) return false;
+  if (a == 172 && c >= 16 && c <= 31) return false;
+  if (a == 192 && c == 168) return false;
+  if (a == 192 && c == 0 && (d == 0 || d == 2)) return false;
+  if (a == 192 && c == 88 && d == 99) return false;
+  if (a == 198 && (c == 18 || c == 19)) return false;
+  if (a == 198 && c == 51 && d == 100) return false;
+  if (a == 203 && c == 0 && d == 113) return false;
+  if (a >= 224) return false; // 组播 + 保留
+  return true;
 }
 
 /// 条件表达式求值（v1 支持三种前缀形式，满足绝大多数分支需求）：
