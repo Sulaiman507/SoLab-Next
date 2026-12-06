@@ -6,6 +6,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,7 +14,7 @@ void main() {
   testWidgets('opens a provider in the full-page editor', (tester) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
     addTearDown(settings.dispose);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
