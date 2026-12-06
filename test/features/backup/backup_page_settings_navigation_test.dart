@@ -17,6 +17,7 @@ import 'package:solab/core/services/chat/chat_service.dart';
 import 'package:solab/desktop/setting/backup_pane.dart';
 import 'package:solab/features/backup/pages/backup_page.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import '../../support/loaded_async.dart';
 
 Future<BackupReminderProvider> _createReminderProvider(
   BusinessPreferences preferences,
@@ -177,7 +178,7 @@ void main() {
     ) async {
       final business = await createBusinessTestHarness();
       final settings = SettingsProvider(business.preferences);
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
 
       await _pumpBackupPage(tester, settings: settings, business: business);
 
@@ -210,7 +211,7 @@ void main() {
 
       final business = await createBusinessTestHarness();
       final settings = SettingsProvider(business.preferences);
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
 
       await _pumpBackupPage(tester, settings: settings, business: business);
 
@@ -228,7 +229,7 @@ void main() {
     ) async {
       final business = await createBusinessTestHarness();
       final settings = SettingsProvider(business.preferences);
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
 
       await _pumpBackupPage(tester, settings: settings, business: business);
 
@@ -258,7 +259,7 @@ void main() {
 
       final business = await createBusinessTestHarness();
       final settings = SettingsProvider(business.preferences);
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
 
       await _pumpDesktopBackupPane(
         tester,
