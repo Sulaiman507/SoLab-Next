@@ -42,6 +42,10 @@ class WorkspacePlugin(private val context: Context) {
     }
 
     private val executor = Executors.newCachedThreadPool()
+
+    // B14：PTY 写/调整大小不能在主线程跑——PTY 缓冲满时 Os.write 会阻塞，主线程 ANR。
+    // 单线程保证按键字节顺序不乱（cachedThreadPool 不保序），且一次卡住只影响 PTY 输入。
+    private val ptyIoExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val events = WorkspaceEvents()
     private val execRunner = ExecRunner(events)
@@ -107,12 +111,12 @@ class WorkspacePlugin(private val context: Context) {
                         result.success(mapOf("pid" to ptyOpen(asMap(call.arguments))))
                     }
                     "ptyWrite" -> {
-                        ptyWrite(asMap(call.arguments))
-                        result.success(null)
+                        val args = asMap(call.arguments)
+                        runPtyIo(result) { ptyWrite(args) }
                     }
                     "ptyResize" -> {
-                        ptyResize(asMap(call.arguments))
-                        result.success(null)
+                        val args = asMap(call.arguments)
+                        runPtyIo(result) { ptyResize(args) }
                     }
                     "ptyClose" -> {
                         val sessionId = asMap(call.arguments)["sessionId"]?.toString().orEmpty()
@@ -144,6 +148,7 @@ class WorkspacePlugin(private val context: Context) {
         execRunner.cancelAll()
         ptySessions.closeAll()
         executor.shutdownNow()
+        ptyIoExecutor.shutdownNow()
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean =
@@ -299,6 +304,24 @@ class WorkspacePlugin(private val context: Context) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    /** 在 PTY 专用单线程上执行，错误码与原同步路径一致（invalid_args / workspace）。 */
+    private fun runPtyIo(result: MethodChannel.Result, block: () -> Unit) {
+        try {
+            ptyIoExecutor.execute {
+                try {
+                    block()
+                    mainHandler.post { result.success(null) }
+                } catch (error: IllegalArgumentException) {
+                    mainHandler.post { result.error("invalid_args", error.message, null) }
+                } catch (error: Exception) {
+                    mainHandler.post { result.error("workspace", error.message, null) }
+                }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            result.error("workspace", error.message, null)
         }
     }
 
