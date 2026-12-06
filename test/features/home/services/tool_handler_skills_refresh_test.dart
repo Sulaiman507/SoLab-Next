@@ -100,21 +100,35 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        final settings = SettingsProvider(createBusinessTestPreferences());
-        final assistants = AssistantProvider(
-          preferences: createBusinessTestPreferences(),
-        );
-        final mcp = McpProvider(preferences: createBusinessTestPreferences());
-        final toolService = McpToolService();
-        // SkillsPane 需要 AgentSkillProvider（上游同步后新增的依赖）；测试树
-        // 此前没有提供，4 个平台变体全挂在 ProviderNotFoundException。
-        final agentSkills = AgentSkillProvider(
-          preferences: createBusinessTestPreferences(),
-        );
-        final chat = FakeChatService();
-        final runtime = _InstallingRuntime();
-        final runtimes = WorkspaceRuntimeProvider()..register(runtime);
-        final registry = ToolRunRegistry();
+        late SettingsProvider settings;
+        late AssistantProvider assistants;
+        late McpProvider mcp;
+        late McpToolService toolService;
+        late AgentSkillProvider agentSkills;
+        late FakeChatService chat;
+        late WorkspaceRuntimeProvider runtimes;
+        late ToolRunRegistry registry;
+        // Providers are constructed inside runAsync so their platform-channel
+        // loads (flutter_secure_storage) complete outside the FakeAsync zone
+        // and the platform variants never share provider state.
+        await tester.runAsync(() async {
+          settings = SettingsProvider(createBusinessTestPreferences());
+          assistants = AssistantProvider(
+            preferences: createBusinessTestPreferences(),
+          );
+          mcp = McpProvider(preferences: createBusinessTestPreferences());
+          toolService = McpToolService();
+          // SkillsPane 需要 AgentSkillProvider（上游同步后新增的依赖）；测试树
+          // 此前没有提供，4 个平台变体全挂在 ProviderNotFoundException。
+          agentSkills = AgentSkillProvider(
+            preferences: createBusinessTestPreferences(),
+          );
+          chat = FakeChatService();
+          final runtime = _InstallingRuntime();
+          runtimes = WorkspaceRuntimeProvider()..register(runtime);
+          registry = ToolRunRegistry();
+          await Future.wait([settings.loaded, assistants.loaded]);
+        });
         addTearDown(settings.dispose);
         addTearDown(assistants.dispose);
         addTearDown(mcp.dispose);
@@ -123,9 +137,6 @@ void main() {
         addTearDown(runtimes.dispose);
         addTearDown(registry.dispose);
         addTearDown(agentSkills.dispose);
-        await tester.runAsync(
-          () => Future.wait([settings.loaded, assistants.loaded]),
-        );
         late BuildContext context;
         await tester.pumpWidget(
           MultiProvider(
