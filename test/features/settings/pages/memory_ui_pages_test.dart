@@ -26,6 +26,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 class _MemoryHarness {
   _MemoryHarness({
@@ -64,9 +65,9 @@ Future<_MemoryHarness> _createHarness({
   );
   final legacy = MemoryProvider(preferences: harness.preferences);
   final assistants = AssistantProvider(preferences: harness.preferences);
-  await assistants.loaded;
+  await awaitLoadedInRunAsync(assistants.loaded);
   final settings = SettingsProvider(harness.preferences);
-  await settings.loaded;
+  await awaitLoadedInRunAsync(settings.loaded);
   return _MemoryHarness(
     preferences: harness.preferences,
     chatRepository: chatRepository,
@@ -713,8 +714,7 @@ void main() {
       assistants: AssistantProvider(preferences: harness.preferences),
       settings: SettingsProvider(harness.preferences),
     );
-    await h.assistants.loaded;
-    await h.settings.loaded;
+    await awaitAllLoadedInRunAsync([h.assistants.loaded, h.settings.loaded]);
 
     final entry = await h.memoryV2.create(
       scope: MemoryScope.global,
