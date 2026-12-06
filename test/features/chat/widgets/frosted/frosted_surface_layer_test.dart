@@ -10,6 +10,7 @@ import 'package:solab/features/chat/widgets/frosted/frosted_surface.dart';
 import 'package:solab/theme/chat_bubble_style.dart';
 
 import '../../../../support/business_test_harness.dart';
+import '../../../../support/loaded_async.dart';
 
 const _style = ResolvedBubbleStyle(
   background: Color(0xA8FFFFFF),
@@ -37,7 +38,7 @@ void main() {
     final assistants = AssistantProvider(
       preferences: createBusinessTestPreferences(),
     );
-    await assistants.loaded;
+    await awaitLoadedInRunAsync(assistants.loaded);
     final id = await assistants.addAssistant(name: 'Frosted');
     await assistants.setCurrentAssistant(id);
     await assistants.updateAssistant(
@@ -47,7 +48,7 @@ void main() {
     );
 
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       _frostedApp(
@@ -105,9 +106,9 @@ void main() {
     final assistants = AssistantProvider(
       preferences: createBusinessTestPreferences(),
     );
-    await assistants.loaded;
+    await awaitLoadedInRunAsync(assistants.loaded);
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       _frostedApp(
@@ -152,9 +153,9 @@ void main() {
     final assistants = AssistantProvider(
       preferences: createBusinessTestPreferences(),
     );
-    await assistants.loaded;
+    await awaitLoadedInRunAsync(assistants.loaded);
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       _frostedApp(
@@ -180,9 +181,9 @@ void main() {
     final assistants = AssistantProvider(
       preferences: createBusinessTestPreferences(),
     );
-    await assistants.loaded;
+    await awaitLoadedInRunAsync(assistants.loaded);
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       _frostedApp(
