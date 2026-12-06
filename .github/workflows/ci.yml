@@ -30,7 +30,10 @@ jobs:
       # suite. If a pre-existing failure surfaces, fix the test or the code;
       # do not narrow this back down without a recorded reason.
       - name: Flutter tests (full suite)
-        timeout-minutes: 30
+        # Raised 30 -> 60: main run #53 and PR run #52 both hit the 30 min cap
+        # with analysis and Kotlin tests green (no real test failure). If it
+        # still times out, shard with `--total-shards N --shard-index I`.
+        timeout-minutes: 60
         run: flutter test
 
   android:
