@@ -74,6 +74,11 @@ abstract final class IsolatedWorkspaceGate {
     'soPath',
     'sourcePath',
     'targetPath',
+    // FileOpsTool 的复制/移动目标键（安全审查 2026-12-05：此前缺失，
+    // 隔离工作区内 file copy/move 的 target 可指到工作区外）。so_analyze 等
+    // 工具把 target 当模式串（如 "overview"）用——相对值会拼到工作区根下、
+    // 恒在界内，不会被误拦。
+    'target',
     'localPath',
     'originalApkPath',
     'artifactPath',
