@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_sliders/sliders.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,7 +55,7 @@ void main() {
     (tester) async {
       final settings = SettingsProvider(createBusinessTestPreferences());
       addTearDown(settings.dispose);
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<SettingsProvider>.value(
@@ -131,7 +132,7 @@ void main() {
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
     addTearDown(settings.dispose);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
@@ -169,7 +170,7 @@ void main() {
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
     addTearDown(settings.dispose);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
@@ -219,7 +220,7 @@ void main() {
     (tester) async {
       final settings = SettingsProvider(createBusinessTestPreferences());
       addTearDown(settings.dispose);
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<SettingsProvider>.value(
