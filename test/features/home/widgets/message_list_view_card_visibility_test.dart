@@ -27,6 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   setUp(() {
@@ -554,7 +555,7 @@ void main() {
       conversationId: 'conversation-1',
     );
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       _CardVisibilityHarness(
@@ -624,7 +625,7 @@ void main() {
         conversationId: 'conversation-1',
       );
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
 
       await tester.pumpWidget(
         _CardVisibilityHarness(
@@ -687,7 +688,7 @@ void main() {
       expect(collapsed.single.visibleSteps.length, isNot(30));
 
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await settings.setCollapseThinkingSteps(true);
 
       await tester.pumpWidget(
@@ -783,7 +784,7 @@ void main() {
       Map<String, List<ToolUIPart>> tools,
     ) async {
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await tester.pumpWidget(
         _CardVisibilityHarness(
           settings: settings,
@@ -848,7 +849,7 @@ void main() {
 
     Future<(double, double)> measure(List<ToolUIPart> tools) async {
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await tester.pumpWidget(
         _CardVisibilityHarness(
           settings: settings,
@@ -979,7 +980,7 @@ void main() {
         isStreaming: true,
       );
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await settings.setCollapseThinkingSteps(true);
 
       await tester.pumpWidget(
@@ -1037,7 +1038,7 @@ void main() {
       final isolatedSettings = SettingsProvider(
         createBusinessTestPreferences(),
       );
-      await isolatedSettings.loaded;
+      await awaitLoadedInRunAsync(isolatedSettings.loaded);
       await isolatedSettings.setCollapseThinkingSteps(true);
       await tester.pumpWidget(
         _CardVisibilityHarness(
@@ -1164,7 +1165,7 @@ void main() {
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     expect(settings.showThinkingCards, isTrue);
     expect(settings.showToolCards, isTrue);
 
@@ -1211,7 +1212,7 @@ void main() {
       isStreaming: true,
     );
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await tester.pumpWidget(
       _CardVisibilityHarness(
         settings: settings,
@@ -1618,7 +1619,7 @@ Future<double> _estimateExtent(
   ToolApprovalService? approval,
 }) async {
   final settings = SettingsProvider(createBusinessTestPreferences());
-  await settings.loaded;
+  await awaitLoadedInRunAsync(settings.loaded);
   await settings.setAutoCollapseThinking(collapseThinking);
   // 渲染侧自己读设置（ChatMessageWidget._ChainOfThoughtCard 读
   // collapseThinkingSteps / chatStepsSharedBubble），估算侧走
