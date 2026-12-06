@@ -7,6 +7,7 @@ import 'package:solab/core/services/mcp_server/mcp_http_server.dart';
 import 'package:solab/features/mcp/pages/mcp_host_mode_page.dart';
 
 import '../../support/business_test_harness.dart';
+import '../../support/loaded_async.dart';
 
 /// 第 48 项回归：MCP 访问令牌必须能被轮换。
 ///
@@ -43,7 +44,7 @@ void main() {
     testWidgets('确认后令牌换新并下发到服务端；取消则不动', (tester) async {
       final harness = await createBusinessTestHarness(initial: {});
       final settings = SettingsProvider(harness.preferences);
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await settings.setMcpServerAuthEnabled(true);
       final oldToken = settings.mcpServerToken;
       final server = McpHttpServer.instance;
