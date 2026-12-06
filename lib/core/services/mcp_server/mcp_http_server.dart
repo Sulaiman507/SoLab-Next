@@ -796,10 +796,28 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   // Streamable HTTP（POST /mcp）
   // ---------------------------------------------------------------------------
 
+  /// CSRF 防护（安全审查 2026-12-05）：未配置 token 时（默认，局域网直连）
+  /// 浏览器跨域“简单请求”（text/plain、application/x-www-form-urlencoded）
+  /// 无需预检即可送达本端点——响应虽因 CORS 读不到，但工具调用已经执行。
+  /// 强制 Content-Type: application/json：跨域页面发该类型必须先过预检，
+  /// 而 Origin 不在白名单时预检拿不到 ACAO，浏览器在发送前就拦下。
+  /// MCP 规范本就要求 JSON 体，正常客户端不受影响。
+  Future<bool> _requireJsonContentType(HttpRequest req) async {
+    final ct = req.headers.contentType;
+    if (ct != null && ct.mimeType == 'application/json') return true;
+    await _respondJson(
+      req,
+      _rpcError(null, -32700, 'Content-Type must be application/json'),
+      status: HttpStatus.unsupportedMediaType,
+    );
+    return false;
+  }
+
   Future<void> _handleStreamablePost(HttpRequest req) async {
     if (!_authorized(req)) {
       return _respondJson(req, _authError(), status: HttpStatus.unauthorized);
     }
+    if (!await _requireJsonContentType(req)) return;
     final String body;
     try {
       final read = await _readBoundedBody(req);
@@ -940,6 +958,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     if (!_authorized(req)) {
       return _respondJson(req, _authError(), status: HttpStatus.unauthorized);
     }
+    if (!await _requireJsonContentType(req)) return;
     final sessionId = req.uri.queryParameters['sessionId'] ?? '';
     final session = _sseSessions[sessionId];
     if (session == null || session.closed) {
