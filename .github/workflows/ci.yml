@@ -25,16 +25,41 @@ jobs:
         run: ./tools/check_project_identity.ps1
       - name: Analyze
         run: flutter analyze
-      # Security review 2026-12-05: was 6 hand-picked files out of ~835 test
-      # files — regressions anywhere else shipped silently. Run the whole
-      # suite. If a pre-existing failure surfaces, fix the test or the code;
-      # do not narrow this back down without a recorded reason.
-      - name: Flutter tests (full suite)
-        # Raised 30 -> 60: main run #53 and PR run #52 both hit the 30 min cap
-        # with analysis and Kotlin tests green (no real test failure). If it
-        # still times out, shard with `--total-shards N --shard-index I`.
-        timeout-minutes: 60
-        run: flutter test
+
+  test:
+    # Security review 2026-12-05: was 6 hand-picked files out of ~835 test
+    # files — regressions anywhere else shipped silently. Run the whole
+    # suite. If a pre-existing failure surfaces, fix the test or the code;
+    # do not narrow this back down without a recorded reason.
+    #
+    # Sharded 2026-12-06: a single runner did not finish the full suite even
+    # with a 60 min cap (main run #54: every streamed test passed, the step
+    # was killed by the timeout). Split across 4 parallel jobs with
+    # --total-shards/--shard-index; shard-index is 0-based, so the matrix
+    # must stay 0..N-1 and --total-shards must equal the matrix size.
+    # --shard-by-suite: ~835 test files, and suite loading dominates the
+    # runtime; sharding whole suites means each job loads only its own
+    # files instead of parsing all 835 in every shard.
+    name: Flutter tests (full suite, shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Verify SoLab identity
+        shell: pwsh
+        run: ./tools/check_project_identity.ps1
+      - name: Flutter tests (shard ${{ matrix.shard }} of 4)
+        timeout-minutes: 45
+        run: flutter test --total-shards 4 --shard-index ${{ matrix.shard }} --shard-by-suite
 
   android:
     name: Android unit tests and Kotlin compile
