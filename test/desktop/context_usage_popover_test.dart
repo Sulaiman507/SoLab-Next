@@ -14,6 +14,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/context_usage_details.dart';
 
 import '../support/business_test_harness.dart';
+import '../support/loaded_async.dart';
 
 class _RecordingUsage extends ContextUsageService {
   _RecordingUsage({
@@ -80,8 +81,7 @@ Future<_RecordingUsage> _createUsage() async {
   final assistants = AssistantProvider(
     preferences: createBusinessTestPreferences(),
   );
-  await settings.loaded;
-  await assistants.loaded;
+  await awaitAllLoadedInRunAsync([settings.loaded, assistants.loaded]);
   final instructions = InstructionInjectionProvider(
     preferences: createBusinessTestPreferences(),
   );
