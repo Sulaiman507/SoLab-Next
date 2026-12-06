@@ -26,7 +26,8 @@ class MountWriteGuardsTest {
         val cases = mapOf(
             "touch" to listOf(original.path),
             "tee" to listOf(original.path),
-            "cp" to listOf(original.path, File(writable, "copy").path),
+            // B15: cp is guarded by its destination only (see the copy-out check below).
+            "cp" to listOf(File(writable, "seed").path, File(locked, "copy").path),
             "mv" to listOf(original.path, File(writable, "moved").path),
             "mkdir" to listOf(File(locked, "new").path),
             "rm" to listOf(original.path),
@@ -46,6 +47,10 @@ class MountWriteGuardsTest {
         val outputFile = File(writable, "new")
         assertEquals(0, run(File(temporary.root, "touch"), outputFile.path).first)
         assertTrue(outputFile.exists())
+        // B15: cp's source may be readonly; only the destination is a write target.
+        val copied = File(writable, "cp-copy")
+        assertEquals(0, run(File(temporary.root, "cp"), original.path, copied.path).first)
+        assertEquals("hello", copied.readText())
         // dd's input may be readonly; only of= is a write target.
         val copy = File(writable, "dd-copy")
         assertEquals(0, run(File(temporary.root, "dd"), "if=${original.path}", "of=${copy.path}").first)
