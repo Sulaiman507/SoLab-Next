@@ -15,6 +15,7 @@ import 'package:solab/core/providers/user_provider.dart';
 import 'package:solab/features/chat/widgets/frosted/frosted_surface.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +27,7 @@ void main() {
       initial: {'display_chat_message_background_style_v1': 'frosted'},
     );
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setEnableAssistantMarkdown(false);
     await settings.setChatBubbleStyleOverrides(
       const ChatBubbleStyleOverrides(
@@ -79,7 +80,7 @@ void main() {
       initial: {'display_chat_message_background_style_v1': 'solid'},
     );
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setEnableAssistantMarkdown(false);
     await settings.setChatBubbleStyleOverrides(
       const ChatBubbleStyleOverrides(textArgbLight: 0xFF224466),
@@ -126,7 +127,7 @@ void main() {
       initial: {'display_chat_message_background_style_v1': 'solid'},
     );
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setChatBubbleStyleOverrides(
       const ChatBubbleStyleOverrides(textArgbLight: 0xFF224466),
     );
@@ -179,7 +180,7 @@ void main() {
         initial: {'display_chat_message_background_style_v1': 'frosted'},
       );
       final settings = SettingsProvider(harness.preferences);
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await settings.setEnableAssistantMarkdown(false);
       await settings.setEnableUserMarkdown(false);
       await settings.setChatBubbleStyleOverridesForRole(
