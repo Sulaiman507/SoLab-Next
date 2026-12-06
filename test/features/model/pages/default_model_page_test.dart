@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../support/loaded_async.dart';
 
 ProviderConfig _providerConfig(String key, String modelId) => ProviderConfig(
   id: key,
@@ -59,7 +60,7 @@ void main() {
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
     addTearDown(settings.dispose);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
@@ -97,7 +98,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       try {
         final settings = SettingsProvider(createBusinessTestPreferences());
-        await settings.loaded;
+        await awaitLoadedInRunAsync(settings.loaded);
         await settings.setPerChatModelEnabled(true);
         for (final model in const {
           'global-provider': 'global-model',
@@ -119,7 +120,7 @@ void main() {
         final assistants = AssistantProvider(
           preferences: createBusinessTestPreferences(),
         );
-        await assistants.loaded;
+        await awaitLoadedInRunAsync(assistants.loaded);
         final assistantId = await assistants.addAssistant(name: 'Assistant');
         await assistants.setCurrentAssistant(assistantId);
         await assistants.updateAssistant(
@@ -203,7 +204,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     try {
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await settings.setPerChatModelEnabled(false);
       for (final model in const {
         'global-provider': 'global-model',
@@ -225,7 +226,7 @@ void main() {
       final assistants = AssistantProvider(
         preferences: createBusinessTestPreferences(),
       );
-      await assistants.loaded;
+      await awaitLoadedInRunAsync(assistants.loaded);
       final assistantId = await assistants.addAssistant(name: 'Assistant');
       await assistants.setCurrentAssistant(assistantId);
       await assistants.updateAssistant(
