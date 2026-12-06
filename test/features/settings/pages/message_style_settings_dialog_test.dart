@@ -8,6 +8,7 @@ import 'package:solab/features/settings/pages/message_style_settings_page.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,7 +18,7 @@ void main() {
   ) async {
     final harness = await createBusinessTestHarness();
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1.0;
