@@ -17,6 +17,7 @@ import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 /// 斜杠命令与四档模式的 **widget 级** 验证。
 ///
@@ -32,12 +33,12 @@ void main() {
     final harness = await createBusinessTestHarness();
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final controller = TextEditingController();
     final assistantProvider = AssistantProvider(
       preferences: createBusinessTestPreferences(),
     );
-    await assistantProvider.loaded;
+    await awaitLoadedInRunAsync(assistantProvider.loaded);
     final assistantId = await assistantProvider.addAssistant(name: 'Test');
     await assistantProvider.setCurrentAssistant(assistantId);
     await tester.pumpWidget(
