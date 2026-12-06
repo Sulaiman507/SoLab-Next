@@ -94,6 +94,28 @@ void main() {
       expect(result.reason, 'no_available_keys');
     });
 
+    test('B9: error key is selectable again after its cooldown, not before', () {
+      final recovered = _provider(
+        id: 'error-key-recovers',
+        keys: [_key('key_a', 'once-failed').copyWith(status: ApiKeyStatus.error)],
+      );
+      // _key() uses updatedAt: 1, so the default 5 minute cooldown is long over.
+      expect(ApiKeyManager().selectForProvider(recovered).key?.key, 'once-failed');
+
+      final cooling = _provider(
+        id: 'error-key-cooling',
+        keys: [
+          _key('key_a', 'just-failed').copyWith(
+            status: ApiKeyStatus.error,
+            updatedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ],
+      );
+      final result = ApiKeyManager().selectForProvider(cooling);
+      expect(result.key, isNull);
+      expect(result.reason, 'no_available_keys');
+    });
+
     test('priority strategy still selects the lowest priority value', () {
       final provider = _provider(
         id: 'priority-strategy',
