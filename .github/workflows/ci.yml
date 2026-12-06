@@ -34,12 +34,10 @@ jobs:
     #
     # Sharded 2026-12-06: a single runner did not finish the full suite even
     # with a 60 min cap (main run #54: every streamed test passed, the step
-    # was killed by the timeout). Split across 4 parallel jobs with
-    # --total-shards/--shard-index; shard-index is 0-based, so the matrix
-    # must stay 0..N-1 and --total-shards must equal the matrix size.
-    # --shard-by-suite: ~835 test files, and suite loading dominates the
-    # runtime; sharding whole suites means each job loads only its own
-    # files instead of parsing all 835 in every shard.
+    # was killed by the timeout). Split across 4 parallel jobs by file list:
+    # with ~835 test files, suite loading dominates the runtime, so each job
+    # runs only its own files (flutter test does not support --shard-by-suite;
+    # --total-shards/--shard-index would still load every suite in every job).
     name: Flutter tests (full suite, shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     strategy:
@@ -59,7 +57,10 @@ jobs:
         run: ./tools/check_project_identity.ps1
       - name: Flutter tests (shard ${{ matrix.shard }} of 4)
         timeout-minutes: 45
-        run: flutter test --total-shards 4 --shard-index ${{ matrix.shard }} --shard-by-suite
+        run: |
+          mapfile -t files < <(find test -name '*_test.dart' | sort | awk "NR % 4 == ${{ matrix.shard }}")
+          echo "Shard ${{ matrix.shard }} of 4: ${#files[@]} test files"
+          flutter test "${files[@]}"
 
   android:
     name: Android unit tests and Kotlin compile
