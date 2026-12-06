@@ -7,6 +7,7 @@ import 'package:solab/features/settings/pages/display_settings_page.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +17,7 @@ void main() {
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
     addTearDown(settings.dispose);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
