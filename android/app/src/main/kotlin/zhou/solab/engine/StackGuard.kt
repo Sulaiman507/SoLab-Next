@@ -89,8 +89,9 @@ internal object StackGuard {
         var i = 0
         while (i + 4 <= bytes.size) {
             val w = u32(bytes, i)
-            // SUB SP, SP, #imm ：mask 覆盖 imm12 与 Rd/Rn=SP
-            if (w >= 0 && (w and 0xFFC003FFu.toLong()) == 0xD10003FFu.toLong()) return true
+            // SUB SP, SP, #imm ：mask 覆盖 imm12 与 Rd/Rn=SP。
+            // B18：sh 位（bit22）不参与匹配——sub sp,sp,#imm,lsl #12（大栈帧）同样是 prologue。
+            if (w >= 0 && (w and 0xFF8003FFu.toLong()) == 0xD10003FFu.toLong()) return true
             i += 4
         }
         return false
@@ -100,8 +101,8 @@ internal object StackGuard {
         var i = 0
         while (i + 4 <= bytes.size) {
             val w = u32(bytes, i)
-            // ADD SP, SP, #imm
-            if (w >= 0 && (w and 0xFFC003FFu.toLong()) == 0x910003FFu.toLong()) return true
+            // ADD SP, SP, #imm（B18：同上，sh 位不参与匹配，含 lsl #12）
+            if (w >= 0 && (w and 0xFF8003FFu.toLong()) == 0x910003FFu.toLong()) return true
             i += 4
         }
         return false
