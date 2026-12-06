@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   setUp(() {
@@ -319,7 +320,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setCollapseThinkingSteps(true);
 
     final tools = <ToolUIPart>[
@@ -406,7 +407,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setCollapseThinkingSteps(true);
 
     final tools = <ToolUIPart>[
@@ -640,7 +641,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setShowToolResultSummary(true);
 
     await tester.pumpWidget(
@@ -718,7 +719,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setShowToolResultSummary(true);
 
     await tester.pumpWidget(
@@ -793,7 +794,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setShowToolResultSummary(true);
 
     await tester.pumpWidget(
