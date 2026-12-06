@@ -169,7 +169,7 @@ object RootfsExtractor {
 
     private fun writeHardlink(root: File, target: File, linkName: String) {
         if (linkName.isBlank()) return
-        val source = resolveInside(root, linkName)
+        val source = resolveInside(root, linkName.trimStart('/'))
         require(source.exists()) { "hardlink source missing: $linkName" }
         if (target.exists()) target.delete()
         source.copyTo(target, overwrite = true)
@@ -249,7 +249,10 @@ object RootfsExtractor {
                         return nextEntry()
                     }
                     TarEntry(
-                        name = if (name.startsWith("/")) name else sanitizeTarPath(name),
+                        // B16：绝对路径条目按 GNU tar 惯例去掉前导 "/" 后解到目标目录内
+                        // （原来原样放行，随后 resolveInside 拒绝，整个解压被一个条目中止）。
+                        // ".." 逃逸仍由 sanitizeTarPath 拒绝。
+                        name = sanitizeTarPath(name.trimStart('/')),
                         mode = header.mode,
                         size = header.size,
                         mtime = header.mtime,
@@ -378,7 +381,11 @@ object RootfsExtractor {
                 val space = text.indexOf(' ', cursor)
                 if (space < 0) break
                 val length = text.substring(cursor, space).toIntOrNull() ?: break
+                // B16：长度 <= 0 或比「长度字段本身」还短的记录是损坏的 PAX 头；
+                // 原来 substring(space + 1, end) 会抛 StringIndexOutOfBoundsException。
+                if (length <= 0) break
                 val end = (cursor + length).coerceAtMost(text.length)
+                if (end < space + 1) break
                 val record = text.substring(space + 1, end).trimEnd('\n')
                 val equals = record.indexOf('=')
                 if (equals > 0) {
