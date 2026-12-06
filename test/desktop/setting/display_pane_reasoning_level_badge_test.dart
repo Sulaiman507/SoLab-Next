@@ -8,6 +8,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';
 
 import '../../support/business_test_harness.dart';
+import '../../support/loaded_async.dart';
 
 void main() {
   testWidgets('desktop chat item display toggles reasoning level badge', (
@@ -15,7 +16,7 @@ void main() {
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
     addTearDown(settings.dispose);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
