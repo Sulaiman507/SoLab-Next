@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 const _wallpaperColor = Color(0xFF4080C0);
 
@@ -60,9 +61,9 @@ void main() {
             ]),
           );
           final assistants = AssistantProvider(preferences: preferences);
-          await assistants.loaded;
+          await awaitLoadedInRunAsync(assistants.loaded);
           final settings = SettingsProvider(createBusinessTestPreferences());
-          await settings.loaded;
+          await awaitLoadedInRunAsync(settings.loaded);
           addTearDown(assistants.dispose);
           addTearDown(settings.dispose);
           final boundaryKey = GlobalKey();
