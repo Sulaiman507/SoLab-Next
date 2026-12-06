@@ -14,6 +14,7 @@ import 'package:solab/core/services/model_catalog/model_catalog_service.dart';
 import 'package:solab/features/provider/pages/model_catalog_page.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -67,7 +68,7 @@ void main() {
 
     final harness = await createBusinessTestHarness();
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
