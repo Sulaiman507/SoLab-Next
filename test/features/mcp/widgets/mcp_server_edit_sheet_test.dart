@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/fake_workspace_runtime.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
@@ -244,7 +245,7 @@ Future<McpProvider> _openEditor(
   final harness = await createBusinessTestHarness();
   final settings = SettingsProvider(harness.preferences);
   final env = EnvironmentProvider(preferences: harness.preferences);
-  await env.loaded;
+  await awaitLoadedInRunAsync(env.loaded);
   await env.saveVariable(
     const EnvironmentVariable(name: 'API_TOKEN', value: 'test-token'),
   );
@@ -260,7 +261,7 @@ Future<McpProvider> _openEditor(
       'updatedAt': '2026-09-13T00:00:00Z',
     });
     workspaces = WorkspaceProvider(store: store);
-    await workspaces.loaded;
+    await awaitLoadedInRunAsync(workspaces.loaded);
     runtime = WorkspaceRuntimeProvider()..register(_StdioRuntime());
     await runtime.refresh();
     await env.setState(const EnvironmentState(phase: EnvironmentPhase.ready));
