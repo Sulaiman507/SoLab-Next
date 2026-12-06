@@ -90,6 +90,15 @@ internal object UrlTargetGuard {
         val v4Mapped = bytes[10] == 0xff.toByte() && bytes[11] == 0xff.toByte() &&
             (0 until 10).all { bytes[it] == 0.toByte() }
         if (v4Mapped) return isPublicIpv4(bytes.copyOfRange(12, 16))
+        // B17：6to4（2002::/16，内嵌 IPv4 在字节 2..5）与 NAT64（64:ff9b::/96，内嵌
+        // IPv4 在末 4 字节）同样把 IPv4 装进 IPv6，必须交回 v4 判定，否则
+        // 2002:7f00:1:: / 64:ff9b::7f00:1 之类能绕过内网检查。
+        if (first == 0x20 && second == 0x02) return isPublicIpv4(bytes.copyOfRange(2, 6))
+        val nat64 = first == 0x00 && second == 0x64 && bytes[2] == 0xff.toByte() &&
+            bytes[3] == 0x9b.toByte() && (4 until 12).all { bytes[it] == 0.toByte() }
+        if (nat64) return isPublicIpv4(bytes.copyOfRange(12, 16))
+        // IPv4 兼容地址 ::a.b.c.d（已弃用）：前 12 字节全 0，一律不当公网。
+        if ((0 until 12).all { bytes[it] == 0.toByte() }) return false
         return true
     }
 }
