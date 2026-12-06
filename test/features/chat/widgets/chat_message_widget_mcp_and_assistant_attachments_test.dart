@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../support/loaded_async.dart';
 
 const _tinyPngDataUri =
     'data:image/png;base64,'
@@ -160,7 +161,7 @@ more text
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setHideToolResultImages(true);
 
     await tester.pumpWidget(
@@ -252,7 +253,7 @@ more text
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setHideToolResultImages(true);
 
     await tester.pumpWidget(
@@ -287,7 +288,7 @@ more text
     'hideToolResultImages=false still renders the tool-role thumbnail',
     (tester) async {
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await settings.setHideToolResultImages(false);
 
       await tester.pumpWidget(
@@ -756,7 +757,7 @@ more text
     'hideToolResultImages hides card images but detail still shows them',
     (tester) async {
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await settings.setHideToolResultImages(true);
 
       await tester.pumpWidget(
