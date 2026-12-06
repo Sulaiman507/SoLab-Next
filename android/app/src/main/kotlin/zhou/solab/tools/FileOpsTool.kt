@@ -862,7 +862,31 @@ object FileOpsTool {
                 "path", f.absolutePath,
             )
         }
+        // B13：解压默认不静默覆盖已存在文件（与 copy/rename 的 overwrite 口径一致）。
+        // 先整体预检、有冲突就一个都不写，避免解到一半留下半新半旧的目录。
+        val overwrite = args.optBoolean("overwrite", false)
         return runCatching {
+            if (!overwrite) {
+                val conflicts = mutableListOf<String>()
+                ApkZipCache.shared.withZip(f) { zip ->
+                    val names = zip.entries()
+                    while (names.hasMoreElements()) {
+                        val entry = names.nextElement()
+                        if (entry.isDirectory) continue
+                        val name = entry.name.replace('\\', '/')
+                        if (name.startsWith("/") || name.split('/').contains("..")) continue
+                        if (File(dest, name).exists()) conflicts += name
+                    }
+                }
+                if (conflicts.isNotEmpty()) {
+                    return@runCatching err(
+                        "TARGET_EXISTS",
+                        "输出目录里已有 ${conflicts.size} 个同名文件（如 ${conflicts.take(5).joinToString()}）；" +
+                            "未解压任何文件。如需替换请传 overwrite=true",
+                        "outputDir", dest.absolutePath,
+                    )
+                }
+            }
             var total = 0L
             var count = 0
             ApkZipCache.shared.withZip(f) { zip ->
