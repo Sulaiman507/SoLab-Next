@@ -25,6 +25,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages, implementation_imports
 import 'package:super_native_extensions/src/native/context.dart';
+import '../../../support/loaded_async.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -185,7 +186,7 @@ void main() {
 
       final settings = SettingsProvider(createBusinessTestPreferences());
       addTearDown(settings.dispose);
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       await settings.setLongPasteAsFileThreshold(100);
       final controller = TextEditingController(text: 'before after');
       final focusNode = FocusNode();
@@ -427,7 +428,7 @@ void main() {
 
     final settings = SettingsProvider(createBusinessTestPreferences());
     addTearDown(settings.dispose);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setLongPasteAsFile(false);
 
     final controller = TextEditingController();
@@ -485,7 +486,7 @@ void main() {
 
     final settings = SettingsProvider(createBusinessTestPreferences());
     addTearDown(settings.dispose);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setLongPasteAsFileThreshold(100);
 
     final controller = TextEditingController();
