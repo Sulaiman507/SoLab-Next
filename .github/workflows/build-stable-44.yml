@@ -86,7 +86,10 @@ jobs:
     name: 构建 Android
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    permissions: write-all
+    # Security review 2026-12-05: was write-all. The only write this job
+    # needs is creating/updating the GitHub Release (softprops/action-gh-release).
+    permissions:
+      contents: write
     # Job 级 env：步骤 if 只能看到 workflow/job 级 env（步骤自身的 env 在 if
     # 求值时不可见），所以签名密钥必须挂在这里，步骤 if 才能读到它。
     env:
@@ -135,13 +138,6 @@ jobs:
           cache: true
 
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 📝 获取版本号
         id: version
         run: |
@@ -260,7 +256,10 @@ jobs:
     name: 构建 iOS
     runs-on: macos-latest
     timeout-minutes: 90
-    permissions: write-all
+    # Security review 2026-12-05: was write-all. The only write this job
+    # needs is creating/updating the GitHub Release (softprops/action-gh-release).
+    permissions:
+      contents: write
 
     steps:
       - name: 📦 检出代码
@@ -278,13 +277,6 @@ jobs:
       - name: 🔧 关闭 Swift Package Manager
         run: flutter config --no-enable-swift-package-manager
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 📝 获取版本号
         id: version
         run: |
@@ -337,7 +329,10 @@ jobs:
     name: 构建 macOS
     runs-on: macos-latest
     timeout-minutes: 60
-    permissions: write-all
+    # Security review 2026-12-05: was write-all. The only write this job
+    # needs is creating/updating the GitHub Release (softprops/action-gh-release).
+    permissions:
+      contents: write
 
     steps:
       - name: 📦 检出代码
@@ -355,13 +350,6 @@ jobs:
       - name: 🔧 关闭 Swift Package Manager
         run: flutter config --no-enable-swift-package-manager
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 📝 获取版本号
         run: |
           VERSION=$(grep 'version:' pubspec.yaml | sed 's/version: //' | tr -d ' ')
@@ -409,7 +397,10 @@ jobs:
     name: 构建 Windows
     runs-on: windows-latest
     timeout-minutes: 120
-    permissions: write-all
+    # Security review 2026-12-05: was write-all. The only write this job
+    # needs is creating/updating the GitHub Release (softprops/action-gh-release).
+    permissions:
+      contents: write
 
     steps:
       - name: 📦 检出代码
@@ -427,13 +418,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 🔧 获取依赖
         run: flutter pub get
 
@@ -571,7 +555,10 @@ jobs:
     name: 构建 Linux
     runs-on: ubuntu-22.04
     timeout-minutes: 120
-    permissions: write-all
+    # Security review 2026-12-05: was write-all. The only write this job
+    # needs is creating/updating the GitHub Release (softprops/action-gh-release).
+    permissions:
+      contents: write
 
     steps:
       - name: 📦 检出代码
@@ -596,13 +583,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 📝 获取版本号
         run: |
           RAW_VERSION=$(grep 'version:' pubspec.yaml | sed 's/version: //' | tr -d ' ')

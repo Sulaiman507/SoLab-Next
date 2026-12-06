@@ -72,11 +72,66 @@ object AssetDownloader {
         val target = File(assetDir(context), safe)
         val tmp = File(assetDir(context), "$safe.tmp-${System.nanoTime()}")
         return try {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
-                readTimeout = 120_000
-                instanceFollowRedirects = true
-                requestMethod = "GET"
+            // 安全审查（2026-12-05）：不再自动跟随重定向。validateUrl 只校验了
+            // 原始 URL，instanceFollowRedirects=true 会让一个合法的公网 URL
+            // 302 到环回/私网地址（SSRF）。改为手动跟随：每跳重新过 validateUrl，
+            // 上限 5 跳。
+            var currentUrl = url
+            var conn: HttpURLConnection
+            var redirects = 0
+            while (true) {
+                val hop = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15_000
+                    readTimeout = 120_000
+                    instanceFollowRedirects = false
+                    requestMethod = "GET"
+                }
+                val hopStatus = hop.responseCode
+                if (hopStatus in 300..399) {
+                    val loc = hop.getHeaderField("Location")
+                    hop.disconnect()
+                    if (loc.isNullOrBlank()) {
+                        return err(
+                            "DOWNLOAD_FAILED",
+                            "HTTP $hopStatus 重定向缺少 Location 头",
+                            "url",
+                            currentUrl,
+                            "httpStatus" to hopStatus,
+                        )
+                    }
+                    if (++redirects > 5) {
+                        return err(
+                            "DOWNLOAD_FAILED",
+                            "重定向超过 5 跳，已中止",
+                            "url",
+                            url,
+                            "lastUrl" to currentUrl,
+                        )
+                    }
+                    val next = runCatching { URL(URL(currentUrl), loc).toString() }
+                        .getOrNull()
+                        ?: return err(
+                            "INVALID_URL",
+                            "重定向目标无法解析",
+                            "url",
+                            currentUrl,
+                            "location" to loc,
+                        )
+                    val revalidateErr = validateUrl(next)
+                    if (revalidateErr != null) {
+                        return err(
+                            "INVALID_URL",
+                            "重定向目标未通过安全校验: $revalidateErr",
+                            "url",
+                            next,
+                            "redirectFrom" to currentUrl,
+                        )
+                    }
+                    currentUrl = next
+                    continue
+                }
+                conn = hop
+                break
             }
             // v6 D8 / F-29：失败要带**可诊断证据**——此前 HTTP 状态只在文案里、
             // Content-Length 与响应首字节完全没有，导致把「下到截断页/超时页」
@@ -91,7 +146,7 @@ object AssetDownloader {
                     "httpStatus" to status,
                     "contentLength" to conn.contentLengthLong,
                     "contentType" to (conn.contentType ?: ""),
-                    "finalUrl" to (conn.url?.toString() ?: url),
+                    "finalUrl" to currentUrl,
                 )
             }
             if (conn.contentLengthLong > MAX_DOWNLOAD_BYTES) {

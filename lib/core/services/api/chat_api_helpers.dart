@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:solab/secrets/fallback.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
@@ -49,20 +48,11 @@ String apiModelId(ProviderConfig cfg, String modelId) {
   return modelId;
 }
 
+// Security review 2026-12-05: the baked-in SiliconFlow fallback key was
+// removed (it shipped inside release APKs). Users of the two built-in free
+// models (glm-4-9b-0414, qwen3-8b) must now enter their own SiliconFlow key.
 String apiKeyForRequest(ProviderConfig cfg, String modelId) {
-  final orig = effectiveApiKey(cfg).trim();
-  if (orig.isNotEmpty) return orig;
-  if ((cfg.id) == 'SiliconFlow') {
-    final host = Uri.tryParse(cfg.baseUrl)?.host.toLowerCase() ?? '';
-    if (!host.contains('siliconflow')) return orig;
-    final m = apiModelId(cfg, modelId).toLowerCase();
-    final allowed = m == 'thudm/glm-4-9b-0414' || m == 'qwen/qwen3-8b';
-    final fallback = siliconflowFallbackKey.trim();
-    if (allowed && fallback.isNotEmpty) {
-      return fallback;
-    }
-  }
-  return orig;
+  return effectiveApiKey(cfg).trim();
 }
 
 String effectiveApiKey(ProviderConfig cfg) {
