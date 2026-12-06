@@ -19,6 +19,7 @@ import 'package:solab/core/services/asr/asr_service_options.dart';
 import 'package:solab/core/services/asr/system_asr_service.dart';
 import 'package:solab/features/home/widgets/chat_input_bar.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import '../../../support/loaded_async.dart';
 
 void main() {
   Widget harness({
@@ -61,7 +62,7 @@ void main() {
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final asr = AsrProvider();
     final controller = TextEditingController();
     addTearDown(asr.dispose);
@@ -79,7 +80,7 @@ void main() {
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final option = SystemAsrOptions(id: 'system-test');
     await settings.setAsrServices(<AsrServiceOptions>[option]);
     final backend = _FakeSystemBackend();
@@ -111,7 +112,7 @@ void main() {
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final option = SystemAsrOptions(id: 'system-test');
     await settings.setAsrServices(<AsrServiceOptions>[option]);
     final backend = _FakeSystemBackend();
@@ -139,7 +140,7 @@ void main() {
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final option = SystemAsrOptions(id: 'system-test');
     await settings.setAsrServices(<AsrServiceOptions>[option]);
     final backend = _FakeSystemBackend();
@@ -184,7 +185,7 @@ void main() {
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final option = SherpaOnnxAsrOptions(
       id: 'local-test',
       modelId: 'local-model',
@@ -352,7 +353,7 @@ void _audioRecordingTests(
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final option = SherpaOnnxAsrOptions(
       id: 'local-test',
       modelId: 'local-model',
@@ -401,7 +402,7 @@ void _audioRecordingTests(
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final capture = _FakeAudioCapture();
     final asr = AsrProvider(audioCaptureFactory: () => capture);
     final controller = TextEditingController(text: 'draft');
@@ -449,7 +450,7 @@ void _audioRecordingTests(
     testWidgets('switching conversation while finishing keeps the new draft '
         '(${asAudio ? 'audio' : 'text'})', (tester) async {
       final settings = SettingsProvider(createBusinessTestPreferences());
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       final option = SherpaOnnxAsrOptions(
         id: 'local-test',
         modelId: 'local-model',
@@ -516,7 +517,7 @@ void _audioRecordingTests(
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final denied = _FakeAudioCapture(permission: false)
       ..disposeGate = Completer<void>();
     final granted = _FakeAudioCapture();
@@ -557,7 +558,7 @@ void _audioRecordingTests(
 
   testWidgets('system ASR offers no audio option', (tester) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setAsrServices(<AsrServiceOptions>[
       SystemAsrOptions(id: 'system-test'),
     ]);
