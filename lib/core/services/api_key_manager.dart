@@ -32,8 +32,10 @@ class ApiKeyManager {
         final since = now - (k.updatedAt);
         if (since < cooldownMs) return false;
       }
-      // Only select keys marked active; error keys are filtered by cooldown above and disabled are skipped.
-      return k.status == ApiKeyStatus.active;
+      // B9: active keys are selectable; error keys are selectable again once
+      // their cooldown has passed (the check above), so a key that failed
+      // can recover. Disabled keys were already skipped.
+      return k.status == ApiKeyStatus.active || k.status == ApiKeyStatus.error;
     }).toList();
 
     if (available.isEmpty) {
