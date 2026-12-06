@@ -62,8 +62,10 @@ jobs:
           echo "Shard ${{ matrix.shard }} of 4: ${#files[@]} test files"
           # Diagnostic 2026-12-06: expanded reporter so the log names the exact
           # file/test in flight when a hang burns the step timeout; the compact
-          # reporter overwrites its status line and leaves no trace.
-          flutter test -r expanded "${files[@]}"
+          # reporter overwrites its status line and leaves no trace. --timeout 2m
+          # turns each 10-min hang into a 2-min failure so one run enumerates
+          # every hanging test instead of dying at the first.
+          flutter test -r expanded --timeout 2m "${files[@]}"
 
   android:
     name: Android unit tests and Kotlin compile
