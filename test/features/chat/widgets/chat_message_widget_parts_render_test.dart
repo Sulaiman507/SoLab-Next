@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../support/loaded_async.dart';
 
 Widget _buildHarness({
   required Widget child,
@@ -62,7 +63,7 @@ void main() {
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final message = ChatMessage(
       role: 'assistant',
       conversationId: 'c',
@@ -972,7 +973,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final settings = SettingsProvider(createBusinessTestPreferences());
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     // 走上游共享气泡路由，并让思考卡片默认展开（否则内容不可见，本来也不该画线）。
     await settings.setChatStepsSharedBubble(true);
     await settings.setAutoCollapseThinking(false);
