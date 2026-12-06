@@ -21,6 +21,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/l10n/app_localizations_en.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 const _channel = MethodChannel('app.device_tools');
 const _enabled = Assistant(
@@ -231,7 +232,7 @@ void main() {
         preferences: createBusinessTestPreferences(),
       );
       addTearDown(assistants.dispose);
-      await assistants.loaded;
+      await awaitLoadedInRunAsync(assistants.loaded);
       final id = await assistants.addAssistant(name: 'Original');
       await tester.pumpWidget(
         ChangeNotifierProvider.value(
@@ -296,8 +297,7 @@ void main() {
       addTearDown(mcp.dispose);
       addTearDown(tools.dispose);
       addTearDown(settings.dispose);
-      await assistants.loaded;
-      await settings.loaded;
+      await awaitAllLoadedInRunAsync([assistants.loaded, settings.loaded]);
       final id = await assistants.addAssistant(name: 'Phone');
       await assistants.updateAssistant(
         assistants
