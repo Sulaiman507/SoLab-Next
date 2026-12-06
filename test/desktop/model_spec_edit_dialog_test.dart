@@ -8,6 +8,7 @@ import 'package:solab/desktop/model_spec_edit_dialog.dart';
 import 'package:solab/desktop/widgets/desktop_form_dialog.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_form_text_field.dart';
+import '../support/loaded_async.dart';
 
 ProviderConfig _config() {
   return ProviderConfig(
@@ -34,7 +35,7 @@ void main() {
   }) async {
     final harness = await createBusinessTestHarness(initial: {});
     final settings = SettingsProvider(harness.preferences);
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     await settings.setProviderConfig('Test', _config());
 
     tester.view.physicalSize = const Size(1200, 900);
