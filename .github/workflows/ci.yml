@@ -18,20 +18,6 @@ jobs:
         with:
           flutter-version: '3.50.1'
           cache: true
-      - name: Inject fallback stub
-        # Build M2: model_provider.dart:12 and chat_api_helpers.dart:4 import
-        # 'package:solab/secrets/fallback.dart' unconditionally, but the file
-        # is gitignored (local-only). Mirror the injection in
-        # build-stable-44.yml, minus the secret: CI (incl. PRs from forks)
-        # cannot use secrets, and both call sites guard on isEmpty, so an
-        # empty key is behavior-neutral here. Only symbol required:
-        # `const String siliconflowFallbackKey`.
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '';
-          EOF
       - name: Get dependencies
         run: flutter pub get
       - name: Verify SoLab identity
@@ -39,15 +25,13 @@ jobs:
         run: ./tools/check_project_identity.ps1
       - name: Analyze
         run: flutter analyze
-      - name: Core regression tests
-        run: >-
-          flutter test
-          test/features/home/services/tool_registry_consistency_test.dart
-          test/features/home/services/tool_schema_snapshot_test.dart
-          test/core/services/mcp_server/mcp_tool_schema_snapshot_test.dart
-          test/core/services/mcp_server/mcp_http_server_test.dart
-          test/core/services/mcp/mcp_tool_service_test.dart
-          test/features/home/services/tool_handler_service_test.dart
+      # Security review 2026-12-05: was 6 hand-picked files out of ~835 test
+      # files — regressions anywhere else shipped silently. Run the whole
+      # suite. If a pre-existing failure surfaces, fix the test or the code;
+      # do not narrow this back down without a recorded reason.
+      - name: Flutter tests (full suite)
+        timeout-minutes: 30
+        run: flutter test
 
   android:
     name: Android unit tests and Kotlin compile
@@ -80,15 +64,6 @@ jobs:
         with:
           flutter-version: '3.50.1'
           cache: true
-      - name: Inject fallback stub
-        # Build M2: same stub as the analyze job — the file is gitignored
-        # (local-only) but imported unconditionally; keep both jobs identical.
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '';
-          EOF
       - name: Get dependencies
         run: flutter pub get
       - name: Verify Android
