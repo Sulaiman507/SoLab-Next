@@ -26,6 +26,7 @@ import java.util.Locale
 import java.util.LinkedHashMap
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
+import kotlin.concurrent.withLock
 import zhou.solab.tools.SolabJadxTool
 import zhou.solab.tools.SolabApkBuildTool
 import zhou.solab.tools.FridaGadgetTool
@@ -163,6 +164,11 @@ class SolabChannel(
     // 侧的 heavy gate。这里是原生最终闸门，确保两条高峰路径不会在同一进程叠加。
     // 它只串行重工具，所有轻工具仍走独立线程池，不牺牲交互能力。
     private val heavyExecutionGate = java.util.concurrent.Semaphore(1, true)
+
+    // B3：writeZipEntry/deleteZipEntries/buildApk/cleanAdAssets 跑在轻量池（2+ 线程）、
+    // 不过重型闸门；两个同源并发调用会算出同一个下一个 _vN 并写同一输出路径，后者覆盖前者。
+    // 这把锁只串行这四个「产出新 APK」的操作（不抢重型闸门，不影响其它轻工具）。
+    private val structuralOutputLock = java.util.concurrent.locks.ReentrantLock()
 
     private fun daemonThreadFactory(name: String) = java.util.concurrent.ThreadFactory { runnable ->
         Thread(runnable, name).apply { isDaemon = true }
@@ -372,11 +378,17 @@ class SolabChannel(
                 }
             }
 
-            "deleteZipEntries" -> runAsync(result, "deleteZipEntries") { deleteZipEntries(call) }
+            "deleteZipEntries" -> runAsync(result, "deleteZipEntries") {
+                structuralOutputLock.withLock { deleteZipEntries(call) }
+            }
 
-            "writeZipEntry" -> runAsync(result, "writeZipEntry") { writeZipEntry(call) }
+            "writeZipEntry" -> runAsync(result, "writeZipEntry") {
+                structuralOutputLock.withLock { writeZipEntry(call) }
+            }
 
-            "buildApk" -> runAsync(result, "buildApk") { buildApk(call) }
+            "buildApk" -> runAsync(result, "buildApk") {
+                structuralOutputLock.withLock { buildApk(call) }
+            }
 
             "listLibEntries" -> runAsync(result, "listLibEntries") { listLibEntries(call) }
 
@@ -428,7 +440,9 @@ class SolabChannel(
 
             "patchManifest" -> runAsync(result, "patchManifest") { patchManifest(call) }
 
-            "cleanAdAssets" -> runAsync(result, "cleanAdAssets") { cleanAdAssets(call) }
+            "cleanAdAssets" -> runAsync(result, "cleanAdAssets") {
+                structuralOutputLock.withLock { cleanAdAssets(call) }
+            }
 
             // AI 按需分析：委托 ApkModuleAnalyzer（独立文件），一次只分析一个模块。
             "analyzeModule" -> {
@@ -466,6 +480,15 @@ class SolabChannel(
                                     error.stackTraceToString(),
                                 )
                             }
+                        } catch (error: Throwable) {
+                            // Error 级兜底：OOM 逃逸出 catch(Exception) 会杀死进程（同 analyzeApk）
+                            replySafely(result) {
+                                result.error(
+                                    if (error is OutOfMemoryError) "JVM_OOM" else "analyze_fatal",
+                                    "${error.javaClass.simpleName}: 堆耗尽或严重错误，任务已终止。等待释放后重试或重启 App 清堆。",
+                                    null,
+                                )
+                            }
                         }
                     }
                 }
@@ -498,23 +521,34 @@ class SolabChannel(
                             )
                         }
                     }) {
-                        ApkInstallTool.install(context, path) { status ->
-                            val ok = status["installStatus"] == "SUCCESS"
+                        try {
+                            ApkInstallTool.install(context, path) { status ->
+                                val ok = status["installStatus"] == "SUCCESS"
+                                replySafely(result) {
+                                    result.success(
+                                        mapOf(
+                                            "ok" to ok,
+                                            "data" to status,
+                                            if (!ok) {
+                                                "error" to mapOf(
+                                                    "code" to (status["failureReason"] as? String ?: "INSTALL_FAILED"),
+                                                    "message" to (status["message"] ?: "安装未完成"),
+                                                    "recoverable" to true,
+                                                )
+                                            } else {
+                                                "message" to "真机安装成功，系统验签通过"
+                                            },
+                                        ),
+                                    )
+                                }
+                            }
+                        } catch (error: Throwable) {
+                            // Error 级兜底：ApkInstallTool.install 只捕获 Exception，OOM 等 Error 会杀死进程
                             replySafely(result) {
-                                result.success(
-                                    mapOf(
-                                        "ok" to ok,
-                                        "data" to status,
-                                        if (!ok) {
-                                            "error" to mapOf(
-                                                "code" to (status["failureReason"] as? String ?: "INSTALL_FAILED"),
-                                                "message" to (status["message"] ?: "安装未完成"),
-                                                "recoverable" to true,
-                                            )
-                                        } else {
-                                            "message" to "真机安装成功，系统验签通过"
-                                        },
-                                    ),
+                                result.error(
+                                    if (error is OutOfMemoryError) "JVM_OOM" else "install_fatal",
+                                    "${error.javaClass.simpleName}: 堆耗尽或严重错误，安装未完成。等待释放后重试或重启 App 清堆。",
+                                    null,
                                 )
                             }
                         }
@@ -1158,6 +1192,39 @@ class SolabChannel(
         }
         val name = "${source.nameWithoutExtension}_original.apk"
         val target = File(dirFile, name)
+        // B7：_original.apk 是回滚用的原版备份，不能被另一个同名 APK 静默覆盖
+        //（项目「不静默覆盖」原则）。内容相同视为已就绪；不同则报错，除非显式 overwrite=true。
+        val overwrite = arg(call, "overwrite") as? Boolean ?: false
+        if (target.exists() && target.absolutePath != source.absolutePath) {
+            val identical = target.length() == source.length() && run {
+                fun sha(f: File): ByteArray {
+                    val md = java.security.MessageDigest.getInstance("SHA-256")
+                    f.inputStream().use { input ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            md.update(buf, 0, n)
+                        }
+                    }
+                    return md.digest()
+                }
+                sha(target).contentEquals(sha(source))
+            }
+            if (identical) {
+                return mapOf(
+                    "ok" to true,
+                    "outputPath" to target.absolutePath,
+                    "message" to "工作目录里已有相同的原版备份，无需重复复制",
+                )
+            }
+            if (!overwrite) {
+                throw StructuralError(
+                    "target_exists",
+                    "工作目录已存在不同内容的 ${target.name}，为避免覆盖回滚备份已中止。确认要覆盖请传 overwrite=true。",
+                )
+            }
+        }
         source.copyTo(target, overwrite = true)
         return mapOf(
             "ok" to true,
@@ -1219,12 +1286,14 @@ class SolabChannel(
 
     private fun scanSignatureCheck(source: File): List<String> {
         val matched = linkedSetOf<String>()
+        // B5/B20：自动机只建一次（原来每个 dex 重建）
+        val automaton = ApkAhoCorasick(SIGNATURE_CHECK_KEYWORDS)
         withApkZip(source) { zip ->
             zip.entries().asSequence().filterNot { it.isDirectory }
                 .filter { it.name.lowercase(Locale.ROOT).endsWith(".dex") }
                 .forEach { entry ->
                     val hits = zip.getInputStream(entry).use { input ->
-                        ApkAhoCorasick(SIGNATURE_CHECK_KEYWORDS).scanStream(input)
+                        automaton.scanStream(input)
                     }
                     matched += hits
                 }
@@ -2843,6 +2912,15 @@ class SolabChannel(
             }
         }
         val filteredAbis = presentAbis.filterNot { it in keepAbis }.sorted()
+        // B6：keepAbis 为空（或与源包 ABI 无交集）会删光全部 lib/*.so，
+        // 产物能通过完整性校验并可安装，但运行即崩。有库时拒绝这种「删 100%」。
+        if (presentAbis.isNotEmpty() && presentAbis.none { it in keepAbis }) {
+            throw StructuralError(
+                "invalid_args",
+                "keepAbis 未匹配源包任何 ABI（源包含：${presentAbis.sorted().joinToString()}），" +
+                    "继续会删除全部 lib/*.so 导致 APK 运行崩溃。请指定至少一个存在的 ABI。",
+            )
+        }
         val dropPrefixes = filteredAbis.map { "lib/$it/" }
 
         val output = structuralOutput(source, outputName, outputDir)
@@ -3698,13 +3776,15 @@ class SolabChannel(
 
         val temporaryDirectory = Files.createTempDirectory("solab_apk_preview_").toFile()
         try {
+            // B5：自动机只建一次（原来每个 dex 重建）
+            val precheckAutomaton = ApkAhoCorasick(allPatterns)
             withApkZip(source) { zip ->
                 zip.entries().asSequence()
                     .filterNot { it.isDirectory }
                     .filter { it.name.matches(DexIo.classesDexRegex) }
                     .forEach { entry ->
                         // 性能优化：zip 流上先 AC 预检，未命中不落盘不加载 dexlib2。
-                        if (ApkAhoCorasick(allPatterns).scanStream(zip.getInputStream(entry)).isEmpty()) {
+                        if (precheckAutomaton.scanStream(zip.getInputStream(entry)).isEmpty()) {
                             return@forEach
                         }
                         val dex = File(temporaryDirectory, File(entry.name).name)
@@ -3835,8 +3915,11 @@ class SolabChannel(
         // 不能整体 lowercase，否则 L 变 l 生成非法描述符（lcom/x/y;），
         // 定位必然失败。这里先剥掉任意大小写的 L 前缀和 ; 后缀，
         // 再统一拼回大写 L + 小写类名 + ;。
+        // B4：L 前缀只在「描述符形态」（含 / 或以 ; 结尾）下才剥；
+        // launcher.App / LottieView 这类以 l/L 开头的点分类名不是描述符，不能剥首字母。
         var cls = classPart.trim()
-        if (cls.startsWith("l", ignoreCase = true)) cls = cls.substring(1)
+        val isDescriptorForm = cls.contains('/') || cls.endsWith(";")
+        if (isDescriptorForm && cls.startsWith("l", ignoreCase = true)) cls = cls.substring(1)
         if (cls.endsWith(";")) cls = cls.dropLast(1)
         cls = cls.replace('.', '/').lowercase(Locale.ROOT)
         cls = "L$cls;"
@@ -3855,14 +3938,16 @@ class SolabChannel(
         val results = mutableListOf<Map<String, Any>>()
         val temporaryDirectory = Files.createTempDirectory("solab_apk_resolve_").toFile()
         try {
+            // B5：关键词与自动机只算一次（原来每个 dex 重算重建）
+            val targetKeywords = targets.map { it.substringAfter("->", it) }
+            val precheckAutomaton = ApkAhoCorasick(targetKeywords)
             withApkZip(source) { zip ->
                 zip.entries().asSequence()
                     .filterNot { it.isDirectory }
                     .filter { it.name.matches(DexIo.classesDexRegex) }
                     .forEach { entry ->
                         // 性能优化：zip 流上先 AC 预检，未命中不落盘不加载 dexlib2。
-                        val targetKeywords = targets.map { it.substringAfter("->", it) }
-                        if (ApkAhoCorasick(targetKeywords).scanStream(zip.getInputStream(entry)).isEmpty()) {
+                        if (precheckAutomaton.scanStream(zip.getInputStream(entry)).isEmpty()) {
                             return@forEach
                         }
                         val dex = File(temporaryDirectory, File(entry.name).name)
@@ -4188,23 +4273,26 @@ class SolabChannel(
         val configuredPatterns = rules.adAssetFiles.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
         val pkgKeywords = ApkAssetScanner.buildAssetKeywords(rules.sdkPackages)
 
-        // 扫描 DEX 字符串引用（先查引用）
-        val temporaryDirectory = Files.createTempDirectory("solab_apk_asset_").toFile()
-        val dexReferencedAssets = try {
-            val dexFiles = mutableListOf<File>()
-            withApkZip(source) { zip ->
-                zip.entries().asSequence()
-                    .filterNot { it.isDirectory }
-                    .filter { it.name.matches(DexIo.classesDexRegex) }
-                    .forEach { entry ->
-                        val dex = File(temporaryDirectory, File(entry.name).name)
-                        zip.getInputStream(entry).use { input -> dex.outputStream().use(input::copyTo) }
-                        dexFiles.add(dex)
-                    }
+        // B8：DEX 字符串引用扫描要把每个 dex 落盘解析，代价大；改为先按文件名/规则
+        // 找出候选资产，没有候选时整段跳过（结果与原来一致：无候选 = 无可删/无引用）。
+        fun scanDexReferencedAssets(): Set<String> {
+            val tmpDir = Files.createTempDirectory("solab_apk_asset_").toFile()
+            return try {
+                val dexFiles = mutableListOf<File>()
+                withApkZip(source) { zip ->
+                    zip.entries().asSequence()
+                        .filterNot { it.isDirectory }
+                        .filter { it.name.matches(DexIo.classesDexRegex) }
+                        .forEach { entry ->
+                            val dex = File(tmpDir, File(entry.name).name)
+                            zip.getInputStream(entry).use { input -> dex.outputStream().use(input::copyTo) }
+                            dexFiles.add(dex)
+                        }
+                }
+                ApkAssetScanner.collectDexReferencedAssets(dexFiles)
+            } finally {
+                tmpDir.deleteRecursively()
             }
-            ApkAssetScanner.collectDexReferencedAssets(dexFiles)
-        } finally {
-            temporaryDirectory.deleteRecursively()
         }
 
         // 收集候选：匹配 + 引用标记。规则命中（用户明确配置）允许直接删除；
@@ -4229,16 +4317,26 @@ class SolabChannel(
                     }
                     if (!matchedConfigured && !matchedBySdk) return@forEach
 
-                    val isDexReferenced = fileName in dexReferencedAssets || lowerPath in dexReferencedAssets
                     val reason = when {
                         matchedConfigured && matchedBySdk -> "规则命中+SDK关键词"
                         matchedConfigured -> "规则命中"
                         else -> "SDK关键词"
                     }
                     candidates.add(
-                        AssetCandidate(entry.name, relativePath, entry.size, isDexReferenced, matchedConfigured, reason),
+                        AssetCandidate(entry.name, relativePath, entry.size, false, matchedConfigured, reason),
                     )
                 }
+        }
+        if (candidates.isNotEmpty()) {
+            val dexReferencedAssets = scanDexReferencedAssets()
+            for (index in candidates.indices) {
+                val candidate = candidates[index]
+                val lowerPath = candidate.relativePath.lowercase()
+                val fileName = candidate.entryName.substringAfterLast('/').lowercase()
+                if (fileName in dexReferencedAssets || lowerPath in dexReferencedAssets) {
+                    candidates[index] = candidate.copy(referenced = true)
+                }
+            }
         }
         candidates.sortBy { it.relativePath }
 
