@@ -8,5 +8,5 @@ Future<T?> awaitLoadedInRunAsync<T>(Future<T> loaded) =>
     TestWidgetsFlutterBinding.instance.runAsync(() => loaded);
 
 /// Awaits several provider load futures together. See [awaitLoadedInRunAsync].
-Future<List<T?>> awaitAllLoadedInRunAsync<T>(List<Future<T>> loaded) =>
+Future<List<T>?> awaitAllLoadedInRunAsync<T>(List<Future<T>> loaded) =>
     TestWidgetsFlutterBinding.instance.runAsync(() => Future.wait(loaded));
