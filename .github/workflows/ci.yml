@@ -72,4 +72,3 @@ jobs:
       - name: Verify Android
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest :app:compileDebugKotlin
-
