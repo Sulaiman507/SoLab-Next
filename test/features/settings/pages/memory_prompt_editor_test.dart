@@ -10,12 +10,13 @@ import 'package:solab/shared/widgets/tip_icon.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 Future<SettingsProvider> _createSettings() async {
   SharedPreferences.setMockInitialValues({});
   final harness = await createBusinessTestHarness();
   final settings = SettingsProvider(harness.preferences);
-  await settings.loaded;
+  await awaitLoadedInRunAsync(settings.loaded);
   return settings;
 }
 
