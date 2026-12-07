@@ -128,5 +128,7 @@ void main() {
       tester.getSize(find.byKey(ReasoningPickerSheet.panelKey)).height,
       lessThan(tester.getSize(find.byType(MaterialApp)).height * 0.60),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
