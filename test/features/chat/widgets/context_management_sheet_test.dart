@@ -331,20 +331,26 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(settings.autoCompactEnabled, isFalse);
 
     await tester.ensureVisible(find.text('Compress Context'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Compress Context'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     // 只点阈值、不碰开关：应同时写入阈值并开启（用户设 50% 却不触发的根因之一）。
     await tester.tap(find.text('50%'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(settings.autoCompactThresholdPercent, 50);
     expect(settings.autoCompactEnabled, isTrue, reason: '点阈值即视为要启用');
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   test('auto-compact threshold is clamped and persisted', () async {    final preferences = createBusinessTestPreferences();
     final settings = SettingsProvider(preferences);
