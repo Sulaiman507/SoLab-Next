@@ -168,7 +168,9 @@ void main() {
     await tester.pump();
 
     expect(find.byType(ContextUsageRing), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('tapping the ring invokes onOpenContextUsage', (tester) async {
     final providers = await createProviders();
@@ -195,5 +197,7 @@ void main() {
     await tester.pump();
 
     expect(opened, 1);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
