@@ -118,7 +118,8 @@ void main() {
     );
 
     await tester.tap(find.byKey(const ValueKey('open-assistant-sheet')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(CustomBottomSheet), findsNothing);
     expect(find.byKey(ReasoningPickerSheet.panelKey), findsOneWidget);
