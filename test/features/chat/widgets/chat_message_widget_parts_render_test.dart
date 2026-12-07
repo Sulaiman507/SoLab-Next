@@ -196,7 +196,6 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     timeout: const Timeout(Duration(minutes: 2)),
-  ,
     );
   }
 
