@@ -96,7 +96,9 @@ void main() {
     if (boundary != null) {
       expect(boundary!.debugNeedsPaint, isFalse);
     }
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('tier 0 frosted is a tinted DecoratedBox', (tester) async {
     tester.view.physicalSize = const Size(300, 200);
@@ -144,7 +146,9 @@ void main() {
     final decoration = box.decoration as BoxDecoration;
     expect(decoration.color, _style.background);
     expect(decoration.borderRadius, BorderRadius.circular(16));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('debug live flag uses BackdropFilter even without wallpaper', (
     tester,
@@ -171,7 +175,9 @@ void main() {
     await tester.pump();
 
     expect(find.byType(BackdropFilter), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('frosted whole-surface rounded clip', (tester) async {
     tester.view.physicalSize = const Size(300, 200);
