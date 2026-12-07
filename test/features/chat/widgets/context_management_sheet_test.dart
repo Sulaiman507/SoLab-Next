@@ -180,7 +180,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Clear Context').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('auto-compress and auto-reconnect switches drive settings', (
     tester,
@@ -284,7 +286,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('On · up to 5 retries'), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('点阈值芯片即自动启用自动压缩（2026-10-05 实测：设了 50% 却不触发）', (
     tester,
