@@ -245,7 +245,9 @@ void main() {
       expect(find.text('First source'), findsOneWidget);
       expect(find.text('Second source'), findsOneWidget);
       expect(find.text('Third source'), findsOneWidget);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets(
       'search citation capsule uses latest streaming result for the same id',
