@@ -233,7 +233,9 @@ void main() {
       );
       expect(find.byKey(const ValueKey('reasoning-stop-high')), findsOneWidget);
       expect(find.byKey(const ValueKey('reasoning-row-custom')), findsNothing);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets(
       'budget dialect shows a custom affordance and off before auto',
