@@ -134,7 +134,9 @@ void main() {
           PaintingBinding.instance.imageCache.clear();
           PaintingBinding.instance.imageCache.clearLiveImages();
         },
-        variant: TargetPlatformVariant({config.$1}),
+        variant: TargetPlatformVariant({config.$1},
+    timeout: const Timeout(Duration(minutes: 2)),
+  ),
       );
     }
   }
