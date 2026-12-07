@@ -96,7 +96,6 @@ void main() {
       );
     },
     timeout: const Timeout(Duration(minutes: 2)),
-  ,
   );
 
   testWidgets(
@@ -109,7 +108,6 @@ void main() {
       );
     },
     timeout: const Timeout(Duration(minutes: 2)),
-  ,
   );
 }
 
