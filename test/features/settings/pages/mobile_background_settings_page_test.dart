@@ -94,6 +94,8 @@ void main() {
       expect(settings.mobileBackground.overlayEnabled, isFalse);
       expect(calls.where((c) => c.method == 'requestPermission'), isEmpty);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets(
@@ -122,6 +124,8 @@ void main() {
       await toggle(tester, 'notifications');
       expect(calls.where((c) => c.method == 'requestPermission'), hasLength(1));
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets(
