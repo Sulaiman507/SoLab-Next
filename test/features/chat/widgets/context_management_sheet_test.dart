@@ -176,7 +176,8 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     await tester.ensureVisible(find.text('Clear Context'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Clear Context').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -222,7 +223,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     // 主列表三项：压缩上下文 / 清空上下文 / 自动重连。
     // 压缩只有一项——自动压缩并进它的弹窗，不在主列表并排两条（用户 2026-10-02）。
@@ -235,42 +237,52 @@ void main() {
 
     // 点「压缩上下文」→ 弹窗里同时有立即压缩与自动压缩（开关 + 阈值，默认 80%）。
     await tester.ensureVisible(find.text('Compress Context'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Compress Context'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Auto-compress'), findsOneWidget);
     expect(find.text('Trigger threshold'), findsOneWidget);
     expect(find.text('80%'), findsOneWidget);
     expect(settings.autoCompactEnabled, isFalse, reason: '打开弹窗不等于开启');
 
     await tester.tap(find.byType(IosSwitch));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(settings.autoCompactEnabled, isTrue);
     await tester.tap(find.text('60%'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(settings.autoCompactThresholdPercent, 60);
 
     // 关闭弹窗 → 压缩行的说明跟着变。
     await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('auto-compress on · at 60% of window'), findsOneWidget);
 
     // 自动重连同理（默认 3 次）。
     await tester.ensureVisible(find.text('Auto-reconnect'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Auto-reconnect'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Retries'), findsOneWidget);
     expect(find.text('3 times'), findsOneWidget);
     await tester.tap(find.byType(IosSwitch));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(settings.autoRetryOptions.enabled, isTrue);
     expect(settings.autoRetryOptions.maxRetries, 3);
     await tester.tap(find.text('5 times'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(settings.autoRetryOptions.maxRetries, 5);
     await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('On · up to 5 retries'), findsOneWidget);
   });
 
