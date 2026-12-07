@@ -158,7 +158,6 @@ void main() {
       expect(find.byType(IosCheckbox), findsNothing);
     },
     timeout: const Timeout(Duration(minutes: 2)),
-  ,
   );
 
   testWidgets('provider pane can switch between OAuth and API settings', (
