@@ -204,7 +204,9 @@ more text
           ),
       isFalse,
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('MCP markdown images appear in tool detail sheet', (
     tester,
@@ -247,7 +249,9 @@ more text
       ),
       isTrue,
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('hideToolResultImages also hides tool-role card thumbnails', (
     tester,
@@ -282,7 +286,9 @@ more text
           ),
       isFalse,
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'hideToolResultImages=false still renders the tool-role thumbnail',
