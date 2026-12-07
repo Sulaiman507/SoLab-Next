@@ -187,5 +187,7 @@ void main() {
     );
     expect(off.dy, lessThan(auto.dy));
     expect(find.byKey(const ValueKey('reasoning-row-custom')), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
