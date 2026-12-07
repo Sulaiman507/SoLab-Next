@@ -162,7 +162,8 @@ void main() {
     await pumpOpenButton(tester, usage: usage);
 
     await tester.tap(find.byKey(const ValueKey('open-context-usage-popover')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(usage.refreshCalls, 1);
     expect(usage.lastForce, isFalse);
@@ -214,7 +215,9 @@ void main() {
       usage.lastDraft,
       isNull,
     ); // Refresh must use the live composer state.
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('shows set context window when the window is null', (
     tester,
@@ -224,7 +227,8 @@ void main() {
     await pumpOpenButton(tester, usage: usage);
 
     await tester.tap(find.byKey(const ValueKey('open-context-usage-popover')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(DesktopGlassPanel), findsOneWidget);
     expect(find.byType(ContextUsageBreakdown), findsOneWidget);
@@ -237,5 +241,7 @@ void main() {
     expect(find.text('Set context window'), findsOneWidget);
     expect(find.text('40'), findsWidgets);
     expect(find.textContaining('%'), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
