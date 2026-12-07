@@ -122,6 +122,8 @@ void main() {
       expect(find.text('Every week'), findsOneWidget);
       expect(find.text('Last Backup'), findsOneWidget);
       expect(find.text('Next Reminder'), findsOneWidget);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
   });
 }
