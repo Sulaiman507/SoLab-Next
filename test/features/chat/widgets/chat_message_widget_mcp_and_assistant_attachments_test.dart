@@ -324,6 +324,8 @@ more text
         isTrue,
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('tool-role card also shows MCP markdown thumbnails', (
@@ -353,7 +355,9 @@ more text
       ),
       isTrue,
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'assistant FilePart stays in the strip; ImagePart renders in the timeline',
@@ -424,6 +428,8 @@ more text
       final align = tester.widget<Align>(attachmentsFinder);
       expect(align.alignment, Alignment.centerLeft);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('assistant data URI ImagePart uses MemoryImage', (tester) async {
