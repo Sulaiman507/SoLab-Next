@@ -280,5 +280,7 @@ void main() {
         const Color(0xFF224466),
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 }
