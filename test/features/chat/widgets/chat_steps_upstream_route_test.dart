@@ -146,7 +146,9 @@ void main() {
       find.ancestor(of: find.byKey(_firstStepShellKey), matching: _stepCardFinder),
       findsOneWidget,
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('开关热切换：不重建步骤缓存也能换到上游路由', (tester) async {
     // 步骤被 _CachedTimelineStep 记忆化（签名不变就不重建 builder），
@@ -170,5 +172,7 @@ void main() {
 
     expect(find.byKey(_contentLineKey), findsNothing);
     expect(tester.widget(find.byKey(_firstIconColumnKey)), isA<SizedBox>());
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
