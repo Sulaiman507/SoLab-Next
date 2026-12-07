@@ -175,7 +175,8 @@ void main() {
     );
 
     await tester.tap(find.byKey(const ValueKey('open-model-spec-dialog')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(
       find.byKey(const ValueKey('model-spec-edit-dialog')),
@@ -193,6 +194,7 @@ void main() {
     expect(popped, isNull);
 
     await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
   });
 }
