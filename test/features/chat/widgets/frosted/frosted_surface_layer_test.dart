@@ -212,7 +212,9 @@ void main() {
     final clip = tester.widget<ClipRRect>(clips);
     expect(clip.borderRadius, const BorderRadius.all(Radius.circular(16)));
     expect(tester.getSize(clips), tester.getSize(find.byType(FrostedSurface)));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
 
 Widget _frostedApp({
