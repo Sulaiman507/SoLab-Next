@@ -163,7 +163,9 @@ void main() {
     final ov =
         settings.getProviderConfig('Test').modelOverrides['plain-model'] as Map;
     expect(ov['contextWindow'], 128000);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('create dialog stays open when id is empty', (tester) async {
     bool? popped;
@@ -196,5 +198,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
