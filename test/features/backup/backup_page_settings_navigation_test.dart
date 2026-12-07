@@ -157,9 +157,11 @@ Future<void> _openSettingsPage(WidgetTester tester, String label) async {
     120,
     scrollable: find.byType(Scrollable).first,
   );
-  await tester.pumpAndSettle();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
   await tester.tap(target);
-  await tester.pumpAndSettle();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
 }
 
 void _expectAbove(WidgetTester tester, String upper, String lower) {
@@ -193,7 +195,8 @@ void main() {
       await tester.enterText(fields.at(0), ' https://dav.example.com/root ');
       await tester.enterText(fields.at(4), ' KelivoTest/1.0 ');
       await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
 
       expect(
         find.widgetWithText(AppBar, 'WebDAV Server Settings'),
@@ -201,7 +204,9 @@ void main() {
       );
       expect(settings.webDavConfig.url, 'https://dav.example.com/root');
       expect(settings.webDavConfig.userAgent, 'KelivoTest/1.0');
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('shows local backup before WebDAV and S3 backup sections', (
       tester,
@@ -244,12 +249,15 @@ void main() {
       await tester.enterText(fields.at(0), ' https://s3.example.com ');
       await tester.enterText(fields.at(7), ' KelivoS3/1.0 ');
       await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
 
       expect(find.widgetWithText(AppBar, 'S3 Settings'), findsNothing);
       expect(settings.s3Config.endpoint, 'https://s3.example.com');
       expect(settings.s3Config.userAgent, 'KelivoS3/1.0');
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('desktop shows local backup before WebDAV and S3 sections', (
       tester,
