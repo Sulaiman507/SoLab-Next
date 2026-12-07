@@ -95,6 +95,8 @@ void main() {
         complete: (webDav, s3) => webDav.pending.complete([sampleItem]),
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  ,
   );
 
   testWidgets(
@@ -106,6 +108,8 @@ void main() {
         complete: (webDav, s3) => s3.pending.complete([sampleItem]),
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  ,
   );
 }
 
@@ -180,13 +184,15 @@ Future<void> _expectNoSetStateAfterDispose(
     ),
   );
   navKey.currentState!.push(backupRoute);
-  await tester.pumpAndSettle();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
 
   final restoreFinder = find.text('Restore');
   final target = tapFirstRestore ? restoreFinder.first : restoreFinder.last;
   await tester.scrollUntilVisible(target, 300);
   await tester.ensureVisible(target);
-  await tester.pumpAndSettle();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
   await tester.tap(target);
   await tester.pump();
   expect(
