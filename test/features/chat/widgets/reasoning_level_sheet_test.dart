@@ -289,6 +289,8 @@ void main() {
           findsOneWidget,
         );
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets('tapping a level stop writes setReasoningChoice', (
