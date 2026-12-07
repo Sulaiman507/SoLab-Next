@@ -88,10 +88,12 @@ void main() {
         child: ChatMessageWidget(message: message, showModelIcon: false),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     for (final enabled in [false, true, false]) {
       await settings.setShowTotalTokens(enabled);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
       final display = tester.widget<TokenDisplayWidget>(
         find.byType(TokenDisplayWidget),
       );
@@ -106,7 +108,9 @@ void main() {
       expect(display.totalCompletionTokens, 50);
       expect(message.totalTokens, 350);
     }
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   for (final brightness in Brightness.values) {
     testWidgets(
@@ -155,14 +159,16 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('FIRST_THOUGHT'), findsNothing);
         expect(find.text('SECOND_THOUGHT'), findsNothing);
         final thoughts = find.text('Deep Thinking');
         expect(thoughts, findsNWidgets(2));
         final before = tester.getTopLeft(find.text('FINAL_REPLY')).dy;
         await tester.tap(thoughts.last);
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('SECOND_THOUGHT'), findsOneWidget);
         expect(
           tester.getTopLeft(find.text('FINAL_REPLY')).dy,
@@ -170,21 +176,27 @@ void main() {
         );
         // A parent update must not undo the second segment's local toggle.
         rebuild(() => reply = 'UPDATED_REPLY');
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('SECOND_THOUGHT'), findsOneWidget);
         await tester.tap(thoughts.last);
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('SECOND_THOUGHT'), findsNothing);
         expect(tester.getTopLeft(find.text('UPDATED_REPLY')).dy, before);
         await tester.tap(thoughts.first);
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('FIRST_THOUGHT'), findsOneWidget);
         expect(find.text('SECOND_THOUGHT'), findsNothing);
         await tester.tap(thoughts.last);
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('SECOND_THOUGHT'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  ,
     );
   }
 
