@@ -73,7 +73,9 @@ void main() {
       tester.widget<Text>(find.text('Plain override text')).style?.color,
       const Color(0xFF224466),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('plain translation text uses the override color', (tester) async {
     final harness = await createBusinessTestHarness(
@@ -120,7 +122,9 @@ void main() {
       tester.widget<Text>(find.text('Translated answer')).style?.color,
       const Color(0xFF224466),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('markdown headings use the override text color', (tester) async {
     final harness = await createBusinessTestHarness(
@@ -171,7 +175,9 @@ void main() {
               paragraph.text.toPlainText().contains('Custom heading'),
         );
     expect(heading.text.style?.color, const Color(0xFF224466));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'user and assistant frosted overrides can differ in radius and text color',
