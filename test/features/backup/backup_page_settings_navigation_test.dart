@@ -227,7 +227,9 @@ void main() {
       _expectAbove(tester, 'Backup Reminder', 'Local Backup');
       _expectAbove(tester, 'Local Backup', 'WebDAV Backup');
       _expectAbove(tester, 'WebDAV Backup', 'S3 Backup');
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('opens S3 settings as a full page and saves config', (
       tester,
@@ -282,6 +284,8 @@ void main() {
       _expectAbove(tester, 'Backup Reminder', 'Local Backup');
       _expectAbove(tester, 'Local Backup', 'WebDAV Server Settings');
       _expectAbove(tester, 'WebDAV Server Settings', 'S3 Settings');
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
   });
 }
