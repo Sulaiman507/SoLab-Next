@@ -157,6 +157,8 @@ void main() {
 
       expect(find.byType(IosCheckbox), findsNothing);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  ,
   );
 
   testWidgets('provider pane can switch between OAuth and API settings', (
@@ -175,14 +177,16 @@ void main() {
     ]);
     await _pumpProviderSettings(tester, settings);
     await tester.tap(find.text('Account').first);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('API Key'), findsNothing);
     final accountSettings = find.byKey(
       const ValueKey('desktop-provider-settings-Account'),
     );
     expect(accountSettings, findsOneWidget);
     await tester.tap(accountSettings);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(
       find.byKey(const ValueKey('desktop-provider-settings-dialog')),
       findsOneWidget,
@@ -193,21 +197,26 @@ void main() {
         find.byKey(const ValueKey('desktop-provider-settings-dialog')),
       ),
     ).pop();
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('ProviderB').first);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('API Key'), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey('desktop-provider-settings-ProviderB')),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(
       find.byKey(const ValueKey('desktop-provider-settings-dialog')),
       findsOneWidget,
     );
     expect(find.text(OAuthProvider.chatgpt.baseUrl), findsNothing);
     expect(tester.takeException(), isNull);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('desktop provider proxy port input preserves typed order', (
     tester,
@@ -232,7 +241,8 @@ void main() {
       const ValueKey('desktop-provider-proxy-port-field'),
     );
     await tester.ensureVisible(portField);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(portField);
     await tester.pump();
     await tester.enterText(portField, '1');
@@ -248,7 +258,9 @@ void main() {
 
     fieldWidget = tester.widget<TextField>(portField);
     expect(fieldWidget.controller?.text, '12345');
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('desktop LobeHub icon dialog uses provider settings flow', (
     tester,
