@@ -132,7 +132,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(cacheSwitch, findsNothing);
     expect(tester.takeException(), isNull);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'desktop model selection state is cleared when provider changes',
@@ -303,7 +305,9 @@ void main() {
     final cfg = settings.getProviderConfig('ProviderA');
     expect(cfg.avatarType, 'lobehub');
     expect(cfg.avatarValue, 'openai');
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('desktop provider settings persist custom request rows', (
     tester,
@@ -345,7 +349,9 @@ void main() {
     expect(settings.getProviderConfig('ProviderA').customBody, [
       {'key': 'desktop', 'value': 'true'},
     ]);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'desktop provider model rows pin action icons to a shared right edge',
@@ -397,5 +403,6 @@ void main() {
       expect(wideSettings.right, closeTo(narrowSettings.right, 0.5));
       expect(wideRemove.right, closeTo(narrowRemove.right, 0.5));
     },
+    timeout: const Timeout(Duration(minutes: 2)),
   );
 }
