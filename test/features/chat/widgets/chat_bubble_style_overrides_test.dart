@@ -16,6 +16,7 @@ import 'package:solab/features/chat/widgets/frosted/frosted_surface.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +27,7 @@ void main() {
     final harness = await createBusinessTestHarness(
       initial: {'display_chat_message_background_style_v1': 'frosted'},
     );
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setEnableAssistantMarkdown(false);
     await settings.setChatBubbleStyleOverrides(
@@ -81,7 +82,7 @@ void main() {
     final harness = await createBusinessTestHarness(
       initial: {'display_chat_message_background_style_v1': 'solid'},
     );
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setEnableAssistantMarkdown(false);
     await settings.setChatBubbleStyleOverrides(
@@ -130,7 +131,7 @@ void main() {
     final harness = await createBusinessTestHarness(
       initial: {'display_chat_message_background_style_v1': 'solid'},
     );
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setChatBubbleStyleOverrides(
       const ChatBubbleStyleOverrides(textArgbLight: 0xFF224466),
@@ -185,7 +186,7 @@ void main() {
       final harness = await createBusinessTestHarness(
         initial: {'display_chat_message_background_style_v1': 'frosted'},
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setEnableAssistantMarkdown(false);
       await settings.setEnableUserMarkdown(false);
