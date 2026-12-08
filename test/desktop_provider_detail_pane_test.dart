@@ -12,12 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> _waitForSettingsLoad() async {
-  for (var i = 0; i < 25; i++) {
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-  }
-}
-
 ProviderConfig _providerConfig(String id) {
   return ProviderConfig(
     id: id,
@@ -62,10 +56,20 @@ Widget _harness(
 Future<SettingsProvider> _buildSettings(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues(const {});
   final settings = SettingsProvider(createBusinessTestPreferences());
-  await tester.runAsync(_waitForSettingsLoad);
-  await settings.setProviderConfig('ProviderA', _providerConfig('ProviderA'));
-  await settings.setProviderConfig('ProviderB', _providerConfig('ProviderB'));
-  await settings.setProvidersOrder(const ['ProviderA', 'ProviderB']);
+  // Hang root cause: SettingsProvider load and persistence writes run on
+  // real async (drift/SQLite + secure storage) inside the test's FakeAsync
+  // zone, so awaiting them directly stalls. Run each on the real event loop
+  // via tester.runAsync instead of a fixed delay.
+  await tester.runAsync(() => settings.loaded);
+  await tester.runAsync(
+    () => settings.setProviderConfig('ProviderA', _providerConfig('ProviderA')),
+  );
+  await tester.runAsync(
+    () => settings.setProviderConfig('ProviderB', _providerConfig('ProviderB')),
+  );
+  await tester.runAsync(
+    () => settings.setProvidersOrder(const ['ProviderA', 'ProviderB']),
+  );
   return settings;
 }
 
