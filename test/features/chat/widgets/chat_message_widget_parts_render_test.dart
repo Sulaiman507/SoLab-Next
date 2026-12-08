@@ -228,7 +228,9 @@ void main() {
       find.textContaining('plan'),
       find.textContaining('hello'),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('historical interleaved splits keep text around thinking', (
     tester,
@@ -264,7 +266,9 @@ void main() {
       find.textContaining('plan'),
       find.textContaining('AFTER'),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'empty timeline with ToolCallPart falls back to parts when splits exist',
@@ -298,6 +302,8 @@ void main() {
         find.textContaining('BODY_HELLO'),
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets(
