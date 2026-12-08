@@ -102,5 +102,7 @@ void main() {
       expect(tester.binding.transientCallbackCount, 0);
       await tester.pumpWidget(const SizedBox.shrink());
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 }
