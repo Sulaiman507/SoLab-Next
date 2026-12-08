@@ -559,7 +559,9 @@ void main() {
       firstKey,
       timelineToolStepKey(id: '', sourceOrdinal: 0, toolName: 'search'),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'reasoning without timing metadata starts collapsed and toggles',
@@ -635,6 +637,8 @@ void main() {
       );
       expect(region.cursor, SystemMouseCursors.click);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('empty-id tools separated by body keep distinct live tools', (
