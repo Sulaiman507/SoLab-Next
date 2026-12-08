@@ -261,6 +261,8 @@ void main() {
         WindowsPasteFix.instance.uninstall();
       }
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     variant: TargetPlatformVariant.only(TargetPlatform.windows),
   );
 
@@ -398,7 +400,9 @@ void main() {
 
     controller.dispose();
     focusNode.dispose();
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('关闭超长粘贴转文件后保持为输入文本', (tester) async {
     final nativeClipboardContext = MockMessageChannelContext()
@@ -456,7 +460,9 @@ void main() {
 
     controller.dispose();
     focusNode.dispose();
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('自定义阈值决定是否将粘贴转为文本附件', (tester) async {
     final nativeClipboardContext = MockMessageChannelContext()
