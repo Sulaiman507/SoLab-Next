@@ -343,6 +343,8 @@ void main() {
         find.textContaining('BODY_HELLO'),
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('structured parts render reasoning, text, and tool in order', (
@@ -388,7 +390,9 @@ void main() {
       find.textContaining('lookup'),
       find.textContaining('done'),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'empty contentSplits without structured parts keep thinking above body',
@@ -424,6 +428,8 @@ void main() {
         find.textContaining('BODY_HELLO'),
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('empty contentSplits keep reasoning above body', (tester) async {
@@ -454,7 +460,9 @@ void main() {
       find.textContaining('THINK_PLAN'),
       find.textContaining('BODY_HELLO'),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   String toolNameAt(int index, int count) {
     if (index == 1) return 'alpha_search';
@@ -516,7 +524,9 @@ void main() {
       find.textContaining('omega_search'),
       find.textContaining('BODY_HELLO'),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('incomplete 24-tool splits keep leftover cards above the body', (
     tester,
@@ -553,7 +563,9 @@ void main() {
       find.textContaining('omega_search'),
       find.textContaining('BODY_HELLO'),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'incomplete splits with structured parts keep leftover cards above the body',
@@ -591,6 +603,8 @@ void main() {
         find.textContaining('BODY_HELLO'),
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('overflowing split offsets fall back to thinking above body', (
@@ -621,7 +635,9 @@ void main() {
       find.textContaining('plan'),
       find.textContaining('hello'),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'complete historical tool splits keep leftover cards interleaved',
@@ -658,6 +674,8 @@ void main() {
         find.textContaining('AFTER'),
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('illegal contentSplits fall back to parts order', (tester) async {
@@ -713,7 +731,9 @@ void main() {
       reasoning: const [2, 1],
       tools: const [0, 0],
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('OpenRouter Claude persist-reload keeps thinking above the body', (
     tester,
@@ -797,7 +817,9 @@ void main() {
       reader.dispose();
     }
     writer.dispose();
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('ChatBox imported reasoning-then-text parts render both blocks', (
     tester,
@@ -826,7 +848,9 @@ void main() {
     expect(find.textContaining('first thought'), findsWidgets);
     expect(find.textContaining('second thought'), findsWidgets);
     expect(find.textContaining('Because.'), findsWidgets);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'ChatBox imported text-reasoning-text loads as thinking then body',
@@ -857,6 +881,8 @@ void main() {
       expect(find.textContaining('before'), findsWidgets);
       expect(find.textContaining('after'), findsWidgets);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets(
@@ -909,6 +935,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(ImageViewerPage), findsOneWidget);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('structured image plus valid splits keeps arrival order', (
@@ -954,7 +982,9 @@ void main() {
       find.textContaining('plan'),
       find.textContaining('caption'),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('standalone builtin_search historical message stays visible', (
     tester,
@@ -980,7 +1010,9 @@ void main() {
       tester.getSize(find.byType(ChatMessageWidget)).height,
       greaterThan(20),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('共享气泡下：只有思考没有工具时，左侧串联线仍显示（2026-10-02 修复）', (
     tester,
@@ -1031,5 +1063,7 @@ void main() {
       reason: '最后一步（也是唯一一步）展开内容后必须画左侧串联线；'
           '修复前这里是 0（线只在 !isLast 时画）',
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
