@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 const _tinyPngDataUri =
     'data:image/png;base64,'
@@ -41,7 +42,7 @@ Widget _harness(Widget child, {SettingsProvider? settings}) {
     providers: [
       ChangeNotifierProvider(
         create: (_) =>
-            settings ?? SettingsProvider(createBusinessTestPreferences()),
+            settings ?? SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       ),
       ChangeNotifierProvider(
         create: (_) =>
@@ -162,7 +163,7 @@ more text
   testWidgets('hideToolResultImages suppresses MCP thumbnails under the card', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setHideToolResultImages(true);
 
@@ -258,7 +259,7 @@ more text
   testWidgets('hideToolResultImages also hides tool-role card thumbnails', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setHideToolResultImages(true);
 
@@ -295,7 +296,7 @@ more text
   testWidgets(
     'hideToolResultImages=false still renders the tool-role thumbnail',
     (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setHideToolResultImages(false);
 
@@ -782,7 +783,7 @@ more text
   testWidgets(
     'hideToolResultImages hides card images but detail still shows them',
     (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setHideToolResultImages(true);
 
