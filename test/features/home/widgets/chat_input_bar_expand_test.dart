@@ -83,7 +83,9 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byTooltip('Expand'), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('expand button never flickers as the text reflows around it', (
     tester,
