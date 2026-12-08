@@ -14,6 +14,7 @@ import 'package:solab/features/home/services/ask_user_interaction_service.dart';
 import 'package:solab/features/home/services/tool_approval_service.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 上游壳在展开内容左侧画的串联线（默认路由 2026-09-14 已按用户要求删除）。
 const ValueKey<String> _contentLineKey = ValueKey(
@@ -38,7 +39,7 @@ final Finder _stepCardFinder = find.byWidgetPredicate(
 );
 
 Future<SettingsProvider> _settings({required bool sharedBubble}) async {
-  final settings = SettingsProvider(createBusinessTestPreferences());
+  final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await awaitLoadedInRunAsync(settings.loaded);
   // 2026-09-21 的持久化修复（893bb062）之后，该开关的读与写都走业务存储
   // （BusinessPreferences）；再往 localInitial（旧 SharedPreferences 通道）里
