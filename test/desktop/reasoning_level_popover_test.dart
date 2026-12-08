@@ -12,6 +12,7 @@ import 'package:solab/desktop/reasoning_level_popover.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/effort_slider.dart';
 import '../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ProviderConfig _effortConfig() {
   return ProviderConfig(
@@ -117,7 +118,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final config = _effortConfig();
     await settings.setProviderConfig(config.id, config);
@@ -162,7 +163,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final config = _budgetConfig();
     await settings.setProviderConfig(config.id, config);
