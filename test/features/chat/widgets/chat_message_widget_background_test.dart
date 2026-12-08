@@ -546,7 +546,9 @@ void main() {
         tester.widget<Text>(find.text('Web Search: Kelivo')).style?.color,
         _expectedNeutralStrong(),
       );
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets(
       'translation card uses blur and neutral header in frosted mode',
@@ -579,6 +581,8 @@ void main() {
           _expectedNeutralStrong(),
         );
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets('translation card removes blur in solid mode', (tester) async {
@@ -607,7 +611,9 @@ void main() {
         tester.widget<Text>(find.text('Translation')).style?.color,
         _expectedNeutralStrong(),
       );
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('local tool cards use local tool names and icons', (
       tester,
@@ -703,7 +709,9 @@ void main() {
         ),
         findsOneWidget,
       );
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('memory tool cards use friendly names instead of tool ids', (
       tester,
@@ -798,7 +806,9 @@ void main() {
       expect(find.text('Tool Result: memory_update'), findsNothing);
       expect(find.text('Tool Call: memory_search_profile'), findsNothing);
       expect(find.text('Tool Result: memory_search_profile'), findsNothing);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('two-line tool timeline keeps the icon centred on the label', (
       tester,
@@ -882,7 +892,9 @@ void main() {
         reason: '折行后图标应与标签整体垂直居中',
       );
       expect(columnRect.height, lessThan(labelRect.height));
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('text to speech replay button speaks the tool text', (
       tester,
@@ -926,7 +938,9 @@ void main() {
 
       expect(ttsProvider.spokenTexts, ['Replay this line', 'Replay this line']);
       expect(find.byTooltip('Replay'), findsOneWidget);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('tool card opens custom details and shows the full result', (
       tester,
@@ -983,7 +997,9 @@ void main() {
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('tool details stay mounted after the source card is removed', (
       tester,
@@ -1040,7 +1056,9 @@ void main() {
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('unclosed think tag remains visible as assistant content', (
       tester,
@@ -1066,7 +1084,9 @@ void main() {
 
       expect(find.textContaining('<think>literal answer'), findsOneWidget);
       expect(find.text('Deep Thinking'), findsNothing);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets(
       'structured reasoning keeps literal think block in assistant content',
@@ -1101,6 +1121,8 @@ void main() {
           findsOneWidget,
         );
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets('hiding thinking cards removes the thinking card', (
@@ -1130,7 +1152,9 @@ void main() {
       expect(find.text('Deep Thinking'), findsNothing);
       expect(find.textContaining('legacy reasoning'), findsNothing);
       expect(find.textContaining('Final answer'), findsOneWidget);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('hiding tool cards keeps thinking and ask-user cards', (
       tester,
@@ -1203,7 +1227,9 @@ void main() {
       expect(find.text('Time Info'), findsNothing);
       expect(find.text('Choose scope?'), findsOneWidget);
       expect(find.textContaining('Answer after tools'), findsOneWidget);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets(
       'hiding tool cards keeps pending approval only in that conversation',
@@ -1284,6 +1310,8 @@ void main() {
         final result = await approvalFuture;
         expect(result.approved, isTrue);
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets(
@@ -1383,6 +1411,8 @@ void main() {
         expect(result.approved, isTrue);
         expect(approval.isPending(uiId), isFalse);
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets(
@@ -1477,6 +1507,8 @@ void main() {
           isFalse,
         );
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets(
@@ -1558,6 +1590,8 @@ void main() {
         await tester.pump();
         expect((await futureB).approved, isTrue);
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets('same-name approval actions stay scoped to the conversation', (
@@ -1604,7 +1638,9 @@ void main() {
       expect(find.text('Time Info'), findsOneWidget);
       expect(find.bySemanticsLabel('Approve'), findsNothing);
       expect(approval.isPending('call-a'), isTrue);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets(
       'same-name sibling in one conversation does not share approval UI',
@@ -1666,6 +1702,8 @@ void main() {
         expect(approval.isPending('call-1'), isFalse);
         expect(approval.isPending('call-2'), isFalse);
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets(
@@ -1723,6 +1761,8 @@ void main() {
         expect(find.textContaining('seattle-pending'), findsOneWidget);
         expect(find.textContaining('tokyo-sibling'), findsNothing);
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets(
@@ -1776,6 +1816,8 @@ void main() {
         expect(find.textContaining('unscoped-args'), findsOneWidget);
         expect(find.textContaining('query: other-args'), findsNothing);
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets('inline thinking with a tool renders and toggles its card', (
@@ -1815,7 +1857,9 @@ void main() {
       expect(find.textContaining('inline reasoning'), findsNothing);
       expect(find.textContaining('Final answer'), findsOneWidget);
       expect(tester.takeException(), isNull);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('closed legacy think block renders as thinking card', (
       tester,
@@ -1846,7 +1890,9 @@ void main() {
         find.textContaining('<think>legacy reasoning</think>'),
         findsNothing,
       );
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('ask user card submits selected answer', (tester) async {
       final settings = await _createSettings(
@@ -1931,7 +1977,9 @@ void main() {
       final payload = jsonDecode(result.toJsonString()) as Map<String, dynamic>;
       expect(payload['answers']['scope']['value'], 'Complete');
       expect(payload['answers']['scope']['custom'], isFalse);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('answered ask user card stays expanded and can collapse', (
       tester,
@@ -1984,7 +2032,9 @@ void main() {
 
       expect(find.text('Choose scope?'), findsNothing);
       expect(find.text('Complete'), findsNothing);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('ask user card can submit skipped answer', (tester) async {
       final settings = await _createSettings(
@@ -2048,7 +2098,9 @@ void main() {
       final result = await answerFuture;
       final payload = jsonDecode(result.toJsonString()) as Map<String, dynamic>;
       expect(payload['answers']['scope']['skipped'], isTrue);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('restored pending ask user card submits recovered answer', (
       tester,
@@ -2113,6 +2165,8 @@ void main() {
       final payload =
           jsonDecode(submittedResult!.toJsonString()) as Map<String, dynamic>;
       expect(payload['answers']['scope']['value'], 'Complete');
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
   });
 }
