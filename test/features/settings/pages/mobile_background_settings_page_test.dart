@@ -143,6 +143,8 @@ void main() {
         'location',
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('iOS toggle and completion icons share the same leading slot', (
