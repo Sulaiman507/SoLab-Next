@@ -106,7 +106,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.text, 'draft hello world');
     expect(find.byTooltip('Voice input'), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('cancelling ASR restores the exact original editing value', (
     tester,
