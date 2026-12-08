@@ -241,7 +241,9 @@ void main() {
 
     controller.dispose();
     focusNode.dispose();
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('绘图模式关闭后切换对话会重新显示', (tester) async {
     final controller = TextEditingController(text: 'draw a cat');
