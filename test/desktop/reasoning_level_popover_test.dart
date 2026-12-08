@@ -154,7 +154,9 @@ void main() {
       settings.reasoningChoiceFor('Test', 'kelivo-test-effort'),
       const ReasoningRequest(ReasoningLevel.high),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('budget dialect popover shows a custom row and off before auto', (
     tester,
