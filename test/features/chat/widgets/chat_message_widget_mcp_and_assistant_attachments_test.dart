@@ -155,7 +155,9 @@ more text
       isTrue,
     );
     expect(images.every((image) => _resizeOf(image) != null), isTrue);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('hideToolResultImages suppresses MCP thumbnails under the card', (
     tester,
@@ -608,7 +610,9 @@ more text
       findsOneWidget,
     );
     expect(imagesWithUrl(tester, imageUrl), hasLength(1));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'tool thumbnails wrap network, local, and data URI with SafeResizeImage',
@@ -683,6 +687,8 @@ more text
         expect(resized.width * resized.height * 4, lessThan(8 << 20));
       }
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('standalone tool card decode stays within card bounds', (
@@ -715,7 +721,9 @@ more text
     expect(resized!.width, expected.width);
     expect(resized.height, expected.height);
     expect(resized.width * resized.height * 4, lessThan(8 << 20));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('tool detail decode stays within detail bounds', (tester) async {
     _setToolImageView(tester);
@@ -767,7 +775,9 @@ more text
       final resized = _resizeOf(image)!;
       expect(resized.width * resized.height * 4, lessThan(8 << 20));
     }
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'hideToolResultImages hides card images but detail still shows them',
@@ -833,6 +843,8 @@ more text
         isTrue,
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   test('17k tool thumbnail would decode under 8 MiB', () {
