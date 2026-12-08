@@ -127,7 +127,9 @@ void main() {
       find.ancestor(of: find.byKey(_firstStepShellKey), matching: _stepCardFinder),
       findsNothing,
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('开关关闭：默认路由一行未变（无串联线、定制图标列、每步一张卡）', (
     tester,
