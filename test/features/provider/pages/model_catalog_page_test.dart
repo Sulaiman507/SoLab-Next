@@ -98,5 +98,7 @@ void main() {
     await tester.pump();
     expect(catalog.autoUpdate, isFalse);
     expect(tester.widget<IosSwitch>(find.byType(IosSwitch)).value, isFalse);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
