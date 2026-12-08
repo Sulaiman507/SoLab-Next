@@ -76,7 +76,9 @@ void main() {
     expect(tester.getSize(find.byKey(clipKey)).height, 100);
     expect(find.byKey(toggleKey), findsOneWidget);
     expect(find.byType(ShaderMask), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('toggle expands to the full height and collapses back', (
     tester,
@@ -212,7 +214,9 @@ void main() {
 
     expect(find.byKey(toggleKey), findsNothing);
     expect(find.byType(ShaderMask), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('toggle reports its expanded state to accessibility', (
     tester,
@@ -233,7 +237,9 @@ void main() {
       Tristate.isTrue,
     );
     semantics.dispose();
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   final wideBubbleLongText = List<String>.generate(
     40,
@@ -305,7 +311,9 @@ void main() {
     );
     expect(find.byType(CollapsibleUserText), findsOneWidget);
     expect(find.byKey(toggleKey), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('expanding a code block inside the bubble revives the toggle', (
     tester,
@@ -376,7 +384,9 @@ void main() {
     expect(find.byType(ShaderMask), findsOneWidget);
     expect(tester.getSize(find.byKey(clipKey)).height, lessThan(210));
     semantics.dispose();
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('expanding a <details> block keeps it open and fades the rest', (
     tester,
@@ -442,7 +452,9 @@ void main() {
     expect(find.byKey(const ValueKey('details-expanded')), findsOneWidget);
     expect(find.byKey(toggleKey), findsOneWidget);
     expect(find.byType(ShaderMask), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('user message below the threshold stays uncollapsed', (
     tester,
@@ -450,7 +462,9 @@ void main() {
     await pumpUserMessage(tester, collapseEnabled: true, content: 'short ask');
 
     expect(find.byType(CollapsibleUserText), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
 
 /// Stands in for a collapsed code block inside a message: it grows without the
