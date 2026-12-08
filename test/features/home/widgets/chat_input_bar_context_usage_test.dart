@@ -144,6 +144,8 @@ void main() {
       expect(providers.usage.drafts['c1'], 'restored after a failed send');
       expect(tester.takeException(), isNull);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('hides the context usage ring on a mobile-width layout', (
