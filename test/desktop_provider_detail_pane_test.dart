@@ -1,5 +1,6 @@
 import 'package:solab/core/models/provider_oauth.dart';
 import "support/business_test_harness.dart";
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 import 'package:solab/core/providers/assistant_provider.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/desktop/desktop_settings_page.dart';
@@ -55,21 +56,17 @@ Widget _harness(
 
 Future<SettingsProvider> _buildSettings(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues(const {});
-  final settings = SettingsProvider(createBusinessTestPreferences());
-  // Hang root cause: SettingsProvider load and persistence writes run on
-  // real async (drift/SQLite + secure storage) inside the test's FakeAsync
-  // zone, so awaiting them directly stalls. Run each on the real event loop
-  // via tester.runAsync instead of a fixed delay.
-  await tester.runAsync(() => settings.loaded);
-  await tester.runAsync(
-    () => settings.setProviderConfig('ProviderA', _providerConfig('ProviderA')),
+  // Hang root cause (proven by local repro): the default secrets backend hits
+  // the unmocked flutter_secure_storage channel, whose reply never arrives in
+  // tests, so settings.loaded never completes. Inject the in-memory backend.
+  final settings = SettingsProvider(
+    createBusinessTestPreferences(),
+    secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
   );
-  await tester.runAsync(
-    () => settings.setProviderConfig('ProviderB', _providerConfig('ProviderB')),
-  );
-  await tester.runAsync(
-    () => settings.setProvidersOrder(const ['ProviderA', 'ProviderB']),
-  );
+  await settings.loaded;
+  await settings.setProviderConfig('ProviderA', _providerConfig('ProviderA'));
+  await settings.setProviderConfig('ProviderB', _providerConfig('ProviderB'));
+  await settings.setProvidersOrder(const ['ProviderA', 'ProviderB']);
   return settings;
 }
 
