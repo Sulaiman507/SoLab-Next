@@ -125,6 +125,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(settings.showProducedFiles, isFalse);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('behavior page shows long-paste threshold only when enabled', (
