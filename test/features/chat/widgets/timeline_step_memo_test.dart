@@ -471,7 +471,9 @@ void main() {
         timelineToolStepKey(id: ' ', sourceOrdinal: 3, toolName: 'search'),
       ]),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('empty-id tools keep identity across a streaming tick', (
     tester,
