@@ -11,11 +11,12 @@ import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 Future<SettingsProvider> _createSettings() async {
   SharedPreferences.setMockInitialValues({});
   final harness = await createBusinessTestHarness();
-  final settings = SettingsProvider(harness.preferences);
+  final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await awaitLoadedInRunAsync(settings.loaded);
   return settings;
 }
