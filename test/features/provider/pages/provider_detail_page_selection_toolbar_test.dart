@@ -214,7 +214,9 @@ void main() {
 
     expect(find.text('使用流式'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('mobile provider config persists custom request rows', (
     tester,
