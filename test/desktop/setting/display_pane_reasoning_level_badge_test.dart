@@ -9,12 +9,13 @@ import 'package:solab/shared/widgets/ios_switch.dart';
 
 import '../../support/business_test_harness.dart';
 import '../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   testWidgets('desktop chat item display toggles reasoning level badge', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     await awaitLoadedInRunAsync(settings.loaded);
     tester.view.physicalSize = const Size(1400, 900);
