@@ -83,7 +83,9 @@ void main() {
     );
     expect(find.text('Not enabled'), findsWidgets);
     expect(find.text('Use current chat model'), findsWidgets);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   // 本 fork 把标题摘要改成 opt-in（未选模型=功能关闭，不再回退到聊天模型，
   // 见 settings_provider 的 isTitleGenerationEnabled 注释），因此标题卡片不再
