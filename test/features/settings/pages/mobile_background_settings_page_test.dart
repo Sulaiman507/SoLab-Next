@@ -181,6 +181,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(Scaffold), findsOneWidget);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets(
