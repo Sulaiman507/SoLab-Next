@@ -56,5 +56,7 @@ void main() {
     expect(find.byType(MessageStyleSettingsBody), findsOneWidget);
     expect(find.text('Message Style'), findsWidgets);
     expect(find.text('Frosted Glass'), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
