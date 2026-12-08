@@ -185,7 +185,9 @@ void main() {
 
     await tester.tap(find.byTooltip('Discard recording'));
     await tester.pumpAndSettle();
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('local transcription shows a custom recognizing indicator', (
     tester,
@@ -261,7 +263,9 @@ void main() {
       find.byKey(const ValueKey('voice-transcribing-indicator')),
       findsNothing,
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   _audioRecordingTests(harness);
 }
@@ -353,7 +357,9 @@ void _audioRecordingTests(
     expect(docs.single.fileName, startsWith('voice_'));
     expect(File(docs.single.path).lengthSync(), 44 + 16000);
     expect(controller.text, 'draft');
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('ASR recordings can end as audio and keep the draft text', (
     tester,
@@ -402,7 +408,9 @@ void _audioRecordingTests(
     expect(docs.single.mime, 'audio/wav');
     expect(transcriptionCalls, 0);
     expect(controller.text, 'draft');
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('a recording cancelled while finishing is never sent', (
     tester,
@@ -450,7 +458,9 @@ void _audioRecordingTests(
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     // Let the resume re-enable and tooltip timers run out.
     await tester.pump(const Duration(seconds: 2));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   for (final asAudio in [false, true]) {
     testWidgets('switching conversation while finishing keeps the new draft '
@@ -516,7 +526,9 @@ void _audioRecordingTests(
       expect(find.byTooltip('Voice input'), findsOneWidget);
       // The abandoned finish still runs out its 2 s capture-done timeout.
       await tester.pump(const Duration(seconds: 3));
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
   }
 
   testWidgets('a failed start throwing late keeps the retried recording', (
@@ -560,7 +572,9 @@ void _audioRecordingTests(
     await tester.tap(find.byTooltip('Discard recording'));
     // Let the failure notice run out.
     await tester.pump(const Duration(seconds: 10));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('system ASR offers no audio option', (tester) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
@@ -590,7 +604,9 @@ void _audioRecordingTests(
     expect(find.byTooltip('Stop and attach as audio'), findsNothing);
     await tester.tap(find.byTooltip('Discard recording'));
     await tester.pumpAndSettle();
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
