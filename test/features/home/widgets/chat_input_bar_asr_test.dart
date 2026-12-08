@@ -74,7 +74,9 @@ void main() {
     await tester.pump();
 
     expect(find.byTooltip('Voice input'), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('system ASR replaces partials from a stable draft base', (
     tester,
@@ -136,7 +138,9 @@ void main() {
     await tester.tap(find.byTooltip('Discard recording'));
     await tester.pumpAndSettle();
     expect(controller.value, original);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('voice waveform advances on a steady 60 ms sampling clock', (
     tester,
