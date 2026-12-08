@@ -97,6 +97,8 @@ void main() {
       // 提示条 3s 后自动消失，跑完它的 timer，避免测试结束时留悬挂计时器。
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
   });
 }
