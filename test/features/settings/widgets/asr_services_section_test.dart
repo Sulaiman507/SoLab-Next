@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +28,7 @@ void main() {
   testWidgets('ASR add editor uses the voice-service component vocabulary', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final fixture = _ModelManagerFixture.create();
     addTearDown(fixture.dispose);
 
@@ -68,7 +69,7 @@ void main() {
   testWidgets('offline model editor uses one icon-free model list', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final fixture = _ModelManagerFixture.create();
     addTearDown(fixture.dispose);
 
@@ -101,7 +102,7 @@ void main() {
   testWidgets(
     'legacy MiMo default is shortened without changing custom names',
     (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.setAsrServices([
         MimoAsrOptions(id: 'legacy-mimo', name: 'MiMo Speech Recognition'),
         MimoAsrOptions(id: 'custom-mimo', name: 'MiMo Speech Recognition Pro'),
@@ -124,7 +125,7 @@ void main() {
   testWidgets('editing Step and MiMo keeps advanced values not shown in UI', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.setAsrServices([
       StepAsrOptions(
         id: 'step-test',
@@ -178,7 +179,7 @@ void main() {
   testWidgets(
     'editing OpenAI and DashScope keeps advanced values not shown in UI',
     (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.setAsrServices([
         OpenAiRealtimeAsrOptions(
           id: 'openai-test',
@@ -235,7 +236,7 @@ void main() {
   testWidgets('desktop ASR editor reuses the custom TTS-style selector', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final fixture = _ModelManagerFixture.create();
     addTearDown(fixture.dispose);
 
@@ -267,7 +268,7 @@ void main() {
   testWidgets('mobile reorders speech recognition after a long press', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setAsrServices([
       SystemAsrOptions(id: 'alpha', name: 'Alpha ASR'),
@@ -315,7 +316,7 @@ void main() {
   testWidgets('desktop reorders speech recognition by dragging a card', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setAsrServices([
       SystemAsrOptions(id: 'alpha', name: 'Alpha ASR'),
