@@ -16,6 +16,7 @@ import 'package:solab/shared/widgets/context_usage_ring.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _RecordingUsage extends ContextUsageService {
   _RecordingUsage({
@@ -53,7 +54,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('header renders and triggers refresh on open', (tester) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final assistants = AssistantProvider(
       preferences: createBusinessTestPreferences(),
     );
@@ -187,7 +188,7 @@ void main() {
   testWidgets('auto-compress and auto-reconnect switches drive settings', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final assistants = AssistantProvider(
       preferences: createBusinessTestPreferences(),
     );
@@ -293,7 +294,7 @@ void main() {
   testWidgets('点阈值芯片即自动启用自动压缩（2026-10-05 实测：设了 50% 却不触发）', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final assistants = AssistantProvider(
       preferences: createBusinessTestPreferences(),
     );
@@ -353,7 +354,7 @@ void main() {
   );
 
   test('auto-compact threshold is clamped and persisted', () async {    final preferences = createBusinessTestPreferences();
-    final settings = SettingsProvider(preferences);
+    final settings = SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     addTearDown(settings.dispose);
 
@@ -368,7 +369,7 @@ void main() {
     expect(settings.autoCompactEnabled, isTrue);
 
     // 同一份 preferences 上的第二个实例读到同样的值（persist 生效）。
-    final reread = SettingsProvider(preferences);
+    final reread = SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await reread.loaded;
     addTearDown(reread.dispose);
     expect(reread.autoCompactEnabled, isTrue);
