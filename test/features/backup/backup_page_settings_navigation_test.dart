@@ -18,6 +18,7 @@ import 'package:solab/desktop/setting/backup_pane.dart';
 import 'package:solab/features/backup/pages/backup_page.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import '../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 Future<BackupReminderProvider> _createReminderProvider(
   BusinessPreferences preferences,
@@ -179,7 +180,7 @@ void main() {
       tester,
     ) async {
       final business = await createBusinessTestHarness();
-      final settings = SettingsProvider(business.preferences);
+      final settings = SettingsProvider(business.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
 
       await _pumpBackupPage(tester, settings: settings, business: business);
@@ -215,7 +216,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final business = await createBusinessTestHarness();
-      final settings = SettingsProvider(business.preferences);
+      final settings = SettingsProvider(business.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
 
       await _pumpBackupPage(tester, settings: settings, business: business);
@@ -235,7 +236,7 @@ void main() {
       tester,
     ) async {
       final business = await createBusinessTestHarness();
-      final settings = SettingsProvider(business.preferences);
+      final settings = SettingsProvider(business.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
 
       await _pumpBackupPage(tester, settings: settings, business: business);
@@ -268,7 +269,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final business = await createBusinessTestHarness();
-      final settings = SettingsProvider(business.preferences);
+      final settings = SettingsProvider(business.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
 
       await _pumpDesktopBackupPane(
