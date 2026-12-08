@@ -27,6 +27,7 @@ import 'package:solab/shared/widgets/ios_switch.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _MemoryHarness {
   _MemoryHarness({
@@ -66,7 +67,7 @@ Future<_MemoryHarness> _createHarness({
   final legacy = MemoryProvider(preferences: harness.preferences);
   final assistants = AssistantProvider(preferences: harness.preferences);
   await awaitLoadedInRunAsync(assistants.loaded);
-  final settings = SettingsProvider(harness.preferences);
+  final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await awaitLoadedInRunAsync(settings.loaded);
   return _MemoryHarness(
     preferences: harness.preferences,
@@ -714,7 +715,7 @@ void main() {
       memoryV2: memoryV2,
       legacyMemory: MemoryProvider(preferences: harness.preferences),
       assistants: AssistantProvider(preferences: harness.preferences),
-      settings: SettingsProvider(harness.preferences),
+      settings: SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
     );
     await awaitAllLoadedInRunAsync([h.assistants.loaded, h.settings.loaded]);
 
