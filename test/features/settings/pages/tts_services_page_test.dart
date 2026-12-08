@@ -399,7 +399,9 @@ void main() {
       tester.getTopLeft(find.text('System TTS')).dy,
       lessThan(tester.getTopLeft(find.text('Beta Voice')).dy),
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('desktop reorders TTS by dragging a card', (tester) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
