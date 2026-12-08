@@ -22,6 +22,7 @@ import 'package:solab/l10n/app_localizations_en.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 const _channel = MethodChannel('app.device_tools');
 const _enabled = Assistant(
@@ -45,7 +46,7 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   setUp(() async {
-    _settings = SettingsProvider(createBusinessTestPreferences());
+    _settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await _settings.loaded;
   });
   tearDown(() {
@@ -292,7 +293,7 @@ void main() {
       );
       final mcp = McpProvider(preferences: createBusinessTestPreferences());
       final tools = McpToolService();
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       addTearDown(assistants.dispose);
       addTearDown(mcp.dispose);
       addTearDown(tools.dispose);
