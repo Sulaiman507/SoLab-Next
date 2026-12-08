@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 const _wallpaperColor = Color(0xFF4080C0);
 
@@ -62,7 +63,7 @@ void main() {
           );
           final assistants = AssistantProvider(preferences: preferences);
           await awaitLoadedInRunAsync(assistants.loaded);
-          final settings = SettingsProvider(createBusinessTestPreferences());
+          final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
           await awaitLoadedInRunAsync(settings.loaded);
           addTearDown(assistants.dispose);
           addTearDown(settings.dispose);
