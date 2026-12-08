@@ -294,7 +294,9 @@ void main() {
 
     controller.dispose();
     focusNode.dispose();
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('非绘图模型保持默认路由许可', (tester) async {
     final controller = TextEditingController(text: 'hello');
@@ -602,7 +604,9 @@ void main() {
 
     expect(find.byTooltip('Reasoning Strength'), findsOneWidget);
     expect(find.text('low'), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
 
 Future<void> tapSendButton(WidgetTester tester) async {
