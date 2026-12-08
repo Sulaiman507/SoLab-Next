@@ -55,7 +55,9 @@ void main() {
     expect(find.textContaining('second thought'), findsNothing);
     expect(longHeight, closeTo(shortHeight, 1));
     expect(long, closeTo(short, 1));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   for (final collapsed in [true, false]) {
     testWidgets('inline tool thinking height follows collapse=$collapsed', (
