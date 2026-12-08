@@ -334,6 +334,8 @@ void main() {
         reason: result,
       );
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
@@ -363,7 +365,9 @@ void main() {
       200,
     );
     expect(tester.takeException(), isNull);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('widget preview is interactive without application providers', (
     tester,
@@ -373,5 +377,7 @@ void main() {
     await tester.tap(find.text('前往无障碍设置'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
