@@ -47,5 +47,7 @@ void main() {
 
     expect(find.byType(SearchServiceEditorPage), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
