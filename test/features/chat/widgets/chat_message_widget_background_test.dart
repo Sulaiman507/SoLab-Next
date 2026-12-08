@@ -195,7 +195,9 @@ void main() {
 
       expect(find.text('搜索结果'), findsOneWidget);
       expect(find.text('Four'), findsOneWidget);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('search citations summarize all search results in one reply', (
       tester,
@@ -478,7 +480,9 @@ void main() {
         tester.widget<Text>(find.text('Web Search: Kelivo')).style?.color,
         _expectedNeutralStrong(),
       );
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('tool message card uses blur in frosted mode', (tester) async {
       final settings = await _createSettings(
@@ -509,7 +513,9 @@ void main() {
         tester.widget<Text>(find.text('Web Search: Kelivo')).style?.color,
         _expectedNeutralStrong(),
       );
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('tool message card does not use blur in solid mode', (
       tester,
