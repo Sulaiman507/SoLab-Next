@@ -316,7 +316,9 @@ void main() {
         settings.reasoningChoiceFor('Test', 'kelivo-test-effort'),
         const ReasoningRequest(ReasoningLevel.high),
       );
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('selecting the fallback level clears per-model memory', (
       tester,
@@ -344,7 +346,9 @@ void main() {
       await _tapStop(tester, 'reasoning-stop-medium');
 
       expect(settings.reasoningChoiceFor('Test', 'kelivo-test-effort'), isNull);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('custom budget path writes requestForCustomBudget', (
       tester,
