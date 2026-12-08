@@ -1,4 +1,5 @@
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 import 'package:solab/core/models/chat_message.dart';
 import 'package:solab/core/models/message_part.dart';
 import 'package:solab/core/models/token_usage.dart';
@@ -29,7 +30,13 @@ Widget _buildHarness({
     providers: [
       ChangeNotifierProvider(
         create: (_) =>
-            settings ?? SettingsProvider(createBusinessTestPreferences()),
+            settings ?? SettingsProvider(
+      createBusinessTestPreferences(),
+      // Hang root cause (proven by local repro): the default secrets backend
+      // hits the unmocked flutter_secure_storage channel, whose reply never
+      // arrives in tests, so settings.loaded never completes.
+      secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
+    ),
       ),
       ChangeNotifierProvider(
         create: (_) =>
@@ -62,7 +69,13 @@ void main() {
   testWidgets('token footer switches between finish and total usage', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(
+      createBusinessTestPreferences(),
+      // Hang root cause (proven by local repro): the default secrets backend
+      // hits the unmocked flutter_secure_storage channel, whose reply never
+      // arrives in tests, so settings.loaded never completes.
+      secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
+    );
     await awaitLoadedInRunAsync(settings.loaded);
     final message = ChatMessage(
       role: 'assistant',
@@ -91,10 +104,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     for (final enabled in [false, true, false]) {
-      // Hang root cause: setShowTotalTokens persists via drift/SQLite
-      // (real async) inside the test's FakeAsync zone; run it on the real
-      // event loop so the await cannot stall.
-      await tester.runAsync(() => settings.setShowTotalTokens(enabled));
+      await settings.setShowTotalTokens(enabled);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       final display = tester.widget<TokenDisplayWidget>(
@@ -741,7 +751,13 @@ void main() {
   testWidgets('OpenRouter Claude persist-reload keeps thinking above the body', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(
+      createBusinessTestPreferences(),
+      // Hang root cause (proven by local repro): the default secrets backend
+      // hits the unmocked flutter_secure_storage channel, whose reply never
+      // arrives in tests, so settings.loaded never completes.
+      secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
+    );
     final writer = StreamController(
       chatService: ChatService(),
       onStateChanged: () {},
@@ -1024,7 +1040,13 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(
+      createBusinessTestPreferences(),
+      // Hang root cause (proven by local repro): the default secrets backend
+      // hits the unmocked flutter_secure_storage channel, whose reply never
+      // arrives in tests, so settings.loaded never completes.
+      secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
+    );
     await awaitLoadedInRunAsync(settings.loaded);
     // 走上游共享气泡路由，并让思考卡片默认展开（否则内容不可见，本来也不该画线）。
     await settings.setChatStepsSharedBubble(true);
