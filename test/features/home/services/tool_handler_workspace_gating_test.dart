@@ -19,6 +19,7 @@ import 'package:solab/features/home/services/tool_handler_service.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -65,7 +66,7 @@ void main() {
     final mcpProvider = McpProvider(
       preferences: createBusinessTestPreferences(),
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(assistants.dispose);
     addTearDown(mcpProvider.dispose);
     addTearDown(settings.dispose);
