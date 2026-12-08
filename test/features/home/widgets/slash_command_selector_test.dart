@@ -18,6 +18,7 @@ import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 斜杠命令与四档模式的 **widget 级** 验证。
 ///
@@ -32,7 +33,7 @@ void main() {
   }) async {
     final harness = await createBusinessTestHarness();
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final controller = TextEditingController();
     final assistantProvider = AssistantProvider(
