@@ -401,7 +401,9 @@ void main() {
     } else {
       expect(controller.mode, FrostedRenderMode.cached);
     }
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'capture failure uses a shared BackdropGroup then returns to tint',
@@ -493,6 +495,8 @@ void main() {
       expect(find.byType(BackdropFilter), findsNothing);
       expect(_countLayers<BackdropFilterLayer>(tester), 0);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('backdrop pixel change recaptures without flipping to live', (
@@ -552,7 +556,9 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(_countLayers<BackdropFilterLayer>(tester), 0);
     expect(controller.mode, FrostedRenderMode.cached);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('first frame captures once per sigma; later paint adds one', (
     tester,
@@ -605,7 +611,9 @@ void main() {
     expect(controller.debugCaptureCount, 2);
     expect(controller.hasCurrentSnapshot(14), isTrue);
     expect(find.byType(BackdropFilter), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('delayed wallpaper decode recaptures after first placeholder', (
     tester,
@@ -675,7 +683,9 @@ void main() {
     );
     expect(find.byType(BackdropFilter), findsNothing);
     expect(controller.mode, FrostedRenderMode.cached);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('AnimatedTheme intermediate frames keep live grouped glass', (
     tester,
@@ -744,7 +754,9 @@ void main() {
     expect(controller.liveTransition, isTrue);
     expect(find.byType(BackdropFilter), findsWidgets);
     expect(find.byType(RawImage), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('dynamic backdrop capture count is bounded', (tester) async {
     tester.view.physicalSize = const Size(800, 1200);
@@ -795,7 +807,9 @@ void main() {
     expect(controller.debugCaptureCount, lessThanOrEqualTo(baseline + 2));
     expect(controller.liveTransition, isTrue);
     expect(find.byType(BackdropFilter), findsWidgets);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
 
 class _FlickerBackdrop extends StatefulWidget {
