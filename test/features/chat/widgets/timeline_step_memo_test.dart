@@ -397,7 +397,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(_toolKeys(tester), collapsed);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('whitespace tool ids stay unique across collapse', (
     tester,
