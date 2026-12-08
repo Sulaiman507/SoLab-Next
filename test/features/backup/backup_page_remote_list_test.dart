@@ -22,6 +22,7 @@ import 'package:solab/l10n/app_localizations.dart';
 
 import '../../support/business_test_harness.dart';
 import '../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _HangingBackupProvider extends BackupProvider {
   _HangingBackupProvider({
@@ -121,7 +122,7 @@ Future<void> _expectNoSetStateAfterDispose(
   complete,
 }) async {
   final business = await createBusinessTestHarness();
-  final settings = SettingsProvider(business.preferences);
+  final settings = SettingsProvider(business.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await awaitLoadedInRunAsync(settings.loaded);
   final reminder = await _reminder(business.preferences);
   final chatService = ChatService();
