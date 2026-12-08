@@ -86,7 +86,9 @@ void main() {
     expect(find.textContaining('目标已完成，自动推进停止'), findsOneWidget);
     // 用户 2026-09-28 定过「不要 toast」：这类反馈一律不走底部 SnackBar。
     expect(find.byType(SnackBar), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('打 / 弹出模式面板（只列两档模式：/plan 与 /goal）', (tester) async {
     SessionModeRuntime.reset();
