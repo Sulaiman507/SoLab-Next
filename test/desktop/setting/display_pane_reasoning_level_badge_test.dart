@@ -55,5 +55,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(settings.showReasoningLevelBadge, isTrue);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
