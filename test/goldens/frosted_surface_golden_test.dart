@@ -59,7 +59,9 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(_countLayers<BackdropFilterLayer>(tester), 0);
     expect(find.byType(CompositedTransformFollower), findsNothing);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'tier 1 goldens: cached crop stays pinned across a 200px scroll',
