@@ -15,6 +15,7 @@ import 'package:solab/shared/widgets/context_usage_details.dart';
 
 import '../support/business_test_harness.dart';
 import '../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _RecordingUsage extends ContextUsageService {
   _RecordingUsage({
@@ -77,7 +78,7 @@ ContextUsageSnapshot usageSnap({
 }
 
 Future<_RecordingUsage> _createUsage() async {
-  final settings = SettingsProvider(createBusinessTestPreferences());
+  final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   final assistants = AssistantProvider(
     preferences: createBusinessTestPreferences(),
   );
@@ -110,7 +111,7 @@ void main() {
     WidgetTester tester, {
     required _RecordingUsage usage,
   }) {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     final anchorKey = GlobalKey();
     return tester.pumpWidget(
