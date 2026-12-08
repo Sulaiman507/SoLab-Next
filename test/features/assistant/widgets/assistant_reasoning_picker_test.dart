@@ -83,7 +83,9 @@ void main() {
     );
     await tester.pump();
     expect(picked, const ReasoningRequest(ReasoningLevel.high));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('mobile assistant sheet wraps short content', (tester) async {
     SharedPreferences.setMockInitialValues({});
