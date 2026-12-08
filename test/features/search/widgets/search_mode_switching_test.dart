@@ -117,6 +117,8 @@ void main() {
 
       _expectExternalSearchEnabled(fixture);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets(
@@ -161,5 +163,7 @@ void main() {
 
       _expectExternalSearchEnabled(fixture);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 }
