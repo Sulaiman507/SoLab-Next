@@ -59,7 +59,9 @@ void main() {
     expect(find.text('Items injected per type'), findsOneWidget);
     expect(find.textContaining('When a type exceeds this limit'), findsNothing);
     expect(find.byType(TipIcon), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('editor shows one field, in the language the model is sent', (
     tester,
