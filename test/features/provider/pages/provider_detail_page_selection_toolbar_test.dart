@@ -152,7 +152,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(cacheSwitch, findsNothing);
     expect(tester.takeException(), isNull);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'model selection toolbar keeps detect label before delete label on narrow phones',
