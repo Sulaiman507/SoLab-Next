@@ -8,6 +8,7 @@ import 'package:solab/features/mcp/pages/mcp_host_mode_page.dart';
 
 import '../../support/business_test_harness.dart';
 import '../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 第 48 项回归：MCP 访问令牌必须能被轮换。
 ///
@@ -20,7 +21,7 @@ void main() {
   group('MCP 访问令牌轮换', () {
     test('regenerateMcpServerToken 落盘到 mcp_server_token_v2', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       await settings.setMcpServerAuthEnabled(true);
       final first = settings.mcpServerToken;
@@ -43,7 +44,7 @@ void main() {
 
     testWidgets('确认后令牌换新并下发到服务端；取消则不动', (tester) async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setMcpServerAuthEnabled(true);
       final oldToken = settings.mcpServerToken;
