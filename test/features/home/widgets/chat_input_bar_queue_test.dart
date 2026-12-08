@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   setUp(() {
@@ -42,7 +43,7 @@ void main() {
     bool reasoningActive = false,
   }) {
     final settings =
-        settingsProvider ?? SettingsProvider(createBusinessTestPreferences());
+        settingsProvider ?? SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final assistants =
         assistantProvider ??
         AssistantProvider(preferences: createBusinessTestPreferences());
@@ -198,7 +199,7 @@ void main() {
     final controller = TextEditingController(text: 'draw a cat');
     final focusNode = FocusNode();
     final mediaController = ChatInputBarController();
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.setProviderConfig(
       'OpenAITest',
       ProviderConfig(
@@ -248,7 +249,7 @@ void main() {
   testWidgets('绘图模式关闭后切换对话会重新显示', (tester) async {
     final controller = TextEditingController(text: 'draw a cat');
     final focusNode = FocusNode();
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.setProviderConfig(
       'OpenAITest',
       ProviderConfig(
@@ -579,7 +580,7 @@ void main() {
   testWidgets('reasoning button shows level badge when enabled', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setShowReasoningLevelBadge(true);
