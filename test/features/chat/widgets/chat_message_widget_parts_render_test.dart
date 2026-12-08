@@ -91,7 +91,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     for (final enabled in [false, true, false]) {
-      await settings.setShowTotalTokens(enabled);
+      // Hang root cause: setShowTotalTokens persists via drift/SQLite
+      // (real async) inside the test's FakeAsync zone; run it on the real
+      // event loop so the await cannot stall.
+      await tester.runAsync(() => settings.setShowTotalTokens(enabled));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       final display = tester.widget<TokenDisplayWidget>(
