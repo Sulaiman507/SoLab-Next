@@ -10,6 +10,7 @@ import 'package:solab/features/search/widgets/search_settings_sheet.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 const _providerKey = 'Gemini';
 const _modelId = 'gemini-test';
@@ -23,7 +24,7 @@ class _Fixture {
 
 Future<_Fixture> _createFixture() async {
   final harness = await createBusinessTestHarness();
-  final settings = SettingsProvider(harness.preferences);
+  final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   final assistants = AssistantProvider(preferences: harness.preferences);
   await Future.wait([settings.loaded, assistants.loaded]);
 
