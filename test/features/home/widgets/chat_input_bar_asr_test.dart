@@ -20,6 +20,7 @@ import 'package:solab/core/services/asr/system_asr_service.dart';
 import 'package:solab/features/home/widgets/chat_input_bar.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   Widget harness({
@@ -61,7 +62,7 @@ void main() {
   testWidgets('microphone is hidden until the user adds an ASR service', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final asr = AsrProvider();
     final controller = TextEditingController();
@@ -81,7 +82,7 @@ void main() {
   testWidgets('system ASR replaces partials from a stable draft base', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final option = SystemAsrOptions(id: 'system-test');
     await settings.setAsrServices(<AsrServiceOptions>[option]);
@@ -115,7 +116,7 @@ void main() {
   testWidgets('cancelling ASR restores the exact original editing value', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final option = SystemAsrOptions(id: 'system-test');
     await settings.setAsrServices(<AsrServiceOptions>[option]);
@@ -145,7 +146,7 @@ void main() {
   testWidgets('voice waveform advances on a steady 60 ms sampling clock', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final option = SystemAsrOptions(id: 'system-test');
     await settings.setAsrServices(<AsrServiceOptions>[option]);
@@ -192,7 +193,7 @@ void main() {
   testWidgets('local transcription shows a custom recognizing indicator', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final option = SherpaOnnxAsrOptions(
       id: 'local-test',
@@ -315,7 +316,7 @@ void _audioRecordingTests(
   testWidgets('audio models get a recording microphone without ASR', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     final capture = _FakeAudioCapture();
     final asr = AsrProvider(audioCaptureFactory: () => capture);
@@ -364,7 +365,7 @@ void _audioRecordingTests(
   testWidgets('ASR recordings can end as audio and keep the draft text', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final option = SherpaOnnxAsrOptions(
       id: 'local-test',
@@ -415,7 +416,7 @@ void _audioRecordingTests(
   testWidgets('a recording cancelled while finishing is never sent', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final capture = _FakeAudioCapture();
     final asr = AsrProvider(audioCaptureFactory: () => capture);
@@ -465,7 +466,7 @@ void _audioRecordingTests(
   for (final asAudio in [false, true]) {
     testWidgets('switching conversation while finishing keeps the new draft '
         '(${asAudio ? 'audio' : 'text'})', (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       final option = SherpaOnnxAsrOptions(
         id: 'local-test',
@@ -534,7 +535,7 @@ void _audioRecordingTests(
   testWidgets('a failed start throwing late keeps the retried recording', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     final denied = _FakeAudioCapture(permission: false)
       ..disposeGate = Completer<void>();
@@ -577,7 +578,7 @@ void _audioRecordingTests(
   );
 
   testWidgets('system ASR offers no audio option', (tester) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setAsrServices(<AsrServiceOptions>[
       SystemAsrOptions(id: 'system-test'),
