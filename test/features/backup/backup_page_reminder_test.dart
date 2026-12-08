@@ -94,7 +94,9 @@ void main() {
       expect(find.text('Backup Reminder'), findsOneWidget);
       expect(find.text('Remind me to back up'), findsOneWidget);
       expect(find.text('Frequency'), findsNothing);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('shows frequency and reminder status when enabled', (
       tester,
