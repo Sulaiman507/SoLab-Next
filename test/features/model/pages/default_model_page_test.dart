@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ProviderConfig _providerConfig(String key, String modelId) => ProviderConfig(
   id: key,
@@ -58,7 +59,7 @@ void main() {
   testWidgets('title summary card shows not enabled until a model is selected', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     await awaitLoadedInRunAsync(settings.loaded);
 
@@ -99,7 +100,7 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       try {
-        final settings = SettingsProvider(createBusinessTestPreferences());
+        final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await awaitLoadedInRunAsync(settings.loaded);
         await settings.setPerChatModelEnabled(true);
         for (final model in const {
@@ -205,7 +206,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     try {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setPerChatModelEnabled(false);
       for (final model in const {
