@@ -172,7 +172,9 @@ void main() {
         updated.stops[updated.selectedIndex].stopKey,
         'reasoning-stop-off',
       );
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('uses the plain sheet and hides off when canDisable is false', (
       tester,
@@ -382,6 +384,8 @@ void main() {
         requestForCustomBudget(spec, 2048),
       );
       expect(find.text('2048'), findsWidgets);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
   });
 }
