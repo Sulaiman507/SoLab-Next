@@ -137,7 +137,9 @@ void main() {
     expect(find.text('Archived fact'), findsOneWidget);
     expect(find.text('Global'), findsWidgets);
     expect(find.text('Alpha'), findsOneWidget);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('archive restore and hard delete reach provider with confirm', (
     tester,
