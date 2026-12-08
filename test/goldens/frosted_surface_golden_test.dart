@@ -11,6 +11,7 @@ import 'package:solab/theme/chat_bubble_style.dart';
 
 import '../support/business_test_harness.dart';
 import '../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// Pixel goldens that call [ui.Image.toByteData] hang in this test VM.
 /// These cases lock the layer/widget contract the goldens were meant to guard:
@@ -38,7 +39,7 @@ void main() {
       preferences: createBusinessTestPreferences(),
     );
     await awaitLoadedInRunAsync(assistants.loaded);
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
@@ -81,7 +82,7 @@ void main() {
           background: 'https://example.com/wallpaper.png',
         ),
       );
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
 
       await tester.pumpWidget(
