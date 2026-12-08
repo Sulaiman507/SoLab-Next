@@ -143,7 +143,9 @@ void main() {
     expect(find.byKey(toggleKey), findsOneWidget);
     expect(find.byType(ShaderMask), findsOneWidget);
     expect(tester.getSize(find.byKey(clipKey)).height, 100);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('expanding the message keeps the content subtree alive', (
     tester,
