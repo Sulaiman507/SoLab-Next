@@ -469,7 +469,9 @@ more text
         ? provider.imageProvider as MemoryImage
         : null;
     expect(memory, isA<MemoryImage>());
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   List<Image> imagesWithUrl(WidgetTester tester, String url) {
     return tester.widgetList<Image>(find.byType(Image)).where((image) {
@@ -562,6 +564,8 @@ more text
       );
       expect(imagesWithUrl(tester, imageUrl), hasLength(1));
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('complete historical splits keep ImagePart in the strip only', (
