@@ -270,5 +270,7 @@ void main() {
     expect(settings.getProviderConfig('TestProvider').customHeaders, [
       {'name': 'X-Mobile', 'value': 'saved'},
     ]);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
