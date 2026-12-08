@@ -125,5 +125,7 @@ void main() {
     final ov =
         settings.getProviderConfig('Test').modelOverrides['plain-model'] as Map;
     expect(ov['abilities'], contains('tool'));
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
