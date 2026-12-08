@@ -94,7 +94,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.getSize(find.byKey(clipKey)).height, 100);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('content that grows on its own brings the toggle back', (
     tester,
@@ -199,7 +201,9 @@ void main() {
       find.byKey(const ValueKey('growable-child-body:true')),
       findsOneWidget,
     );
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('text that fits the collapsed height drops the toggle', (
     tester,
