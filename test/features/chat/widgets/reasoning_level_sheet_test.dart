@@ -16,6 +16,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/custom_bottom_sheet.dart';
 import 'package:solab/shared/widgets/effort_slider.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ProviderConfig _effortConfig() {
   return ProviderConfig(
@@ -72,7 +73,7 @@ Future<SettingsProvider> _settingsWith(
   String modelId,
 ) async {
   SharedPreferences.setMockInitialValues({});
-  final settings = SettingsProvider(createBusinessTestPreferences());
+  final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await awaitLoadedInRunAsync(settings.loaded);
   await settings.setProviderConfig(config.id, config);
   await settings.setCurrentModel(config.id, modelId);
