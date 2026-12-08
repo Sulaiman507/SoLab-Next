@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -55,11 +55,11 @@ jobs:
       - name: Verify SoLab identity
         shell: pwsh
         run: ./tools/check_project_identity.ps1
-      - name: Flutter tests (shard ${{ matrix.shard }} of 8)
+      - name: Flutter tests (shard ${{ matrix.shard }} of 16)
         timeout-minutes: 45
         run: |
-          mapfile -t files < <(find test -name '*_test.dart' | sort | awk "NR % 8 == ${{ matrix.shard }}")
-          echo "Shard ${{ matrix.shard }} of 8: ${#files[@]} test files"
+          mapfile -t files < <(find test -name '*_test.dart' | sort | awk "NR % 16 == ${{ matrix.shard }}")
+          echo "Shard ${{ matrix.shard }} of 16: ${#files[@]} test files"
           # Diagnostic 2026-12-06: expanded reporter so the log names the exact
           # file/test in flight when a hang burns the step timeout; the compact
           # reporter overwrites its status line and leaves no trace. --timeout 2m
