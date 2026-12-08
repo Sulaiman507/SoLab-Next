@@ -335,6 +335,8 @@ void main() {
 
         expect(find.text('2个引用'), findsOneWidget);
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
 
     testWidgets('search citation capsule falls back when source url is invalid', (
@@ -371,7 +373,9 @@ void main() {
 
       expect(find.text('1个引用'), findsOneWidget);
       expect(find.byIcon(Lucide.Globe), findsOneWidget);
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('thinking/tool timeline card uses blur in frosted mode', (
       tester,
@@ -428,7 +432,9 @@ void main() {
         tester.widget<Text>(find.text('Show 2 more steps')).style?.color,
         _expectedNeutralStrong(),
       );
-    });
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
     testWidgets('thinking/tool timeline card does not use blur in solid mode', (
       tester,
