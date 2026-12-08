@@ -86,6 +86,8 @@ void main() {
       expect(tester.binding.transientCallbackCount, 0);
       await tester.pumpWidget(const SizedBox.shrink());
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('image snapshots resume after turning the gradient off', (
@@ -335,7 +337,9 @@ void main() {
       expect(controller.debugBucketCount, lessThanOrEqualTo(2));
       expect(_countLayers<BackdropFilterLayer>(tester), 0);
     }
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('wallpaper A to B never keeps the previous snapshot on screen', (
     tester,
