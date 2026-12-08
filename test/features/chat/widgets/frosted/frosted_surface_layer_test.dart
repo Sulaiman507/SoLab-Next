@@ -11,6 +11,7 @@ import 'package:solab/theme/chat_bubble_style.dart';
 
 import '../../../../support/business_test_harness.dart';
 import '../../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 const _style = ResolvedBubbleStyle(
   background: Color(0xA8FFFFFF),
@@ -47,7 +48,7 @@ void main() {
       ),
     );
 
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
@@ -109,7 +110,7 @@ void main() {
       preferences: createBusinessTestPreferences(),
     );
     await awaitLoadedInRunAsync(assistants.loaded);
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
@@ -158,7 +159,7 @@ void main() {
       preferences: createBusinessTestPreferences(),
     );
     await awaitLoadedInRunAsync(assistants.loaded);
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
@@ -188,7 +189,7 @@ void main() {
       preferences: createBusinessTestPreferences(),
     );
     await awaitLoadedInRunAsync(assistants.loaded);
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
