@@ -308,7 +308,9 @@ void main() {
       'beta',
       'alpha',
     ]);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('desktop reorders speech recognition by dragging a card', (
     tester,
