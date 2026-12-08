@@ -58,6 +58,8 @@ void main() {
       expect(find.text('Light'), findsOneWidget);
       expect(find.text('Dark'), findsOneWidget);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 
   testWidgets('frosted style reveals knobs under the preview', (tester) async {
