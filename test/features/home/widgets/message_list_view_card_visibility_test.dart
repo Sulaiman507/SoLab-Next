@@ -28,6 +28,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   setUp(() {
@@ -556,7 +557,7 @@ void main() {
       content: '好的，我来看看。',
       conversationId: 'conversation-1',
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
@@ -626,7 +627,7 @@ void main() {
         content: 'Done.',
         conversationId: 'conversation-1',
       );
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
 
       await tester.pumpWidget(
@@ -689,7 +690,7 @@ void main() {
       expect(collapsed.single.hasExpandRow, isTrue);
       expect(collapsed.single.visibleSteps.length, isNot(30));
 
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setCollapseThinkingSteps(true);
 
@@ -785,7 +786,7 @@ void main() {
       ChatMessage message,
       Map<String, List<ToolUIPart>> tools,
     ) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await tester.pumpWidget(
         _CardVisibilityHarness(
@@ -850,7 +851,7 @@ void main() {
     ).join(' ');
 
     Future<(double, double)> measure(List<ToolUIPart> tools) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await tester.pumpWidget(
         _CardVisibilityHarness(
@@ -981,7 +982,7 @@ void main() {
         conversationId: 'conversation-1',
         isStreaming: true,
       );
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setCollapseThinkingSteps(true);
 
@@ -1038,8 +1039,7 @@ void main() {
       );
 
       final isolatedSettings = SettingsProvider(
-        createBusinessTestPreferences(),
-      );
+        createBusinessTestPreferences(),, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(isolatedSettings.loaded);
       await isolatedSettings.setCollapseThinkingSteps(true);
       await tester.pumpWidget(
@@ -1166,7 +1166,7 @@ void main() {
   testWidgets('ChatMessageWidget receives MessageListView card flags', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     expect(settings.showThinkingCards, isTrue);
     expect(settings.showToolCards, isTrue);
@@ -1213,7 +1213,7 @@ void main() {
       conversationId: 'conversation-1',
       isStreaming: true,
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await tester.pumpWidget(
       _CardVisibilityHarness(
@@ -1620,7 +1620,7 @@ Future<double> _estimateExtent(
   Map<String, List<ToolUIPart>> toolParts = const {},
   ToolApprovalService? approval,
 }) async {
-  final settings = SettingsProvider(createBusinessTestPreferences());
+  final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await awaitLoadedInRunAsync(settings.loaded);
   await settings.setAutoCollapseThinking(collapseThinking);
   // 渲染侧自己读设置（ChatMessageWidget._ChainOfThoughtCard 读
