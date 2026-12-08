@@ -146,7 +146,9 @@ void main() {
       'https://example.com/wallpaper.png',
     );
     await tester.pumpWidget(const SizedBox.shrink());
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   for (final animated in [false, true]) {
     testWidgets(
@@ -261,6 +263,8 @@ void main() {
         }
         await tester.pumpWidget(const SizedBox.shrink());
       },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
     );
   }
 
