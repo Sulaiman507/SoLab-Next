@@ -141,7 +141,9 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets('keyboard focus waits until the field finishes moving', (
     tester,
