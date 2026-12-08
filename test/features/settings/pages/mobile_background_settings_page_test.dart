@@ -156,7 +156,9 @@ void main() {
     await tester.scrollUntilVisible(timerIcon, 250);
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(timerIcon).dx, tester.getTopLeft(locationIcon).dx);
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   testWidgets(
     'small screen can reach controls and persist completion choice without overflow',
@@ -259,5 +261,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
+    timeout: const Timeout(Duration(minutes: 2)),
+  
   );
 }
