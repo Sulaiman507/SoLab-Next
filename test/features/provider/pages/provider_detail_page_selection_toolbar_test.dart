@@ -11,10 +11,11 @@ import 'package:solab/features/provider/pages/provider_detail_page.dart';
 import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 Future<SettingsProvider> _createSettings(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
-  final settings = SettingsProvider(createBusinessTestPreferences());
+  final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump();
   await settings.setProviderConfig(
