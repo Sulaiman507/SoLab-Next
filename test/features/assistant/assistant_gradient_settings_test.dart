@@ -10,6 +10,7 @@ import 'package:syncfusion_flutter_sliders/sliders.dart';
 
 import '../../support/business_test_harness.dart';
 import '../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   testWidgets(
@@ -24,7 +25,7 @@ void main() {
       await assistants.updateAssistant(
         assistants.currentAssistant!.copyWith(useGradientBackground: true),
       );
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       addTearDown(assistants.dispose);
       addTearDown(settings.dispose);
