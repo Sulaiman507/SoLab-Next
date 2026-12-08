@@ -26,6 +26,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages, implementation_imports
 import 'package:super_native_extensions/src/native/context.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -134,7 +135,7 @@ void main() {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(
-          value: settings ?? SettingsProvider(createBusinessTestPreferences()),
+          value: settings ?? SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         ),
         ChangeNotifierProvider.value(
           value: AssistantProvider(
@@ -184,7 +185,7 @@ void main() {
         messenger.setMockMethodCallHandler(clipboardChannel, null);
       });
 
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       addTearDown(settings.dispose);
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setLongPasteAsFileThreshold(100);
@@ -430,7 +431,7 @@ void main() {
       messenger.setMockMethodCallHandler(clipboardFilesChannel, null);
     });
 
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setLongPasteAsFile(false);
@@ -490,7 +491,7 @@ void main() {
       messenger.setMockMethodCallHandler(clipboardFilesChannel, null);
     });
 
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setLongPasteAsFileThreshold(100);
