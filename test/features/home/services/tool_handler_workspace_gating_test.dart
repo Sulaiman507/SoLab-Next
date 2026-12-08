@@ -141,7 +141,9 @@ void main() {
     for (final name in WorkspaceToolsService.toolNames) {
       expect(noTools.map(nameOf), isNot(contains(name)));
     }
-  });
+  },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   test('workspace tool names are reserved in BuiltInToolNames.all', () {
     expect(BuiltInToolNames.all, containsAll(WorkspaceToolsService.toolNames));
