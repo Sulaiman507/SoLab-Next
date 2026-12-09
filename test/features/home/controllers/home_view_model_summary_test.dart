@@ -19,6 +19,7 @@ import 'package:solab/features/home/controllers/home_page_controller.dart';
 import 'package:solab/features/home/controllers/scroll_controller.dart';
 import 'package:solab/features/home/widgets/chat_input_bar.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -115,7 +116,7 @@ void main() {
     await tester.runAsync(() async {
       final settingsPrefs = createBusinessTestPreferences();
       await settingsPrefs.load();
-      settings = SettingsProvider(settingsPrefs);
+      settings = SettingsProvider(settingsPrefs, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       await settings.setProviderConfig(
         'SiliconFlow',
