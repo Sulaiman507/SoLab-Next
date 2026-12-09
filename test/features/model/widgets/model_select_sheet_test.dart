@@ -664,7 +664,7 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
         expect(find.text('1M'), findsOneWidget);
-        expect(find.text('262.1k'), findsOneWidget);
+        expect(find.text('262K'), findsOneWidget);
 
         final wideHeart = tester.getRect(
           find.byKey(
