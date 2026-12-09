@@ -7,6 +7,7 @@ import 'package:solab/core/database/business_preferences.dart';
 import 'package:solab/core/database/business_repository.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/memory/memory_prompts.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -19,7 +20,7 @@ void main() {
     await preferences.setInt('memory_prompt_contract_version_v1', 3);
     await preferences.setString('memory_rules_prompt_zh_v1', '用户自定义记忆规则');
 
-    final settings = SettingsProvider(preferences);
+    final settings = SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
 
     expect(settings.memoryRulesPromptZh, '用户自定义记忆规则');
