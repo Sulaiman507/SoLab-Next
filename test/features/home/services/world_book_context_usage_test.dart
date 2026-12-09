@@ -31,6 +31,7 @@ import 'package:solab/utils/sandbox_path_resolver.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/claude_test_api.dart' show FakePathProviderPlatform;
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _Chat extends ChatService {
   Future<void> Function()? afterHistoryRead;
@@ -127,7 +128,7 @@ void main() {
       supportDir: directory.path,
     );
     final harness = await createBusinessTestHarness();
-    settings = SettingsProvider(harness.preferences);
+    settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     assistants = AssistantProvider(preferences: harness.preferences);
     instructions = InstructionInjectionProvider(
       preferences: harness.preferences,
