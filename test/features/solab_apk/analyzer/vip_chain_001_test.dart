@@ -95,8 +95,8 @@ void main() {
       final usage = await gateway.findFieldUsage(
         fieldLocator: 'dex_field:Lcom/lindu/app/UserInfoBean;->isVip:Z',
       );
-      expect(usage.summary, contains('1 读'));
-      expect(usage.summary, contains('1 写'));
+      expect(usage.summary, contains('1 reads'));
+      expect(usage.summary, contains('1 writes'));
       expect(usage.evidenceLevel, EvidenceLevel.l3);
 
       // 3) analyze_business_state：内存索引命中 → 候选写入方 = NetApi.onSuccess。
