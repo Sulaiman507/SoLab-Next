@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
 
@@ -170,7 +171,7 @@ void main() {
   setUp(() async {
     resetClaudeCodeVersion();
     final harness = await createBusinessTestHarness();
-    settings = SettingsProvider(harness.preferences);
+    settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
   });
   tearDown(() {
