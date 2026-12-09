@@ -14,10 +14,11 @@ import 'package:solab/features/stats/models/stats_models.dart';
 import 'package:solab/features/stats/pages/stats_page.dart';
 import 'package:solab/features/stats/widgets/stats_heatmap.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 Widget _harness(StatsSnapshot snapshot) {
   return ChangeNotifierProvider(
-    create: (_) => SettingsProvider(createBusinessTestPreferences()),
+    create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -66,7 +67,7 @@ StatsSnapshot _snapshot({
 }
 
 class _StableSettingsProvider extends SettingsProvider {
-  _StableSettingsProvider() : super(createBusinessTestPreferences());
+  _StableSettingsProvider() : super(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
   @override
   Map<String, ProviderConfig> get providerConfigs => const {};
