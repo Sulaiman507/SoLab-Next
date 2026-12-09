@@ -18,6 +18,7 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import 'skills_test_fakes.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 const _limit = 100 * 1024;
 const _source =
@@ -146,7 +147,11 @@ void main() {
               ? buildDarkThemeForScheme(ThemePalettes.defaultPalette.dark)
               : buildLightThemeForScheme(ThemePalettes.defaultPalette.light),
           locale: const Locale('zh'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            ...AppLocalizations.localizationsDelegates,
+            GlobalMaterialLocalizations.delegate,
+            cup.GlobalCupertinoLocalizations.delegate,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: desktop
               ? Scaffold(
