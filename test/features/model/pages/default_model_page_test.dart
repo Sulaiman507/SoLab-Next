@@ -78,7 +78,7 @@ void main() {
     expect(find.text('Title Summary Model'), findsOneWidget);
     expect(
       find.text(
-        'Used for summarizing conversation titles; prefer fast & cheap models. Disabled until a model is selected.',
+        'Used for generating conversation summaries; prefer fast and cheap models',
       ),
       findsOneWidget,
     );
