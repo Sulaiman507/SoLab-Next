@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _DraftService extends ChatService {
   final drafts = <Conversation>[];
@@ -503,7 +504,7 @@ Widget _app(_DraftService service, GlobalKey<_HarnessState> key) =>
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(createBusinessTestPreferences()),
+          create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         ),
         ChangeNotifierProvider<ChatService>.value(value: service),
         ChangeNotifierProvider(
