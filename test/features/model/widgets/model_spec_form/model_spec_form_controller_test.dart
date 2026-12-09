@@ -8,6 +8,7 @@ import 'package:solab/core/services/api/builtin_tools.dart';
 import 'package:solab/core/services/model_spec/model_spec_resolver.dart';
 import 'package:solab/features/model/widgets/model_spec_form/model_spec_form_controller.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ProviderConfig _cfg({
   String id = 'Test',
@@ -29,7 +30,7 @@ ProviderConfig _cfg({
 
 Future<SettingsProvider> _settings(ProviderConfig cfg) async {
   final harness = await createBusinessTestHarness(initial: {});
-  final settings = SettingsProvider(harness.preferences);
+  final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await settings.loaded;
   await settings.setProviderConfig(cfg.id, cfg);
   return settings;
