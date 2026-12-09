@@ -18,6 +18,7 @@ import 'package:solab/theme/chat_bubble_style.dart';
 
 import '../../../../support/business_test_harness.dart';
 import '../../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ResolvedBubbleStyle _style(double sigma) => ResolvedBubbleStyle(
   background: const Color(0xA8FFFFFF),
@@ -45,7 +46,7 @@ void main() {
       await awaitLoadedInRunAsync(assistants.loaded);
       final id = await assistants.addAssistant(name: 'Gradient');
       await assistants.setCurrentAssistant(id);
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       addTearDown(assistants.dispose);
       addTearDown(settings.dispose);
@@ -99,7 +100,7 @@ void main() {
     await awaitLoadedInRunAsync(assistants.loaded);
     final id = await assistants.addAssistant(name: 'Gradient');
     await assistants.setCurrentAssistant(id);
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     addTearDown(assistants.dispose);
     addTearDown(settings.dispose);
@@ -168,7 +169,7 @@ void main() {
             gradientBackgroundAnimated: animated,
           ),
         );
-        final settings = SettingsProvider(createBusinessTestPreferences());
+        final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await awaitLoadedInRunAsync(settings.loaded);
         final tokens = ValueNotifier<int>(0);
         final scroll = ScrollController();
@@ -288,7 +289,7 @@ void main() {
         background: 'https://example.com/wallpaper-a.png',
       ),
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     Future<void> pumpSigma(double sigma) async {
@@ -359,7 +360,7 @@ void main() {
         background: 'https://example.com/wallpaper-a.png',
       ),
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
@@ -424,7 +425,7 @@ void main() {
           background: 'https://example.com/wallpaper-a.png',
         ),
       );
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
 
       await tester.pumpWidget(
@@ -517,7 +518,7 @@ void main() {
         background: 'https://example.com/wallpaper-a.png',
       ),
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     final backdropKey = GlobalKey<_TwoToneBackdropState>();
@@ -578,7 +579,7 @@ void main() {
         background: 'https://example.com/wallpaper-a.png',
       ),
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     final backdropKey = GlobalKey<_TwoToneBackdropState>();
@@ -633,7 +634,7 @@ void main() {
         background: 'https://example.com/wallpaper-a.png',
       ),
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     final completer = Completer<ImageInfo>();
@@ -705,7 +706,7 @@ void main() {
         background: 'https://example.com/wallpaper-a.png',
       ),
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     var dark = false;
@@ -774,7 +775,7 @@ void main() {
         background: 'https://example.com/wallpaper-a.png',
       ),
     );
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     final flicker = GlobalKey<_FlickerBackdropState>();
