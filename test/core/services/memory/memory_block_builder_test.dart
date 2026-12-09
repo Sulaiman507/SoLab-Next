@@ -346,7 +346,7 @@ void main() {
 
   group('MemoryBlockBuilder hash', () {
     test(
-      'same data different order → same hash; edit/lang change → different',
+      'hash: order-insensitive; edit changes it; lang is neutral in v4',
       () {
         final e1 = _entry(
           id: 'mem_a',
@@ -408,7 +408,8 @@ void main() {
           isNot(MemoryBlockBuilder.hashBlocks(profile, m1)),
         );
 
-        // Language affects moreHint only in summary mode.
+        // v4 prompts are language-neutral (zh texts == en texts), so a
+        // lang switch alone no longer changes the block or its hash.
         final many = List.generate(
           31,
           (i) => _entry(
@@ -432,7 +433,7 @@ void main() {
         );
         expect(
           MemoryBlockBuilder.hashBlocks(profile, zh),
-          isNot(MemoryBlockBuilder.hashBlocks(profile, en)),
+          MemoryBlockBuilder.hashBlocks(profile, en),
         );
       },
     );
