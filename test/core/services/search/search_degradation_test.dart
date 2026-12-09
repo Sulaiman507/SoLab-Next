@@ -19,8 +19,8 @@ void main() {
       expect(d.code, 'network_timeout');
       expect(d.retryable, isTrue);
       expect(d.provider, 'Bing (Local)');
-      expect(d.message, contains('5000ms'));
-      expect(d.message, contains('已跳过'));
+      expect(d.message, contains('5000 ms'));
+      expect(d.message, contains('skipped'));
       expect(d.toJson()['skippedExternalSearch'], isTrue);
     });
 
