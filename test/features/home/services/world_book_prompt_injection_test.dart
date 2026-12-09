@@ -30,6 +30,7 @@ import 'package:solab/features/home/services/message_builder_service.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _Chat extends ChatService {
   _Chat(this.repository);
@@ -129,7 +130,7 @@ void main() {
     books = WorldBookProvider(preferences: harness.preferences);
     injections = InstructionInjectionProvider(preferences: harness.preferences);
     user = UserProvider(preferences: harness.preferences);
-    settings = SettingsProvider(harness.preferences);
+    settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     await ContextLogger.setEnabled(false);
     await books.initialize();
