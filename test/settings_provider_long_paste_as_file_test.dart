@@ -2,6 +2,7 @@ import "support/business_test_harness.dart";
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:solab/core/providers/settings_provider.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -9,7 +10,7 @@ void main() {
   group('SettingsProvider long paste as file', () {
     test('defaults to enabled with a 5000-character threshold', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -27,7 +28,7 @@ void main() {
           'display_long_paste_as_file_threshold_v1': 800,
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -39,7 +40,7 @@ void main() {
       final harness = await createBusinessTestHarness(
         initial: {'display_long_paste_as_file_threshold_v1': 0},
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -83,7 +84,7 @@ void main() {
 
     test('persists toggle and threshold changes', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       await settings.setLongPasteAsFile(false);
