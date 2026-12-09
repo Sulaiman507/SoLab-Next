@@ -4,6 +4,7 @@ import 'package:solab/core/models/chat_message.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/home/controllers/stream_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,7 +14,7 @@ void main() {
     return StreamController(
       onStateChanged: () {},
       getSettingsProvider: () =>
-          SettingsProvider(createBusinessTestPreferences()),
+          SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       getCurrentConversationId: () => 'conversation-1',
     );
   }
