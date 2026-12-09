@@ -11,6 +11,7 @@ import 'package:solab/shared/widgets/ios_settings_rows.dart';
 import 'package:solab/theme/theme_factory.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -64,7 +65,11 @@ void main() {
               theme: buildLightTheme(null),
               locale: const Locale('zh'),
               supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+                ...AppLocalizations.localizationsDelegates,
+                GlobalMaterialLocalizations.delegate,
+                cup.GlobalCupertinoLocalizations.delegate,
+              ],
               home: Scaffold(
                 body: Builder(
                   builder: (context) => TextButton(
