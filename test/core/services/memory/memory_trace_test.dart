@@ -253,7 +253,7 @@ void main() {
       expect(trace.steps[3].mutations, isEmpty);
 
       final gate = trace.steps[0];
-      expect(gate.prompt, contains('用户：我是大学生'));
+      expect(gate.prompt, contains('User: 我是大学生')); // v4 gate prompt renders roles in English
       expect(gate.rawResponse, contains('<user_memory>true'));
       expect(gate.parsedResult, 'worthRemembering');
 
