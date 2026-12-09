@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 const _streamingId = 'streaming-msg';
 
@@ -284,7 +285,7 @@ class _BenchHarnessState extends State<_BenchHarness> {
       providers: [
         ChangeNotifierProvider(
           create: (_) {
-            final sp = SettingsProvider(createBusinessTestPreferences());
+            final sp = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
             sp.setCollapseThinkingSteps(widget.collapse);
             return sp;
           },
