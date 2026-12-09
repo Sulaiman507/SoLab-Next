@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   setUp(() {
@@ -341,7 +342,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(
-            value: SettingsProvider(createBusinessTestPreferences()),
+            value: SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider.value(
             value: AssistantProvider(
@@ -423,7 +424,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(
-            value: SettingsProvider(createBusinessTestPreferences()),
+            value: SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider.value(
             value: AssistantProvider(
@@ -511,7 +512,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(
-            value: SettingsProvider(createBusinessTestPreferences()),
+            value: SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider.value(
             value: AssistantProvider(
@@ -613,7 +614,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(
-            value: SettingsProvider(createBusinessTestPreferences()),
+            value: SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider.value(
             value: AssistantProvider(
@@ -718,7 +719,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(
-            value: SettingsProvider(createBusinessTestPreferences()),
+            value: SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider.value(
             value: AssistantProvider(
@@ -810,7 +811,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(
-            value: SettingsProvider(createBusinessTestPreferences()),
+            value: SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider.value(
             value: AssistantProvider(
@@ -1379,7 +1380,7 @@ class _PrependingMessageListHarnessState
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(createBusinessTestPreferences()),
+          create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         ),
         ChangeNotifierProvider(
           create: (_) =>
@@ -1452,7 +1453,7 @@ Future<void> _pumpEstimatorHarness(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(
-          value: SettingsProvider(createBusinessTestPreferences()),
+          value: SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         ),
         ChangeNotifierProvider.value(
           value: AssistantProvider(
