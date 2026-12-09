@@ -231,7 +231,7 @@ void main() {
         fieldLocator: 'dex_field:Lcom/x/UserInfoBean;->isVip:Z',
       );
 
-      expect(r.summary, contains('1 写'));
+      expect(r.summary, contains('1 writes'));
       expect(r.primaryCandidates.length, 1);
       expect(r.evidenceLevel, EvidenceLevel.l3);
       expect(r.sufficiency, Sufficiency.complete);
