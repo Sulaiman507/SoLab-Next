@@ -2024,7 +2024,7 @@ void main() {
         final after = (apiAfter.first['content'] ?? '').toString();
 
         expect(after, before);
-        expect(before, contains('## 长期记忆'));
+        expect(before, contains('## Long-term memory'));
         expect(before, contains(MemoryPrompts.rulesPastConversationRecallZh));
         expect(before, isNot(contains('<memories>')));
         expect(before, isNot(contains('<recent_chats>')));
