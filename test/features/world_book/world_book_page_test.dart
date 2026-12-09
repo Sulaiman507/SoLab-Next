@@ -21,6 +21,7 @@ import 'package:solab/theme/theme_factory.dart';
 
 import '../../support/business_test_harness.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cup;
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -52,7 +53,7 @@ void main() {
     harnesses[provider] = harness;
     late SettingsProvider settings;
     await tester.runAsync(() async {
-      settings = SettingsProvider(harness.preferences);
+      settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       await provider.initialize();
       // 本 fork 的 WorldBookProvider.initialize 会给内置 APK 助手注入一本种子
