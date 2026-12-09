@@ -8,7 +8,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('SettingsProvider title generation', () {
-    test('defaults title model to disabled', () async {
+    test('defaults to no title model with generation enabled', () async {
       final harness = await createBusinessTestHarness(initial: {});
       final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
@@ -16,7 +16,9 @@ void main() {
 
       expect(settings.titleModelProvider, isNull);
       expect(settings.titleModelId, isNull);
-      expect(settings.isTitleGenerationEnabled, isFalse);
+      // Title generation is its own toggle, default on, independent of
+      // whether a dedicated title model is selected.
+      expect(settings.isTitleGenerationEnabled, isTrue);
     });
 
     test('enables title generation after a model is selected', () async {
@@ -30,7 +32,7 @@ void main() {
       expect(settings.titleModelKey, 'OpenAI::gpt-4o-mini');
     });
 
-    test('disables title generation when the model is reset', () async {
+    test('clears the title model but keeps generation enabled on reset', () async {
       final harness = await createBusinessTestHarness(
         initial: {'title_model_v1': 'OpenAI::gpt-4o-mini'},
       );
@@ -41,7 +43,10 @@ void main() {
 
       await settings.resetTitleModel();
 
-      expect(settings.isTitleGenerationEnabled, isFalse);
+      // resetTitleModel() clears the dedicated model and deliberately leaves
+      // generation enabled (the toggle is separate from the model choice).
+      expect(settings.titleModelProvider, isNull);
+      expect(settings.isTitleGenerationEnabled, isTrue);
       expect(harness.preferences.getString('title_model_v1'), isNull);
     });
   });
