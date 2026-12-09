@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// Fails every terminal write, which is what makes the cleanup inside the
 /// send-failure handler throw.
@@ -43,7 +44,7 @@ void main() {
 
   testWidgets('后台生成失败时收尾写库再失败，原始错误仍然送到 UI', (tester) async {
     final service = _ThrowingFinalizeChatService();
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final streamErrors = <String>[];
     final clearedIndicatorIds = <String?>[];
     late HomeViewModel viewModel;
