@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ({ChatActions actions, HomeViewModel viewModel}) _actionsFor(
   BuildContext context,
@@ -84,7 +85,7 @@ void main() {
     'production reasoning dispatch publishes once per presentation tick',
     (tester) async {
       final service = ChatService();
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       final background = MobileBackgroundCoordinator(
         platform: TargetPlatform.linux,
       );
