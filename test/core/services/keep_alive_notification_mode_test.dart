@@ -23,10 +23,10 @@ void main() {
   test('Agent 模式：前缀是 Agent 模式，且不再是裸的保活文案', () {
     AndroidBackgroundManager.isMcpMode = () => false;
     final text = AndroidBackgroundManager.composeNotificationText(null);
-    expect(text, 'Agent 模式 · 后台任务保活中');
+    expect(text, 'Agent mode · Background task keeping alive');
     expect(
       text,
-      isNot(contains('端口')),
+      isNot(contains('Port')),
       reason: 'Agent 模式没有服务端口，写端口就是假信息',
     );
   });
@@ -36,7 +36,7 @@ void main() {
     final agent = AndroidBackgroundManager.composeNotificationText(null);
     AndroidBackgroundManager.isMcpMode = () => true;
     final mcp = AndroidBackgroundManager.composeNotificationText(null);
-    expect(mcp, startsWith('MCP 模式 · 端口 '));
+    expect(mcp, startsWith('MCP mode · Port '));
     expect(mcp, contains('$port'));
     expect(mcp, isNot(agent));
   });
@@ -45,7 +45,7 @@ void main() {
     AndroidBackgroundManager.isMcpMode = () => true;
     expect(
       AndroidBackgroundManager.composeNotificationText('后台保持聊天生成'),
-      'MCP 模式 · 端口 $port · 后台保持聊天生成',
+      'MCP mode · Port $port · 后台保持聊天生成',
     );
   });
 
@@ -55,9 +55,9 @@ void main() {
     for (var i = 0; i < 3; i++) {
       text = AndroidBackgroundManager.composeNotificationText(text);
     }
-    expect('MCP 模式'.allMatches(text).length, 1, reason: '前缀只允许出现一次');
-    expect('端口'.allMatches(text).length, 1, reason: '端口段只允许出现一次');
-    expect(text, 'MCP 模式 · 端口 $port · 后台任务保活中');
+    expect('MCP mode'.allMatches(text).length, 1, reason: '前缀只允许出现一次');
+    expect('Port'.allMatches(text).length, 1, reason: '端口段只允许出现一次');
+    expect(text, 'MCP mode · Port $port · 后台任务保活中');
   });
 
   test('模式切换后正文随之改变（MCP → Agent：端口段随之消失）', () {
@@ -65,10 +65,10 @@ void main() {
     final mcp = AndroidBackgroundManager.composeNotificationText('后台任务保活中');
     AndroidBackgroundManager.isMcpMode = () => false;
     final agent = AndroidBackgroundManager.composeNotificationText(mcp);
-    expect(mcp, 'MCP 模式 · 端口 $port · 后台任务保活中');
+    expect(mcp, 'MCP mode · Port $port · 后台任务保活中');
     expect(
       agent,
-      'Agent 模式 · 后台任务保活中',
+      'Agent mode · 后台任务保活中',
       reason: '切回 Agent 时端口段必须被剥掉，否则会留一个不存在的端口',
     );
   });
@@ -76,9 +76,12 @@ void main() {
   test('空正文不会把前缀剥成空串', () {
     expect(
       AndroidBackgroundManager.stripNotificationPrefix('MCP 模式 · 端口 $port'),
-      '后台任务保活中',
+      'Background task keeping alive',
     );
-    expect(AndroidBackgroundManager.stripNotificationPrefix('  '), '后台任务保活中');
+    expect(
+      AndroidBackgroundManager.stripNotificationPrefix('  '),
+      'Background task keeping alive',
+    );
   });
 
   test('通知上的「关闭」：原生回传后触发回调并清空本地运行态', () async {
