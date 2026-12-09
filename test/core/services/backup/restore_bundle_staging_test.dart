@@ -1191,7 +1191,10 @@ void main() {
         // 150ms 的超时回调若因父事件循环被拖住而晚于 hang 结束才被处理，
         // isolate 会先自行退出，整个窗口消失（下面的 runs 断言随之失效）。
         // 取 8s 给负载下的调度留足余量；配套的等待上限同步放宽。
-        RestoreBundleStaging.debugCandidateValidateHangSeconds = 8;
+        // Same FFI-sleep flake as the db-isolate test above: use the
+        // deterministic busy-loop stall instead of the native hang, and let
+        // the debug timeout (not a cancel token) abandon the live isolate.
+        RestoreBundleStaging.debugCandidateValidateStallMs = 8000;
         RestoreBundleStaging.debugIsolateKillGrace = const Duration(
           milliseconds: 40,
         );
@@ -1203,15 +1206,13 @@ void main() {
         );
         debugSkipBackupIsolateKill = true;
         addTearDown(() {
-          RestoreBundleStaging.debugCandidateValidateHangSeconds = 0;
+          RestoreBundleStaging.debugCandidateValidateStallMs = 0;
           RestoreBundleStaging.debugIsolateKillGrace = null;
           RestoreBundleStaging.debugIsolateExitDeadline = null;
           RestoreBundleStaging.debugIsolateTimeout = null;
           debugSkipBackupIsolateKill = false;
         });
 
-        final token = BackupCancelToken();
-        addTearDown(token.dispose);
         Directory? workspaceRoot;
         Object? error;
         try {
@@ -1221,12 +1222,6 @@ void main() {
             includeChats: true,
             includeFiles: false,
             sourceManifestSha256: await _manifestSha256(extracted),
-            cancelToken: token,
-            onProgress: (progress) {
-              if (progress.detail == 'candidate-revalidate') {
-                token.cancel();
-              }
-            },
           );
         } catch (e) {
           error = e;
