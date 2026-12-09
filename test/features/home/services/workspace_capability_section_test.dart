@@ -60,7 +60,7 @@ void main() {
       contains('command -v'),
       reason: '模型必须自己验，不许猜「装了没有」',
     );
-    expect(section['installHint'].toString(), contains('环境预设'));
+    expect(section['installHint'].toString(), contains('Environment presets'));
     expect(section['note'].toString(), contains('environment_not_ready'));
   });
 }
