@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   test('extracts Mermaid, SVG and XML SVG while respecting outer fences', () {
@@ -99,7 +100,7 @@ graph TD; A-->B
           final hostKey = GlobalKey();
           await tester.pumpWidget(
             ChangeNotifierProvider(
-              create: (_) => SettingsProvider(createBusinessTestPreferences()),
+              create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               child: MaterialApp(
                 theme: dark ? ThemeData.dark() : ThemeData.light(),
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
