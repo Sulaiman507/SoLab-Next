@@ -2158,14 +2158,15 @@ void main() {
               (call) async => appDataDir.path,
             );
         final now = DateTime.now().millisecondsSinceEpoch;
-        final intermediate = '/ws/app_patched.apk';
+        final ws = '${appDataDir.path}/ws';
+        final intermediate = '$ws/app_patched.apk';
         SharedPreferences.setMockInitialValues({
-          'apk_mod_output_dir': '/ws',
+          'apk_mod_output_dir': ws,
           'apk_mod_build_index_v1': jsonEncode([
             {
               'output': intermediate,
               'kind': 'patch',
-              'rootSource': '/ws/app.apk',
+              'rootSource': '$ws/app.apk',
               'signed': false,
               'timestamp': now - 1000,
             },
@@ -2183,7 +2184,7 @@ void main() {
                 'ok': true,
                 'tool': 'apk_sign',
                 'success': true,
-                'outputApk': '/ws/app-signed.apk',
+                'outputApk': '$ws/app-signed.apk',
               };
             });
 
@@ -2194,12 +2195,12 @@ void main() {
         );
         final result = await LocalToolsService.tryHandleToolCall(
           LocalToolNames.apkSign,
-          const {'path': '/ws/app_patched.apk'},
+          {'path': intermediate},
           assistant,
         );
 
         final payload = jsonDecode(result!) as Map<String, dynamic>;
-        expect(payload['outputApk'], '/ws/app-signed.apk');
+        expect(payload['outputApk'], '$ws/app-signed.apk');
         expect(payload['autoCleanedPaths'], isNull);
         // 默认（未显式请求安装验证）：纯签名语义，不带安装等待点字段
         expect(payload['memoryState'], isNull);
@@ -2211,8 +2212,8 @@ void main() {
         // 显式传安装验证相关参数：等待点字段才出现（字段名向后兼容）
         final optedIn = await LocalToolsService.tryHandleToolCall(
           LocalToolNames.apkSign,
-          const {
-            'path': '/ws/app_patched.apk',
+          {
+            'path': intermediate,
             'requestInstallVerification': true,
           },
           assistant,
@@ -2229,7 +2230,7 @@ void main() {
         expect(
           builds.any(
             (b) =>
-                b['output'] == '/ws/app-signed.apk' &&
+                b['output'] == '$ws/app-signed.apk' &&
                 b['signed'] == true &&
                 b['kind'] == 'build',
           ),
@@ -2237,7 +2238,7 @@ void main() {
         );
         expect(builds.any((b) => b['output'] == intermediate), isTrue);
         final signed = builds.firstWhere(
-          (b) => b['output'] == '/ws/app-signed.apk',
+          (b) => b['output'] == '$ws/app-signed.apk',
         );
         expect(signed['pendingMemoryStatus'], 'awaiting_user_verification');
 
