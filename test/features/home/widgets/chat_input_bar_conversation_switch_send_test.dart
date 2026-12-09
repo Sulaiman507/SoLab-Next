@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   testWidgets(
@@ -36,7 +37,7 @@ void main() {
             providers: [
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
               ChangeNotifierProvider(
                 create: (_) => AssistantProvider(
@@ -97,7 +98,7 @@ void main() {
             providers: [
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
               ChangeNotifierProvider(
                 create: (_) => AssistantProvider(
