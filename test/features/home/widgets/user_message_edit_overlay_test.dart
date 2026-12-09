@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   setUp(() {
@@ -22,7 +23,7 @@ void main() {
     VoidCallback? onPreviewTap,
   }) {
     return ChangeNotifierProvider(
-      create: (_) => SettingsProvider(createBusinessTestPreferences()),
+      create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
