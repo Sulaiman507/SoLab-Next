@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -155,6 +156,7 @@ void main() {
         localizationsDelegates: [
           ...AppLocalizations.localizationsDelegates,
           GlobalMaterialLocalizations.delegate,
+          cup.GlobalCupertinoLocalizations.delegate,
         ],
         home: home,
       ),
