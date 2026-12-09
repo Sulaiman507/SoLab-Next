@@ -13,6 +13,7 @@ import 'package:solab/main.dart' show MigrationApp;
 import 'package:solab/shared/widgets/snackbar.dart';
 import 'package:solab/features/migration/widgets/migration_backup_options.dart';
 import 'package:solab/shared/widgets/ios_checkbox.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 void main() {
   testWidgets('can skip backup and start migration immediately', (
@@ -41,7 +42,11 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+          ...AppLocalizations.localizationsDelegates,
+          GlobalMaterialLocalizations.delegate,
+          cup.GlobalCupertinoLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: HiveToSqliteMigrationPage(
           service: service,
@@ -114,7 +119,11 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+          ...AppLocalizations.localizationsDelegates,
+          GlobalMaterialLocalizations.delegate,
+          cup.GlobalCupertinoLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: HiveToSqliteMigrationPage(
           service: service,
@@ -171,7 +180,11 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+          ...AppLocalizations.localizationsDelegates,
+          GlobalMaterialLocalizations.delegate,
+          cup.GlobalCupertinoLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: HiveToSqliteMigrationPage(
           service: service,
