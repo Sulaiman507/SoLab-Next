@@ -10,6 +10,7 @@ import 'package:solab/core/database/business_settings_router.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/asr/asr_service_options.dart';
 import 'package:solab/core/services/search/search_service.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -44,7 +45,7 @@ void main() {
     'loads business values from SQLite and local-only values from prefs',
     () async {
       final preferences = BusinessPreferences(repository);
-      final settings = SettingsProvider(preferences);
+      final settings = SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -59,7 +60,7 @@ void main() {
   test(
     'fresh business storage preserves the built-in search service',
     () async {
-      final settings = SettingsProvider(BusinessPreferences(repository));
+      final settings = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -71,7 +72,7 @@ void main() {
   );
 
   test('fresh built-in provider reordering survives a cold reload', () async {
-    final settings = SettingsProvider(BusinessPreferences(repository));
+    final settings = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
 
     // These built-ins are intentionally not part of the first-run persisted
@@ -79,7 +80,7 @@ void main() {
     await settings.setProvidersOrder(<String>['Gemini', 'OpenAI']);
     expect(settings.providersOrder.take(2), <String>['Gemini', 'OpenAI']);
 
-    final reloaded = SettingsProvider(BusinessPreferences(repository));
+    final reloaded = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await reloaded.loaded;
 
     expect(reloaded.providersOrder.take(2), <String>['Gemini', 'OpenAI']);
@@ -115,7 +116,7 @@ void main() {
         }),
       );
 
-      final settings = SettingsProvider(BusinessPreferences(repository));
+      final settings = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       expect(settings.providersOrder, migratedOrder);
 
@@ -133,7 +134,7 @@ void main() {
       expect(suixiang.providerType, ProviderKind.openai);
       expect(suixiang.baseUrl, 'https://sui-xiang.com/v1');
 
-      final reloaded = SettingsProvider(BusinessPreferences(repository));
+      final reloaded = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await reloaded.loaded;
       expect(reloaded.providersOrder, migratedOrder);
     },
@@ -142,7 +143,7 @@ void main() {
   test(
     'persists representative settings and restores them on cold reload',
     () async {
-      final settings = SettingsProvider(BusinessPreferences(repository));
+      final settings = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       await settings.setThemeMode(ThemeMode.light);
@@ -151,7 +152,7 @@ void main() {
       await settings.setLearningModePrompt('Updated prompt');
       await settings.setChatFontScale(1.35);
 
-      final reloaded = SettingsProvider(BusinessPreferences(repository));
+      final reloaded = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await reloaded.loaded;
 
       expect(reloaded.themeMode, ThemeMode.light);
@@ -170,7 +171,7 @@ void main() {
     'copyWith keeps the in-memory snapshot without starting another load',
     () async {
       final preferences = BusinessPreferences(repository);
-      final settings = SettingsProvider(preferences);
+      final settings = SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       await settings.setAsrServices(<AsrServiceOptions>[
@@ -188,7 +189,7 @@ void main() {
   );
 
   test('ASR is opt-in and persists services with a stable selection', () async {
-    final settings = SettingsProvider(BusinessPreferences(repository));
+    final settings = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
 
     expect(settings.asrServices, isEmpty);
@@ -203,7 +204,7 @@ void main() {
     expect(settings.selectedAsrServiceId, system.id);
     await settings.setSelectedAsrServiceId(openAi.id);
 
-    final reloaded = SettingsProvider(BusinessPreferences(repository));
+    final reloaded = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await reloaded.loaded;
 
     expect(reloaded.asrServices, hasLength(2));
@@ -218,7 +219,7 @@ void main() {
   test(
     'removing the selected ASR falls back to the first remaining service',
     () async {
-      final settings = SettingsProvider(BusinessPreferences(repository));
+      final settings = SettingsProvider(BusinessPreferences(repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       final first = SystemAsrOptions(id: 'first');
       final second = MimoAsrOptions(id: 'second', apiKey: 'test-key');
