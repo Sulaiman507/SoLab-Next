@@ -3,6 +3,7 @@ import 'package:solab/core/services/sandbox/workspace_channel.dart';
 import 'package:solab/core/providers/external_mounts_provider.dart';
 import 'package:solab/core/services/sandbox/environment_dependencies.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, kIsWeb;
 import 'dart:async';
@@ -633,7 +634,7 @@ class _RestoreFailureApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'SoLab',
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       home: report.diagnosticCode == 'database_schema_too_new'
@@ -759,7 +760,7 @@ class MigrationApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'SoLab',
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       builder: (context, child) =>
@@ -1292,7 +1293,7 @@ class MyApp extends StatelessWidget {
                 // App UI language; null = follow system (respects iOS per-app language)
                 locale: settings.appLocaleForMaterialApp,
                 supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
+                localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
                 theme: themedLight,
                 darkTheme: themedDark,
                 themeMode: settings.themeMode,
@@ -1454,7 +1455,7 @@ class _RestoreProgressApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Kelivo',
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       home: RestoreProgressScreen(stage: stage),
