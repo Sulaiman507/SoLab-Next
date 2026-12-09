@@ -28,6 +28,7 @@ import 'package:solab/shared/widgets/tip_icon.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakeTtsProvider extends ChangeNotifier implements TtsProvider {
   @override
@@ -104,7 +105,7 @@ _createProviders(WidgetTester tester) async {
     chatService: chatService,
     repository: memoryV2.repository,
     chatRepository: chatRepository,
-    settings: () => SettingsProvider(harness.preferences),
+    settings: () => SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
     assistants: () => assistantProvider,
     memoryV2: () => memoryV2,
     generateText:
@@ -129,7 +130,7 @@ Widget _buildHarness({
   return MultiProvider(
     providers: [
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(assistantProvider.preferences),
+        create: (_) => SettingsProvider(assistantProvider.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       ),
       ChangeNotifierProvider.value(value: assistantProvider),
       ChangeNotifierProvider.value(value: chatService),
