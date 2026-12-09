@@ -161,6 +161,18 @@ void main() {
     expect(find.textContaining('Could not load'), findsNothing);
   });
 
+
+/// FontLoader.load() hands the bytes to the engine asynchronously; the
+/// resulting system-fonts-change notification schedules a relayout frame
+/// callback that must be pumped away before the test ends, or the scheduler
+/// reports a dangling transient callback after dispose.
+Future<void> _drainFontEngineCallbacks(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  await tester.pump();
+  await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  await tester.pump();
+}
+
   testWidgets(
     'closing pending download cancels client and cleans late completion without applying',
     (tester) async {
@@ -209,6 +221,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Noto Sans SC'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await _drainFontEngineCallbacks(tester);
   });
 
   testWidgets('pending import disables close and repeated apply', (
@@ -291,6 +304,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(family(), firstFamily);
       expect(downloadedAgain.reads, 0);
+      await _drainFontEngineCallbacks(tester);
     },
   );
 
@@ -340,6 +354,7 @@ void main() {
             .fontFamily,
         isNot(firstFamily),
       );
+      await _drainFontEngineCallbacks(tester);
     },
   );
 
