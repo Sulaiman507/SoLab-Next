@@ -4,12 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:solab/features/home/services/subagent_run_monitor.dart';
 import 'package:solab/features/runtime/pages/runtime_sheet.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 /// 输入框上方的子代理条（2026-10-01）：子代理的一切只在这里渲染——
 /// 消息列表里不包卡片；这里给成员灯 + 队列/历史弹窗入口 + 会话隔离。
 Widget _wrap(Widget child) => MaterialApp(
   locale: const Locale('zh'),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+    ...AppLocalizations.localizationsDelegates,
+    GlobalMaterialLocalizations.delegate,
+    cup.GlobalCupertinoLocalizations.delegate,
+  ],
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: child),
 );
