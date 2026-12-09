@@ -251,7 +251,7 @@ void main() {
     expect(result['reason'], 'invalidated');
     expect(result['invalidatedPath'], '/tmp/source.apk');
     expect(result['message'], contains('nextInputPath'));
-    expect(result['message'], isNot(contains('从未 dryRun')));
+    expect(result['message'], isNot(contains('never dryRun')));
   });
 
   test('从未 dryRun 的 token：仍然回 invalid（不误报为作废）', () async {
@@ -264,6 +264,6 @@ void main() {
     );
     expect(result['ok'], isFalse);
     expect(result['reason'], 'invalid');
-    expect(result['message'], contains('从未 dryRun'));
+    expect(result['message'], contains('never dryRun'));
   });
 }
