@@ -166,7 +166,7 @@ void main() {
 /// resulting system-fonts-change notification schedules a relayout frame
 /// callback that must be pumped away before the test ends, or the scheduler
 /// reports a dangling transient callback after dispose.
-Future<void> _drainFontEngineCallbacks(WidgetTester tester) async {
+Future<void> drainFontEngineCallbacks(WidgetTester tester) async {
   await tester.runAsync(() => Future<void>.delayed(Duration.zero));
   await tester.pump();
   await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -221,7 +221,7 @@ Future<void> _drainFontEngineCallbacks(WidgetTester tester) async {
     await tester.pumpAndSettle();
     expect(find.text('Noto Sans SC'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await _drainFontEngineCallbacks(tester);
+    await drainFontEngineCallbacks(tester);
   });
 
   testWidgets('pending import disables close and repeated apply', (
@@ -304,7 +304,7 @@ Future<void> _drainFontEngineCallbacks(WidgetTester tester) async {
       await tester.pumpAndSettle();
       expect(family(), firstFamily);
       expect(downloadedAgain.reads, 0);
-      await _drainFontEngineCallbacks(tester);
+      await drainFontEngineCallbacks(tester);
     },
   );
 
@@ -354,7 +354,7 @@ Future<void> _drainFontEngineCallbacks(WidgetTester tester) async {
             .fontFamily,
         isNot(firstFamily),
       );
-      await _drainFontEngineCallbacks(tester);
+      await drainFontEngineCallbacks(tester);
     },
   );
 
