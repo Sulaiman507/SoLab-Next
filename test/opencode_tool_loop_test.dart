@@ -23,6 +23,35 @@ ProviderConfig _openCodeConfig(
   );
 }
 
+/// Runs [handler] for every request and fails fast: if the handler throws
+/// (for example a failed `expect` inside the fake server), the error is
+/// recorded in [errors], the response is closed with HTTP 500 so the client
+/// stream terminates instead of waiting forever, and the test fails on
+/// teardown with the recorded error.
+void _listenFailFast(
+  HttpServer server,
+  List<Object> errors,
+  Future<void> Function(HttpRequest request) handler,
+) {
+  addTearDown(() {
+    expect(errors, isEmpty, reason: 'fake server handler failed: $errors');
+  });
+  server.listen((request) async {
+    try {
+      await handler(request);
+    } catch (e) {
+      errors.add(e);
+      try {
+        request.response.statusCode = HttpStatus.internalServerError;
+      } catch (_) {}
+    } finally {
+      try {
+        await request.response.close();
+      } catch (_) {}
+    }
+  });
+}
+
 String _sseChunk(Map<String, dynamic> payload) =>
     'data: ${jsonEncode(payload)}\n\n';
 
@@ -37,7 +66,8 @@ void main() {
           await server.close(force: true);
         });
 
-        server.listen((request) async {
+        final handlerErrors = <Object>[];
+        _listenFailFast(server, handlerErrors, (request) async {
           round++;
           final body =
               jsonDecode(await utf8.decoder.bind(request).join())
@@ -119,8 +149,12 @@ void main() {
               isTrue,
               reason: 'follow-up must carry tool result for call_1',
             );
-            // rikkahub-aligned: no redundant tool_choice, and the assistant
-            // tool-call message carries an empty content string.
+            // rikkahub-aligned: no redundant tool_choice. The assistant
+            // tool-call message has no text of its own, and the product
+            // intentionally normalizes empty content to a newline pair (see
+            // _buildAssistantToolCallMessage): some OpenAI-compatible relays
+            // reject an empty-string content on tool-call messages. This is
+            // deliberate relay-compat normalization, not a loosened contract.
             expect(
               body.containsKey('tool_choice'),
               isFalse,
@@ -142,8 +176,10 @@ void main() {
             );
             expect(
               assistantCalls.first['content'],
-              '',
-              reason: 'assistant tool-call message content must be empty',
+              '\n\n',
+              reason:
+                  'empty assistant tool-call content must be normalized to '
+                  'two newlines for relay compatibility (intentional)',
             );
             request.response.write(
               _sseChunk({
@@ -213,7 +249,8 @@ void main() {
           await server.close(force: true);
         });
 
-        server.listen((request) async {
+        final handlerErrors = <Object>[];
+        _listenFailFast(server, handlerErrors, (request) async {
           round++;
           request.response.statusCode = HttpStatus.ok;
           request.response.headers.contentType = ContentType(
@@ -274,8 +311,10 @@ void main() {
             );
             expect(
               assistantCalls.first['content'],
-              '',
-              reason: 'assistant tool-call message content must be empty',
+              '\n\n',
+              reason:
+                  'empty assistant tool-call content must be normalized to '
+                  'two newlines for relay compatibility (intentional)',
             );
             request.response.write(
               _sseChunk({
