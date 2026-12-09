@@ -28,6 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -84,7 +85,7 @@ void main() {
     chatService = ChatService(existingRepository: chatRepository);
     await chatService.init();
 
-    settings = SettingsProvider(preferences);
+    settings = SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     await settings.setMemoryModel('openai', 'gpt-test');
     await settings.setMemoryPromptLang('zh');
@@ -879,4 +880,3 @@ void main() {
     });
   });
 }
-
