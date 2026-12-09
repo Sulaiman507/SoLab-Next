@@ -524,6 +524,9 @@ void _audioRecordingTests(
       expect(sends, 0);
       expect(controller.text, 'draft B');
       expect(media.snapshotInput('').documents, isEmpty);
+      // The mic fades back in through an AnimatedSwitcher; let the
+      // transition finish so the outgoing copy is gone.
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.byTooltip('Voice input'), findsOneWidget);
       // The abandoned finish still runs out its 2 s capture-done timeout.
       await tester.pump(const Duration(seconds: 3));
