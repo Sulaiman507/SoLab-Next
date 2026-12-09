@@ -12,6 +12,7 @@ import 'package:solab/features/home/widgets/chat_input_bar.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 斜杠命令反馈条（2026-09-29 用户：「子代理没有任何效果，只是一个能调用的壳，
 /// 说是完成了，其实啥作用都没有」）。
@@ -29,7 +30,7 @@ void main() {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(
-          value: SettingsProvider(createBusinessTestPreferences()),
+          value: SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         ),
         ChangeNotifierProvider.value(
           value: AssistantProvider(
