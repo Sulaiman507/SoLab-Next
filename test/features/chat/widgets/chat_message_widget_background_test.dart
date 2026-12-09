@@ -29,6 +29,7 @@ import 'package:solab/shared/widgets/custom_bottom_sheet.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
 import '../../../support/loaded_async.dart';
 import 'package:solab/core/services/secrets/provider_secrets_store.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 Future<SettingsProvider> _createSettings(
   ChatMessageBackgroundStyle style,
@@ -73,7 +74,11 @@ Widget _buildHarness({
     ],
     child: MaterialApp(
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.localizationsDelegates,
+        GlobalMaterialLocalizations.delegate,
+        cup.GlobalCupertinoLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       // 可滚动：思考/工具每一步各自一张卡（带内边距），步骤多时总高度会超过
       // 测试窗口的固定高度；真机上消息列表本来就是滚动的，这里对齐真实环境，
