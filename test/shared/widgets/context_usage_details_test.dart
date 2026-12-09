@@ -376,7 +376,13 @@ void main() {
       ),
     );
 
-    expect(find.text('Exact (breakdown scaled from estimate)'), findsOneWidget);
+    // The state line appends the calibration basis ("<state> · <basis>").
+    expect(
+      find.text(
+        'Exact (breakdown scaled from estimate) · calibrated to the last request',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('System prompt'), findsOneWidget);
     expect(find.text('Messages'), findsOneWidget);
     expect(find.text('Draft'), findsOneWidget);
