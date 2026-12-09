@@ -14,6 +14,7 @@ import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 WorkspaceToolPart _shellPart({
   required String command,
@@ -195,7 +196,7 @@ void main() {
               ChangeNotifierProvider.value(value: registry),
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
             ],
             child: _harness(
