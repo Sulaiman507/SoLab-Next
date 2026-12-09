@@ -17,6 +17,7 @@ import 'package:solab/core/services/scheduled_task_notifications.dart';
 import 'package:solab/core/services/scheduled_task_store.dart';
 import 'package:solab/features/home/controllers/chat_controller.dart';
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _Paths extends PathProviderPlatform {
   _Paths(this.path);
@@ -71,7 +72,7 @@ void main() {
         final repository = ChatDatabaseRepository(storage.database);
         final chat = ChatService(existingRepository: repository);
         final controller = ChatController(chatService: chat);
-        final settings = SettingsProvider(storage.preferences);
+        final settings = SettingsProvider(storage.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         final assistants = AssistantProvider(preferences: storage.preferences);
         addTearDown(() async {
           controller.dispose();
@@ -183,7 +184,7 @@ void main() {
         PathProviderPlatform.instance = _Paths(directory.path);
         final repository = ChatDatabaseRepository(storage.database);
         final chat = ChatService(existingRepository: repository);
-        final settings = SettingsProvider(storage.preferences);
+        final settings = SettingsProvider(storage.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         final assistants = AssistantProvider(preferences: storage.preferences);
         final store = ScheduledTaskStore(storage.preferences);
         final due = DateTime(2026, 9, 19, 21);
