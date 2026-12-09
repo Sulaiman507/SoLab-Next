@@ -9,6 +9,7 @@ import 'package:solab/core/models/model_spec.dart';
 import 'package:solab/core/models/reasoning_request.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/model_spec/model_defaults_guesser.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +51,7 @@ void main() {
           }),
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -82,7 +83,7 @@ void main() {
 
     test('spec ladders drive xhigh / max support', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       await settings.setProviderConfig(
         'Claude',
@@ -183,7 +184,7 @@ void main() {
       'Claude provider resolves apiModelId before DeepSeek max check',
       () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
         await settings.loaded;
         await settings.setProviderConfig(
@@ -232,7 +233,7 @@ void main() {
 
       test('defaults to disabled / off', () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
         await settings.loaded;
 
@@ -249,7 +250,7 @@ void main() {
 
       test('disabled title generation thinking resolves to off', () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
         await settings.loaded;
         await settings.setTitleGenerationThinkingEnabled(true);
@@ -273,7 +274,7 @@ void main() {
         final harness = await createBusinessTestHarness(
           initial: {'title_generation_thinking_enabled_v1': false},
         );
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
         await settings.loaded;
 
@@ -288,7 +289,7 @@ void main() {
         final harness = await createBusinessTestHarness(
           initial: {'title_generation_thinking_enabled_v1': true},
         );
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
         await settings.loaded;
         await settings.resetTitleGenerationThinkingEnabled();
@@ -307,7 +308,7 @@ void main() {
         'all utility model thinking toggles default off and persist',
         () async {
           final harness = await createBusinessTestHarness(initial: {});
-          final settings = SettingsProvider(harness.preferences);
+          final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
           await settings.loaded;
 
@@ -401,7 +402,7 @@ void main() {
 
     test('per-model reasoning choices persist and can be cleared', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       const choice = ReasoningRequest(
@@ -431,7 +432,7 @@ void main() {
         contains('reasoning_choice_by_model_v1'),
       );
 
-      final reloaded = SettingsProvider(harness.preferences);
+      final reloaded = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await reloaded.loaded;
       expect(reloaded.reasoningChoiceFor('OpenAI', 'gpt-5.1'), choice);
 
@@ -445,7 +446,7 @@ void main() {
 
     test('OpenRouter Anthropic format exposes Claude max reasoning', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       await settings.setProviderConfig(
