@@ -183,6 +183,20 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('SECOND_THOUGHT'), findsOneWidget);
+        for (final el in tester.elementList(find.byType(Text))) {
+          final rb = el.renderObject;
+          if (rb is RenderBox && rb.hasSize) {
+            debugPrint(
+              'TB|${(el.widget as Text).data}|${rb.localToGlobal(Offset.zero)}|${rb.size}',
+            );
+          }
+        }
+        for (final el in tester.elementList(find.byType(AnimatedSize))) {
+          final rb = el.renderObject;
+          if (rb is RenderBox && rb.hasSize) {
+            debugPrint('AS|${rb.localToGlobal(Offset.zero)}|${rb.size}');
+          }
+        }
         expect(
           tester.getTopLeft(find.text('FINAL_REPLY')).dy,
           greaterThan(before),
