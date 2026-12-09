@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../workspace/skills/skills_test_fakes.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 const _assistantId = 'assistant-skills-tab';
 
@@ -69,7 +70,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider.value(value: ap),
           ChangeNotifierProvider<SkillsService>.value(value: skills),
@@ -154,7 +155,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider.value(value: ap),
           ChangeNotifierProvider<SkillsService>.value(value: skills),
