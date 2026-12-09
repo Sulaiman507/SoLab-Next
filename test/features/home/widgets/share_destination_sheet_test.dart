@@ -6,6 +6,7 @@ import 'package:solab/features/home/widgets/share_destination_sheet.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   testWidgets('search targets an existing conversation and returns its id', (
@@ -14,7 +15,7 @@ void main() {
     String? selected;
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
