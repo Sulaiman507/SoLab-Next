@@ -153,10 +153,10 @@ void main() {
     ).promptHint;
     expect(goalHint, contains(GoalLoopProtocol.done));
     expect(goalHint, contains(GoalLoopProtocol.stuck));
-    expect(goalHint, contains('自动'));
+    expect(goalHint, contains('automatically'));
 
     final buildHint = const SessionModePolicy(mode: SessionMode.build).promptHint;
     expect(buildHint, contains(GoalLoopProtocol.enable));
-    expect(buildHint, contains('大目标'));
+    expect(buildHint, contains('large goal that needs several autonomous rounds'));
   });
 }
