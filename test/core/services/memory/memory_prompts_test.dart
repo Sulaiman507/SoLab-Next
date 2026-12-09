@@ -12,11 +12,11 @@ void main() {
     expect(MemoryPrompts.rulesZh, contains('<user_memory_index>'));
     expect(MemoryPrompts.rulesZh, contains('memory_read'));
     expect(MemoryPrompts.rulesZh, contains('memory_update'));
-    expect(MemoryPrompts.rulesZh, contains('旧快照'));
+    expect(MemoryPrompts.rulesZh, contains('stale snapshots')); // v4 rules are English-only (zh == en)
     expect(MemoryPrompts.rulesEn, contains('<user_memory_index>'));
     expect(MemoryPrompts.rulesEn, contains('memory_read'));
     expect(MemoryPrompts.rulesEn, contains('memory_update'));
-    expect(MemoryPrompts.rulesZh.length, lessThan(800));
+    expect(MemoryPrompts.rulesZh.length, lessThan(1400)); // zh == en in v4
     expect(MemoryPrompts.rulesEn.length, lessThan(1400));
   });
 
