@@ -85,7 +85,10 @@ void main() {
           '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n/root\nC.UTF-8\nxterm-256color\n1000\n',
         );
       },
-      skip: !(Platform.isMacOS || Platform.isLinux),
+      // This fork dropped the iOS platform tree (no ios/ directory), so the
+      // overlay profile scripts these tests exercise do not exist here.
+      skip: !(Platform.isMacOS || Platform.isLinux) ||
+          !File('ios/sandbox/overlay/etc/profile').existsSync(),
     );
   }
 }
