@@ -282,11 +282,11 @@ void main() {
       final guard = ToolCallLoopGuard();
       guard.check('a', const {});
       final first = guard.check('a', const {});
-      expect(first.reminder, contains('重复 2 次'));
-      expect(first.reminder, contains('再重复 1 次'));
+      expect(first.reminder, contains('called 2 times'));
+      expect(first.reminder, contains('1 more repeats'));
       final second = guard.check('a', const {});
       expect(second.allowed, isFalse, reason: '第 3 次相同调用被拦');
-      expect(second.message, contains('第 3 次'));
+      expect(second.message, contains('a 3-th time'));
     });
 
     test('写操作清窗后计数一起归零（不会因旧计数提前拦）', () {
