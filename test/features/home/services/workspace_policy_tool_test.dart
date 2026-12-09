@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,6 +18,23 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   // 绑定服务读 SharedPreferences；裸测试没有插件，装一个内存 mock。
   SharedPreferences.setMockInitialValues(<String, Object>{});
+  // 报告读取会经 AppDirectories 问 path_provider；裸测试没有插件，
+  // 给一个指向临时目录的 channel mock（读不到报告 => freshness=missing）。
+  final tmp = Directory.systemTemp.createTempSync('policy_test');
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+    const MethodChannel('plugins.flutter.io/path_provider'),
+    (call) async {
+      switch (call.method) {
+        case 'getApplicationDocumentsDirectory':
+        case 'getApplicationSupportDirectory':
+        case 'getTemporaryDirectory':
+          return tmp.path;
+        default:
+          return null;
+      }
+    },
+  );
 
   const assistant = Assistant(
     id: 'policy-test',
