@@ -12,6 +12,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/option_sheet.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   testWidgets('selected check mark and returns value', (tester) async {
@@ -22,7 +23,7 @@ void main() {
 
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           localizationsDelegates: const [
             AppLocalizations.delegate,
