@@ -335,7 +335,7 @@ void main() {
         final after = (apiAfter.first['content'] ?? '').toString();
 
         expect(after, before);
-        expect(before, contains('## 长期记忆'));
+        expect(before, contains('## Long-term memory'));
         expect(before, contains(MemoryPrompts.rulesPastConversationRecallZh));
         expect(before, isNot(contains('<memories>')));
         expect(before, isNot(contains('<recent_chats>')));
@@ -390,7 +390,7 @@ void main() {
         expect(content, contains('User likes Flutter.'));
         expect(content, contains('## Memory Tool'));
         expect(content, contains('create_memory'));
-        expect(content, contains('当前时间是'));
+        expect(content, contains('the current time is')); // legacy template carries {{currentTime}} inline
         expect(content, isNot(contains('## 长期记忆')));
         expect(content, isNot(contains(MemoryPrompts.rulesZh)));
         expect(
