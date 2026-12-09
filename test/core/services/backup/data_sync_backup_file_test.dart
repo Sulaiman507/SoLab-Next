@@ -1424,7 +1424,10 @@ void main() {
           isFalse,
         );
 
-        await _overwriteLastDataDescriptorUncompressedSize(
+        // ZipDecoder().decodeStream sources entry sizes from the central
+        // directory, so the size lie must be written there; patching the
+        // trailing data descriptor no longer reaches the manifest check.
+        await _overwriteCentralDirectoryUncompressedSize(
           backupFile,
           16 * 1024 * 1024 + 1,
         );
