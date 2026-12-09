@@ -25,6 +25,7 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../workspace/skills/skills_test_fakes.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   late Directory tempDir;
@@ -78,7 +79,7 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => SettingsProvider(preferences)),
+          ChangeNotifierProvider(create: (_) => SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()))),
           ChangeNotifierProvider.value(value: assistants),
           ChangeNotifierProvider(create: (_) => AsrProvider()),
           ChangeNotifierProvider(
