@@ -12,6 +12,7 @@ import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';
 import 'package:solab/core/services/secrets/provider_secrets_store.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 Future<SettingsProvider> _createSettings(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
@@ -49,7 +50,11 @@ Widget _buildHarness({
       ),
     ],
     child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.localizationsDelegates,
+        GlobalMaterialLocalizations.delegate,
+        cup.GlobalCupertinoLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       locale: locale,
       builder: (context, child) {
