@@ -323,17 +323,25 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Desktop project');
     await tester.pump();
     await tester.tap(find.text('Create').last);
-    for (var i = 0; i < 80 && workspaces.workspaces.isEmpty; i++) {
+    // The provider auto-seeds a resident default workspace (2026-10-04), so
+    // wait for the created one by name: the runAsync pumps are what lets the
+    // create dialog's real file I/O complete inside fake async.
+    for (var i = 0;
+        i < 80 &&
+        !workspaces.workspaces.any((w) => w.name == 'Desktop project');
+        i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
       );
       await tester.pump();
     }
     await tester.pumpAndSettle();
-    expect(workspaces.workspaces.single.name, 'Desktop project');
+    final created = workspaces.workspaces.firstWhere(
+      (w) => w.name == 'Desktop project',
+    );
     expect(
       WorkspaceBinding.fromExtras(chat.conversation!.extras).workspaceId,
-      workspaces.workspaces.single.id,
+      created.id,
     );
     expect(tester.takeException(), isNull);
     await tester.runAsync(
