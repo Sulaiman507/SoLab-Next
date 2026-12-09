@@ -1039,7 +1039,7 @@ void main() {
       );
 
       final isolatedSettings = SettingsProvider(
-        createBusinessTestPreferences(),, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
+        createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(isolatedSettings.loaded);
       await isolatedSettings.setCollapseThinkingSteps(true);
       await tester.pumpWidget(
