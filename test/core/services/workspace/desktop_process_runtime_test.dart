@@ -317,7 +317,9 @@ void main() {
                 return event;
               })
               .toList();
-          await ready.future.timeout(const Duration(seconds: 5));
+          // CI shards starve process spawn; 5s was not enough headroom for
+          // the shell's first output under full-suite load.
+          await ready.future.timeout(const Duration(seconds: 15));
           childPid = int.parse(utf8.decode(_stdout(events)));
           if (cancel) {
             // Let the parent exit while its child retains stdout and stderr.
