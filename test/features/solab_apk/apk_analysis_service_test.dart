@@ -125,6 +125,6 @@ void main() {
     final report = await ApkAnalysisService.analyzeFull('/tmp/app.apk');
 
     expect(report?['error'], 'apk_channel_unavailable');
-    expect(report?['message'], contains('完整重新安装'));
+    expect(report?['message'], contains('fully reinstall'));
   });
 }
