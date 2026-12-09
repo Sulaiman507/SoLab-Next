@@ -359,6 +359,13 @@ void main() {
   testWidgets('calibrated exact breakdown shows buckets and no note', (
     tester,
   ) async {
+    // The test font (Ahem) is as wide as it is tall, so the long calibrated
+    // state line needs a wider surface than the default 800px to avoid a
+    // layout overflow that is a test-font artifact, not a product defect.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1600, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final snapshot = usageSnap(
       state: ContextUsageState.exact,
       calibrated: true,
