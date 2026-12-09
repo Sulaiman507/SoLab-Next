@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
 
@@ -18,7 +19,7 @@ void main() {
     'browser login opens once and exchanges a code using the original PKCE verifier',
     () async {
       final harness = await createBusinessTestHarness();
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       addTearDown(settings.dispose);
       late Uri authorization;
