@@ -124,7 +124,7 @@ void main() {
             as Map<String, dynamic>;
     final steps = (payload['steps'] as List).join('\n');
 
-    expect(steps, contains('list_available_mcp_tools'));
+    expect(steps, contains('external MCP tools'));
     expect(steps, contains('no network evidence available'));
     expect(steps, contains('not automatically this app'));
     expect(steps, contains('dex_search / string_scan'));
