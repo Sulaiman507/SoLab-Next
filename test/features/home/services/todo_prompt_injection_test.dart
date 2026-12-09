@@ -47,10 +47,10 @@ void main() {
     );
 
     final system = messages.first['content'] as String;
-    expect(system, contains('- [进行中] 定位广告 SDK'));
-    expect(system, contains('- [未开始] 写补丁'));
-    expect(system, contains('- [已完成] 签名验证'));
-    expect(system, contains('整表替换'));
+    expect(system, contains('- [In progress] 定位广告 SDK'));
+    expect(system, contains('- [Not started] 写补丁'));
+    expect(system, contains('- [Done] 签名验证'));
+    expect(system, contains('whole-list replacement'));
   });
 
   test('没有会话 id 时不注入；没有 system 消息时自建一条', () async {
@@ -87,6 +87,6 @@ void main() {
       store: store,
     );
     expect(messages.first['content'], isNot(contains('A 的任务')));
-    expect(messages.first['content'], contains('任务清单为空'));
+    expect(messages.first['content'], contains('The task list for the current session is empty'));
   });
 }
