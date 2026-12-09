@@ -2,6 +2,7 @@ import "support/business_test_harness.dart";
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:solab/core/providers/settings_provider.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -9,7 +10,7 @@ void main() {
   group('SettingsProvider show thinking and tool cards', () {
     test('defaults to visible', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -21,7 +22,7 @@ void main() {
       'produced files visibility persists, notifies and survives copying',
       () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         addTearDown(settings.dispose);
         await settings.loaded;
         expect(settings.showProducedFiles, isTrue);
@@ -38,7 +39,7 @@ void main() {
         final copied = settings.copyWith();
         addTearDown(copied.dispose);
         expect(copied.showProducedFiles, isFalse);
-        final reloaded = SettingsProvider(harness.preferences);
+        final reloaded = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         addTearDown(reloaded.dispose);
         await reloaded.loaded;
         expect(reloaded.showProducedFiles, isFalse);
@@ -53,7 +54,7 @@ void main() {
           'display_show_tool_cards_v1': false,
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -63,7 +64,7 @@ void main() {
 
     test('persists mode changes to preferences', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       await settings.setShowThinkingCards(false);
