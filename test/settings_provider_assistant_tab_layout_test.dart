@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:solab/core/providers/settings_provider.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -10,7 +11,7 @@ void main() {
   group('SettingsProvider mobile assistant tab layout', () {
     test('defaults to no custom order or hidden tabs', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -25,7 +26,7 @@ void main() {
           'mobile_assistant_edit_tab_hidden_v1': <String>['prompts'],
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -35,7 +36,7 @@ void main() {
 
     test('persists order and hidden tab changes', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       await settings.setMobileAssistantEditTabOrder(['memory', 'basic']);
@@ -56,7 +57,7 @@ void main() {
   group('SettingsProvider chat input background opacity', () {
     test('defaults to the current rendered input background opacity', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -71,7 +72,7 @@ void main() {
           'display_chat_input_background_opacity_dark_v1': 0.45,
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -81,7 +82,7 @@ void main() {
 
     test('selects and persists input background opacity with bounds', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       await settings.setChatInputBackgroundOpacity(Brightness.light, -0.2);
