@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -35,7 +36,11 @@ late SettingsProvider _settings;
 Widget _app(Widget home) => ChangeNotifierProvider.value(
   value: _settings,
   child: MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+      ...AppLocalizations.localizationsDelegates,
+      GlobalMaterialLocalizations.delegate,
+      cup.GlobalCupertinoLocalizations.delegate,
+    ],
     supportedLocales: AppLocalizations.supportedLocales,
     home: home,
   ),
