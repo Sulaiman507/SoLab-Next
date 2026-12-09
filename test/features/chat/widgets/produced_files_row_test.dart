@@ -9,6 +9,7 @@ import 'package:solab/core/services/workspace/file_link_resolver.dart';
 import 'package:solab/features/chat/widgets/produced_files_row.dart';
 import 'package:solab/features/chat/widgets/workspace_tool_ui.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 WorkspaceToolPart _write({required List<String> links, List<String>? files}) {
   return WorkspaceToolPart(
@@ -150,7 +151,7 @@ void main() {
     const link = 'kelivo://workspace/%E6%96%B0%E6%96%87%E4%BB%B6.txt';
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -185,7 +186,7 @@ void main() {
 
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
