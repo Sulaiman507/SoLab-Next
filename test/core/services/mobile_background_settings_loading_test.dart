@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,7 +58,7 @@ void main() {
     try {
       await tester.pumpWidget(
         ChangeNotifierProvider(
-          create: (_) => settings = SettingsProvider(storage.preferences),
+          create: (_) => settings = SettingsProvider(storage.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           child: Builder(
             builder: (context) {
               frames++;
