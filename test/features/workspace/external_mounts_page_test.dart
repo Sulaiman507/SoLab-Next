@@ -19,6 +19,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
 import 'package:solab/shared/widgets/snackbar.dart';
 import '../../core/services/sandbox/sandbox_channel_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -90,7 +91,7 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: provider),
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
         ],
         child: MaterialApp(
