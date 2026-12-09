@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 会话模式指示条（用户 2026-09-29：模式不能是隐形状态——切完 SnackBar 一闪
 /// 就没，goal 的目标文本更是从此不可见）。
@@ -35,7 +36,7 @@ void main() {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(
-          value: SettingsProvider(createBusinessTestPreferences(localInitial: prefsInitial)),
+          value: SettingsProvider(createBusinessTestPreferences(localInitial: prefsInitial), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         ),
         ChangeNotifierProvider.value(
           value: AssistantProvider(
