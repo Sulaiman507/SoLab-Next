@@ -5,11 +5,12 @@ import 'package:solab/features/provider/widgets/restore_deleted_providers_sheet.
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   test('删除内置厂家留下墓碑；恢复后墓碑消失、配置与顺序表回归', () async {
     final harness = await createBusinessTestHarness(initial: const {});
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
 
     const key = 'DeepSeek';
@@ -47,7 +48,7 @@ void main() {
 
   test('恢复只作用于内置厂家：自定义厂家不受影响', () async {
     final harness = await createBusinessTestHarness(initial: const {});
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
 
     const key = '我的自定义厂家';
