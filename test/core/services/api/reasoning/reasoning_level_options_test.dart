@@ -8,13 +8,14 @@ import 'package:solab/core/services/api/reasoning/reasoning_level_options.dart';
 import 'package:solab/core/services/model_spec/model_spec_resolver.dart';
 
 import '../../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   test(
     'picker selection follows effective levels for inherited and saved choices',
     () async {
       final harness = await createBusinessTestHarness();
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       addTearDown(settings.dispose);
       await settings.loaded;
       final config = ProviderConfig(
@@ -240,7 +241,7 @@ void main() {
     'commitReasoningChoice clears memory when the request matches fallback',
     () async {
       final harness = await createBusinessTestHarness();
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       final config = ProviderConfig(
         id: 'Test',
