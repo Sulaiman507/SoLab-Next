@@ -12,6 +12,7 @@ import 'package:solab/features/workspace/pages/proot_options_page.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/form_sheet.dart';
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +33,7 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: env),
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
         ],
         child: MaterialApp(
