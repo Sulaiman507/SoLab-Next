@@ -36,6 +36,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:provider/provider.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -168,7 +169,7 @@ void main() {
     await database.customSelect('SELECT 1;').getSingle();
     workspaces = WorkspaceProvider(store: ExtensionEntityStore(database));
     await workspaces.loaded;
-    settings = SettingsProvider(createBusinessTestPreferences());
+    settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     environment = EnvironmentProvider(
       preferences: createBusinessTestPreferences(),
     );
