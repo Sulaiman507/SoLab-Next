@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +7,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/mcp_server/mcp_http_server.dart';
 import 'package:solab/features/mcp/pages/mcp_host_mode_page.dart';
 
+import 'package:solab/l10n/app_localizations.dart';
 import '../../support/business_test_harness.dart';
 import '../../support/loaded_async.dart';
 import 'package:solab/core/services/secrets/provider_secrets_store.dart';
@@ -21,7 +23,13 @@ void main() {
   group('MCP 访问令牌轮换', () {
     test('regenerateMcpServerToken 落盘到 mcp_server_token_v2', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
+      final secrets = ProviderSecretsStore(
+        backend: InMemorySecretsBackend(),
+      );
+      final settings = SettingsProvider(
+        harness.preferences,
+        secretsStore: secrets,
+      );
       await settings.loaded;
       await settings.setMcpServerAuthEnabled(true);
       final first = settings.mcpServerToken;
@@ -32,7 +40,8 @@ void main() {
       final second = settings.mcpServerToken;
       expect(second, isNot(first));
       expect(second.length, 32);
-      expect(harness.preferences.getString('mcp_server_token_v2'), second);
+      // The token now lives in the secrets store, not in SharedPreferences.
+      expect(await secrets.readMcpToken(), second);
       // 关掉访问保护会清空令牌（服务端此刻 authRequired=false），再打开只能拿到
       // **又一个新令牌**。这是此前唯一存在过的换令牌路径：没有直接轮换入口，
       // 只能拿一段「裸奔窗口」去换——所以才有必要加显式轮换。
@@ -44,7 +53,13 @@ void main() {
 
     testWidgets('确认后令牌换新并下发到服务端；取消则不动', (tester) async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
+      final secrets = ProviderSecretsStore(
+        backend: InMemorySecretsBackend(),
+      );
+      final settings = SettingsProvider(
+        harness.preferences,
+        secretsStore: secrets,
+      );
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setMcpServerAuthEnabled(true);
       final oldToken = settings.mcpServerToken;
@@ -58,6 +73,14 @@ void main() {
         ChangeNotifierProvider.value(
           value: settings,
           child: MaterialApp(
+            // The dialog assertions below are written against Chinese strings.
+            locale: const Locale('zh'),
+            localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.localizationsDelegates,
+              GlobalMaterialLocalizations.delegate,
+              cup.GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: Builder(
                 builder: (context) => TextButton(
@@ -93,7 +116,7 @@ void main() {
       expect(newToken.length, 32);
       expect(server.debugToken, newToken);
       expect(server.authRequired, isTrue);
-      expect(harness.preferences.getString('mcp_server_token_v2'), newToken);
+      expect(await secrets.readMcpToken(), newToken);
 
       // 提示条 3s 后自动消失，跑完它的 timer，避免测试结束时留悬挂计时器。
       await tester.pump(const Duration(seconds: 4));
