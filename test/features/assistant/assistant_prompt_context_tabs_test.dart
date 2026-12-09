@@ -11,6 +11,7 @@ import 'package:solab/features/assistant/pages/assistant_prompt_context_tabs.dar
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 第 70 项：助手编辑页的「世界书」「指令注入」tab 必须严格按 tab 自己的
 /// assistantId 读写，不能碰当前助手。
@@ -33,7 +34,7 @@ void main() {
     final settingsPreferences = createBusinessTestPreferences();
     final bookPreferences = createBusinessTestPreferences();
     final injectionPreferences = createBusinessTestPreferences();
-    settings = SettingsProvider(settingsPreferences);
+    settings = SettingsProvider(settingsPreferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     worldBooks = WorldBookProvider(preferences: bookPreferences);
     injections = InstructionInjectionProvider(
       preferences: injectionPreferences,
