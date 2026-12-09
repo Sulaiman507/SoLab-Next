@@ -5,6 +5,7 @@ import 'package:solab/core/services/api/stream/stream_chunk.dart';
 import 'package:solab/features/home/controllers/stream_controller.dart';
 import 'package:solab/features/chat/widgets/timeline_projection.dart';
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,7 +14,7 @@ void main() {
       'background tool result refreshes the timeline (background start=$startsInBackground)',
       () async {
         var currentConversationId = 'conversation-1';
-        final settings = SettingsProvider(createBusinessTestPreferences());
+        final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         final controller = StreamController(
           onStateChanged: () {},
           getSettingsProvider: () => settings,
