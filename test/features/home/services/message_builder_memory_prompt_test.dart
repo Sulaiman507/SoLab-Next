@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakeBuildContext implements BuildContext {
   @override
@@ -87,7 +88,7 @@ void main() {
     chatRepository = ChatDatabaseRepository(database);
     await chatRepository.ensureReady();
     await preferences.load();
-    settings = SettingsProvider(preferences);
+    settings = SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     await settings.setMemoryPromptLang('zh');
   });
