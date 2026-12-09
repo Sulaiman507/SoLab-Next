@@ -23,6 +23,7 @@ import 'package:flutter_math_fork/tex.dart' show TexEncoderExt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpt_markdown/gpt_markdown.dart' show GptMarkdown, HTag;
 import 'package:provider/provider.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 Finder _findMathWidget() {
   return find.byType(Math);
@@ -296,6 +297,7 @@ Widget _markdownHarness(
   return ChangeNotifierProvider(
     create: (_) => SettingsProvider(
       businessPreferences ?? createBusinessTestPreferences(),
+      secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
     ),
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -341,6 +343,7 @@ Widget _streamingMarkdownHarness(
   return ChangeNotifierProvider(
     create: (_) => SettingsProvider(
       businessPreferences ?? createBusinessTestPreferences(),
+      secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
     ),
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -372,7 +375,7 @@ Widget _settingsHarness({
 }) {
   return ChangeNotifierProvider(
     create: (_) {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       onSettingsReady(settings);
       return settings;
     },
@@ -2247,7 +2250,7 @@ $code
     );
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -4475,7 +4478,7 @@ void main() {
 
       await tester.pumpWidget(
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(createBusinessTestPreferences()),
+          create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           child: StatefulBuilder(
             builder: (context, setState) {
               rebuild = setState;
@@ -4541,7 +4544,7 @@ void main() {
 
       await tester.pumpWidget(
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(createBusinessTestPreferences()),
+          create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           child: StatefulBuilder(
             builder: (context, setState) {
               rebuild = setState;
@@ -4716,7 +4719,7 @@ void main() {
     );
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -4836,7 +4839,7 @@ Fenced code body
 
       await tester.pumpWidget(
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(createBusinessTestPreferences()),
+          create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           child: StatefulBuilder(
             builder: (context, setState) {
               rebuild = setState;
