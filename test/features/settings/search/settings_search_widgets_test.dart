@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   Future<SettingsProvider> pump(
@@ -34,7 +35,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     addTearDown(settings.dispose);
     await tester.pumpWidget(
