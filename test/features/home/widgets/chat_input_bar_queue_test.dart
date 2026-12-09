@@ -546,7 +546,7 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is Padding &&
-            widget.padding == const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            widget.padding == const EdgeInsets.fromLTRB(12, 4, 12, 2),
       ),
       findsOneWidget,
     );
