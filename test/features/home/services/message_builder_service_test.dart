@@ -19,6 +19,7 @@ import 'package:solab/features/home/services/message_builder_service.dart';
 import 'package:solab/features/home/services/ocr_service.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakeBuildContext implements BuildContext {
   @override
@@ -1391,7 +1392,7 @@ void main() {
   group('MessageBuilderService.hasPendingAttachmentWork', () {
     Future<SettingsProvider> newSettings() async {
       SharedPreferences.setMockInitialValues({});
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       return settings;
     }
@@ -1549,7 +1550,7 @@ void main() {
   group('MessageBuilderService.processUserMessagesForApi', () {
     test('不处理缺少内部 revision ID 的 WorldBook lore user 消息', () async {
       SharedPreferences.setMockInitialValues({});
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       final ocrCalls = <List<String>>[];
@@ -1635,7 +1636,7 @@ void main() {
 
     test('writes structured media refs and keeps OCR filtering', () async {
       SharedPreferences.setMockInitialValues({});
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       final service = MessageBuilderService(
@@ -1705,7 +1706,7 @@ void main() {
       'octet-stream mp4 FilePart stays video/mp4 in processUserMessagesForApi',
       () async {
         SharedPreferences.setMockInitialValues({});
-        final settings = SettingsProvider(createBusinessTestPreferences());
+        final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await settings.loaded;
 
         final service = MessageBuilderService(
