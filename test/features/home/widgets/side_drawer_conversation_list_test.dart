@@ -19,6 +19,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cup;
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -175,7 +176,7 @@ void main() {
     final assistantPrefs = createBusinessTestPreferences();
     final backupPrefs = createBusinessTestPreferences();
     final tagPrefs = createBusinessTestPreferences();
-    final settings = SettingsProvider(settingsPrefs);
+    final settings = SettingsProvider(settingsPrefs, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     Widget materialFor(Locale currentLocale) {
       return MaterialApp(
         locale: currentLocale,
