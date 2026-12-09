@@ -2,6 +2,7 @@ import "support/business_test_harness.dart";
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:solab/core/providers/settings_provider.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -9,7 +10,7 @@ void main() {
   group('SettingsProvider chat suggestions', () {
     test('defaults suggestion model to disabled', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -24,7 +25,7 @@ void main() {
 
     test('persists selected suggestion model and prompt', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       await settings.setSuggestionModel('OpenAI', 'gpt-test');
@@ -45,7 +46,7 @@ void main() {
 
     test('defaults suggestion tap to auto-send', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -56,7 +57,7 @@ void main() {
       final harness = await createBusinessTestHarness(
         initial: {'suggestion_insert_on_tap_only_v1': true},
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
@@ -75,7 +76,7 @@ void main() {
         final harness = await createBusinessTestHarness(
           initial: {'suggestion_model_v1': 'OpenAI::gpt-test'},
         );
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
         await settings.loaded;
         await settings.clearSelectionsForProvider('OpenAI');
@@ -89,7 +90,7 @@ void main() {
 
     test('selecting a suggestion model enables generation right away', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       expect(settings.isSuggestionGenerationEnabled, isFalse);
@@ -107,7 +108,7 @@ void main() {
       final harness = await createBusinessTestHarness(
         initial: {'suggestion_model_v1': 'OpenAI::gpt-test'},
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       expect(settings.isSuggestionGenerationEnabled, isTrue);
@@ -128,7 +129,7 @@ void main() {
           'suggestion_generation_enabled_v1': false,
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
 
