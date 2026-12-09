@@ -13,6 +13,7 @@ import 'package:solab/features/home/services/ask_user_interaction_service.dart';
 import 'package:solab/features/home/services/tool_approval_service.dart';
 import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 消息动作行口径：**没有回调就不渲染按钮**（子代理弹窗只传消息，过去一排死按钮，
 /// 只有复制能用——用户 2026-10-03 实测）。
@@ -24,7 +25,7 @@ void main() {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(createBusinessTestPreferences()),
+          create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         ),
         ChangeNotifierProvider(
           create: (_) => TtsProvider(preferences: createBusinessTestPreferences()),
