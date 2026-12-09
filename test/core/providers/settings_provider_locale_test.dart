@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -12,7 +13,7 @@ void main() {
       initial: const {'app_locale_v1': 'zh_CN'},
     );
 
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
     expect(settings.appLocaleForMaterialApp, const Locale('zh', 'CN'));
     await settings.loaded;
@@ -29,7 +30,7 @@ void main() {
         initial: {'app_locale_v1': testCase.value},
       );
 
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       expect(settings.appLocaleForMaterialApp, isNull);
       await settings.loaded;
