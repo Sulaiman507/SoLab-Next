@@ -132,11 +132,14 @@ void main() {
     test('默认工作区：加载时自动建好、排在列表最前、不可删除', () async {
       // 用户 2026-10-04：「工作区这边搞一个默认的，就是不能删除的一个，用来不挂
       // 环境、直接可用」。
+      // 用户 2026-10-06 改口径：默认工作区现在挂载虚拟环境（sandbox），
+      // 不再是 2026-10-04 的「不挂环境」direct，见 workspace_provider.dart
+      // 的 _migrateDefaultWorkspaceEnvMode 注释。
       final workspace = workspaces.byId(Workspace.defaultId);
       expect(workspace, isNotNull);
       expect(workspace!.name, '默认工作区');
       expect(workspace.isDefault, isTrue);
-      expect(workspace.envMode, WorkspaceEnvMode.direct);
+      expect(workspace.envMode, WorkspaceEnvMode.sandbox);
       expect(workspaces.workspaces.first.id, Workspace.defaultId);
 
       // 不可删除：delete 直接 no-op。
@@ -168,7 +171,7 @@ void main() {
       final workspace = workspaces.byId(Workspace.defaultId)!;
       expect(workspace.needsRoot, isTrue);
       expect(workspace.hostPath, isNull);
-      expect(workspace.envMode, WorkspaceEnvMode.direct);
+      expect(workspace.envMode, WorkspaceEnvMode.sandbox);
     });
 
     test('defaultWorkspace() 返回已建好的那条（不再另造内存记录）', () async {
