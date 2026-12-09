@@ -350,7 +350,7 @@ void main() {
         RuntimeTools.patchTargetOf(const {
           'trueMethods': ['a', 'b', 'c'],
         }),
-        'a、b 等 3 处',
+        'a, b and 3 more places',
       );
       expect(
         RuntimeTools.patchTargetOf(const {
