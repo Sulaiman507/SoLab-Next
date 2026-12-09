@@ -18,6 +18,7 @@ import 'package:solab/theme/theme_factory.dart';
 
 import '../../../support/business_test_harness.dart';
 import 'fake_workspace_runtime.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   Future<void> flushIo(WidgetTester tester) async {
@@ -43,7 +44,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider<TerminalSessionManager>.value(value: manager),
           ChangeNotifierProvider<WorkspaceRuntimeProvider>.value(
