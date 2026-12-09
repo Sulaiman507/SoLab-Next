@@ -30,6 +30,7 @@ import 'package:solab/features/scheduled_tasks/scheduled_task_preparation_bindin
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _Chat extends ChatService {
   _Chat(this.repository);
@@ -180,7 +181,7 @@ void main() {
         'assistants_v1': jsonEncode([assistant.toJson(), other.toJson()]),
       },
     );
-    settings = SettingsProvider(storage.preferences);
+    settings = SettingsProvider(storage.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     assistants = AssistantProvider(preferences: storage.preferences);
     instructions = InstructionInjectionProvider(
       preferences: storage.preferences,
