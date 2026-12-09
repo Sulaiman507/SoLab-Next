@@ -34,6 +34,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -141,7 +142,7 @@ void main() {
     final mcpPreferences = createBusinessTestPreferences();
     uiPreferences = createBusinessTestPreferences();
     await uiPreferences.load();
-    settings = SettingsProvider(settingsPreferences);
+    settings = SettingsProvider(settingsPreferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     environment = EnvironmentProvider(preferences: environmentPreferences);
     await environment.loaded;
     mcp = _FakeMcpProvider(preferences: mcpPreferences);
