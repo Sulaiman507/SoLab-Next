@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -60,7 +61,7 @@ void main() {
   testWidgets('mobile add network TTS opens a full page editor', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final tts = TtsProvider(preferences: createBusinessTestPreferences());
     addTearDown(tts.dispose);
 
@@ -115,7 +116,7 @@ void main() {
   testWidgets('mobile TTS settings button opens playback settings', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final tts = TtsProvider(preferences: createBusinessTestPreferences());
     addTearDown(tts.dispose);
 
@@ -150,7 +151,7 @@ void main() {
   testWidgets('mobile TTS editor exposes provider advanced fields', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final tts = TtsProvider(preferences: createBusinessTestPreferences());
     addTearDown(tts.dispose);
 
@@ -275,7 +276,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final tts = TtsProvider(preferences: createBusinessTestPreferences());
     addTearDown(tts.dispose);
 
@@ -353,7 +354,7 @@ void main() {
   });
 
   testWidgets('mobile reorders network TTS after a long press', (tester) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setTtsServices([
       _tts('alpha', 'Alpha Voice'),
@@ -404,7 +405,7 @@ void main() {
   );
 
   testWidgets('desktop reorders TTS by dragging a card', (tester) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setTtsServices([
       _tts('alpha', 'Alpha Voice'),
@@ -441,7 +442,7 @@ void main() {
     tester,
   ) async {
     for (final desktop in [false, true]) {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       await settings.setTtsServices([
         _tts('alpha', 'Alpha Voice'),
