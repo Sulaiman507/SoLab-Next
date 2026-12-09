@@ -12,6 +12,7 @@ import 'package:solab/theme/theme_factory.dart';
 
 import '../../../support/business_test_harness.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cup;
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -58,7 +59,7 @@ void main() {
               ChangeNotifierProvider<EnvironmentProvider>.value(value: env),
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
             ],
             child: MaterialApp(
