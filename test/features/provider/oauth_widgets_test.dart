@@ -31,6 +31,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _LoginChoiceService extends ProviderOAuthService {
   _LoginChoiceService({this.browserFailure = ProviderOAuthFailure.network});
@@ -160,7 +161,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late SettingsProvider settings;
   setUp(() async {
-    settings = SettingsProvider(createBusinessTestPreferences());
+    settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     await settings.setProviderConfig(
       'oauth-test',
