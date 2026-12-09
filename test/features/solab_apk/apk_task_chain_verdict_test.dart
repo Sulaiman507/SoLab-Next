@@ -42,8 +42,8 @@ void main() {
       expect(r.verdict.applicable, isFalse);
       expect(r.reason, TaskChainVerdicts.reasonSemanticNotFound);
       final message = TaskChainVerdicts.messageFor(r.verdict);
-      expect(message, contains('不等于'));
-      expect(message, contains('功能不存在'));
+      expect(message, contains('does not mean the feature does not exist'));
+      expect(message, contains('the feature does not exist'));
     });
 
     test('探针不可用 → probe_unavailable：连适用与否都判不了', () {
@@ -52,11 +52,11 @@ void main() {
       expect(verdict.applicable, isFalse);
       expect(
         TaskChainVerdicts.messageFor(verdict),
-        contains('无法判断'),
+        contains('cannot be judged'),
       );
       final actions = TaskChainVerdicts.nextActionsFor(verdict);
       expect(actions, isNotEmpty);
-      expect(actions.join(' '), contains('不要'));
+      expect(actions.join(' '), contains('Do not report a probe failure'));
     });
 
     test('四档取值互不相同（wire 契约）', () {
@@ -140,4 +140,3 @@ void _outcomeCases() {
     });
   });
 }
-
