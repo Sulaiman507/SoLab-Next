@@ -7,6 +7,7 @@ import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/shared/widgets/action_sheet.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   testWidgets('items render, tap pops then calls onTap, destructive colour', (
@@ -18,7 +19,7 @@ void main() {
 
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           navigatorObservers: [observer],
           home: Scaffold(
