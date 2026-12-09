@@ -23,6 +23,7 @@ import 'package:solab/shared/widgets/ios_form_text_field.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';
 import 'package:solab/theme/palettes.dart';
 import 'package:solab/theme/theme_factory.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   const channel = MethodChannel('test.scheduled.ui');
@@ -43,6 +44,7 @@ void main() {
   setUp(() async {
     settings = SettingsProvider(
       (await createBusinessTestHarness()).preferences,
+      secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
     );
     await settings.loaded;
     permission = true;
