@@ -10,9 +10,10 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/chat/widgets/token_detail_popup.dart';
 import 'package:solab/features/chat/widgets/token_display_widget.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _PricedSettings extends SettingsProvider {
-  _PricedSettings() : super(createBusinessTestPreferences());
+  _PricedSettings() : super(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
   @override
   ProviderConfig getProviderConfig(String key, {String? defaultName}) {
@@ -39,7 +40,7 @@ Widget _harness({
   EdgeInsets viewInsets = EdgeInsets.zero,
 }) {
   return ChangeNotifierProvider<SettingsProvider>.value(
-    value: settings ?? SettingsProvider(createBusinessTestPreferences()),
+    value: settings ?? SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
     child: MaterialApp(
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
@@ -334,7 +335,7 @@ void main() {
   testWidgets('shows first-token latency and speed for the whole generation', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     await tester.pumpWidget(
       _harness(
@@ -360,7 +361,7 @@ void main() {
   testWidgets('omits unknown latency and speed without positive duration', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     await tester.pumpWidget(
       _harness(
@@ -378,7 +379,7 @@ void main() {
   testWidgets(
     'tap or hover opens the popup even with only a zero-ms first token',
     (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       addTearDown(settings.dispose);
       await tester.pumpWidget(
         _harness(
@@ -410,7 +411,7 @@ void main() {
   testWidgets('shows reasoning and cache write rows when non-zero', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
 
     await tester.pumpWidget(
