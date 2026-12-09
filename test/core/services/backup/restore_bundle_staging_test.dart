@@ -770,29 +770,23 @@ void main() {
       );
     });
 
-    test('rejects the unpublished secret-free backup format', () async {
+    test('accepts the published secret-free backup format', () async {
       final extracted = await _createExtractedBundle(root);
       final manifestFile = File(p.join(extracted.path, 'manifest.json'));
       final manifest = jsonDecode(await manifestFile.readAsString()) as Map;
+      // M4: new backups declare secretsIncluded false, legacy backups true;
+      // restore accepts both (restore_bundle_staging.dart).
       manifest['secretsIncluded'] = false;
       await manifestFile.writeAsString(jsonEncode(manifest), flush: true);
 
-      await expectLater(
-        RestoreBundleStaging.create(
-          appDataDirectory: root,
-          extractedDirectory: extracted,
-          includeChats: true,
-          includeFiles: false,
-          sourceManifestSha256: await _manifestSha256(extracted),
-        ),
-        throwsA(
-          isA<FormatException>().having(
-            (error) => error.message,
-            'message',
-            'restore_staging_manifest_fields',
-          ),
-        ),
+      final staged = await RestoreBundleStaging.create(
+        appDataDirectory: root,
+        extractedDirectory: extracted,
+        includeChats: true,
+        includeFiles: false,
+        sourceManifestSha256: await _manifestSha256(extracted),
       );
+      expect(staged.payloadDirectory.existsSync(), isTrue);
 
       final workspaceRoot = Directory(
         p.join(root.path, RestoreBundleStaging.workspaceRootName),
@@ -802,7 +796,7 @@ void main() {
             .list(followLinks: false)
             .where((entry) => p.basename(entry.path).startsWith('run_'))
             .toList(),
-        isEmpty,
+        isNotEmpty,
       );
     });
 
@@ -1054,7 +1048,15 @@ void main() {
       'does not delete candidate while the db isolate has not exited',
       () async {
         final extracted = await _createExtractedBundle(root);
-        RestoreBundleStaging.debugCandidateDbHangSeconds = 8;
+        // Simulate "native work still running when the caller gives up" with
+        // a Dart busy loop (debugCandidateDbStallMs) instead of the FFI sleep
+        // behind debugCandidateDbHangSeconds: the native sleep returns almost
+        // immediately in child isolates spawned by flutter_tester under load,
+        // which made this test flaky in CI. The busy loop blocks the isolate
+        // event loop deterministically; debugSkipBackupIsolateKill keeps the
+        // isolate alive, and the short debug timeout is what abandons it, so
+        // no cancel token is needed to reach the still-alive path.
+        RestoreBundleStaging.debugCandidateDbStallMs = 8000;
         RestoreBundleStaging.debugIsolateKillGrace = const Duration(
           milliseconds: 40,
         );
@@ -1066,15 +1068,13 @@ void main() {
         );
         debugSkipBackupIsolateKill = true;
         addTearDown(() {
-          RestoreBundleStaging.debugCandidateDbHangSeconds = 0;
+          RestoreBundleStaging.debugCandidateDbStallMs = 0;
           RestoreBundleStaging.debugIsolateKillGrace = null;
           RestoreBundleStaging.debugIsolateExitDeadline = null;
           RestoreBundleStaging.debugIsolateTimeout = null;
           debugSkipBackupIsolateKill = false;
         });
 
-        final token = BackupCancelToken();
-        addTearDown(token.dispose);
         Directory? workspaceRoot;
         Object? error;
         try {
@@ -1084,12 +1084,6 @@ void main() {
             includeChats: true,
             includeFiles: false,
             sourceManifestSha256: await _manifestSha256(extracted),
-            cancelToken: token,
-            onProgress: (progress) {
-              if (progress.detail == 'candidate-db') {
-                token.cancel();
-              }
-            },
           );
         } catch (e) {
           error = e;
