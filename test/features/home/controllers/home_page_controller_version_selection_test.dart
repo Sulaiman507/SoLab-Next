@@ -22,6 +22,7 @@ import 'package:solab/features/home/widgets/chat_input_bar.dart';
 import 'package:solab/features/home/widgets/chat_selection_delete_bar.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/utils/app_directories.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -302,7 +303,7 @@ void main() {
             providers: [
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
               ChangeNotifierProvider<ChatService>.value(value: service),
             ],
@@ -344,7 +345,7 @@ void main() {
             providers: [
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
               ChangeNotifierProvider<ChatService>.value(value: service),
             ],
@@ -389,7 +390,7 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider(
-              create: (_) => SettingsProvider(createBusinessTestPreferences()),
+              create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
             ),
             ChangeNotifierProvider<ChatService>.value(value: service),
           ],
@@ -458,7 +459,7 @@ void main() {
             providers: [
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
               ChangeNotifierProvider<ChatService>.value(value: service),
             ],
@@ -544,7 +545,7 @@ void main() {
             providers: [
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
               ChangeNotifierProvider<ChatService>.value(value: service),
             ],
@@ -636,7 +637,7 @@ void main() {
             providers: [
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
               ChangeNotifierProvider<ChatService>.value(value: service),
             ],
