@@ -244,7 +244,7 @@ void main() {
       );
       final context = tester.element(find.byType(SizedBox));
       final service = ToolHandlerService(contextProvider: context);
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       final off = service.buildToolDefinitions(
         settings,
