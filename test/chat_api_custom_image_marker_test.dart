@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/api/chat_api_service.dart';
+import 'package:solab/core/services/model_spec/vendor_defaults.dart';
 import 'package:solab/core/utils/multimodal_input_utils.dart';
 
 ProviderConfig _openAiConfig(String baseUrl, {bool useResponseApi = false}) {
@@ -76,18 +77,13 @@ Future<Map<String, dynamic>> _sendAndCaptureRequestBody(
   return captured;
 }
 
-Future<Map<String, dynamic>> _captureStreamingChatBody({String? host}) async {
+Future<Map<String, dynamic>> _captureStreamingChatBody() async {
   late Map<String, dynamic> requestBody;
-  final server = await HttpServer.bind(
-    host == null ? InternetAddress.loopbackIPv4 : InternetAddress.loopbackIPv6,
-    0,
-  );
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   addTearDown(() async {
     await server.close(force: true);
   });
-  final baseUrl = host == null
-      ? 'http://${server.address.address}:${server.port}/v1'
-      : 'http://$host:${server.port}/v1';
+  final baseUrl = 'http://${server.address.address}:${server.port}/v1';
 
   server.listen((request) async {
     requestBody = (jsonDecode(await utf8.decoder.bind(request).join()) as Map)
@@ -1603,18 +1599,23 @@ void main() {
       expect(body['stream_options'], {'include_usage': true});
     });
 
-    test('omits stream_options for LongCat hosts', () async {
-      final body = await _captureStreamingChatBody(
-        host: 'api.longcat.localhost',
+    // M3 base-URL guard (provider_base_url.dart) refuses http on non-loopback
+    // hosts, so a request-level capture can no longer use fake vendor hosts
+    // like api.longcat.localhost. The omission decision lives in
+    // VendorDefaults.forProvider (_shouldSendStreamOptions), so assert it
+    // there; the loopback e2e above covers the body-level wiring.
+    test('omits stream_options for LongCat hosts', () {
+      final defaults = VendorDefaults.forProvider(
+        _openAiConfig('https://api.longcat.chat/v1'),
       );
-      expect(body.containsKey('stream_options'), isFalse);
+      expect(defaults.sendStreamOptions, isFalse);
     });
 
-    test('omits stream_options for OpenRouter hosts', () async {
-      final body = await _captureStreamingChatBody(
-        host: 'openrouter.localhost',
+    test('omits stream_options for OpenRouter hosts', () {
+      final defaults = VendorDefaults.forProvider(
+        _openAiConfig('https://openrouter.ai/api/v1'),
       );
-      expect(body.containsKey('stream_options'), isFalse);
+      expect(defaults.sendStreamOptions, isFalse);
     });
   });
-}
+                  }
