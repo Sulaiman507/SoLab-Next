@@ -13,12 +13,13 @@ import 'package:solab/shared/widgets/ios_tactile.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 Future<void> _pumpBar(WidgetTester tester, Widget child) async {
   SharedPreferences.setMockInitialValues({});
   await tester.pumpWidget(
     ChangeNotifierProvider(
-      create: (_) => SettingsProvider(createBusinessTestPreferences()),
+      create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       child: MaterialApp(
         localizationsDelegates: const [
           AppLocalizations.delegate,
