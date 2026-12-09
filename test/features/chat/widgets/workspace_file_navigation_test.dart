@@ -26,6 +26,7 @@ import 'package:solab/shared/widgets/markdown_with_highlight.dart';
 import 'package:solab/shared/widgets/snackbar.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _Chat extends ChatService {
   _Chat(this.conversation);
@@ -70,7 +71,7 @@ void main() {
   Widget harness(Widget child) => MultiProvider(
     providers: [
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       ),
       ChangeNotifierProvider<WorkspaceProvider>.value(value: workspaces),
       ChangeNotifierProvider<ChatService>(create: (_) => _Chat(conversation)),
