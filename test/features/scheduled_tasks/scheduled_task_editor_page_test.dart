@@ -32,6 +32,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 class _EditorChatService extends ChatService {
   _EditorChatService(this.repository, this.conversations);
@@ -234,7 +235,11 @@ void main() {
     child: MaterialApp(
       locale: Locale(locale),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.localizationsDelegates,
+        GlobalMaterialLocalizations.delegate,
+        cup.GlobalCupertinoLocalizations.delegate,
+      ],
       theme: theme(dark),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
