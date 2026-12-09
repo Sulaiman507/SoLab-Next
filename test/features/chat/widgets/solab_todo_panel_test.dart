@@ -9,6 +9,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/chat/widgets/solab_todo_panel.dart';
 import 'package:solab/features/home/services/todo_store.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 会话任务清单面板：空不渲染、默认折叠、计数省略 0 段、写入后自动出现。
 void main() {
@@ -19,7 +20,7 @@ void main() {
   Widget harness(Widget child) => MultiProvider(
     providers: [
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       ),
     ],
     child: MaterialApp(
