@@ -104,7 +104,11 @@ void main() {
       );
     });
 
-    test('resetting the suggestion model disables generation', () async {
+    test('resetting the suggestion model keeps generation in follow-chat mode', () async {
+      // Product semantics (settings_provider.dart): a null suggestion model
+      // follows the current chat when the feature is enabled, so
+      // resetSuggestionModel clears the explicit model AND enables
+      // generation; disableSuggestionGeneration is the separate opt-out.
       final harness = await createBusinessTestHarness(
         initial: {'suggestion_model_v1': 'OpenAI::gpt-test'},
       );
@@ -114,6 +118,16 @@ void main() {
       expect(settings.isSuggestionGenerationEnabled, isTrue);
 
       await settings.resetSuggestionModel();
+
+      expect(settings.suggestionModelId, isNull);
+      expect(settings.isSuggestionGenerationEnabled, isTrue);
+      expect(harness.preferences.getString('suggestion_model_v1'), isNull);
+      expect(
+        harness.preferences.getBool('suggestion_generation_enabled_v1'),
+        isTrue,
+      );
+
+      await settings.disableSuggestionGeneration();
 
       expect(settings.isSuggestionGenerationEnabled, isFalse);
       expect(
