@@ -54,7 +54,7 @@ void main() {
       );
       expect(d.nextProbe, ApkProbeKind.methodBody);
       expect(d.rule, Rules.r3CompetingTargets);
-      expect(d.reason, contains('竞争写入方'));
+      expect(d.reason, contains('competing writers'));
     });
 
     test('有方法体无 caller → R4B 补 caller 摘要（cost 3）', () {
