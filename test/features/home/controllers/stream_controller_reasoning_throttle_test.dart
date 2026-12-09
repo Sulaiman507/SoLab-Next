@@ -5,6 +5,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/chat/chat_service.dart';
 import 'package:solab/features/home/controllers/stream_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +17,7 @@ void main() {
     void Function()? onStreamTick,
   }) {
     final settingsProvider =
-        settings ?? SettingsProvider(createBusinessTestPreferences());
+        settings ?? SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     return StreamController(
       chatService: ChatService(),
       onStateChanged: () {},
@@ -62,7 +63,7 @@ void main() {
   testWidgets(
     'caught-up and hidden streams do no presentation work until woken',
     (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       var current = 'conversation-1';
       final controller = StreamController(
         onStateChanged: () {},
@@ -127,7 +128,7 @@ void main() {
   testWidgets(
     'reasoning chunks coalesce into one notifier update per 50ms tick',
     (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       var tickCount = 0;
       final controller = buildController(
         settings: settings,
@@ -162,7 +163,7 @@ void main() {
   testWidgets('clearing completed messages preserves pending reasoning ticks', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final controller = buildController(
       settings: settings,
       currentConversationId: 'conversation-1',
