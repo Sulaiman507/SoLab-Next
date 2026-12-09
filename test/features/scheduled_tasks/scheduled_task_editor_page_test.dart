@@ -33,6 +33,7 @@ import 'package:provider/provider.dart';
 
 import '../../support/business_test_harness.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cup;
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _EditorChatService extends ChatService {
   _EditorChatService(this.repository, this.conversations);
@@ -131,7 +132,7 @@ void main() {
         'current_assistant_id_v1': assistant.id,
       },
     );
-    settings = SettingsProvider(storage.preferences);
+    settings = SettingsProvider(storage.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     assistants = AssistantProvider(preferences: storage.preferences);
     await Future.wait([settings.loaded, assistants.loaded]);
     await settings.setProviderConfig(
