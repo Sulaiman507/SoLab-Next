@@ -9,6 +9,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/theme/theme_factory.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 健康数据设置视图的行为回归（取自上游 0bca735fd 的测试，2026-09-21 并入）。
 ///
@@ -21,7 +22,7 @@ void main() {
   late SettingsProvider settings;
 
   setUp(() async {
-    settings = SettingsProvider(createBusinessTestPreferences());
+    settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
   });
   tearDown(() => settings.dispose());
