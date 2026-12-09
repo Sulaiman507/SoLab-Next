@@ -25,6 +25,7 @@ import 'package:solab/theme/theme_factory.dart';
 
 import '../../../support/business_test_harness.dart';
 import 'environment_test_fakes.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _Harness {
   _Harness(this.env, this.runtime, this.manager, this.mirrors);
@@ -111,7 +112,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider<EnvironmentProvider>.value(value: harness.env),
           ChangeNotifierProvider<WorkspaceRuntimeProvider>.value(
@@ -467,7 +468,7 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider(
-              create: (_) => SettingsProvider(createBusinessTestPreferences()),
+              create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
             ),
             ChangeNotifierProvider<EnvironmentProvider>.value(
               value: harness.env,
