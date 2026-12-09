@@ -1618,4 +1618,4 @@ void main() {
       expect(defaults.sendStreamOptions, isFalse);
     });
   });
-                  }
+}
