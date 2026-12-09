@@ -29,6 +29,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_switch.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
 import 'package:solab/shared/widgets/section_card.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakeTtsProvider extends ChangeNotifier implements TtsProvider {
   @override
@@ -117,7 +118,7 @@ _createAssistantProvider(
     repository: MemoryRepository(harness.preferences),
     chatRepository: chatRepository,
   );
-  final settings = SettingsProvider(harness.preferences);
+  final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   final pipeline = MemoryPipelineService(
     chatService: chatService,
     repository: memoryV2.repository,
@@ -153,7 +154,7 @@ Widget _buildHarness({
   return MultiProvider(
     providers: [
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(assistantProvider.preferences),
+        create: (_) => SettingsProvider(assistantProvider.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       ),
       ChangeNotifierProvider.value(value: assistantProvider),
       ChangeNotifierProvider.value(value: chatService),
