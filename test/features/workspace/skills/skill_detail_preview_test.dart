@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import '../../../support/business_test_harness.dart';
 import 'skills_test_fakes.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' as cup;
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 const _limit = 100 * 1024;
 const _source =
@@ -110,7 +111,7 @@ void main() {
     );
     file = _SkillFile(skill.skillMdPath, _source);
     service = FakeSkillsService(skills: [skill]);
-    settings = SettingsProvider(createBusinessTestPreferences());
+    settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
   });
 
