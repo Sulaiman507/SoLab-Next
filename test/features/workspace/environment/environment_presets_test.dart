@@ -30,6 +30,7 @@ import '../../../core/services/sandbox/dependency_test_runtime.dart'
     show DependencyTestRuntime;
 import '../../../support/business_test_harness.dart';
 import 'environment_test_fakes.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _Installer extends EnvironmentInstaller {
   _Installer(EnvironmentProvider env, Directory directory)
@@ -134,7 +135,7 @@ void main() {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(createBusinessTestPreferences()),
+          create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         ),
         ChangeNotifierProvider<EnvironmentProvider>.value(value: env),
         ListenableProvider<EnvironmentDependencies?>.value(value: service),
