@@ -6,6 +6,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/home/utils/model_display_helper.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,7 +14,7 @@ void main() {
   late SettingsProvider settings;
 
   setUp(() async {
-    settings = SettingsProvider(createBusinessTestPreferences());
+    settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     await settings.setCurrentModel('GlobalProvider', 'global-model');
   });
