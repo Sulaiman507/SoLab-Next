@@ -437,7 +437,9 @@ void main() {
     'create',
     'edit',
     'delete',
-    'language',
+    // 'language' removed: v4 memory prompts are language-neutral
+    // (zh == en), so a lang switch no longer changes injected content or
+    // the revision.
     'limit',
   ]) {
     testWidgets(
