@@ -159,7 +159,13 @@ void main() {
       ).exportSettings();
       final providers =
           jsonDecode(exported['provider_configs_v1'] as String) as Map;
-      expect((providers['openai'] as Map)['apiKey'], 'sk-test');
+      // BackupPortability.portable strips secrets from exported snapshots,
+      // so the imported provider keeps its config but not its apiKey.
+      expect((providers['openai'] as Map)['apiKey'], isNull);
+      expect(
+        (providers['openai'] as Map)['baseUrl'],
+        'https://api.example.com/v1',
+      );
       expect(exported['providers_order_v1'], ['openai']);
       expect(exported['assistants_v1'], contains('assistant-1'));
       final prefs = await SharedPreferences.getInstance();
