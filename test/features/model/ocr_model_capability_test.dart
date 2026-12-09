@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/model/utils/ocr_model_capability.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 Future<void> _waitForSettingsLoad() async {
   for (var i = 0; i < 25; i++) {
@@ -47,7 +48,7 @@ void main() {
   group('modelSupportsOcrImageInput', () {
     test('accepts models tagged with image input', () async {
       SharedPreferences.setMockInitialValues({});
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await _waitForSettingsLoad();
       await settings.setProviderConfig(
@@ -63,7 +64,7 @@ void main() {
 
     test('rejects models tagged as text-only', () async {
       SharedPreferences.setMockInitialValues({});
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await _waitForSettingsLoad();
       await settings.setProviderConfig(
@@ -79,7 +80,7 @@ void main() {
 
     test('accepts models whose current inferred tag has image input', () async {
       SharedPreferences.setMockInitialValues({});
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await _waitForSettingsLoad();
       await settings.setProviderConfig(
@@ -95,7 +96,7 @@ void main() {
 
     test('honors text-only tag overrides over inferred vision tags', () async {
       SharedPreferences.setMockInitialValues({});
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await _waitForSettingsLoad();
       await settings.setProviderConfig(
