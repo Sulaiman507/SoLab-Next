@@ -23,6 +23,7 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import 'skills_test_fakes.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// file_picker 13 fake: the static FilePicker methods delegate to
 /// FilePickerPlatform.instance, so the fake implements the platform
@@ -186,7 +187,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider<SkillsService>.value(value: skills),
           // SkillsPane watches AgentSkillProvider for the self-built
@@ -224,7 +225,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider<SkillsService>.value(value: skills),
           // SkillsPane watches AgentSkillProvider (see pumpPane above).
@@ -510,7 +511,7 @@ description: No instructions
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider<SkillsService>.value(value: skills),
         ],
@@ -554,7 +555,7 @@ description: No instructions
         MultiProvider(
           providers: [
             ChangeNotifierProvider(
-              create: (_) => SettingsProvider(createBusinessTestPreferences()),
+              create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
             ),
             ChangeNotifierProvider<SkillsService>.value(value: skills),
           ],
