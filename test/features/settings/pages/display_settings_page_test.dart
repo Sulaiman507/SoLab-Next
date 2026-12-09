@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_sliders/sliders.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +21,7 @@ void main() {
   testWidgets('input background opacity sheet shows light and dark controls', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
 
     await tester.pumpWidget(
@@ -53,7 +54,7 @@ void main() {
   testWidgets(
     'chat item display page shows thinking and tool card switches with tips',
     (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       addTearDown(settings.dispose);
       await awaitLoadedInRunAsync(settings.loaded);
 
@@ -132,7 +133,7 @@ void main() {
   testWidgets('behavior page shows long-paste threshold only when enabled', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     await awaitLoadedInRunAsync(settings.loaded);
 
@@ -170,7 +171,7 @@ void main() {
   testWidgets('mobile threshold saves while typing and survives back', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     addTearDown(settings.dispose);
     await awaitLoadedInRunAsync(settings.loaded);
 
@@ -220,7 +221,7 @@ void main() {
   testWidgets(
     'mobile threshold keeps a typed value when the switch turns off',
     (tester) async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       addTearDown(settings.dispose);
       await awaitLoadedInRunAsync(settings.loaded);
 
