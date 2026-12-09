@@ -178,6 +178,11 @@ void main() {
               ],
             },
           ],
+          // sendMessageStream only runs the client-side tool continuation
+          // when an onToolCall handler is supplied; without one the stream
+          // ends after the first request and the replay assertions in the
+          // fake server never execute.
+          onToolCall: (name, args, {toolCallId}) async => 'tool-result',
         ).toList(),
         throwsA(isA<HttpException>()),
       );
@@ -366,6 +371,11 @@ void main() {
             ],
           },
         ],
+        // sendMessageStream only runs the client-side tool continuation
+        // when an onToolCall handler is supplied; without one the stream
+        // ends after the first request and the replay assertions in the
+        // fake server never execute.
+        onToolCall: (name, args, {toolCallId}) async => 'tool-result',
       ).toList();
 
       expect(requestCount, 2);
@@ -459,6 +469,11 @@ void main() {
             ],
           },
         ],
+        // sendMessageStream only runs the client-side tool continuation
+        // when an onToolCall handler is supplied; without one the stream
+        // ends after the first request and the replay assertions in the
+        // fake server never execute.
+        onToolCall: (name, args, {toolCallId}) async => 'tool-result',
       ).toList();
 
       expect(requestCount, 2);
@@ -556,6 +571,11 @@ void main() {
             ],
           },
         ],
+        // sendMessageStream only runs the client-side tool continuation
+        // when an onToolCall handler is supplied; without one the stream
+        // ends after the first request and the replay assertions in the
+        // fake server never execute.
+        onToolCall: (name, args, {toolCallId}) async => 'tool-result',
       ).toList();
 
       expect(requestCount, 2);
@@ -657,6 +677,11 @@ void main() {
             ],
           },
         ],
+        // sendMessageStream only runs the client-side tool continuation
+        // when an onToolCall handler is supplied; without one the stream
+        // ends after the first request and the replay assertions in the
+        // fake server never execute.
+        onToolCall: (name, args, {toolCallId}) async => 'tool-result',
       ).toList();
 
       expect(requestCount, 2);
