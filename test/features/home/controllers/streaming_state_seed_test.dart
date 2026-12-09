@@ -12,6 +12,7 @@ import 'package:solab/features/home/controllers/stream_controller.dart';
 import 'package:solab/features/home/controllers/chat_actions.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +23,7 @@ void main() {
     int? durationMs,
     int? firstTokenMs,
   }) {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     return StreamingState(
       GenerationContext(
         assistantMessage: ChatMessage(
