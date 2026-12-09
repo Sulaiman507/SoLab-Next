@@ -22,6 +22,7 @@ import 'package:solab/core/utils/multimodal_input_utils.dart';
 import 'package:solab/features/home/services/message_builder_service.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakeBuildContext implements BuildContext {
   @override
@@ -86,7 +87,7 @@ void main() {
   >
   setUpService() async {
     SharedPreferences.setMockInitialValues({});
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     final service = MessageBuilderService(
       chatService: _FakeChatService(),
@@ -331,7 +332,7 @@ void main() {
       await repo.ensureReady();
       chatService = ChatService(existingRepository: repo);
       await chatService.init();
-      settings = SettingsProvider(createBusinessTestPreferences());
+      settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       service = MessageBuilderService(
         chatService: chatService,
