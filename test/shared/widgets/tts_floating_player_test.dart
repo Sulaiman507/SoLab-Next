@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart' as lucide;
 import 'package:provider/provider.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 class _FakeTtsProvider extends ChangeNotifier implements TtsProvider {
   _FakeTtsProvider({TtsPlaybackState? state, this.canSaveNetworkAudio = false})
@@ -82,7 +83,11 @@ void main() {
         child: MaterialApp(
           navigatorKey: rootNavigatorKey,
           locale: const Locale('zh'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            ...AppLocalizations.localizationsDelegates,
+            GlobalMaterialLocalizations.delegate,
+            cup.GlobalCupertinoLocalizations.delegate,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) {
             return AppOverlays(child: child ?? const SizedBox.shrink());
@@ -193,7 +198,11 @@ void main() {
         child: MaterialApp(
           navigatorKey: rootNavigatorKey,
           locale: const Locale('zh'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            ...AppLocalizations.localizationsDelegates,
+            GlobalMaterialLocalizations.delegate,
+            cup.GlobalCupertinoLocalizations.delegate,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) {
             return AppOverlays(child: child ?? const SizedBox.shrink());
