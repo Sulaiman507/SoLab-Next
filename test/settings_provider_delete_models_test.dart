@@ -2,6 +2,7 @@ import "support/business_test_harness.dart";
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:solab/core/providers/settings_provider.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ProviderConfig _configWithModels() {
   return ProviderConfig(
@@ -25,7 +26,7 @@ void main() {
   group('SettingsProvider model deletion', () {
     test('deleteModels removes selected models and their overrides', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       await settings.setProviderConfig('TestProvider', _configWithModels());
@@ -43,7 +44,7 @@ void main() {
 
     test('deleteModels does nothing for empty selection', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       await settings.setProviderConfig('TestProvider', _configWithModels());
@@ -61,7 +62,7 @@ void main() {
 
     test('deleteModels clears selections for deleted models only', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
       await settings.loaded;
       await settings.setProviderConfig('TestProvider', _configWithModels());
@@ -83,7 +84,7 @@ void main() {
       'deleteModels clears orphan overrides when every model is removed',
       () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
 
         await settings.loaded;
         await settings.setProviderConfig(
