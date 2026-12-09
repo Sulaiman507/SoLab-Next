@@ -13,6 +13,7 @@ import 'package:solab/features/home/services/tool_handler_service.dart';
 import 'package:solab/features/home/services/tool_approval_service.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 模式策略**真的接上了**每轮工具定义（不只是 SessionModePolicy 单测）。
 ///
@@ -44,7 +45,7 @@ void main() {
         ],
         child: Builder(
           builder: (context) {
-            final harnessSettings = SettingsProvider(createBusinessTestPreferences());
+            final harnessSettings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
             final tools = ToolHandlerService(contextProvider: context)
                 .buildToolDefinitions(
                   harnessSettings,
