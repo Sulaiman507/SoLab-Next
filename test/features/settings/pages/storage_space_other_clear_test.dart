@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/features/settings/pages/storage_space_page.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProvider extends PathProviderPlatform {
   _FakePathProvider(this.root);
@@ -87,7 +88,7 @@ void main() {
     try {
       await tester.pumpWidget(
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(createBusinessTestPreferences()),
+          create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           child: const MaterialApp(
             locale: Locale('en'),
             supportedLocales: AppLocalizations.supportedLocales,
