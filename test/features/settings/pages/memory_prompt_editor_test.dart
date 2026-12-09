@@ -12,6 +12,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
 import 'package:solab/core/services/secrets/provider_secrets_store.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 Future<SettingsProvider> _createSettings() async {
   SharedPreferences.setMockInitialValues({});
@@ -26,7 +27,11 @@ Widget _wrap(SettingsProvider settings, {required Locale locale}) {
     value: settings,
     child: MaterialApp(
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.localizationsDelegates,
+        GlobalMaterialLocalizations.delegate,
+        cup.GlobalCupertinoLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       home: const Scaffold(body: MemorySettingsContent()),
     ),
