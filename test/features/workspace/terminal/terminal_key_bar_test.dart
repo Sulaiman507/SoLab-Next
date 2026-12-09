@@ -7,6 +7,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/theme/theme_factory.dart';
 
 import 'fake_workspace_runtime.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 void main() {
   Future<void> pumpBar(
@@ -24,7 +25,11 @@ void main() {
       MaterialApp(
         theme: buildLightTheme(null),
         locale: locale,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+          ...AppLocalizations.localizationsDelegates,
+          GlobalMaterialLocalizations.delegate,
+          cup.GlobalCupertinoLocalizations.delegate,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Align(
