@@ -5,6 +5,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/tts/network_tts.dart';
 import 'package:solab/core/services/tts/tts_text_selection.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,7 +18,7 @@ void main() {
       },
     );
 
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
 
     expect(settings.ttsAutoPlayAssistantReplies, isTrue);
@@ -44,7 +45,7 @@ void main() {
       },
     );
 
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
 
     expect(settings.ttsTextSelectionMode, TtsTextSelectionMode.fullText);
@@ -75,7 +76,7 @@ void main() {
           'tts_selected_v1': 1,
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       expect(settings.selectedTtsServiceId, 'second-service');
@@ -105,7 +106,7 @@ void main() {
         'tts_selected_v1': 1,
       },
     );
-    final firstLoad = SettingsProvider(harness.preferences);
+    final firstLoad = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await firstLoad.loaded;
     final selectedId = firstLoad.selectedTtsServiceId;
 
@@ -121,7 +122,7 @@ void main() {
       isTrue,
     );
 
-    final secondLoad = SettingsProvider(harness.preferences);
+    final secondLoad = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await secondLoad.loaded;
     expect(secondLoad.selectedTtsServiceId, selectedId);
     expect(secondLoad.selectedTtsService?.name, 'Second');
