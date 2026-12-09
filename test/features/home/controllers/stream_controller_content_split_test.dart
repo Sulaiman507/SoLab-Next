@@ -10,6 +10,7 @@ import 'package:solab/features/chat/widgets/chat_message_widget.dart'
     show ToolUIPart;
 import 'package:solab/features/home/controllers/stream_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +21,7 @@ void main() {
     String? currentConversationId,
   }) {
     final settingsProvider =
-        settings ?? SettingsProvider(createBusinessTestPreferences());
+        settings ?? SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     return StreamController(
       chatService: ChatService(),
       onStateChanged: () {},
@@ -215,7 +216,7 @@ void main() {
   });
 
   test('StreamingState resumes from existing assistant content', () {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final state = buildStreamingStateWithContent(settings, '先确认一下。');
 
     expect(state.fullContentRaw, '先确认一下。');
@@ -257,7 +258,7 @@ void main() {
     final harness = await createBusinessTestHarness(
       initial: {'display_auto_collapse_thinking_v1': false},
     );
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     final controller = buildController(settings: settings);
     final state = buildStreamingState(settings);
@@ -480,7 +481,7 @@ void main() {
   test(
     'handleToolResultsChunk keeps latest completed result for the same non-empty id',
     () async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       final controller = buildController(
         settings: settings,
         currentConversationId: 'conversation-1',
@@ -526,7 +527,7 @@ void main() {
   test(
     'handleToolResultsChunk keeps accumulated Annotations for the same search id',
     () async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       final controller = buildController(
         settings: settings,
         currentConversationId: 'conversation-1',
@@ -577,7 +578,7 @@ void main() {
   test(
     'handleToolResultsChunk does not add annotation search when a server tool exists',
     () async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       final controller = buildController(
         settings: settings,
         currentConversationId: 'conversation-1',
@@ -665,7 +666,7 @@ void main() {
   testWidgets('stream UI output is buffered until the smooth ticker fires', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final updates = <String>[];
     var listUpdateCount = 0;
     var tickCount = 0;
@@ -713,7 +714,7 @@ void main() {
   testWidgets('stream UI output adapts pick count to large backlog', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final smoothController = StreamController(
       chatService: ChatService(),
       onStateChanged: () {},
@@ -753,7 +754,7 @@ void main() {
   testWidgets('stream UI output does not repeat an unchanged full frame', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final smoothController = StreamController(
       chatService: ChatService(),
       onStateChanged: () {},
@@ -792,7 +793,7 @@ void main() {
   testWidgets('stream UI output handles a one-character final backlog', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final smoothController = StreamController(
       chatService: ChatService(),
       onStateChanged: () {},
@@ -832,7 +833,7 @@ void main() {
   testWidgets('cleanup flushes final stream content immediately', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final smoothController = StreamController(
       chatService: ChatService(),
       onStateChanged: () {},
@@ -875,7 +876,7 @@ void main() {
   testWidgets('cleanup flushes pending content into the list callback', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final smoothController = StreamController(
       chatService: ChatService(),
       onStateChanged: () {},
@@ -901,7 +902,7 @@ void main() {
   });
 
   test('handleToolCallsChunk keeps OpenAI server-tool action input', () async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final controller = buildController(
       settings: settings,
       currentConversationId: 'conversation-1',
@@ -940,7 +941,7 @@ void main() {
   test(
     'handleToolCallsChunk keeps Gemini code after an empty ServerToolStart',
     () async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       final controller = buildController(
         settings: settings,
         currentConversationId: 'conversation-1',
@@ -996,7 +997,7 @@ void main() {
   test(
     'handleToolResultsChunk keeps handler content when ServerToolEnd has no output',
     () async {
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       final controller = buildController(
         settings: settings,
         currentConversationId: 'conversation-1',
