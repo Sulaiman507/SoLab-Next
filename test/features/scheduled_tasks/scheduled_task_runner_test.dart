@@ -28,6 +28,7 @@ import 'package:mcp_client/mcp_client.dart' as mcp;
 import 'package:provider/provider.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -276,7 +277,7 @@ void main() {
 class _RunnerHarness {
   _RunnerHarness(this.storage, this.server) {
     assistants = AssistantProvider(preferences: storage.preferences);
-    settings = SettingsProvider(storage.preferences);
+    settings = SettingsProvider(storage.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     mcpProvider = McpProvider(preferences: storage.preferences);
     workspaces = WorkspaceProvider(
       store: ExtensionEntityStore(storage.database),
