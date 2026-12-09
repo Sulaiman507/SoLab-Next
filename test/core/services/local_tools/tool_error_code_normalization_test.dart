@@ -180,7 +180,7 @@ void _missingCode() {
       expect(error['code'], 'missing_error_code');
       expect(error['recoverable'], isFalse);
       expect(error['retrySameArguments'], isFalse);
-      expect(error['message'], contains('工具实现缺口'));
+      expect(error['message'], contains('gap in the tool implementation'));
       expect(out['message'], 'something broke', reason: '原有信息不覆盖');
     });
 
