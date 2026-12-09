@@ -8,6 +8,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/utils/sandbox_path_resolver.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 const _fixtureFontPath =
     'dependencies/gpt_markdown/lib/fonts/JetBrainsMono-Regular.ttf';
@@ -60,7 +61,7 @@ void main() {
 
     test('local font import stores managed copy path', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       final sourceFile = await _fixtureFontFile();
@@ -83,7 +84,7 @@ void main() {
       'downloaded font and license survive reload and clear together',
       () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await settings.loaded;
         final sourceFile = await _fixtureFontFile();
         expect(
@@ -100,7 +101,7 @@ void main() {
           await File('$path.license.txt').readAsString(),
           'Example license',
         );
-        final restored = SettingsProvider(harness.preferences);
+        final restored = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await restored.loaded;
         expect(restored.appFontLocalAlias, isNotEmpty);
         expect(await File(path).exists(), isTrue);
@@ -114,7 +115,7 @@ void main() {
       'failed code font import retains current font and removes new license',
       () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await settings.loaded;
         expect(
           await settings.setCodeFontFromLocal(
@@ -148,7 +149,7 @@ void main() {
       'switching downloaded fonts to system families removes files and licenses',
       () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await settings.loaded;
         final source = (await _fixtureFontFile()).path;
         await settings.setAppFontFromLocal(
@@ -172,7 +173,7 @@ void main() {
 
     test('replacing local font removes previous managed copy', () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       final sourceFile = await _fixtureFontFile();
 
@@ -194,7 +195,7 @@ void main() {
       'clearing one font keeps managed copy still referenced by code font',
       () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await settings.loaded;
         final sourceFile = await _fixtureFontFile();
 
@@ -220,7 +221,7 @@ void main() {
           'display_code_font_local_alias_v1',
           'kelivo_local_code_123',
         );
-        final sharedSettings = SettingsProvider(harness.preferences);
+        final sharedSettings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await sharedSettings.loaded;
 
         await sharedSettings.clearAppFont();
@@ -231,7 +232,7 @@ void main() {
 
     test('failed local font registration removes imported copy', () async {
       final harness = await createBusinessTestHarness();
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       final invalidFont = File('${tempDir.path}/invalid.ttf');
       await invalidFont.writeAsString('not a font');
@@ -257,7 +258,7 @@ void main() {
           'display_app_font_local_alias_v1': 'kelivo_local_app_123',
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       expect(settings.appFontLocalAlias, isNull);
@@ -276,7 +277,7 @@ void main() {
           'display_code_font_is_google_v1': true,
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       expect(settings.appFontFamily, 'Courier');
@@ -305,7 +306,7 @@ void main() {
           'display_app_font_local_alias_v1': 'kelivo_local_app_123',
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       expect(settings.appFontLocalAlias, isNotEmpty);
