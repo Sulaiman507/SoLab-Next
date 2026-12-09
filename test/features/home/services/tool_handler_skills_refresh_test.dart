@@ -30,6 +30,7 @@ import 'package:provider/provider.dart';
 import '../../../support/business_test_harness.dart';
 import '../../../support/fake_workspace_runtime.dart';
 import '../../workspace/skills/skills_test_fakes.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _InstallingRuntime extends FakeWorkspaceRuntime {
   Future<void> Function()? action;
@@ -113,7 +114,7 @@ void main() {
         // loads (flutter_secure_storage) complete outside the FakeAsync zone
         // and the platform variants never share provider state.
         await tester.runAsync(() async {
-          settings = SettingsProvider(createBusinessTestPreferences());
+          settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
           assistants = AssistantProvider(
             preferences: createBusinessTestPreferences(),
           );
