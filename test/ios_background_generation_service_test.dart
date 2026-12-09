@@ -357,8 +357,11 @@ void main() {
     expect(starts, hasLength(2));
     expect(
       starts.last.difference(starts.first),
+      // Future.delayed can fire a few microseconds early, so assert the
+      // throttle interval within timer-resolution tolerance.
       greaterThanOrEqualTo(
-        IosBackgroundGenerationService.updateMinimumInterval,
+        IosBackgroundGenerationService.updateMinimumInterval -
+            const Duration(milliseconds: 5),
       ),
     );
   });
