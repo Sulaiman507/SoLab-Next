@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// The composer force-disables capabilities the current model lacks by writing
 /// to the ASSISTANT. Once a conversation can pin its own model, that write
@@ -64,7 +65,7 @@ void main() {
     SettingsProvider? settingsOverride,
     bool supportsReasoning = false,
   }) async {
-    final settings = settingsOverride ?? SettingsProvider(preferences);
+    final settings = settingsOverride ?? SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -157,7 +158,7 @@ void main() {
     await tester.runAsync(() async {
       final harness = await createBusinessTestHarness();
       preferences = harness.preferences;
-      settings = SettingsProvider(preferences);
+      settings = SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       assistants = AssistantProvider(preferences: preferences);
       await settings.loaded;
       await assistants.loaded;
@@ -224,7 +225,7 @@ void main() {
     required AssistantProvider assistants,
     required String modelId,
   }) async {
-    final settings = SettingsProvider(preferences);
+    final settings = SettingsProvider(preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await tester.pumpWidget(
       MultiProvider(
         providers: [
