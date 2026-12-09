@@ -162,9 +162,13 @@ void main() {
         isTrue,
         reason: '字段模块未召回时应引导 dex_search 交叉确认',
       );
+      // The unbound-analyzer reason string is English in product
+      // (analyzer_gateway_impl.dart); assert its stable prefix.
       expect(
         biz.uncertainties.any(
-          (u) => (u as Map)['reason'].toString().contains('未绑定'),
+          (u) => (u as Map)['reason'].toString().contains(
+            'not bound to any APK',
+          ),
         ),
         isTrue,
       );
