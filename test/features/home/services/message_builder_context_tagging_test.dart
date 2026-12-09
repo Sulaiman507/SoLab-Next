@@ -13,6 +13,7 @@ import 'package:solab/core/services/search/search_tool_service.dart';
 import 'package:solab/features/home/services/message_builder_service.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakeBuildContext implements BuildContext {
   @override
@@ -87,7 +88,7 @@ void main() {
 
       service.injectSearchPrompt(
         apiMessages,
-        SettingsProvider(createBusinessTestPreferences()),
+        SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         const Assistant(id: 'a1', name: 'A', searchEnabled: true),
         false,
       );
@@ -229,7 +230,7 @@ void main() {
 
       service.injectSearchPrompt(
         apiMessages,
-        SettingsProvider(createBusinessTestPreferences()),
+        SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         const Assistant(id: 'a1', name: 'A', searchEnabled: true),
         false,
       );
