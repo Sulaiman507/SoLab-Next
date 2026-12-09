@@ -384,7 +384,7 @@ void main() {
       await _pumpProviderSettings(tester, settings);
 
       expect(find.text('1M'), findsOneWidget);
-      expect(find.text('262.1k'), findsOneWidget);
+      expect(find.text('262K'), findsOneWidget);
 
       final wideSettings = tester.getRect(
         find.byKey(const ValueKey('desktop-provider-model-settings-wide-ctx')),
