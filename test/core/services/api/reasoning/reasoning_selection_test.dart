@@ -8,6 +8,7 @@ import 'package:solab/core/services/api/reasoning/reasoning_selection.dart';
 import 'package:solab/core/services/model_spec/model_spec_resolver.dart';
 
 import '../../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ProviderConfig _config() {
   return ProviderConfig(
@@ -36,7 +37,7 @@ void main() {
       'uses per-model memory, then assistant, then spec defaultLevel',
       () async {
         final harness = await createBusinessTestHarness(initial: {});
-        final settings = SettingsProvider(harness.preferences);
+        final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await settings.loaded;
         final config = _config();
         await settings.setProviderConfig(config.id, config);
