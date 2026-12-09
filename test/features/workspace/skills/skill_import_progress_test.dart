@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import 'skills_test_fakes.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _ProgressSkillsService extends FakeSkillsService {
   Completer<Skill>? pending;
@@ -57,7 +58,7 @@ void main() {
             providers: [
               ChangeNotifierProvider(
                 create: (_) =>
-                    SettingsProvider(createBusinessTestPreferences()),
+                    SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               ),
               ChangeNotifierProvider<SkillsService>.value(value: skills),
             ],
