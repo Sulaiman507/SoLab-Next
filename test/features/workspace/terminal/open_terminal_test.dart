@@ -23,6 +23,7 @@ import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
 import 'fake_workspace_runtime.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -82,7 +83,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider<WorkspaceProvider>.value(value: workspaces),
           ChangeNotifierProvider<ChatService>(create: (_) => ChatService()),
