@@ -8,6 +8,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -17,7 +18,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           home: Scaffold(
             body: IosCardPress(
@@ -71,7 +72,7 @@ void main() {
   testWidgets('pressedBlendStrength 0 omits AnimatedContainer', (tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           home: Scaffold(
             body: IosCardPress(
@@ -94,7 +95,7 @@ void main() {
   testWidgets('pressedScale keeps AnimatedScale', (tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           home: Scaffold(
             body: IosCardPress(
@@ -117,7 +118,7 @@ void main() {
     var taps = 0;
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           home: Scaffold(
             body: IosCardPress(
@@ -145,7 +146,7 @@ void main() {
     var childTaps = 0;
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           home: Scaffold(
             body: IosCardPress(
@@ -174,7 +175,7 @@ void main() {
     var taps = 0;
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           home: Scaffold(
             body: Center(
@@ -237,7 +238,7 @@ void main() {
     late void Function(void Function()) rebuild;
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         child: MaterialApp(
           home: Scaffold(
             body: StatefulBuilder(
