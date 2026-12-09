@@ -79,8 +79,8 @@ void _readiness() {
       );
       expect(d['verdict'], FridaReadiness.verdictNeedGadget);
       expect(d['sandboxClientVersion'], '17.20.0');
-      expect(d['summary'], contains('不能替代'));
-      expect(((d['sides'] as Map)['note']).toString(), contains('互相独立'));
+      expect(d['summary'], contains('cannot replace it'));
+      expect(((d['sides'] as Map)['note']).toString(), contains('The two sides are independent'));
       expect((d['nextActions'] as List).join(' '), contains('localPath'));
     });
 
@@ -102,7 +102,7 @@ void _readiness() {
       );
       expect(d['verdict'], FridaReadiness.verdictReady);
       expect(d.containsKey('nextActions'), isFalse);
-      expect(d['summary'], contains('两侧都就绪'));
+      expect(d['summary'], contains('Both sides ready'));
     });
   });
 }
