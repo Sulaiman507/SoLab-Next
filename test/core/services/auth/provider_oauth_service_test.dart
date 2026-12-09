@@ -18,6 +18,7 @@ import 'package:http/testing.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/legacy_reasoning.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ProviderConfig config({
   OAuthProvider provider = OAuthProvider.kimi,
@@ -51,7 +52,7 @@ void main() {
   late SettingsProvider settings;
   setUp(() async {
     final harness = await createBusinessTestHarness();
-    settings = SettingsProvider(harness.preferences);
+    settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
   });
   tearDown(() => settings.dispose());
@@ -137,7 +138,7 @@ void main() {
         throwsA(isA<ProviderOAuthException>()),
       );
       final restoredHarness = await createBusinessTestHarness();
-      final restored = SettingsProvider(restoredHarness.preferences);
+      final restored = SettingsProvider(restoredHarness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await restored.loaded;
       addTearDown(restored.dispose);
       await restored.setProviderConfig(original.id, original);
@@ -307,7 +308,7 @@ void main() {
       await target.repository.replaceSnapshot(
         BusinessSettingsRouter.normalizeAndRoute(backup.settings),
       );
-      final restored = SettingsProvider(BusinessPreferences(target.repository));
+      final restored = SettingsProvider(BusinessPreferences(target.repository), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await restored.loaded;
       expect(
         restored.providerConfigs['account']!.oauthCredentials!.refreshToken,
@@ -1348,4 +1349,4 @@ void main() {
       }
     },
   );
-}
+                  }
