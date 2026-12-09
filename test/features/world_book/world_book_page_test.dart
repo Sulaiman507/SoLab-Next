@@ -20,6 +20,7 @@ import 'package:solab/shared/widgets/ios_switch.dart';
 import 'package:solab/theme/theme_factory.dart';
 
 import '../../support/business_test_harness.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -125,7 +126,11 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             locale: locale,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+              ...AppLocalizations.localizationsDelegates,
+              GlobalMaterialLocalizations.delegate,
+              cup.GlobalCupertinoLocalizations.delegate,
+            ],
             supportedLocales: AppLocalizations.supportedLocales,
             theme: theme,
             builder: (context, child) => MediaQuery(
