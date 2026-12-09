@@ -10,6 +10,7 @@ import 'package:solab/theme/theme_factory.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 void main() {
   testWidgets('does not show the provider description', (tester) async {
@@ -944,7 +945,11 @@ Future<void> _pumpEditor(
     MaterialApp(
       theme: buildLightTheme(null),
       locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.localizationsDelegates,
+        GlobalMaterialLocalizations.delegate,
+        cup.GlobalCupertinoLocalizations.delegate,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       home: Builder(
         builder: (context) => Scaffold(
