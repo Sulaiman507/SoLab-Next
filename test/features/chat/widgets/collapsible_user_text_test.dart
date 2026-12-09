@@ -17,6 +17,7 @@ import 'package:solab/l10n/app_localizations_en.dart';
 
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +39,7 @@ void main() {
   }) async {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
@@ -105,7 +106,7 @@ void main() {
   ) async {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
@@ -156,7 +157,7 @@ void main() {
   ) async {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
 
     await tester.pumpWidget(
@@ -253,7 +254,7 @@ void main() {
   }) async {
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setEnableUserMarkdown(false);
     await settings.setCollapseLongUserMessages(collapseEnabled);
@@ -326,7 +327,7 @@ void main() {
 
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setAutoCollapseCodeBlock(true);
     await settings.setAutoCollapseCodeBlockLines(2);
@@ -398,7 +399,7 @@ void main() {
 
     final harness = await createBusinessTestHarness();
     addTearDown(harness.close);
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await settings.setCollapseLongUserMessages(true);
     await settings.setCollapseLongUserMessageChars(100);
