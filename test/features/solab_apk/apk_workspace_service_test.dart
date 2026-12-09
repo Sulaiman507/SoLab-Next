@@ -141,17 +141,17 @@ void main() {
     final semantics = payload['signalSemantics'] as List;
     expect(semantics, isNotEmpty);
     final joined = semantics.join('\n');
-    expect(joined, contains('字符串扫描'));
+    expect(joined, contains('string scanning'));
     expect(joined, contains('dex_search'));
     expect(joined, contains('smali_read'));
     expect(joined, contains('qualifiedId'));
-    expect(joined, contains('candidateCount 是文件级'));
+    expect(joined, contains('candidateCount is a file-level'));
     expect(joined, contains('no_method_hits'));
 
     final rules = payload['decisionRules'] as List;
     expect(
       rules.join('\n'),
-      contains('dryRun 返回 no_method_hits warning 时必须先按 dex_search'),
+      contains('when dryRun returns a no_method_hits warning, complete method location via dex_search'),
     );
   });
 
@@ -195,7 +195,7 @@ void main() {
 
     expect(signals['adSdkMatchSample'], hasLength(12));
     expect(signals['adSdkMatchTotal'], 19);
-    expect(signals['adSdkMatchesSemantics'], contains('DEX 类定义'));
+    expect(signals['adSdkMatchesSemantics'], contains('DEX class definitions'));
   });
 
   test('ads 段区分已确认 SDK 与弱字符串候选', () async {
@@ -204,7 +204,7 @@ void main() {
 
     expect(payload['adSdkMatches'], ['com.bytedance.sdk.openadsdk']);
     expect(payload['adSdkStringMatches'], ['com.baidu.']);
-    expect(payload['adSdkStringMatchesSemantics'], contains('不得单独判定'));
+    expect(payload['adSdkStringMatchesSemantics'], contains('must not be used alone'));
   });
 
   test('decision 摘要 facts 截断 adSdkMatches 为前 12 条并给出总数', () async {
