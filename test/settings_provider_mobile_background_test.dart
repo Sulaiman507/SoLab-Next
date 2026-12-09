@@ -2,6 +2,7 @@ import 'support/business_test_harness.dart';
 import 'package:solab/core/models/mobile_background_settings.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -10,7 +11,7 @@ void main() {
     'all feature flags default off, with one-minute completion display',
     () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       expect(
         settings.mobileBackground.toJson().values.whereType<bool>(),
@@ -32,7 +33,7 @@ void main() {
     'feature switches persist independently without enabling companion features',
     () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       await settings.setMobileBackground(
         settings.mobileBackground.copyWith(
@@ -48,7 +49,7 @@ void main() {
           ),
         ),
       );
-      final reloaded = SettingsProvider(harness.preferences);
+      final reloaded = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await reloaded.loaded;
       expect(reloaded.mobileBackground.androidEnabled, isTrue);
       expect(reloaded.mobileBackground.locationEnabled, isTrue);
@@ -105,7 +106,7 @@ void main() {
           'ios_background_task_refresh_enabled_v1': true,
         },
       );
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       expect(
         settings.mobileBackground.toJson().values.whereType<bool>(),
