@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/api/chat_api_service.dart';
+import 'package:solab/core/services/api/providers/openai/openai_request_shaping.dart';
+import 'package:solab/core/services/api/reasoning/reasoning_dialects.dart';
+import 'package:solab/core/services/model_spec/model_spec_resolver.dart';
 import 'support/legacy_reasoning.dart';
 
 ProviderConfig _openAIConfig(String baseUrl) {
@@ -122,6 +125,28 @@ Future<Map<String, dynamic>> _captureGenerateTextBody({
 
   expect(title, '标题');
   return requestBody;
+}
+
+/// The M3 base-URL guard (provider_base_url.dart) refuses http on
+/// non-loopback hosts, so a request-level capture can no longer carry a fake
+/// vendor host like http://dashscope.aliyuncs.com. The vendor reasoning-knob
+/// mapping is decided by the resolved spec + applyOpenAIResolvedRequest, so
+/// assert it at that layer with an https config (offline, no network).
+Map<String, dynamic> _dashScopeReasoningBody(String modelId, int budget) {
+  final config = _openAIReasoningConfig(
+    id: 'DashScopeCompatTest',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    modelId: modelId,
+  );
+  final spec = ModelSpecResolver.instance.resolve(config, modelId).spec;
+  final body = <String, dynamic>{};
+  applyOpenAIResolvedRequest(
+    body,
+    spec: spec,
+    reasoning: legacyBudget(budget),
+    transport: ReasoningTransport.chatCompletions,
+  );
+  return body;
 }
 
 void main() {
@@ -376,18 +401,8 @@ void main() {
     test(
       'maps DashScope reasoning knobs for non-streaming text generation',
       () async {
-        final enabledBody = await _captureGenerateTextBody(
-          providerId: 'DashScopeCompatTest',
-          modelId: 'qwen3-plus',
-          thinkingBudget: 2048,
-          configBaseUrl: 'http://dashscope.aliyuncs.com/compatible-mode/v1',
-        );
-        final disabledBody = await _captureGenerateTextBody(
-          providerId: 'DashScopeCompatTest',
-          modelId: 'qwen3-plus',
-          thinkingBudget: 0,
-          configBaseUrl: 'http://dashscope.aliyuncs.com/compatible-mode/v1',
-        );
+        final enabledBody = _dashScopeReasoningBody('qwen3-plus', 2048);
+        final disabledBody = _dashScopeReasoningBody('qwen3-plus', 0);
 
         expect(enabledBody['enable_thinking'], isTrue);
         expect(enabledBody['thinking_budget'], 2048);
@@ -401,18 +416,10 @@ void main() {
     test(
       'DashScope thinking-only models stay enabled even when budget is off',
       () async {
-        final enabledBody = await _captureGenerateTextBody(
-          providerId: 'DashScopeCompatTest',
-          modelId: 'qwen3.7-max-preview',
-          thinkingBudget: 2048,
-          configBaseUrl: 'http://dashscope.aliyuncs.com/compatible-mode/v1',
-        );
-        final disabledBody = await _captureGenerateTextBody(
-          providerId: 'DashScopeCompatTest',
-          modelId: 'qwen3-235b-a22b-thinking-2507',
-          thinkingBudget: 0,
-          configBaseUrl: 'http://dashscope.aliyuncs.com/compatible-mode/v1',
-        );
+        final enabledBody =
+            _dashScopeReasoningBody('qwen3.7-max-preview', 2048);
+        final disabledBody =
+            _dashScopeReasoningBody('qwen3-235b-a22b-thinking-2507', 0);
 
         expect(enabledBody.containsKey('enable_thinking'), isFalse);
         expect(enabledBody['thinking_budget'], 2048);
