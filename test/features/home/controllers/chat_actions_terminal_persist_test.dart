@@ -25,6 +25,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _ThrowingFinalizeChatService extends ChatService {
   _ThrowingFinalizeChatService({this.failCompletion = true});
@@ -118,7 +119,7 @@ void main() {
       'terminal persistence keeps usage and request timing (fail=$fail)',
       (tester) async {
         final service = _ThrowingFinalizeChatService(failCompletion: false);
-        final settings = SettingsProvider(createBusinessTestPreferences());
+        final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         final background = MobileBackgroundCoordinator(
           platform: TargetPlatform.linux,
         );
@@ -239,7 +240,7 @@ void main() {
 
   testWidgets('OAuth 失效保留部分回复并持久化恢复入口，不触发普通错误提示', (tester) async {
     final service = _ThrowingFinalizeChatService(failCompletion: false);
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final background = MobileBackgroundCoordinator(
       platform: TargetPlatform.linux,
     );
@@ -326,7 +327,7 @@ void main() {
 
   testWidgets('终态写库失败仍走 failed 收尾并通知 onStreamError', (tester) async {
     final service = _ThrowingFinalizeChatService();
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final streamErrors = <String>[];
     var assistantFinishedCount = 0;
     late ChatActions actions;
@@ -439,7 +440,7 @@ void main() {
     'generation waits for narration handoff through the ViewModel callback',
     (tester) async {
       final service = _ThrowingFinalizeChatService(failCompletion: false);
-      final settings = SettingsProvider(createBusinessTestPreferences());
+      final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       const channel = MethodChannel('test.chat_actions.handoff');
       final owners = <String>{};
       final terminalOwners = <Set<String>>[];
