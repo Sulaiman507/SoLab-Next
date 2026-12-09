@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import '../../../support/business_test_harness.dart';
 import '../../../support/fake_workspace_runtime.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
@@ -243,7 +244,7 @@ Future<McpProvider> _openEditor(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final harness = await createBusinessTestHarness();
-  final settings = SettingsProvider(harness.preferences);
+  final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   final env = EnvironmentProvider(preferences: harness.preferences);
   await awaitLoadedInRunAsync(env.loaded);
   await env.saveVariable(
