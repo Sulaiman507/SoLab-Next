@@ -25,6 +25,7 @@ import 'package:solab/icons/lucide_adapter.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/custom_bottom_sheet.dart';
 import 'package:solab/shared/widgets/ios_form_text_field.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ToolUIPart _uiPart({
   required String tool,
@@ -55,7 +56,7 @@ Widget _harness({
   return MultiProvider(
     providers: [
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       ),
       ChangeNotifierProvider(
         create: (_) =>
@@ -712,7 +713,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider(create: (_) => ToolRunRegistry()),
           ChangeNotifierProvider(create: (_) => ToolApprovalService()),
@@ -823,7 +824,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences()),
+            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
           ),
           ChangeNotifierProvider(create: (_) => ToolRunRegistry()),
           ChangeNotifierProvider(create: (_) => ToolApprovalService()),
