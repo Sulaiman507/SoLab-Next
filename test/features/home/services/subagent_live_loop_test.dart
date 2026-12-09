@@ -76,13 +76,17 @@ void main() {
   // 且执行需要会话上下文——顺手把「嵌套调用带会话」也锁在同一根链上。
   var subAgentFirstTool = LocalToolNames.todoRead;
 
-  /// 子代理请求的判据：system 段里带「步数上限」（SubAgentRunRequest 拼的）。
+  /// 子代理请求的判据：system 段里带「无步数/时间/工具上限」那句执行纪律
+  /// （SubAgentRunRequest.systemPrompt 拼的；2026-12-04 用户定案取消步数上限后，
+  /// 旧的「步数上限」判据已经不存在于 system 里）。
   bool isSubAgentBody(Map<String, dynamic> body) {
     final messages = (body['messages'] as List?) ?? const <dynamic>[];
     if (messages.isEmpty) return false;
     final first = messages.first;
     if (first is! Map || first['role'] != 'system') return false;
-    return (first['content'] ?? '').toString().contains('步数上限');
+    return (first['content'] ?? '').toString().contains(
+      'No step, time, or tool-call limit',
+    );
   }
 
   Future<void> handleApiRequest(HttpRequest request) async {
