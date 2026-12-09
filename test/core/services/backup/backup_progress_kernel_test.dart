@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ffi';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -177,12 +176,16 @@ void main() {
     test(
       'parent dispose after isolateExited false does not free the cancel cell',
       () async {
+        debugSkipBackupIsolateKill = true;
+        addTearDown(() {
+          debugSkipBackupIsolateKill = false;
+        });
         final token = BackupCancelToken();
         final address = token.cellAddress;
 
         await expectLater(
           runBackupIsolate<void, int>(
-            body: _nativeSleepIgnoringKill,
+            body: _parkedNeverReturningBody,
             payload: 120,
             cancelToken: token,
             timeout: const Duration(milliseconds: 150),
@@ -206,13 +209,17 @@ void main() {
     test(
       'timeout completes even if the isolate ignores kill and never exits',
       () async {
+        debugSkipBackupIsolateKill = true;
+        addTearDown(() {
+          debugSkipBackupIsolateKill = false;
+        });
         final token = BackupCancelToken();
         addTearDown(token.dispose);
         final started = DateTime.now();
 
         await expectLater(
           runBackupIsolate<void, int>(
-            body: _nativeSleepIgnoringKill,
+            body: _parkedNeverReturningBody,
             payload: 120,
             cancelToken: token,
             timeout: const Duration(milliseconds: 150),
@@ -537,7 +544,11 @@ Future<void> _nativeSleepThenCloseHandshake(
 ) async {
   context.registerSqliteInterruptHandle(args.handle);
   try {
-    _nativeSleepIgnoringKill(context, 2);
+    // Simulates native work that outlives the caller's timeout. An FFI sleep
+    // returns almost immediately in child isolates spawned by flutter_tester,
+    // so a Dart delay is used; debugSkipBackupIsolateKill (set by the test)
+    // keeps the isolate alive instead of a native uninterruptible call.
+    await Future<void>.delayed(const Duration(milliseconds: 800));
   } finally {
     File(
       '${args.closedMarkerPath}.resumed',
@@ -626,17 +637,15 @@ String _nonCancellableThenCancelRace(
   return 'committed';
 }
 
-void _nativeSleepIgnoringKill(BackupIsolateContext context, int seconds) {
-  if (Platform.isWindows) {
-    DynamicLibrary.open('kernel32.dll')
-        .lookupFunction<Void Function(Uint32), void Function(int)>('Sleep')
-        .call(seconds * 1000);
-    return;
-  }
-  DynamicLibrary.process()
-      .lookupFunction<Int32 Function(Uint32), int Function(int)>('sleep')
-      .call(seconds);
-}
+// Parks the isolate's event loop forever. Combined with
+// debugSkipBackupIsolateKill this simulates "native work that ignores kill":
+// the FFI sleep previously used here returns almost immediately inside child
+// isolates spawned by flutter_tester, so the timeout path never ran.
+Future<void> _parkedNeverReturningBody(
+  BackupIsolateContext context,
+  int seconds,
+) =>
+    Completer<void>().future;
 
 void _stuckHeartbeatLoop(BackupIsolateContext context, String path) {
   final file = File(path);
