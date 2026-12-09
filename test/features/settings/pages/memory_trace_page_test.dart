@@ -8,6 +8,7 @@ import 'package:solab/features/settings/pages/memory_trace_page.dart';
 import 'package:solab/l10n/app_localizations.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   setUp(() {
@@ -27,7 +28,7 @@ void main() {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => SettingsProvider(harness.preferences),
+          create: (_) => SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
         ),
       ],
       child: MaterialApp(
