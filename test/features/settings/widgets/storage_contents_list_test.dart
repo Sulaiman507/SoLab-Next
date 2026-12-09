@@ -12,6 +12,7 @@ import 'package:solab/core/services/storage/storage_usage_service.dart';
 import 'package:solab/features/settings/widgets/storage_contents_list.dart';
 import 'package:solab/features/workspace/widgets/files/file_browser.dart';
 import 'package:solab/l10n/app_localizations.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   late Directory root;
@@ -57,7 +58,7 @@ void main() {
           );
           await tester.pumpWidget(
             ChangeNotifierProvider(
-              create: (_) => SettingsProvider(createBusinessTestPreferences()),
+              create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
               child: MaterialApp(
                 locale: const Locale('en'),
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
