@@ -38,13 +38,16 @@ void main() {
       controller.dispose();
     });
 
-    test('删掉命令后的空格（不再是完整命令）：退化成裸文本，不误吞内容', () {
+    // The separator space is part of the capsule (product decision 2026-10-03):
+    // deleting it deletes into the capsule, so the whole token is removed and
+    // only the body remains.
+    test('删掉命令后的空格：空格已并入胶囊，整枚移除，正文保留', () {
       final controller = ModeTokenTextEditingController(text: '/plan abc');
       controller.value = const TextEditingValue(
         text: '/planabc',
         selection: TextSelection.collapsed(offset: 5),
       );
-      expect(controller.text, '/planabc');
+      expect(controller.text, 'abc');
       controller.dispose();
     });
 
