@@ -179,24 +179,16 @@ void main() {
         final thoughts = find.text('Deep Thinking');
         expect(thoughts, findsNWidgets(2));
         final before = tester.getTopLeft(find.text('FINAL_REPLY')).dy;
+        // The chain is wrapped in nested AnimatedSize containers: the inner
+        // one finishes within one pump cycle, but the outer only re-targets
+        // the child's new size on the next frame, so layout needs a second
+        // cycle to settle.
         await tester.tap(thoughts.last);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('SECOND_THOUGHT'), findsOneWidget);
-        for (final el in tester.elementList(find.byType(Text))) {
-          final rb = el.renderObject;
-          if (rb is RenderBox && rb.hasSize) {
-            debugPrint(
-              'TB|${(el.widget as Text).data}|${rb.localToGlobal(Offset.zero)}|${rb.size}',
-            );
-          }
-        }
-        for (final el in tester.elementList(find.byType(AnimatedSize))) {
-          final rb = el.renderObject;
-          if (rb is RenderBox && rb.hasSize) {
-            debugPrint('AS|${rb.localToGlobal(Offset.zero)}|${rb.size}');
-          }
-        }
         expect(
           tester.getTopLeft(find.text('FINAL_REPLY')).dy,
           greaterThan(before),
@@ -209,14 +201,20 @@ void main() {
         await tester.tap(thoughts.last);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('SECOND_THOUGHT'), findsNothing);
         expect(tester.getTopLeft(find.text('UPDATED_REPLY')).dy, before);
         await tester.tap(thoughts.first);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('FIRST_THOUGHT'), findsOneWidget);
         expect(find.text('SECOND_THOUGHT'), findsNothing);
         await tester.tap(thoughts.last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
         expect(find.text('SECOND_THOUGHT'), findsOneWidget);
