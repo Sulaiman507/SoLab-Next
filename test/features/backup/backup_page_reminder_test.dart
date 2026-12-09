@@ -15,6 +15,7 @@ import 'package:solab/core/services/chat/chat_service.dart';
 import 'package:solab/features/backup/pages/backup_page.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import '../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 Future<BackupReminderProvider> _createReminderProvider({
   required BusinessPreferences preferences,
@@ -75,7 +76,7 @@ void main() {
   group('BackupPage reminder settings', () {
     testWidgets('shows reminder switch while disabled', (tester) async {
       final business = await createBusinessTestHarness();
-      final settings = SettingsProvider(business.preferences);
+      final settings = SettingsProvider(business.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       final reminder = await _createReminderProvider(
         preferences: business.preferences,
@@ -102,7 +103,7 @@ void main() {
       tester,
     ) async {
       final business = await createBusinessTestHarness();
-      final settings = SettingsProvider(business.preferences);
+      final settings = SettingsProvider(business.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await awaitLoadedInRunAsync(settings.loaded);
       final reminder = await _createReminderProvider(
         preferences: business.preferences,
