@@ -58,7 +58,7 @@ void main() {
       expect(build['state'], 'missing');
       expect(build['eligibleAsNextInput'], isFalse);
       expect(build['inputMissing'], isTrue);
-      expect(build['replayHint'], contains('1 项'));
+      expect(build['replayHint'], contains('(1 items)'));
     }
     // 50 个 output + 1 个共享 input = 51，再 + 1 个共享 rootSource = 52。
     // 修复前是 50 次 output + 50 次 input + 50 次 rootSource = 150 次串行。
@@ -158,7 +158,7 @@ void main() {
 
     final replayable = byOutput['${tmp.path}/gone_replayable.apk']!;
     expect(replayable['inputMissing'], isTrue);
-    expect(replayable['replayHint'], contains('3 项'));
+    expect(replayable['replayHint'], contains('(3 items)'));
     expect(replayable['replayHint'], contains('rootSource'));
   });
 
