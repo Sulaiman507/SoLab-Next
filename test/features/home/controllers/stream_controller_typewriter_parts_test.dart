@@ -6,6 +6,7 @@ import 'package:solab/features/home/controllers/chat_actions.dart';
 import 'package:solab/features/home/controllers/stream_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +27,7 @@ void main() {
   testWidgets('throttled parts follow the visible slice, then flush complete', (
     tester,
   ) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final controller = buildController(settings);
     final notifier = controller.streamingContentNotifier.getNotifier(messageId);
     final fullParts = <MessagePart>[
