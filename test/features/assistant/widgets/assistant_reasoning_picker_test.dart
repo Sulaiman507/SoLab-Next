@@ -12,6 +12,7 @@ import 'package:solab/features/chat/widgets/reasoning_level_sheet.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/custom_bottom_sheet.dart';
 import '../../../support/loaded_async.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +21,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     ReasoningRequest? picked = const ReasoningRequest(ReasoningLevel.low);
     await tester.pumpWidget(
@@ -89,7 +90,7 @@ void main() {
 
   testWidgets('mobile assistant sheet wraps short content', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await awaitLoadedInRunAsync(settings.loaded);
     await tester.pumpWidget(
       ChangeNotifierProvider<SettingsProvider>.value(
