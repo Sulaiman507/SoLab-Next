@@ -13,6 +13,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/features/home/services/subagent_loop.dart';
 import 'package:solab/features/home/services/subagent_run_monitor.dart';
 import 'package:solab/features/runtime/pages/subagent_sheets.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 /// 子代理对话历史 → 主对话同款消息的映射契约（2026-10-01）。
 ///
@@ -24,7 +25,7 @@ Widget _harness(Widget child) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences()),
+        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
       ),
       ChangeNotifierProvider(
         create: (_) =>
