@@ -11,6 +11,7 @@ import 'package:solab/core/services/chat/chat_service.dart';
 import 'package:solab/core/services/scheduled_task_text_executor.dart';
 import 'package:solab/core/services/scheduled_tasks_service.dart';
 import '../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 // Route the real OAuth/API transport to a local server without changing the
 // provider identity, URL validation, credential resolution or request builders.
@@ -77,7 +78,7 @@ void main() {
           },
         );
         final assistants = AssistantProvider(preferences: storage.preferences);
-        final settings = SettingsProvider(storage.preferences);
+        final settings = SettingsProvider(storage.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         final chat = ChatService();
         addTearDown(assistants.dispose);
         addTearDown(settings.dispose);
@@ -278,7 +279,7 @@ void main() {
           },
         );
         final assistants = AssistantProvider(preferences: storage.preferences);
-        final settings = SettingsProvider(storage.preferences);
+        final settings = SettingsProvider(storage.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         final chat = ChatService();
         final oauth = ProviderOAuthService.instance;
         addTearDown(() {
