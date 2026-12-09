@@ -115,7 +115,7 @@ void main() {
         final uri = mcpResultImageUris(
           readMcpResultMetadata(result.metadata),
         ).single;
-        expect(uri, startsWith('kelivo-file:///images/view_image_'));
+        expect(uri, startsWith('solab-file:///images/view_image_'));
         await file.delete();
         final media = await ToolResultContent.read(
           'view_image',
