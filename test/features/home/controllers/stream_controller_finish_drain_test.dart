@@ -5,6 +5,7 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/chat/chat_service.dart';
 import 'package:solab/features/home/controllers/stream_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -33,7 +34,7 @@ void main() {
   }
 
   testWidgets('结束时先排空平滑缓冲，避免尾部一次性跳变', (tester) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final controller = buildController(settings);
     final notifier = controller.streamingContentNotifier.getNotifier(messageId);
     final published = <int>[];
@@ -69,7 +70,7 @@ void main() {
   });
 
   testWidgets('排空受时间预算约束，不会拖住结束流程', (tester) async {
-    final settings = SettingsProvider(createBusinessTestPreferences());
+    final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final controller = buildController(settings);
     controller.streamingContentNotifier.getNotifier(messageId);
 
