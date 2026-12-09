@@ -7,13 +7,14 @@ import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/theme/chat_bubble_style.dart';
 
 import 'support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('bubble style overrides default to empty', () async {
     final harness = await createBusinessTestHarness(initial: {});
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
 
     expect(settings.chatBubbleStyleOverrides, const ChatBubbleStyleOverrides());
@@ -32,7 +33,7 @@ void main() {
     'user-only overrides leave assistant unchanged and survive reload',
     () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       const user = ChatBubbleStyleOverrides(
@@ -59,7 +60,7 @@ void main() {
         jsonEncode(user.toJson()),
       );
 
-      final reloaded = SettingsProvider(harness.preferences);
+      final reloaded = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await reloaded.loaded;
       expect(
         reloaded.assistantChatBubbleStyleOverrides,
@@ -73,7 +74,7 @@ void main() {
     'first assistant role write snapshots the previous assistant value onto user',
     () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       const shared = ChatBubbleStyleOverrides(
@@ -100,7 +101,7 @@ void main() {
         jsonEncode(shared.toJson()),
       );
 
-      final reloaded = SettingsProvider(harness.preferences);
+      final reloaded = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await reloaded.loaded;
       expect(reloaded.assistantChatBubbleStyleOverrides, assistantNext);
       expect(reloaded.userChatBubbleStyleOverrides, shared);
@@ -111,7 +112,7 @@ void main() {
     'overlapping first assistant role writes persist the latest value',
     () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
 
       const shared = ChatBubbleStyleOverrides(
@@ -148,7 +149,7 @@ void main() {
         jsonEncode(shared.toJson()),
       );
 
-      final reloaded = SettingsProvider(harness.preferences);
+      final reloaded = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await reloaded.loaded;
       expect(reloaded.assistantChatBubbleStyleOverrides, assistantB);
       expect(reloaded.userChatBubbleStyleOverrides, shared);
@@ -159,7 +160,7 @@ void main() {
     'reset clears a user-only split even when assistant is already default',
     () async {
       final harness = await createBusinessTestHarness(initial: {});
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       await settings.loaded;
       await settings.setChatBubbleStyleOverridesForRole(
         isUser: true,
@@ -181,7 +182,7 @@ void main() {
 
   test('persists and reloads bubble style overrides', () async {
     final harness = await createBusinessTestHarness(initial: {});
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
 
     const next = ChatBubbleStyleOverrides(
@@ -198,14 +199,14 @@ void main() {
       jsonEncode(next.toJson()),
     );
 
-    final reloaded = SettingsProvider(harness.preferences);
+    final reloaded = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await reloaded.loaded;
     expect(reloaded.chatBubbleStyleOverrides, next);
   });
 
   test('reset persists an empty override object', () async {
     final harness = await createBusinessTestHarness(initial: {});
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     await settings.loaded;
     await settings.setChatBubbleStyleOverrides(
       const ChatBubbleStyleOverrides(blurSigma: 9),
