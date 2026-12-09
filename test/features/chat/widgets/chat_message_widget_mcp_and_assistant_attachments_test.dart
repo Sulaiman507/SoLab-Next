@@ -429,7 +429,7 @@ more text
       );
 
       final align = tester.widget<Align>(attachmentsFinder);
-      expect(align.alignment, Alignment.centerLeft);
+      expect(align.alignment, AlignmentDirectional.centerStart);
     },
     timeout: const Timeout(Duration(minutes: 2)),
   
