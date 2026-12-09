@@ -21,6 +21,7 @@ import 'package:provider/provider.dart';
 import '../../../support/business_test_harness.dart';
 import '../../../support/loaded_async.dart';
 import 'package:solab/core/services/secrets/provider_secrets_store.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 
 void main() {
   final output = Platform.environment['KELIVO_SEARCH_MOTION_DIR'];
@@ -70,7 +71,11 @@ void main() {
         value: settings,
         child: MaterialApp(
           locale: const Locale('zh'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            ...AppLocalizations.localizationsDelegates,
+            GlobalMaterialLocalizations.delegate,
+            cup.GlobalCupertinoLocalizations.delegate,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           theme: font == null
               ? theme
