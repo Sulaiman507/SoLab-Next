@@ -207,7 +207,8 @@ void main() {
       find.byKey(const ValueKey('context-usage-bucket-draft')),
       findsOneWidget,
     );
-    expect(find.text('Estimated'), findsOneWidget);
+    // 'Estimated' is the default state and is intentionally not shown (product decision 2026-10-05).
+    expect(find.text('Estimated'), findsNothing);
     expect(usage.lastDraft, 'hello');
     await tester.tap(find.byTooltip('Refresh'));
     await tester.pump();
