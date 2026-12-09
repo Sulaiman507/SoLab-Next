@@ -14,6 +14,7 @@ import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:solab/theme/theme_factory.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 ProviderConfig _providerConfig(String key, String name, List<String> models) {
   return ProviderConfig(
@@ -29,7 +30,7 @@ ProviderConfig _providerConfig(String key, String name, List<String> models) {
 
 Future<SettingsProvider> _settingsWithProviders(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
-  final settings = SettingsProvider(createBusinessTestPreferences());
+  final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump();
 
@@ -67,7 +68,7 @@ Future<SettingsProvider> _settingsWithLongSingleProvider(
   WidgetTester tester,
 ) async {
   SharedPreferences.setMockInitialValues({});
-  final settings = SettingsProvider(createBusinessTestPreferences());
+  final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump();
 
@@ -621,7 +622,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       try {
         SharedPreferences.setMockInitialValues({});
-        final settings = SettingsProvider(createBusinessTestPreferences());
+        final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pump();
         await settings.setProviderConfig(
