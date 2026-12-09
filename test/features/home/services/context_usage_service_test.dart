@@ -24,6 +24,7 @@ import 'package:solab/features/home/services/context_usage_service.dart';
 import 'package:solab/utils/sandbox_path_resolver.dart';
 
 import '../../../support/business_test_harness.dart';
+import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -87,7 +88,7 @@ void main() {
   Future<({SettingsProvider settings, AssistantProvider assistants})>
   createProviders({String modelId = 'window-model'}) async {
     final harness = await createBusinessTestHarness();
-    final settings = SettingsProvider(harness.preferences);
+    final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
     final assistants = AssistantProvider(preferences: harness.preferences);
     await settings.loaded;
     await assistants.loaded;
@@ -1059,7 +1060,7 @@ void main() {
     () async {
       final chat = await createChat();
       final harness = await createBusinessTestHarness();
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       final assistants = AssistantProvider(preferences: harness.preferences);
       await settings.loaded;
       await assistants.loaded;
@@ -1238,7 +1239,7 @@ void main() {
     () async {
       final chat = await createChat();
       final harness = await createBusinessTestHarness();
-      final settings = SettingsProvider(harness.preferences);
+      final settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
       final assistants = AssistantProvider(preferences: harness.preferences);
       await settings.loaded;
       await assistants.loaded;
