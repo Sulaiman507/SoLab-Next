@@ -71,36 +71,79 @@ class OpenAIProvider extends BaseProvider {
 
 class ClaudeProvider extends BaseProvider {
   static const String anthropicVersion = '2023-06-01';
+
+  /// Overlay the capabilities metadata returned by /models onto the
+  /// resolved spec. Claude structured outputs are delivered through tool
+  /// use, so tool_use implies both abilities.
+  static ModelSpec _applyClaudeCapabilities(ModelSpec spec, dynamic caps) {
+    if (caps is! Map) return spec;
+    bool supported(String k) =>
+        caps[k] is Map && (caps[k] as Map)['supported'] == true;
+    final input = List<Modality>.from(spec.input);
+    final abilities = <ModelAbility>{...spec.abilities};
+    if (supported('vision') && !input.contains(Modality.image)) {
+      input.add(Modality.image);
+    }
+    if (supported('tool_use')) {
+      abilities.add(ModelAbility.tool);
+      abilities.add(ModelAbility.structuredOutput);
+    }
+    if (supported('adaptive_thinking')) {
+      abilities.add(ModelAbility.reasoning);
+    }
+    if (input.length == spec.input.length &&
+        abilities.length == spec.abilities.length) {
+      return spec;
+    }
+    return spec.copyWith(input: input, abilities: abilities.toList());
+  }
   @override
   Future<List<ModelSpec>> listModels(ProviderConfig cfg) async {
     final key = ProviderManager._effectiveApiKey(cfg);
     final client = providerHttpClient(cfg);
     try {
       // 不安全的 baseUrl 直接拒绝，避免密钥随明文请求发出。
-      final uri = Uri.parse('${resolveProviderBaseUrl(cfg.baseUrl)}/models');
+      final base = '${resolveProviderBaseUrl(cfg.baseUrl)}/models';
       final headers = <String, String>{'anthropic-version': anthropicVersion};
       if (key.isNotEmpty) headers['x-api-key'] = key;
-      final res = await client.get(
-        uri,
-        headers: _Http.modelListHeaders(cfg, headers),
-      );
-      if (res.statusCode >= 200 && res.statusCode < 300) {
+      final out = <ModelSpec>[];
+      String? afterId;
+      // Follow has_more/last_id pagination so every model is listed.
+      for (var page = 0; page < 100; page++) {
+        final uri = afterId == null
+            ? Uri.parse(base)
+            : Uri.parse('$base?after_id=${Uri.encodeQueryComponent(afterId)}');
+        final res = await client.get(
+          uri,
+          headers: _Http.modelListHeaders(cfg, headers),
+        );
+        if (res.statusCode < 200 || res.statusCode >= 300) break;
         final obj = jsonDecode(res.body) as Map<String, dynamic>;
         final data = (obj['data'] as List?) ?? [];
-        return [
-          for (final e in data)
-            if (e is Map && e['id'] is String)
-              ModelSpecResolver.instance
-                  .resolve(
-                    cfg,
-                    e['id'] as String,
-                    displayName:
-                        (e['display_name'] as String?) ?? (e['id'] as String),
-                  )
-                  .spec,
-        ];
+        for (final e in data) {
+          if (e is Map && e['id'] is String) {
+            var spec = ModelSpecResolver.instance
+                .resolve(
+                  cfg,
+                  e['id'] as String,
+                  displayName:
+                      (e['display_name'] as String?) ?? (e['id'] as String),
+                )
+                .spec;
+            spec = _applyClaudeCapabilities(spec, e['capabilities']);
+            out.add(spec);
+          }
+        }
+        final lastId = obj['last_id'];
+        if (obj['has_more'] != true ||
+            lastId is! String ||
+            lastId.isEmpty ||
+            lastId == afterId) {
+          break;
+        }
+        afterId = lastId;
       }
-      return [];
+      return out;
     } finally {
       client.close();
     }
@@ -155,14 +198,22 @@ class GoogleProvider extends BaseProvider {
         }
       }
       final out = <ModelSpec>[];
-      try {
-        final res = await client.get(
-          Uri.parse(url),
-          headers: _Http.modelListHeaders(cfg, headers),
-        );
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          final obj = jsonDecode(res.body) as Map<String, dynamic>;
-          final arr = (obj['models'] as List?) ?? [];
+      String? pageToken;
+      // Follow nextPageToken pagination so every model is listed.
+      for (var page = 0; page < 100; page++) {
+        String? nextToken;
+        try {
+          final sep = url.contains('?') ? '&' : '?';
+          final pageUrl = pageToken == null
+              ? url
+              : '$url${sep}pageToken=${Uri.encodeQueryComponent(pageToken)}';
+          final res = await client.get(
+            Uri.parse(pageUrl),
+            headers: _Http.modelListHeaders(cfg, headers),
+          );
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            final obj = jsonDecode(res.body) as Map<String, dynamic>;
+            final arr = (obj['models'] as List?) ?? [];
           for (final e in arr) {
             if (e is Map) {
               final name = (e['name'] as String?) ?? '';
@@ -186,8 +237,13 @@ class GoogleProvider extends BaseProvider {
               );
             }
           }
-        }
-      } catch (_) {}
+            final token = obj['nextPageToken'];
+            if (token is String && token.isNotEmpty) nextToken = token;
+          }
+        } catch (_) {}
+        if (nextToken == null || nextToken == pageToken) break;
+        pageToken = nextToken;
+      }
 
       // Vertex listModels only returns Gemini under publishers/google.
       // Merge Anthropic ids from the models.dev Vertex Anthropic catalog.
