@@ -115,6 +115,10 @@ List<Map<String, dynamic>> cleanToolsForCompatibility(
         fnMap['parameters'] = cleanSchemaForGemini(
           Map<String, dynamic>.from(params),
         );
+      } else {
+        // Strict OpenAI-compatible gateways (e.g. agnes) reject tools
+        // without a parameters field; inject a minimal valid schema.
+        fnMap['parameters'] = <String, dynamic>{'type': 'object'};
       }
       result['function'] = fnMap;
     }
