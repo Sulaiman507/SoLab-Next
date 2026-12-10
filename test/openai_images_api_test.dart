@@ -231,6 +231,57 @@ void main() {
       expect(requestCount, 0);
     });
 
+    test('routes dall-e-2 edits through the multipart edits endpoint', () async {
+      // Positive edit coverage for an edit-capable model: dall-e-2 is the
+      // only images-API id whose guessed spec keeps image input
+      // (model_defaults_guesser: "dall-e-2 accepts reference images on the
+      // edits endpoint").
+      late Uri requestUri;
+      late String contentType;
+      final tempDir = await Directory.systemTemp.createTemp(
+        'kelivo_dalle_image_edit_',
+      );
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+      final inputImage = File('${tempDir.path}/source.png');
+      await inputImage.writeAsBytes(const [1, 2, 3, 4]);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() async {
+        await server.close(force: true);
+      });
+
+      server.listen((request) async {
+        requestUri = request.uri;
+        contentType = request.headers.contentType?.mimeType ?? '';
+        await request.drain<void>();
+        request.response.statusCode = HttpStatus.ok;
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'data': [
+              {'url': 'https://example.com/dalle-edited.png'},
+            ],
+          }),
+        );
+        await request.response.close();
+      });
+
+      final chunks = await ChatApiService.sendMessageStream(
+        config: _openAiConfig(_baseUrl(server)),
+        modelId: 'dall-e-2',
+        messages: const [
+          {'role': 'user', 'content': 'make the background blue'},
+        ],
+        userImagePaths: [inputImage.path],
+        stream: false,
+      ).toList();
+
+      expect(requestUri.path, '/v1/images/edits');
+      expect(contentType, startsWith('multipart/'));
+      expect(chunks.firstImageUri, contains('dalle-edited.png'));
+    });
+
     test('can disable Images API routing for image models', () async {
       late Uri requestUri;
       late Map<String, dynamic> requestBody;
