@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/services/search/search_service.dart';
 import '../../../core/services/search/search_service_usage_service.dart';
 import '../../../icons/lucide_adapter.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/theme_factory.dart';
@@ -2775,7 +2776,7 @@ Widget _searchUsageCardPreview({
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-    localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
+    localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, cup.GlobalCupertinoLocalizations.delegate],
     supportedLocales: AppLocalizations.supportedLocales,
     theme: buildLightTheme(null),
     darkTheme: buildDarkTheme(null),
