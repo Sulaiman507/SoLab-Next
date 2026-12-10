@@ -472,7 +472,7 @@ class _MemoryFadingHorizontalScrollState
                   _showEndFade ? Colors.transparent : Colors.white,
                 ],
                 stops: const [0.0, 0.1, 0.9, 1.0],
-              ).createShader(bounds);
+              ).createShader(bounds, textDirection: Directionality.of(context));
             },
             child: SingleChildScrollView(
               controller: _controller,
