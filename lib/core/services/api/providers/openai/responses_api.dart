@@ -44,11 +44,12 @@ List<Map<String, dynamic>> toResponsesToolsFormat(
       if (fn['name'] != null) 'name': fn['name'],
       if (fn['description'] != null) 'description': fn['description'],
     };
+    // Always emit parameters: strict OpenAI-compatible gateways reject
+    // tools without it; inject a minimal valid schema when missing.
     final params = fn['parameters'];
-    if (params is Map<String, dynamic>) {
-      // Ensure parameters stays as-is (schema)
-      out['parameters'] = params;
-    }
+    out['parameters'] = params is Map
+        ? params
+        : <String, dynamic>{'type': 'object'};
     // Preserve strict flag if present (either at tool-level or function-level)
     final strict = (tool['strict'] ?? fn['strict']);
     if (strict is bool) {
