@@ -228,8 +228,10 @@ void main() {
         expect(authHeaders, ['Bearer $apiKey', 'Bearer $apiKey']);
         expect(requestBodies[0]['thinking_budget'], 1024);
         expect(requestBodies[1]['thinking_budget'], 1024);
-        expect(requestBodies[0].containsKey('tool_choice'), isFalse);
-        expect(requestBodies[1].containsKey('tool_choice'), isFalse);
+        // Product behavior (user-confirmed 2026-12-10): SiliconFlow keeps
+        // sending tool_choice: auto on tool continuations.
+        expect(requestBodies[0]['tool_choice'], 'auto');
+        expect(requestBodies[1]['tool_choice'], 'auto');
         expect(requestBodies[0]['tools'], isNotEmpty);
         expect(requestBodies[1]['tools'], isNotEmpty);
 
@@ -366,8 +368,10 @@ void main() {
         expect(authHeaders, ['Bearer $apiKey', 'Bearer $apiKey']);
         expect(requestBodies[0]['thinking_budget'], 1024);
         expect(requestBodies[1]['thinking_budget'], 1024);
-        expect(requestBodies[0].containsKey('tool_choice'), isFalse);
-        expect(requestBodies[1].containsKey('tool_choice'), isFalse);
+        // Product behavior (user-confirmed 2026-12-10): SiliconFlow keeps
+        // sending tool_choice: auto on tool continuations.
+        expect(requestBodies[0]['tool_choice'], 'auto');
+        expect(requestBodies[1]['tool_choice'], 'auto');
         expect(requestBodies[0]['tools'], isNotEmpty);
         expect(requestBodies[1]['tools'], isNotEmpty);
 
