@@ -1514,16 +1514,6 @@ class ChatItemDisplaySettingsPage extends StatelessWidget {
               _iosDivider(context),
               _iosSwitchRow(
                 context,
-                icon: Lucide.Calculator,
-                label: l10n.displaySettingsPageShowTotalTokensTitle,
-                subtitle: l10n.displaySettingsPageShowTotalTokensSubtitle,
-                value: sp.showTotalTokens,
-                onChanged: (v) =>
-                    context.read<SettingsProvider>().setShowTotalTokens(v),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
                 icon: Lucide.ListTree,
                 label: l10n.displaySettingsPageSharedStepsBubbleTitle,
                 subtitle: l10n.displaySettingsPageSharedStepsBubbleSubtitle,
