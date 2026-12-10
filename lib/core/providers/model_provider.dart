@@ -73,8 +73,9 @@ class ClaudeProvider extends BaseProvider {
   static const String anthropicVersion = '2023-06-01';
 
   /// Overlay the capabilities metadata returned by /models onto the
-  /// resolved spec. Claude structured outputs are delivered through tool
-  /// use, so tool_use implies both abilities.
+  /// resolved spec. Per Anthropic's Models API, structured output support
+  /// is a dedicated capability key (structured_outputs), separate from
+  /// tool use, so tool_use only implies the tool ability.
   static ModelSpec _applyClaudeCapabilities(ModelSpec spec, dynamic caps) {
     if (caps is! Map) return spec;
     bool supported(String k) =>
@@ -86,6 +87,8 @@ class ClaudeProvider extends BaseProvider {
     }
     if (supported('tool_use')) {
       abilities.add(ModelAbility.tool);
+    }
+    if (supported('structured_outputs')) {
       abilities.add(ModelAbility.structuredOutput);
     }
     if (supported('adaptive_thinking')) {
