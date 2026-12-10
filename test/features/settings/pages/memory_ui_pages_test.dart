@@ -821,8 +821,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('会员判定恒真'), findsOneWidget);
-    expect(find.text('已验证成功'), findsOneWidget);
-    expect(find.text('改点 2'), findsOneWidget);
+    expect(find.text('Verified success'), findsOneWidget);
+    expect(find.text('2 change points'), findsOneWidget);
     expect(find.textContaining('别裸改 hex'), findsOneWidget);
     expect(find.text('改 isVip 恒返回 false'), findsOneWidget);
   });
@@ -870,7 +870,7 @@ void main() {
     );
     await tester.pumpWidget(_wrap(h, MemoryEntryCard(entry: note)));
     await tester.pumpAndSettle();
-    expect(find.text('2 个修改点'), findsOneWidget);
+    expect(find.text('2 change points'), findsOneWidget);
     expect(find.textContaining('Lcom/x/A;->a:Z'), findsOneWidget);
   });
 
