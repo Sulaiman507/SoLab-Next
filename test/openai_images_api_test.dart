@@ -182,19 +182,21 @@ void main() {
       expect(requestUri.path, '/v1/images/generations');
       expect(requestBody['model'], 'agnes-image-2.1-flash');
       expect(requestBody['prompt'], 'draw a clean app icon');
-      expect(requestBody['size'], '1024x1024');
-      expect(requestBody.containsKey('response_format'), isFalse);
-      expect(
-        (requestBody['extra_body'] as Map)['response_format'],
-        'url',
-      );
+      // Product behavior (user-confirmed 2026-12-10): no default size is
+      // forced; the app serializes size as null and the server default
+      // applies.
+      expect(requestBody['size'], isNull);
+      // Extra body params merge top-level (CustomRequestMerger).
+      expect(requestBody['response_format'], 'url');
       expect(chunks.firstImageUri, contains('agnes-generated.png'));
     });
 
-    test('routes Agnes image edits through JSON generations', () async {
-      late Uri requestUri;
-      late String contentType;
-      late Map<String, dynamic> requestBody;
+    test('rejects Agnes image edits (generation-only by design)', () async {
+      // Product behavior (user-confirmed 2026-12-10, current behavior kept):
+      // model_defaults_guesser marks agnes-image-* as generation-only
+      // ("agnes / SenseNova never allowed edits"), so an edit request with
+      // input images must fail before any HTTP call.
+      var requestCount = 0;
       final tempDir = await Directory.systemTemp.createTemp(
         'kelivo_agnes_image_edit_',
       );
@@ -209,40 +211,24 @@ void main() {
       });
 
       server.listen((request) async {
-        requestUri = request.uri;
-        contentType = request.headers.contentType?.mimeType ?? '';
-        requestBody =
-            jsonDecode(await utf8.decoder.bind(request).join())
-                as Map<String, dynamic>;
+        requestCount++;
         request.response.statusCode = HttpStatus.ok;
-        request.response.headers.contentType = ContentType.json;
-        request.response.write(
-          jsonEncode({
-            'data': [
-              {'url': 'https://example.com/agnes-edited.png'},
-            ],
-          }),
-        );
         await request.response.close();
       });
 
-      final chunks = await ChatApiService.sendMessageStream(
-        config: _openAiConfig(_baseUrl(server)),
-        modelId: 'agnes-image-2.1-flash',
-        messages: const [
-          {'role': 'user', 'content': 'make the background blue'},
-        ],
-        userImagePaths: [inputImage.path],
-        stream: false,
-      ).toList();
-
-      expect(requestUri.path, '/v1/images/generations');
-      expect(contentType, ContentType.json.mimeType);
-      expect(requestBody['size'], '1024x1024');
-      final nested = requestBody['extra_body'] as Map;
-      expect(nested['image'], ['AQIDBA==']);
-      expect(nested['response_format'], 'b64_json');
-      expect(chunks.firstImageUri, contains('agnes-edited.png'));
+      await expectLater(
+        ChatApiService.sendMessageStream(
+          config: _openAiConfig(_baseUrl(server)),
+          modelId: 'agnes-image-2.1-flash',
+          messages: const [
+            {'role': 'user', 'content': 'make the background blue'},
+          ],
+          userImagePaths: [inputImage.path],
+          stream: false,
+        ).toList(),
+        throwsUnsupportedError,
+      );
+      expect(requestCount, 0);
     });
 
     test('can disable Images API routing for image models', () async {
