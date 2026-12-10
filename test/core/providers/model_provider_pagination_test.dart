@@ -32,6 +32,9 @@ void main() {
                       'display_name': 'Vendor Future Model',
                       'capabilities': <String, dynamic>{
                         'tool_use': <String, dynamic>{'supported': true},
+                        'structured_outputs': <String, dynamic>{
+                          'supported': true,
+                        },
                         'adaptive_thinking': <String, dynamic>{
                           'supported': true,
                         },
