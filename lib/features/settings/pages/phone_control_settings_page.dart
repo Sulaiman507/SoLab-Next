@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:cupertino_ui/cupertino_ui.dart' as cup;
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_settings_rows.dart';
 import '../../../shared/widgets/ios_tactile.dart';
@@ -262,7 +263,7 @@ void phoneControlPreviewAction() {}
 Widget phoneControlSettingsPreview() => MaterialApp(
   debugShowCheckedModeBanner: false,
   locale: const Locale('zh'),
-  localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
+  localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, cup.GlobalCupertinoLocalizations.delegate],
   supportedLocales: AppLocalizations.supportedLocales,
   theme: buildLightTheme(null),
   darkTheme: buildDarkTheme(null),
