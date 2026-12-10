@@ -1141,8 +1141,13 @@ class TtsProvider extends ChangeNotifier {
 
   static String _stripMarkdown(String input) {
     var s = input;
-    s = s.replaceAll(RegExp(r'```[\s\S]*?```', multiLine: true), ' ');
-    s = s.replaceAll(RegExp(r'`[^`]*`'), ' ');
+    // Fenced code blocks (``` or ~~~), closed or running to the end.
+    s = s.replaceAll(
+      RegExp(r'(`{3,}|~{3,})[^\n]*(\n[\s\S]*?)?(\1|$)'),
+      ' ',
+    );
+    // Inline code spans (one or more backticks).
+    s = s.replaceAll(RegExp(r'(`+)[^`]*\1'), ' ');
     s = s.replaceAllMapped(
       RegExp(r'\[([^\]]+)\]\([^\)]+\)'),
       (m) => m.group(1) ?? '',
