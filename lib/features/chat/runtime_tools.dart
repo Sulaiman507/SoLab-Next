@@ -20,6 +20,7 @@ import '../runtime/models/task_event.dart';
 import '../../features/solab_apk/services/apk_workspace_binding_service.dart';
 import '../../core/services/local_tools/tool_arg_echo.dart';
 import '../../core/services/local_tools/tool_paging.dart';
+import '../../core/services/workspace/project_scope.dart';
 import '../runtime/models/tool_result.dart';
 import '../runtime/artifact_store.dart';
 import '../runtime/model_gateway.dart';
@@ -468,7 +469,11 @@ class RuntimeTools {
     if (boundWorkDir != null && boundWorkDir.trim().isNotEmpty) {
       searchRoots.add((kind: 'workDir', root: boundWorkDir.trim()));
     }
-    if (task.workspacePath.isNotEmpty) {
+    // 隔离会话（审计 A4）：任务运行时工作区（…/runtime/workspaces/task_*/）
+    // 在所有隔离根之外——留作搜索根等于给隔离会话开了一个读任意任务文件的
+    // 后门（artifact_read 不在 IsolatedWorkspaceGate 的 _gatedTools 里，
+    // 根本不过门禁）。隔离时直接去掉这个根。
+    if (task.workspacePath.isNotEmpty && !ProjectScope.currentIsolated) {
       searchRoots.add((kind: 'taskWorkspace', root: task.workspacePath));
     }
     if (searchRoots.isEmpty) {
@@ -546,6 +551,51 @@ class RuntimeTools {
           },
         );
       }
+    }
+
+    // 隔离会话（审计 A4）：词法 isWithin 拦不住根内软链指到根外——
+    // 绝对路径的根内软链、相对路径的根内软链都会直通目标文件。解析符号
+    // 链接后再对隔离根复核一次，根外（或根未解析）直接拒绝。非隔离保持
+    // 旧行为（shell 本就开放，符号链接不是那里的边界）。
+    if (ProjectScope.currentIsolated) {
+      final isolatedRoot = ProjectScope.currentRoot;
+      if (isolatedRoot == null || isolatedRoot.isEmpty) {
+        return _fail(
+          'artifact_read',
+          'ISOLATED_ROOT_UNRESOLVED',
+          'Isolated workspace root is not resolved; refusing to read',
+        );
+      }
+      final canonicalRoot = p.normalize(isolatedRoot);
+      String canonical;
+      try {
+        canonical = await file.resolveSymbolicLinks();
+      } catch (_) {
+        // 目标不存在时解析抛错：沿用原路径走后面的读流程（由它报 NOT_FOUND
+        // 或读错误），不把「不存在」误判成「越界」。
+        canonical = file.path;
+      }
+      final inside =
+          canonical == canonicalRoot || p.isWithin(canonicalRoot, canonical);
+      if (!inside) {
+        return ToolEnvelope.failure(
+          tool: 'artifact_read',
+          code: 'PATH_ESCAPE',
+          message:
+              'Resolved path is outside the isolated workspace root: $normalized',
+          suggestedActions: <String>[
+            'Read artifacts inside the isolated workspace only',
+            'Confirm the real artifact path with list_workspace_apks / get_apk_project_info first',
+          ],
+          data: <String, Object?>{
+            'searchedRoots': [
+              for (final candidate in searchRoots) candidate.root,
+            ],
+          },
+        );
+      }
+      // 用规范路径继续读：resolvedPath 回显真实位置，不回显软链别名。
+      file = File(canonical);
     }
 
     var offset = (args['offset'] as num?)?.toInt() ?? 0;

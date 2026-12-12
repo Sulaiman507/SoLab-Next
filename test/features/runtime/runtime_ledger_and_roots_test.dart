@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:solab/core/services/workspace/project_scope.dart';
 import 'package:solab/features/chat/runtime_tools.dart';
 import 'package:solab/features/runtime/models/task.dart';
 import 'package:solab/features/runtime/task_runtime.dart';
@@ -150,5 +151,77 @@ void main() {
     final json = jsonDecode(text) as Map<String, dynamic>;
     expect(json['ok'], isTrue, reason: json.toString());
     expect((json['data'] as Map<String, dynamic>)['rootKind'], 'taskWorkspace');
+  });
+
+  group('A4 artifact_read isolation (audit)', () {
+    String errorCode(Map<String, dynamic> json) {
+      final errors = json['errors'] as List? ?? const [];
+      if (errors.isEmpty) return '';
+      return (errors.first as Map)['code']?.toString() ?? '';
+    }
+
+    Future<Map<String, dynamic>> readIsolated(
+      Map<String, dynamic> args,
+    ) async {
+      final text = await ProjectScope.run(
+        'ws-a',
+        workDir.path,
+        () => RuntimeTools.handle(
+          'artifact_read',
+          args,
+          session: session,
+          scopeKey: 's',
+        ),
+        force: true,
+        isolated: true,
+      );
+      return jsonDecode(text) as Map<String, dynamic>;
+    }
+
+    test('isolated: symlink inside the root pointing outside is refused', () async {
+      await createTask();
+      final secret = File(p.join(temp.path, 'secret.txt'));
+      await secret.writeAsString('SECRET');
+      final link = Link(p.join(workDir.path, 'link.txt'));
+      await link.create(secret.path);
+
+      final json = await readIsolated(
+        <String, dynamic>{'path': link.path},
+      );
+      expect(json['ok'], isFalse, reason: json.toString());
+      expect(errorCode(json), 'PATH_ESCAPE');
+      expect(jsonEncode(json), isNot(contains('SECRET')));
+    });
+
+    test('isolated: task workspace files are not readable', () async {
+      final task = await createTask();
+      final inTaskWs = File(p.join(task.workspacePath, 'task-only.txt'));
+      await inTaskWs.writeAsString('TASKSECRET');
+
+      final json = await readIsolated(
+        const <String, dynamic>{'path': 'task-only.txt'},
+      );
+      expect(json['ok'], isFalse, reason: json.toString());
+      expect(errorCode(json), 'NOT_FOUND');
+      expect(jsonEncode(json), isNot(contains('TASKSECRET')));
+    });
+
+    test('non-isolated: symlink reads through (behavior unchanged)', () async {
+      await createTask();
+      final secret = File(p.join(temp.path, 'secret2.txt'));
+      await secret.writeAsString('SECRET');
+      final link = Link(p.join(workDir.path, 'link2.txt'));
+      await link.create(secret.path);
+
+      final text = await RuntimeTools.handle(
+        'artifact_read',
+        <String, dynamic>{'path': link.path},
+        session: session,
+        scopeKey: 's',
+      );
+      final json = jsonDecode(text) as Map<String, dynamic>;
+      expect(json['ok'], isTrue, reason: json.toString());
+      expect((json['data'] as Map<String, dynamic>)['text'], 'SECRET');
+    });
   });
 }

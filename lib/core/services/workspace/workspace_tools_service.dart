@@ -262,6 +262,27 @@ class WorkspaceToolsService {
     return resolveDefaultProject(workspaceProvider: workspaceProvider);
   }
 
+  /// 沙盒判定（审计 A2）：隔离工作区恒挂沙盒——envMode 再怎么切 direct 也
+  /// 不能丢 containment：工作区文件工具的唯一 containment 就是
+  /// `paths.sandboxed`（`sandboxed && zone == outside` 才拒绝），direct
+  /// 下 sandboxed=false 等于隔离开关悄悄失效。其余情况沿用旧口径：
+  /// 未绑定/direct → 不挂；有运行时按状态，无运行时按平台；status() 抛错
+  /// 时不能退回 native（native 模式不做 zone 门禁，降级等于放开越权面）。
+  static bool resolveSandboxed({
+    required Workspace workspace,
+    required WorkspaceBinding binding,
+    required bool hasRuntime,
+    required RuntimeStatus? status,
+  }) {
+    if (workspace.isolated) return true;
+    if (!binding.isBound || workspace.envMode == WorkspaceEnvMode.direct) {
+      return false;
+    }
+    return hasRuntime
+        ? (status?.sandboxed ?? (Platform.isAndroid || Platform.isIOS))
+        : (Platform.isAndroid || Platform.isIOS);
+  }
+
   static Future<WorkspaceToolContext?> _buildContext({
     required Workspace workspace,
     required WorkspaceBinding binding,
@@ -302,14 +323,12 @@ class WorkspaceToolsService {
     // 用户 2026-10-06：**未绑定会话 = 没有挂载虚拟环境**（本地直连）。正常路径上
     // 助手默认工作区已在启动期自动回填，所以「未绑定」只会在用户显式选择「无」
     // 时出现——那种情况下不替他挂沙盒；挂载与否仍由工作区 envMode + 运行时状态决定。
-    final sandboxed =
-        !binding.isBound || workspace.envMode == WorkspaceEnvMode.direct
-        ? false
-        : runtime != null
-        // fail-closed：status() 抛错时不能退回 native —— native 模式不做 zone
-        // 门禁（任意绝对路径可读），移动端出现这次降级就等于放开越权面。
-        ? (status?.sandboxed ?? (Platform.isAndroid || Platform.isIOS))
-        : (Platform.isAndroid || Platform.isIOS);
+    final sandboxed = resolveSandboxed(
+      workspace: workspace,
+      binding: binding,
+      hasRuntime: runtime != null,
+      status: status,
+    );
 
     final sessionDir = await AppDirectories.sessionDir(conversationId);
     final skillsDir = await AppDirectories.getSkillsDirectory();

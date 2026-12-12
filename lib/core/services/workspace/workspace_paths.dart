@@ -41,7 +41,7 @@ class WorkspacePaths {
        workspaceHostRoot = _canonHost(workspaceHostRoot),
        sessionHostDir = _canonHost(sessionHostDir),
        skillsHostDir = _canonHost(skillsHostDir),
-       tmpHostRoot = _canonHost(Directory.systemTemp.path);
+       tmpHostRoot = _sessionTmpHostRoot(sessionHostDir);
 
   WorkspacePaths.native({
     required String workspaceHostRoot,
@@ -53,7 +53,21 @@ class WorkspacePaths {
        workspaceHostRoot = _canonHost(workspaceHostRoot),
        sessionHostDir = _canonHost(sessionHostDir),
        skillsHostDir = _canonHost(skillsHostDir),
-       tmpHostRoot = _canonHost(Directory.systemTemp.path);
+       tmpHostRoot = _sessionTmpHostRoot(sessionHostDir);
+
+  /// 每会话独立 /tmp（审计 A3）：两个构造函数过去都把 tmpHostRoot 指向系统
+  /// 临时目录——跨工作区的常驻共享通道，A 工作区写的文件 B 工作区能直接读。
+  /// 现在 /tmp 落在会话目录下（tmp/），每会话一份；目录在构造时建好
+  /// （canonicalize 要求路径存在）。会话目录为空时（不应发生）退回系统
+  /// 临时目录，免得在当前工作目录下悄悄建出 tmp/。
+  static String _sessionTmpHostRoot(String sessionHostDir) {
+    if (sessionHostDir.trim().isEmpty) {
+      return _canonHost(Directory.systemTemp.path);
+    }
+    final dir = Directory(p.join(sessionHostDir, 'tmp'));
+    dir.createSync(recursive: true);
+    return _canonHost(dir.path);
+  }
 
   final bool sandboxed;
   final String workspaceHostRoot;
@@ -201,6 +215,13 @@ class WorkspacePaths {
     if (workspaceRel != null) {
       return _guestJoin(guestWorkspace, workspaceRel);
     }
+    // 审计 A3：tmp 嵌在会话目录下（session/tmp）——先判 tmp وإلا رجع
+    // /chat/tmp/... بدل /tmp/... (same more-specific-first rule as
+    // _classifyHost).
+    final tmpRel = relativeToHostRoot(tmpHostRoot, hostPath);
+    if (tmpRel != null) {
+      return _guestJoin(guestTmp, tmpRel);
+    }
     final chatRel = relativeToHostRoot(sessionHostDir, hostPath);
     if (chatRel != null) {
       return _guestJoin(guestChat, chatRel);
@@ -208,10 +229,6 @@ class WorkspacePaths {
     final skillsRel = relativeToHostRoot(skillsHostDir, hostPath);
     if (skillsRel != null) {
       return _guestJoin(guestSkills, skillsRel);
-    }
-    final tmpRel = relativeToHostRoot(tmpHostRoot, hostPath);
-    if (tmpRel != null) {
-      return _guestJoin(guestTmp, tmpRel);
     }
     return _canonHost(hostPath);
   }
@@ -384,9 +401,11 @@ class WorkspacePaths {
     if (_hostInside(workspaceHostRoot, hostPath)) {
       return WorkspaceZone.workspace;
     }
+    // 审计 A3：tmp 嵌在会话目录下（session/tmp），比 session 更具体——
+    // 必须先判 tmp，否则会话的 tmp 文件全被误判成 chat 区。
+    if (_hostInside(tmpHostRoot, hostPath)) return WorkspaceZone.tmp;
     if (_hostInside(sessionHostDir, hostPath)) return WorkspaceZone.chat;
     if (_hostInside(skillsHostDir, hostPath)) return WorkspaceZone.skills;
-    if (_hostInside(tmpHostRoot, hostPath)) return WorkspaceZone.tmp;
     return WorkspaceZone.outside;
   }
 

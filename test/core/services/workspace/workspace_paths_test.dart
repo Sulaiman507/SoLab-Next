@@ -196,13 +196,11 @@ void main() {
       expect(paths.normalizeCwd('$climb/etc'), p.canonicalize(workspace.path));
     });
 
-    test('rejects .. that leaves workspace even when landing in tmp', () {
-      expect(paths.tmpHostRoot, p.canonicalize(Directory.systemTemp.path));
-      expect(
-        p.isWithin(paths.tmpHostRoot, paths.workspaceHostRoot) ||
-            p.equals(paths.tmpHostRoot, paths.workspaceHostRoot),
-        isTrue,
-      );
+    test('rejects .. that leaves workspace (tmp is per-session now)', () {
+      // 审计 A3：/tmp لم يعد نظام temp المشترك——كل جلسة لها tmp تحت
+      // sessionDir، فالهروب من مساحة العمل لم يعد يقع داخل tmp.
+      expect(paths.tmpHostRoot, p.canonicalize(p.join(session.path, 'tmp')));
+      expect(p.isWithin(session.path, paths.tmpHostRoot), isTrue);
       expect(
         () => paths.resolve('../x.txt', cwd: workspace.path),
         throwsA(isA<PathResolutionException>()),
@@ -234,7 +232,8 @@ void main() {
     });
 
     test('absolute tmp-zone path without .. resolves to tmp', () {
-      final tmpFile = p.join(tmp.path, 'scratch.txt');
+      // 审计 A3：tmp zone الآن tmp الخاصة بالجلسة، لا نظام temp المشترك.
+      final tmpFile = p.join(paths.tmpHostRoot, 'scratch.txt');
       final resolved = paths.resolve(tmpFile, cwd: workspace.path);
       expect(resolved.zone, WorkspaceZone.tmp);
       expect(resolved.hostPath, p.canonicalize(tmpFile));
@@ -292,4 +291,66 @@ void main() {
       expect(sandboxedReal.zone, WorkspaceZone.outside);
     },
   );
+
+  group('A3 per-session tmp (audit)', () {
+    test('sandboxed and native use a per-session tmp, not system temp', () {
+      final sandboxed = WorkspacePaths.sandboxed(
+        workspaceHostRoot: workspace.path,
+        sessionHostDir: session.path,
+        skillsHostDir: skills.path,
+      );
+      final native = WorkspacePaths.native(
+        workspaceHostRoot: workspace.path,
+        sessionHostDir: session.path,
+        skillsHostDir: skills.path,
+      );
+      for (final paths in <WorkspacePaths>[sandboxed, native]) {
+        expect(paths.tmpHostRoot, p.canonicalize(p.join(session.path, 'tmp')));
+        expect(
+          paths.tmpHostRoot,
+          isNot(p.canonicalize(Directory.systemTemp.path)),
+        );
+        expect(Directory(paths.tmpHostRoot).existsSync(), isTrue);
+      }
+    });
+
+    test('two sessions get different tmp dirs', () {
+      final otherSession = Directory(p.join(tmp.path, 'session2'))
+        ..createSync();
+      final a = WorkspacePaths.native(
+        workspaceHostRoot: workspace.path,
+        sessionHostDir: session.path,
+        skillsHostDir: skills.path,
+      );
+      final b = WorkspacePaths.native(
+        workspaceHostRoot: workspace.path,
+        sessionHostDir: otherSession.path,
+        skillsHostDir: skills.path,
+      );
+      expect(a.tmpHostRoot, isNot(b.tmpHostRoot));
+      expect(p.isWithin(a.tmpHostRoot, b.tmpHostRoot), isFalse);
+    });
+
+    test('a file in one session tmp is outside the other session tmp', () {
+      final otherSession = Directory(p.join(tmp.path, 'session3'))
+        ..createSync();
+      final a = WorkspacePaths.native(
+        workspaceHostRoot: workspace.path,
+        sessionHostDir: session.path,
+        skillsHostDir: skills.path,
+      );
+      final secret = File(p.join(a.tmpHostRoot, 'secret.txt'))
+        ..writeAsStringSync('secret');
+      final b = WorkspacePaths.native(
+        workspaceHostRoot: workspace.path,
+        sessionHostDir: otherSession.path,
+        skillsHostDir: skills.path,
+      );
+      // B's view: A's tmp file sits in no zone of B.
+      expect(
+        b.resolve(secret.path, cwd: workspace.path).zone,
+        WorkspaceZone.outside,
+      );
+    });
+  });
 }

@@ -1317,4 +1317,103 @@ void main() {
       expect(touched, isEmpty);
     });
   });
+
+  group('A2 isolated workspaces always use the sandbox (audit)', () {
+    Workspace ws({
+      bool isolated = false,
+      WorkspaceEnvMode envMode = WorkspaceEnvMode.sandbox,
+    }) {
+      return Workspace(
+        id: 'ws1',
+        name: 'Test',
+        kind: WorkspaceKind.managed,
+        envMode: envMode,
+        isolated: isolated,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      );
+    }
+
+    WorkspaceBinding bound() => WorkspaceBinding(workspaceId: 'ws1');
+    const unbound = WorkspaceBinding();
+    const sandboxedStatus = RuntimeStatus(
+      ready: true,
+      engine: 'fake',
+      sandboxed: true,
+    );
+    const nativeStatus = RuntimeStatus(
+      ready: true,
+      engine: 'fake',
+      sandboxed: false,
+    );
+
+    test('isolated + direct is sandboxed', () {
+      expect(
+        WorkspaceToolsService.resolveSandboxed(
+          workspace: ws(isolated: true, envMode: WorkspaceEnvMode.direct),
+          binding: bound(),
+          hasRuntime: false,
+          status: null,
+        ),
+        isTrue,
+      );
+    });
+
+    test('isolated + unbound is still sandboxed (fail-closed)', () {
+      expect(
+        WorkspaceToolsService.resolveSandboxed(
+          workspace: ws(isolated: true, envMode: WorkspaceEnvMode.direct),
+          binding: unbound,
+          hasRuntime: false,
+          status: null,
+        ),
+        isTrue,
+      );
+    });
+
+    test('non-isolated + direct stays native', () {
+      expect(
+        WorkspaceToolsService.resolveSandboxed(
+          workspace: ws(envMode: WorkspaceEnvMode.direct),
+          binding: bound(),
+          hasRuntime: true,
+          status: sandboxedStatus,
+        ),
+        isFalse,
+      );
+    });
+
+    test('non-isolated + unbound stays native', () {
+      expect(
+        WorkspaceToolsService.resolveSandboxed(
+          workspace: ws(),
+          binding: unbound,
+          hasRuntime: true,
+          status: sandboxedStatus,
+        ),
+        isFalse,
+      );
+    });
+
+    test('non-isolated + sandbox follows runtime status', () {
+      expect(
+        WorkspaceToolsService.resolveSandboxed(
+          workspace: ws(),
+          binding: bound(),
+          hasRuntime: true,
+          status: sandboxedStatus,
+        ),
+        isTrue,
+      );
+      expect(
+        WorkspaceToolsService.resolveSandboxed(
+          workspace: ws(),
+          binding: bound(),
+          hasRuntime: true,
+          status: nativeStatus,
+        ),
+        isFalse,
+      );
+    });
+  });
 }
