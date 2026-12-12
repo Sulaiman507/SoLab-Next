@@ -1022,8 +1022,10 @@ final class BusinessSettingsRouter {
         _validateKnownFields(
           kind,
           payload,
-          requiredStrings: const {'apiKey'},
-          strings: const {'url'},
+          // 审计 F3：备份导出会剥掉 apiKey（恢复后重填）——恢复校验不能再
+          // 要求它必填，否则脱敏过的备份无法恢复。缺 key 的服务恢复后是
+          // 惰性的（不能搜索），与厂家配置被剥掉 key 后的口径一致。
+          strings: const {'apiKey', 'url'},
           stringLists: const {'apiKeys'},
         );
       case 'zhipu':
@@ -1037,7 +1039,8 @@ final class BusinessSettingsRouter {
         _validateKnownFields(
           kind,
           payload,
-          requiredStrings: const {'apiKey'},
+          // 审计 F3：同上——apiKey 可选（备份脱敏后恢复）。
+          strings: const {'apiKey'},
           stringLists: const {'apiKeys'},
         );
       case 'searxng':
@@ -1053,8 +1056,8 @@ final class BusinessSettingsRouter {
         _validateKnownFields(
           kind,
           payload,
-          requiredStrings: const {'apiKey'},
-          strings: const {'country'},
+          // 审计 F3：同上——apiKey 可选（备份脱敏后恢复）。
+          strings: const {'apiKey', 'country'},
           integers: const {'maxTokensPerPage'},
           lists: const {'searchDomainFilter'},
           stringLists: const {'apiKeys'},

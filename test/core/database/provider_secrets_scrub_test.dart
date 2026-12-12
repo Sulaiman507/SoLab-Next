@@ -17,6 +17,10 @@ const _liveMcpToken = 'tok-live-mcp-0123456789abcdef';
 const _liveAsrKey = 'sk-live-asr-456';
 const _liveTtsKey = 'sk-live-tts-789';
 const _liveSearchKey = 'sk-live-search-012';
+const _liveSearchExtraKey = 'sk-live-search-extra-1';
+const _liveMcpHeader = 'Bearer tok-live-mcp-header-abcdef';
+const _liveMcpOauthToken = 'at-mcp-live-0123456789';
+const _liveMcpClientSecret = 'cs-mcp-live-0123456789';
 
 Map<String, dynamic> _providerJson() => {
   'id': 'OpenAI',
@@ -61,7 +65,25 @@ void main() {
           {'id': 'asr-1', 'kind': 'openai_realtime', 'apiKey': _liveAsrKey},
         ]),
         'search_services_v1': jsonEncode([
-          {'id': 'search-1', 'type': 'tavily', 'apiKey': _liveSearchKey},
+          {
+            'id': 'search-1',
+            'type': 'tavily',
+            'apiKey': _liveSearchKey,
+            'apiKeys': [_liveSearchExtraKey],
+          },
+        ]),
+        'mcp_servers_v1': jsonEncode([
+          {
+            'id': 'mcp-1',
+            'name': 'remote',
+            'transport': 'sse',
+            'enabled': true,
+            'url': 'https://mcp.example/sse',
+            'headers': {'Authorization': _liveMcpHeader},
+            'oauth': {'accessToken': _liveMcpOauthToken},
+            'oauthClient': {'clientSecret': _liveMcpClientSecret},
+            'tools': [],
+          },
         ]),
         'tts_services_v1': jsonEncode([
           {'id': 'tts-1', 'apiKey': _liveTtsKey},
@@ -122,8 +144,12 @@ void main() {
       _liveMcpToken,
       _liveAsrKey,
       _liveTtsKey,
-      // 注意：搜索服务的 apiKey 目前仍在备份里（恢复校验要求它必填，剥掉会
-      // 让备份无法恢复；见 backup_portability.dart 里的说明）。
+      // 审计 F3：搜索 key 与远程 MCP 凭据也剥掉 (backup_portability)。
+      _liveSearchKey,
+      _liveSearchExtraKey,
+      _liveMcpHeader,
+      _liveMcpOauthToken,
+      _liveMcpClientSecret,
       'sk-multi-1',
       'sk-multi-2',
       'at-live',
@@ -142,8 +168,54 @@ void main() {
     expect(provider['baseUrl'], 'https://api.openai.com/v1');
     expect(provider['proxyHost'], 'proxy.example');
     expect(provider['models'], ['gpt-4o']);
+    // 审计 F3：搜索服务与远程 MCP 服务器本身保留，只剥掉密钥字段。
+    final searchRows = portable.entities.values
+        .expand((rows) => rows)
+        .where((row) => row.id == 'search-1');
+    expect(searchRows, hasLength(1));
+    final search = jsonDecode(searchRows.single.payload) as Map<String, dynamic>;
+    expect(search['type'], 'tavily');
+    expect(search, isNot(contains('apiKey')));
+    expect(search, isNot(contains('apiKeys')));
+    final mcpRows = portable.entities.values
+        .expand((rows) => rows)
+        .where((row) => row.id == 'mcp-1');
+    expect(mcpRows, hasLength(1));
+    final mcp = jsonDecode(mcpRows.single.payload) as Map<String, dynamic>;
+    expect(mcp['name'], 'remote');
+    expect(mcp['url'], 'https://mcp.example/sse');
+    expect(mcp, isNot(contains('headers')));
+    expect(mcp, isNot(contains('oauth')));
+    expect(mcp, isNot(contains('oauthClient')));
     expect(portable.preferences, isNot(contains('mcp_server_token_v2')));
     expect(portable.preferences, isNot(contains('global_proxy_password_v1')));
+  });
+
+  test('scrubbed search service and MCP server rows still validate', () {
+    // 审计 F3：脱敏后的行（无 apiKey / 无 headers）必须能通过恢复校验，
+    // 否则备份脱敏了却无法恢复。
+    expect(
+      () => BusinessSettingsRouter.normalizeAndRoute({
+        'search_services_v1': jsonEncode([
+          {
+            'id': 'search-1',
+            'type': 'tavily',
+            'url': 'https://api.tavily.com/search',
+          },
+        ]),
+        'mcp_servers_v1': jsonEncode([
+          {
+            'id': 'mcp-1',
+            'name': 'remote',
+            'transport': 'sse',
+            'enabled': true,
+            'url': 'https://mcp.example/sse',
+            'tools': [],
+          },
+        ]),
+      }),
+      returnsNormally,
+    );
   });
 
   test('exported backup settings JSON contains no live key', () async {
@@ -154,6 +226,13 @@ void main() {
       _liveProxyPassword,
       _liveMcpToken,
       _liveAsrKey,
+      _liveTtsKey,
+      // 审计 F3：搜索 key 与远程 MCP 凭据同样不得出现在导出的 JSON 里。
+      _liveSearchKey,
+      _liveSearchExtraKey,
+      _liveMcpHeader,
+      _liveMcpOauthToken,
+      _liveMcpClientSecret,
       'sk-multi-1',
       'rt-live',
     ]) {

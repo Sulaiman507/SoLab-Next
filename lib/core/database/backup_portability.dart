@@ -54,9 +54,6 @@ final class BackupPortability {
         ),
     ];
     // TTS 服务配置同样含 apiKey，导出时只清密钥字段，保留服务本身。
-    // 注意：搜索服务（searchService）不在此列——恢复校验要求 tavily/exa 等
-    // 类型的 apiKey 必填，剥掉会让整份备份无法恢复；那是另一处待修（见报告），
-    // 不在这里顺手改校验规则。
     entities[BusinessEntityKind.ttsService] = [
       for (final row in source.entities[BusinessEntityKind.ttsService]!)
         row.copyWith(
@@ -68,6 +65,67 @@ final class BackupPortability {
           ),
         ),
     ];
+    // 搜索服务（审计 F3）：tavily/exa 等行的 apiKey 与轮换池 apiKeys
+    // 也是可计费密钥，导出时剥掉；服务本身保留，恢复后重新填 key 即可
+    //（恢复校验不再要求 apiKey 必填，见 business_settings_router）。
+    entities[BusinessEntityKind.searchService] = [
+      for (final row in source.entities[BusinessEntityKind.searchService]!)
+        row.copyWith(
+          payload: jsonEncode(
+            Map<String, dynamic>.from(
+                  jsonDecode(row.payload) as Map<String, dynamic>,
+                )
+                ..remove('apiKey')
+                ..remove('apiKeys'),
+          ),
+        ),
+    ];
+    // 远程 MCP 服务器（审计 F3）：headers 里常带 Authorization，oauth /
+    // oauthClient 里是 token 与注册凭据——导出时剥掉；服务器本身保留，恢复
+    // 后重新连接/授权即可。注意：stdio 服务器的 env 也可能带密钥，但不在
+    // F3 范围内（记作后续事项）。
+    entities[BusinessEntityKind.mcpServer] = [
+      for (final row in source.entities[BusinessEntityKind.mcpServer]!)
+        row.copyWith(
+          payload: jsonEncode(
+            Map<String, dynamic>.from(
+                  jsonDecode(row.payload) as Map<String, dynamic>,
+                )
+                ..remove('headers')
+                ..remove('oauth')
+                ..remove('oauthClient'),
+          ),
+        ),
+    ];
+    // 备份断言（审计 B-M4/F3）：脱敏结果必须可验证——只要一行脱敏后仍带
+    // 密钥，导出/恢复必须大声失败而不是悄悄把密钥写进备份。以后给厂家配置
+    // 加新密钥字段却忘了更新 scrub 时，这就是第一道防线。
+    for (final row in entities[BusinessEntityKind.provider]!) {
+      final json = jsonDecode(row.payload) as Map<String, dynamic>;
+      if (ProviderSecretsStore.providerConfigJsonHasSecrets(json)) {
+        throw StateError(
+          'Backup would leak provider secrets (provider ${json['id']}); refusing to export',
+        );
+      }
+    }
+    for (final row in entities[BusinessEntityKind.searchService]!) {
+      final json = jsonDecode(row.payload) as Map<String, dynamic>;
+      if (json.containsKey('apiKey') || json.containsKey('apiKeys')) {
+        throw StateError(
+          'Backup would leak search-service keys (service ${json['id']}); refusing to export',
+        );
+      }
+    }
+    for (final row in entities[BusinessEntityKind.mcpServer]!) {
+      final json = jsonDecode(row.payload) as Map<String, dynamic>;
+      if (json.containsKey('headers') ||
+          json.containsKey('oauth') ||
+          json.containsKey('oauthClient')) {
+        throw StateError(
+          'Backup would leak MCP credentials (server ${json['id']}); refusing to export',
+        );
+      }
+    }
     final preferences = {...source.preferences}
       ..removeWhere((key, _) => devicePreferenceKeys.contains(key))
       // 设备级密钥不随备份走：MCP token 可重新生成，代理密码重填。
