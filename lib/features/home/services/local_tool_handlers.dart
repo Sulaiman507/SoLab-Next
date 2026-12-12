@@ -2632,13 +2632,8 @@ Future<Map<String, dynamic>?> _readPatchMemoryReport() async {
 List<Map<String, dynamic>> _filterBuildsByWorkspace(
   List<Map<String, dynamic>> builds,
 ) {
-  if (!ProjectScope.currentIsolated) return builds;
-  final id = ProjectScope.currentId;
-  if (id == null || id.isEmpty) return const <Map<String, dynamic>>[];
-  return [
-    for (final b in builds)
-      if ((b['workspaceId'] as String?)?.trim() == id) b,
-  ];
+  // 单一口径：见 IsolatedWorkspaceGate.filterBuildsByWorkspace（审计 M-03）。
+  return IsolatedWorkspaceGate.filterBuildsByWorkspace(builds);
 }
 
 Future<String> _handleApkListBuilds() async {
@@ -4092,20 +4087,41 @@ Future<String> _handleSoPatchIntoApk(
             'Missing SO patch artifact: pass soPath, or build first with so_analyze(action=build) (it is remembered automatically on success, and can be omitted afterwards).',
       });
     }
+    // 隔离工作区（审计 M-06）：记忆/恢复得到的 SO 产物是隐式目标——必须落在
+    // 当前隔离根内，否则拒绝。显式 soPath 走 _resolveFileOpsPath 门禁，不受
+    // 影响。恢复路径的 source（记忆 APK）由下面的归属校验覆盖：根外 source
+    // 与根内当前目标必然不同，必触发 so_path_mismatch。
+    if (ProjectScope.currentIsolated &&
+        !IsolatedWorkspaceGate.allowsAmbientTarget(soPath)) {
+      return jsonEncode({
+        'error': 'so_path_outside_root',
+        'message':
+            'The remembered SO artifact is outside the current isolated workspace. Pass soPath inside the workspace explicitly, or build the SO again with so_analyze(action=build) in this workspace.',
+      });
+    }
     // 归属校验：记忆产物属于构建时的连续修改目标；切换 APK 后禁止
     // 隐式复用旧产物注入新包（显式传 soPath 表示 Agent 已确认归属）。
+    // 审计 M-06：没有当前目标时也拒绝——否则记忆产物会静默注入台账
+    // 回退选出的任意包；想复用就显式传 soPath。
     final rememberedApk = ToolSessionState.lastBuiltSoApkPath;
     final activeTarget = await ApkWorkspaceBindingService.activeApkPath();
-    if (rememberedApk != null &&
-        rememberedApk.isNotEmpty &&
-        activeTarget != null &&
-        activeTarget != rememberedApk) {
-      return jsonEncode({
-        'error': 'so_path_mismatch',
-        'message':
-            'The remembered SO artifact belongs to $rememberedApk, which does not match the current continuous modification target $activeTarget.'
-            'After switching APKs it cannot be reused by default: pass soPath explicitly (confirming ownership), or run so_analyze(action=build) again for the new APK.',
-      });
+    if (rememberedApk != null && rememberedApk.isNotEmpty) {
+      if (activeTarget == null || activeTarget.isEmpty) {
+        return jsonEncode({
+          'error': 'so_path_mismatch',
+          'message':
+              'The remembered SO artifact belongs to $rememberedApk, but there is no current continuous modification target. '
+              'It cannot be reused implicitly: pass soPath explicitly (confirming ownership), or run so_analyze(action=build) again for the target APK.',
+        });
+      }
+      if (activeTarget != rememberedApk) {
+        return jsonEncode({
+          'error': 'so_path_mismatch',
+          'message':
+              'The remembered SO artifact belongs to $rememberedApk, which does not match the current continuous modification target $activeTarget.'
+              'After switching APKs it cannot be reused by default: pass soPath explicitly (confirming ownership), or run so_analyze(action=build) again for the new APK.',
+        });
+      }
     }
     if (!await File(soPath).exists()) {
       return jsonEncode({

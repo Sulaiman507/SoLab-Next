@@ -9,6 +9,8 @@ import 'apk_toolchain_service.dart';
 import 'apk_workspace_binding_service.dart';
 import 'apk_workspace_service.dart';
 import '../../../core/services/local_tools/tool_arg_echo.dart';
+import '../../../core/services/workspace/isolated_workspace_gate.dart';
+import '../../../core/services/workspace/project_scope.dart';
 import 'apk_task_chain_verdict.dart';
 
 /// B 类固定链执行器（蓝图 v2.1 §5.2 Direct Command 2.0）。
@@ -1416,7 +1418,11 @@ class ApkTaskChainService {
       apkPath = await ApkWorkspaceBindingService.activeApkPath() ?? '';
     }
     if (apkPath.isEmpty) {
-      builds = await ApkWorkspaceBindingService.readBuilds();
+      // 隔离工作区（审计 M-03）：台账按 workspaceId 过滤——只留本工作区的
+      // 条目，未打标的旧条目不可见；非隔离不过滤。
+      builds = IsolatedWorkspaceGate.filterBuildsByWorkspace(
+        await ApkWorkspaceBindingService.readBuilds(),
+      );
       for (final build in builds) {
         final out = (build['output'] ?? '').toString();
         if ((build['signed'] == true) &&
@@ -1426,6 +1432,25 @@ class ApkTaskChainService {
           break;
         }
       }
+    }
+
+    // 隔离工作区（审计 M-03）：解析出的目标（显式 apkPath / 当前 APK /
+    // 台账回退）必须落在当前隔离根内，否则拒绝——绝不验证/汇报别的空间的
+    // 产物。错误里不带根外路径本身（调用方在隔离模式下本不该知道它）。
+    // 非隔离工作区行为不变。
+    if (apkPath.isNotEmpty &&
+        ProjectScope.currentIsolated &&
+        !IsolatedWorkspaceGate.allowsAmbientTarget(apkPath)) {
+      return <String, dynamic>{
+        'ok': false,
+        'chain': verifyArtifact,
+        'command': verifyArtifact,
+        'error': 'isolated_target_outside_root',
+        'message':
+            'The resolved artifact is outside the current isolated workspace. '
+            'In an isolated workspace VERIFY_ARTIFACT only verifies artifacts inside the workspace. '
+            'Pass an explicit apkPath inside the workspace, or copy the APK into the workspace first.',
+      };
     }
 
     // Probe 1 — 产物存在。
@@ -1447,7 +1472,11 @@ class ApkTaskChainService {
     }
 
     // Probe 2 — 血缘正确：产物索引条目 + 活动链一致性（R3）。
-    if (builds.isEmpty) builds = await ApkWorkspaceBindingService.readBuilds();
+    if (builds.isEmpty) {
+      builds = IsolatedWorkspaceGate.filterBuildsByWorkspace(
+        await ApkWorkspaceBindingService.readBuilds(),
+      );
+    }
     final sw2 = Stopwatch()..start();
     Map<String, dynamic>? entry;
     for (final build in builds) {

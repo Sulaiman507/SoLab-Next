@@ -189,4 +189,20 @@ abstract final class IsolatedWorkspaceGate {
     if (resolved == null) return false;
     return _inside(p.normalize(root), resolved);
   }
+
+  /// 隔离工作区内，按 `workspaceId` 过滤台账条目（审计 M-03，与
+  /// `_filterBuildsByWorkspace` 同口径）：当前工作区隔离时只留打标为本工作区
+  /// 的条目（未打标的旧条目不可见）；非隔离工作区不过滤；隔离但未解析出
+  /// 工作区 id 时返回空集（fail-closed）。
+  static List<Map<String, dynamic>> filterBuildsByWorkspace(
+    List<Map<String, dynamic>> builds,
+  ) {
+    if (!ProjectScope.currentIsolated) return builds;
+    final id = ProjectScope.currentId;
+    if (id == null || id.isEmpty) return const <Map<String, dynamic>>[];
+    return [
+      for (final b in builds)
+        if ((b['workspaceId'] as String?)?.trim() == id) b,
+    ];
+  }
 }
