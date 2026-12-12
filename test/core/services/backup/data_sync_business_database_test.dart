@@ -308,10 +308,19 @@ void main() {
           expect(restoredSettings, expectedSettings);
           final restoredMcp =
               jsonDecode(restoredSettings['mcp_servers_v1'] as String) as List;
+          // 审计 F3：备份导出时 portable() 会剥掉 MCP 行的 oauth /
+          // oauthClient（内含 accessToken/refreshToken/clientSecret），
+          // 所以恢复后的 MCP 行只保留非密钥字段；密钥绝不能靠备份往返，
+          // 恢复后需要重新连接/授权。旧断言（token 随备份往返）正是 F3
+          // 要堵的口子。
+          final restoredMcpRow = restoredMcp.single as Map;
+          expect(restoredMcpRow['id'], 'restored-mcp');
           expect(
-            ((restoredMcp.single as Map)['oauth'] as Map)['accessToken'],
-            'restored-access-token',
+            restoredMcpRow['url'],
+            'https://restored.example.test/mcp',
           );
+          expect(restoredMcpRow.containsKey('oauth'), isFalse);
+          expect(restoredMcpRow.containsKey('oauthClient'), isFalse);
           final chatCount = await targetDatabase
               .customSelect('SELECT COUNT(*) AS total FROM conversation_rows;')
               .getSingle();

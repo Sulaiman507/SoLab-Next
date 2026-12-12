@@ -388,8 +388,53 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(() async {
       disposeGate.complete();
-      await Future<void>.delayed(const Duration(milliseconds: 100));
     });
+    // 先等门控请求真正完成（粘贴链已越过门控、开始写文件），再等目录回到处置
+    // 前状态。必须 pump 和真实延时交替推进：实测只用 pump 时门控计数都不
+    // 增加（门控续接要真实时间），只用真实延时时文件写完却迟迟不删
+    // （后续步骤停在 fakeAsync 区）；旧写法固定等 100ms 则恰好在写完、
+    // 删之前列目录，把中间态当成泄漏（#520 shard 3 抖动）。只等目录还
+    // 会在写文件开始前误判为“已稳定”，所以先等门控计数再等目录。
+    Future<bool> pumpSettled(bool Function() condition) async {
+      final deadline = DateTime.now().add(const Duration(seconds: 15));
+      while (!condition() && DateTime.now().isBefore(deadline)) {
+        // 顺序很关键：先真实延时（让门控续接跑起来），再 pump（推进
+        // fakeAsync 区的后续步骤）；反过来门控计数永远不增加。
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      return condition();
+    }
+
+    expect(
+      await pumpSettled(
+        () =>
+            fakePathProvider.completedAppDataRequests >
+            completedRequestsBeforeDispose,
+      ),
+      isTrue,
+    );
+    // 注意：Set 没有重写 ==（不同对象即使元素相同也不相等），必须按
+    // 长度 + containsAll 比较；直接用 == 会永远等不到。
+    // 另外目录“已稳定”必须连续 10 次轮询都成立才算数：门控计数增加只
+    // 说明续接已排队，写文件可能在 100ms+ 后才真正开始；若只看一次
+    // 2 个文件就判定稳定，会在写文件开始前误判，随后的最终列目录正好
+    // 撞上刚写好的第三个文件（#520 shard 3 的失败形态）。
+    var stablePolls = 0;
+    expect(
+      await pumpSettled(() {
+        final listing =
+            uploadDir.listSync().map((entry) => entry.path).toSet();
+        final expected = existingPaths!;
+        final settled = listing.length == expected.length &&
+            listing.containsAll(expected);
+        stablePolls = settled ? stablePolls + 1 : 0;
+        return stablePolls >= 10;
+      }),
+      isTrue,
+    );
     expect(
       fakePathProvider.completedAppDataRequests,
       greaterThan(completedRequestsBeforeDispose),
