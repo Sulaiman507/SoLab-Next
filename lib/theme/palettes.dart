@@ -369,7 +369,9 @@ class ThemePalettes {
       onErrorContainer: Color(0xFFFEB69A),
       surface: Color(0xFF1F1B16),
       onSurface: Color(0xFFEBE0D9),
-      onSurfaceVariant: Color(0xFF4F4539),
+      // A-1：深色 onSurfaceVariant 不能照抄浅色的 #4F4539（在 #1F1B16 上只有
+      // 1.83:1）。改用浅色 outlineVariant 同款浅棕 #D4C4B4（10.07:1）。
+      onSurfaceVariant: Color(0xFFD4C4B4),
       outline: Color(0xFF9D8E81),
       outlineVariant: Color(0xFF4F4539),
       shadow: Color(0xFF000000),
@@ -588,19 +590,23 @@ class ThemePalettes {
     enName: 'Verdant Mint',
     light: ColorScheme(
       brightness: Brightness.light,
-      primary: Color(0xFF00B96B),
+      // A-2：浅色白字在品牌色上不达 4.5:1——primary #00B96B 只有 2.58:1，
+      // secondary #509177 只有 3.71:1，tertiary #9C96F9 只有 2.58:1，
+      // error #FF0000 只有 4.00:1。全部加深到白字 ≥4.5:1（primary 5.43:1、
+      // secondary 5.13:1、tertiary 5.70:1、error 6.54:1）。
+      primary: Color(0xFF007A45),
       onPrimary: Color(0xFFFFFFFF),
       primaryContainer: Color(0x3349E6A2),
       onPrimaryContainer: Color(0xFF003921),
-      secondary: Color(0xFF509177),
+      secondary: Color(0xFF357A5E),
       onSecondary: Color(0xFFFFFFFF),
       secondaryContainer: Color(0x33509177),
       onSecondaryContainer: Color(0xFF003823),
-      tertiary: Color(0xFF9C96F9),
+      tertiary: Color(0xFF5B54D6),
       onTertiary: Color(0xFFFFFFFF),
       tertiaryContainer: Color(0x339C96F9),
       onTertiaryContainer: Color(0xFF2C122A),
-      error: Color(0xFFFF0000),
+      error: Color(0xFFB3261E),
       onError: Color(0xFFFFFFFF),
       errorContainer: Color(0x1AFF0000),
       onErrorContainer: Color(0xFFFF0000),
@@ -618,7 +624,9 @@ class ThemePalettes {
     ),
     dark: ColorScheme(
       brightness: Brightness.dark,
-      primary: Color(0xFF00B96B),
+      // A-2（深色同款值）：primary #00B96B 白字 2.58:1、error #FF0000 白字
+      // 4.00:1，与浅色同样加深（primary 5.43:1、error 6.54:1）。
+      primary: Color(0xFF007A45),
       onPrimary: Color(0xFFFFFFFF),
       primaryContainer: Color(0x3300B96B),
       onPrimaryContainer: Color(0xFF003921),
@@ -630,7 +638,7 @@ class ThemePalettes {
       onTertiary: Color(0xFF000000),
       tertiaryContainer: Color(0x33B5AFFD),
       onTertiaryContainer: Color(0xFF2D0D35),
-      error: Color(0xFFFF0000),
+      error: Color(0xFFB3261E),
       onError: Color(0xFFFFFFFF),
       errorContainer: Color(0x1AFF0000),
       onErrorContainer: Color(0xFFFF0000),
