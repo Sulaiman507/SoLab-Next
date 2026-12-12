@@ -91,6 +91,10 @@ class McpHttpServer extends ChangeNotifier {
   int _port = defaultPort;
   DateTime _startedAt = DateTime.now();
   List<String> _lanIps = const <String>[];
+  // 审计 B-N1：MCP 审计日志（tag McpAudit）只有文件日志开着才落盘，而
+  // 文件日志默认是关的——服务器运行时由 start() 自动打开，停服时恢复。
+  // 只记「这次启动是否由我们打开」，用户自己开着的日志停服后保持开着。
+  bool _auditLogEnabledByServer = false;
   final Map<String, _SseSession> _sseSessions = <String, _SseSession>{};
 
   /// m2：SSE 会话上限——单机场景客户端数远小于此，只防异常客户端
@@ -619,6 +623,13 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       _server = server;
       _startedAt = DateTime.now();
       _lanIps = await _resolveLanIps();
+      // 审计 B-N1：服务器运行期间自动打开文件日志，让 McpAudit 审计
+      // （工具名 + 客户端会话键，不记参数）真正落盘；仅内存态，不动
+      // 用户存的文件日志开关设置，停服时恢复到启动前的状态。
+      if (!FlutterLogger.enabled) {
+        _auditLogEnabledByServer = true;
+        await FlutterLogger.setEnabled(true);
+      }
       _startNetHeartbeat();
       debugPrintSafely(
         '[McpHttpServer] listening on 0.0.0.0:$_port/mcp (lan: ${_lanIps.join(", ")})',
@@ -645,6 +656,11 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     _clientSessions.clear();
     _lastClientActivityAt = null;
     await server?.close(force: true);
+    // 审计 B-N1：恢复启动前的文件日志状态（只恢复由本次启动打开的那部分）。
+    if (_auditLogEnabledByServer) {
+      _auditLogEnabledByServer = false;
+      await FlutterLogger.setEnabled(false);
+    }
     notifyListeners();
     debugPrintSafely('[McpHttpServer] stopped');
   }

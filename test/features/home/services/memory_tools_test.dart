@@ -471,6 +471,37 @@ void main() {
         'User likes tea',
       );
     });
+
+    testWidgets('F6: main loop blocks the third identical state-changing call',
+        (tester) async {
+      // 审计 F6：主循环此前没有任何重复调用闸门（只有 MCP 与子代理有）。
+      // 同参改状态调用第三次必须回 loop_detected；前两次放行。
+      final (service, settings, _) = await pumpLegacyHandler(tester);
+      final handler = service.buildToolCallHandler(settings, assistant());
+      expect(handler, isNotNull);
+      const args = <String, dynamic>{'apkPath': '/nonexistent/test.apk'};
+      final first = await handler!('apk_sign', args);
+      final second = await handler('apk_sign', args);
+      final third = await handler('apk_sign', args);
+      expect(first, isNot(contains('loop_detected')));
+      expect(second, isNot(contains('loop_detected')));
+      expect(third, contains('loop_detected'));
+    });
+
+    testWidgets('F6: read-only calls are never loop-blocked', (tester) async {
+      // clipboard read 不改状态（changesState 为假），重复调用是合法复核，
+      // 闸门必须放行。
+      final (service, settings, _) = await pumpLegacyHandler(tester);
+      final handler = service.buildToolCallHandler(settings, assistant());
+      expect(handler, isNotNull);
+      for (var i = 0; i < 4; i++) {
+        final result = await handler!(
+          'clipboard_tool',
+          const <String, dynamic>{'action': 'read'},
+        );
+        expect(result, isNot(contains('loop_detected')));
+      }
+    });
   });
 
   group('write-scope matrix (§10.2 / §4.3)', () {

@@ -13,8 +13,10 @@ import '../stream/stream_chunk_emit.dart';
 /// the loop unwinds at the next round boundary. A previous hard cap
 /// (`kMaxToolLoopRounds = 5000`) was dead code — declared but never enforced —
 /// and was removed so "unlimited" is intentional, not accidental.
-/// Loop-guard against exact-duplicate calls ([ToolCallLoopGuard]) still
-/// applies; per-request HTTP inactivity timeouts still bound each round.
+/// Loop-guard against exact-duplicate calls ([ToolCallLoopGuard]) applies
+/// in the main loop (a per-conversation guard in buildToolCallHandler), the
+/// MCP server (per-session), and the sub-agent driver; per-request HTTP
+/// inactivity timeouts still bound each round.
 
 /// Wraps one round's HTTP call so the caller can retry transient failures.
 typedef StreamRoundRunner =

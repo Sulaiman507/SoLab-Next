@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:solab/core/services/logging/flutter_logger.dart';
 import 'package:solab/core/services/mcp_server/mcp_http_server.dart';
 import 'package:solab/core/services/local_tools/local_tool_names.dart';
 import 'package:solab/features/solab_apk/services/apk_agent_policy.dart';
@@ -829,6 +830,39 @@ void main() {
     } finally {
       await server.setMcpHostBoundary(ApkExecutionMode.modify);
     }
+  });
+
+  test('B-N1: server start enables file logging, stop restores it', () async {
+    // 审计 B-N1：McpAudit 审计日志只有文件日志开着才落盘。服务器启动时
+    // 自动打开文件日志（仅内存态，不动用户存的开关），停服时恢复到启动
+    // 前的状态。
+    expect(
+      FlutterLogger.enabled,
+      isTrue,
+      reason: 'server started in setUpAll',
+    );
+    await server.stop();
+    expect(FlutterLogger.enabled, isFalse);
+    expect(await server.start(), isTrue);
+    expect(FlutterLogger.enabled, isTrue);
+  });
+
+  test('B-N1: stop does not disable logging the user enabled', () async {
+    await server.stop();
+    expect(FlutterLogger.enabled, isFalse);
+    await FlutterLogger.setEnabled(true);
+    expect(await server.start(), isTrue);
+    expect(FlutterLogger.enabled, isTrue);
+    await server.stop();
+    expect(
+      FlutterLogger.enabled,
+      isTrue,
+      reason: 'user-enabled logging must survive server stop',
+    );
+    // 恢复测试文件期望的状态：关掉日志，重启服务器供 tearDownAll 停服。
+    await FlutterLogger.setEnabled(false);
+    expect(await server.start(), isTrue);
+    expect(FlutterLogger.enabled, isTrue);
   });
 }
 

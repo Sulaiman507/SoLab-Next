@@ -782,6 +782,10 @@ $prompt''';
     // SoLab：本会话的 APK 分析守卫；每轮用户回合复位「回合内」状态。
     final solabApkGuard = _solabApkGuardFor(conversationId);
     solabApkGuard.beginUserTurn();
+    // 审计 F6：主循环此前没有任何重复调用闸门（只有 MCP 与子代理有）——
+    // 模型可以无限重复同一个改状态的调用。守卫按「一轮用户回合」持有：
+    // buildToolCallHandler 每回合重建一次，与子代理驱动每次新建守卫同构。
+    final loopGuard = ToolCallLoopGuard();
     final routes =
         mcpRouteSnapshot ??
         toolSvc.captureRoutesForAssistant(
@@ -862,6 +866,24 @@ $prompt''';
       try {
         // Capture l10n before any await (BuildContext across async gaps).
         final l10n = AppLocalizations.of(contextProvider);
+        // 审计 F6：重复调用闸门——与子代理驱动同源的检查/推进模式，放在
+        // 所有分发分支之前。只读与轮询调用（workspace 工具、状态查询）
+        // 不进窗口，直接放行（见 _isPollingToolCall 与 changesState）。
+        final loopDecision = loopGuard.check(
+          name,
+          args,
+          polling: _isPollingToolCall(name, args),
+          readOnly: !ToolCallLoopGuard.changesState(name, args),
+        );
+        if (!loopDecision.allowed) {
+          return _toolError(
+            error: 'loop_detected',
+            message: loopDecision.message,
+            tool: name,
+            instruction:
+                'Use the previous result directly, or change the parameters and analysis path; do not repeat the same call.',
+          );
+        }
         if (workspaceContext != null &&
             workspaceTools != null &&
             WorkspaceToolsService.toolNames.contains(name)) {
@@ -1002,6 +1024,12 @@ $prompt''';
           ),
         );
         if (localResult != null) {
+          // 审计 F6：成功的写操作让窗口里旧的读指纹失效——否则「写后读回
+          // 自证」的第二次读会被当成重复拦掉（与子代理驱动同一模式）。
+          if (ToolCallLoopGuard.changesState(name, args) &&
+              ToolCallLoopGuard.succeeded(localResult)) {
+            loopGuard.advanceState(name, args);
+          }
           // SoLab：记账（文本预算/阶段状态），并把守卫回填的快照交给模型。
           return solabApkGuard.record(name, args, localResult);
         }
