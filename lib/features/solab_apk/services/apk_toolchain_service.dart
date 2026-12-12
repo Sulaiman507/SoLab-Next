@@ -437,4 +437,24 @@ class ApkToolchainService {
       return false;
     }
   }
+
+  /// 新一轮顶层任务开始：推进取消代际（审计 C-3）。
+  ///
+  /// 只由 Dart 侧在新一轮 agent 对话开始时调用（ChatActions
+  /// `_executeGeneration` 入口）；绝不在每次工具调用入口调用，否则会把
+  /// 进行中的停止洗掉（见 TaskCancel）。调用方须保证上一轮已结束——
+  /// 新一轮的生成认领 / 停止收尾保证了这一点；排空自动推进已覆盖并发
+  /// 停止的常见情形，本方法只是给 Dart 的显式边界。
+  /// Best-effort：通道已死时返回 false，绝不打断新一轮的开始。
+  static Future<bool> beginTask() async {
+    try {
+      final raw = await _channel.invokeMethod<Object?>(
+        'beginTask',
+        <String, Object?>{},
+      );
+      return raw is Map && raw['ok'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
 }

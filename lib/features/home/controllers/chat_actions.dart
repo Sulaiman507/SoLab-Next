@@ -31,6 +31,7 @@ import '../services/context_usage_service.dart';
 import '../services/message_generation_service.dart';
 import '../services/subagent_run_monitor.dart';
 import '../services/tool_approval_service.dart';
+import '../../solab_apk/services/apk_toolchain_service.dart';
 import 'active_streaming_message_store.dart';
 import 'chat_controller.dart';
 import 'generation_controller.dart';
@@ -2084,6 +2085,12 @@ class ChatActions {
     // which a stalled connection would otherwise block indefinitely.
     ChatApiService.cancelRequest(cid);
 
+    // 审计 C-1/F1：停止按钮也要向原生层发取消信号，否则已在跑的 jadx /
+    // apktool / so_analyze 会继续跑完并占着重任务通道 والذاكرة. Fire-and-
+    // forget: cancelTask itself has no timeout, so the stop path must never
+    // wait on it.
+    unawaited(ApkToolchainService.cancelTask());
+
     // Cancel active stream for current conversation only
     final sub = _conversationStreams.remove(cid);
 
@@ -2191,6 +2198,14 @@ class ChatActions {
 
   /// Execute generation with the given context.
   Future<void> _executeGeneration(stream_ctrl.GenerationContext ctx) async {
+    // 审计 C-3：新一轮 agent 对话开始——推进取消代际، حتى لا تولد أدوات
+    // هذا الجيل ملغاةً من إيقاف الجيل السابق. Best-effort: beginTask
+    // returns false instead of throwing when the channel is dead, so a
+    // failed signal can never block generation from starting. The caller
+    // must guarantee the previous round ended (generation claiming and the
+    // stop teardown enforce that); the drain auto-advance covers the
+    // concurrent-stop case.
+    await ApkToolchainService.beginTask();
     final state = stream_ctrl.StreamingState(ctx);
     _streamingStates[state.messageId] = state;
     final assistant = ctx.assistant;
