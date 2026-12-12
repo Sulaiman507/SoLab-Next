@@ -340,11 +340,13 @@ class ApkToolchainService {
   /// Workspace / EditSession / Blutter job 按 owner 打标，跨 scope 的
   /// workspaceId/editSessionId/jobId 引用一律按 WORKSPACE_NOT_FOUND /
   /// JOB_NOT_FOUND 拒绝，不泄露存在性。默认/未绑定 scope 的 id 为 ""。
-  /// 调用方显式传了这两个键时以调用方为准（putIfAbsent）。
+  /// 调用方显式传了这两个键时**不**以调用方为准——始终以 scope
+  /// 解析值为准（overwrite），否则模型可通过传入
+  /// ownerWorkspaceId/ownerIsolated 访问其他项目的工作区（A1）。
   static Future<ApkStructuralResult> soAnalyze(Map<String, Object?> args) {
     final scoped = Map<String, Object?>.from(args);
-    scoped.putIfAbsent('ownerWorkspaceId', () => ProjectScope.currentId ?? '');
-    scoped.putIfAbsent('ownerIsolated', () => ProjectScope.currentIsolated);
+    scoped['ownerWorkspaceId'] = ProjectScope.currentId ?? '';
+    scoped['ownerIsolated'] = ProjectScope.currentIsolated;
     return _invoke('soAnalyze', scoped);
   }
 

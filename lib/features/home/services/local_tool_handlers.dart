@@ -6390,7 +6390,12 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
           'Detected a hand-written MOV immediate in Flutter / Dart AOT. Object fields cannot be written as plain integers; use force_return_constant, a branch modification with a proven direction, or first complete the real field-read and object-encoding evidence.',
     });
   }
-  var r = await ApkToolchainService.soAnalyze(Map<String, Object?>.from(args));
+  // A1：模型不得自带 owner 键——soAnalyze() 会以 scope 解析值覆盖，
+  // 但分发层先剥离，避免伪造值继续向下传递。
+  final forwardedArgs = Map<String, Object?>.from(args)
+    ..remove('ownerWorkspaceId')
+    ..remove('ownerIsolated');
+  var r = await ApkToolchainService.soAnalyze(forwardedArgs);
   if (editActions.contains(action) && previewRequested && r.ok) {
     final preview = <String, Object?>{
       for (final entry in (r.data ?? const <String, Object?>{}).entries)

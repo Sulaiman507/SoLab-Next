@@ -102,14 +102,20 @@ void main() {
     expect(capturedArgs.single['ownerIsolated'], isTrue);
   });
 
-  test('调用方显式传 owner 时以调用方为准，不覆盖', () async {
-    await ApkToolchainService.soAnalyze(<String, Object?>{
-      'action': 'workspaces',
-      'ownerWorkspaceId': 'explicit-owner',
-      'ownerIsolated': true,
-    });
+  test('调用方显式传 owner 时以 scope 解析值为准，调用方的值被忽略', () async {
+    await ProjectScope.run(
+      'ws-B',
+      '/root/B',
+      () => ApkToolchainService.soAnalyze(<String, Object?>{
+        'action': 'workspaces',
+        'ownerWorkspaceId': 'explicit-owner',
+        'ownerIsolated': false,
+      }),
+      force: true,
+      isolated: true,
+    );
 
-    expect(capturedArgs.single['ownerWorkspaceId'], 'explicit-owner');
+    expect(capturedArgs.single['ownerWorkspaceId'], 'ws-B');
     expect(capturedArgs.single['ownerIsolated'], isTrue);
   });
 }
