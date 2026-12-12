@@ -1194,9 +1194,6 @@ class WorkspaceToolsService {
     }
     stdoutSink = null;
     stderrSink = null;
-    try {
-      await teeDir.delete(recursive: true);
-    } catch (_) {}
     final stdout = run.stdoutSoFar;
     final stderr = run.stderrSoFar;
 
@@ -1234,6 +1231,10 @@ class WorkspaceToolsService {
         after.length >= FileSnapshot.defaultMaxEntries;
 
     if (executionError != null || exited == null) {
+      // E-C1：失败路径不走 maybeOffload，tee 目录在这里清理，避免泄漏。
+      try {
+        await teeDir.delete(recursive: true);
+      } catch (_) {}
       return _errorResult(
         tool: tool,
         error: 'shell_failed',
@@ -1261,6 +1262,13 @@ class WorkspaceToolsService {
       stderrPartFile: stderrPart,
       teeTruncated: teeTruncated,
     );
+    // E-C1：tee 目录必须在 maybeOffload 读完 part 文件之后再删——
+    // 提前删会让 part 文件不存在，maybeOffload 回退到有界缓冲的 head+tail，
+    // 落盘件却仍谎称 output_file_truncated: false。
+    // （maybeOffload 的 finally 已删 part 文件；这里只清掉目录本身。）
+    try {
+      await teeDir.delete(recursive: true);
+    } catch (_) {}
     final payload = _shellPayload(offload.modelText);
     payload['exit_code'] = exited.exitCode;
     // 入参被改写就如实回显（报告 2-1/2-2 的口径）。

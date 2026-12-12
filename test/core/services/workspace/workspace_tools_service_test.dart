@@ -280,6 +280,44 @@ void main() {
     },
   );
 
+  test(
+    'E-C1：落盘件包含长输出的中段（不是 head+tail 快照）',
+    () async {
+      // 20000 行编号输出 ≈ 200 KB：超过 32 KB 内联上限，也超过 128 KB
+      // 有界缓冲的 head+tail——回退路径会丢中段；tee 文件持有全量。
+      final lines = <String>[];
+      for (var i = 1; i <= 20000; i++) {
+        lines.add(i == 10000 ? 'E-C1-MIDDLE-MARKER' : 'line-$i');
+      }
+      final stdout = '${lines.join('\n')}\n';
+      final runtime = FakeWorkspaceRuntime();
+      runtime.enqueueNext([
+        CommandOutput(
+          OutputStreamKind.stdout,
+          Uint8List.fromList(utf8.encode(stdout)),
+        ),
+        const CommandExited(
+          exitCode: 0,
+          timedOut: false,
+          cancelled: false,
+          interrupted: false,
+          duration: Duration.zero,
+        ),
+      ]);
+      final tools = service(runtime: runtime);
+      final context = ctx();
+      final result = await tools.handle(context, 'shell', {
+        'command': 'produce-long-output',
+      }, toolCallId: 'e-c1-spill');
+      final outputPath = jsonOf(result)['output_file'] as String;
+      final written = await File(outputPath).readAsString();
+      expect(written, contains('line-1'));
+      expect(written, contains('E-C1-MIDDLE-MARKER'));
+      expect(written, contains('line-20000'));
+      expect(jsonOf(result)['output_file_truncated'], isFalse);
+    },
+  );
+
   test('workspace prompt lists names without including values', () {
     final prompt = WorkspaceToolsService.buildPromptFragment(
       ctx(),
