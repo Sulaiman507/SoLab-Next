@@ -75,8 +75,13 @@ Future<void> openTerminal(
   late final String? boundConversationId;
 
   if (ctx != null && !ctx.skillsOnly) {
-    mounts = ctx.paths.mounts;
-    cwd = ctx.cwd;
+    // E-C2：终端始终跑在运行时（PRoot）里。direct 模式下 ctx.paths 是宿主词表：
+    // `mounts` 为空、`cwd` 是宿主路径（/storage/...），交给 PRoot 会让工作区
+    // 在交互终端里不可见（命令从 `/` 起步）。用运行时（guest）视图，与
+    // _handleShell 同款口径；sandbox 模式下两者等价（runtimeCwd/runtimeMounts
+    // 在沙盒词表里是恒等）。
+    mounts = ctx.paths.runtimeMounts;
+    cwd = ctx.paths.runtimeCwd(ctx.cwd);
     title = ctx.workspace.name.isNotEmpty
         ? ctx.workspace.name
         : p.basename(cwd);
