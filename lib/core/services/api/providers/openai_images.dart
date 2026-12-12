@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import '../../custom_request_merger.dart';
+import '../provider_base_url.dart';
 import '../../../models/model_spec.dart';
 import '../../../models/token_usage.dart';
 import '../../../providers/settings_provider.dart';
@@ -31,9 +32,11 @@ bool _supportsOpenAIImageEdits(ProviderConfig config, String modelId) {
 }
 
 Uri _openAIImagesUrl(ProviderConfig config, String path) {
-  final rawBase = config.baseUrl.endsWith('/')
-      ? config.baseUrl.substring(0, config.baseUrl.length - 1)
-      : config.baseUrl;
+  // 审计 C-6：baseUrl 必须先过校验再拼 URL（与 openai_provider 同款）。
+  final safeBase = resolveProviderBaseUrl(config.baseUrl);
+  final rawBase = safeBase.endsWith('/')
+      ? safeBase.substring(0, safeBase.length - 1)
+      : safeBase;
   return Uri.parse('$rawBase$path');
 }
 

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../providers/settings_provider.dart';
+import 'provider_base_url.dart';
 
 /// Kimi Formula official tools helper (web-search).
 /// Flow: GET tools → chat function call → POST fibers → tool result.
@@ -10,9 +11,11 @@ class KimiFormulaSearch {
   static const String defaultFormulaUri = 'moonshot/web-search:latest';
 
   static Uri _baseUri(ProviderConfig config) {
-    final raw = config.baseUrl.endsWith('/')
-        ? config.baseUrl.substring(0, config.baseUrl.length - 1)
-        : config.baseUrl;
+    // 审计 C-6：baseUrl 必须先过校验再拼 URL（与 openai_provider 同款）。
+    final safeBase = resolveProviderBaseUrl(config.baseUrl);
+    final raw = safeBase.endsWith('/')
+        ? safeBase.substring(0, safeBase.length - 1)
+        : safeBase;
     return Uri.parse(raw);
   }
 

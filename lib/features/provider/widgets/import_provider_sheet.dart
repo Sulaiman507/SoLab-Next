@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/services/api/provider_base_url.dart';
 import '../../../icons/lucide_adapter.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../l10n/app_localizations.dart';
@@ -55,6 +56,14 @@ List<_ImportResult> _decodeChatBoxJson(BuildContext context, String s) {
   if (openai != null) {
     final apiKey = (openai['apiKey'] ?? '').toString();
     final baseUrl = (openai['baseUrl'] ?? '').toString();
+    // 审计 C-6：导入的 baseUrl 必须先校验——不安全的地址直接拒绝导入，
+    // 不能悄悄落盘等以后明文发密钥。
+    if (baseUrl.isNotEmpty && !isSafeProviderBaseUrl(baseUrl)) {
+      throw const FormatException(
+        'Unsafe provider base URL: only https, or http on localhost, '
+        'is allowed.',
+      );
+    }
     final providedName = (openai['name'] ?? '').toString();
     if (apiKey.trim().isNotEmpty) {
       final name = providedName.isNotEmpty ? providedName : 'OpenAI';
@@ -84,6 +93,13 @@ List<_ImportResult> _decodeChatBoxJson(BuildContext context, String s) {
   if (claude != null) {
     final apiKey = (claude['apiKey'] ?? '').toString();
     final baseUrl = (claude['baseUrl'] ?? '').toString();
+    // 审计 C-6：见上——导入时校验，不安全的地址直接拒绝。
+    if (baseUrl.isNotEmpty && !isSafeProviderBaseUrl(baseUrl)) {
+      throw const FormatException(
+        'Unsafe provider base URL: only https, or http on localhost, '
+        'is allowed.',
+      );
+    }
     final providedName = (claude['name'] ?? '').toString();
     if (apiKey.trim().isNotEmpty) {
       final name = providedName.isNotEmpty ? providedName : 'Claude';
@@ -157,6 +173,14 @@ _ImportResult _decodeSingle(BuildContext context, String s) {
   final name = (obj['name'] ?? '').toString();
   final apiKey = (obj['apiKey'] ?? '').toString();
   final baseUrl = (obj['baseUrl'] ?? '').toString();
+  // 审计 C-6：导入的 baseUrl 必须先校验——不安全的地址直接拒绝导入，
+  // 不能悄悄落盘等以后明文发密钥（Google 分支不用 baseUrl，不受影响）。
+  if (baseUrl.isNotEmpty && !isSafeProviderBaseUrl(baseUrl)) {
+    throw const FormatException(
+      'Unsafe provider base URL: only https, or http on localhost, '
+      'is allowed.',
+    );
+  }
 
   final settings = context.read<SettingsProvider>();
   String uniqueKey(String prefix, String display) {

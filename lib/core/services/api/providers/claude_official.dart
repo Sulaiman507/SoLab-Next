@@ -1,4 +1,5 @@
 import '../../custom_request_merger.dart';
+import '../provider_base_url.dart';
 import '../../../models/provider_oauth.dart';
 import '../../auth/claude_oauth_request.dart';
 import 'dart:async';
@@ -55,9 +56,12 @@ Stream<StreamChunk> sendClaudeStream(
 }) async* {
   final upstreamModelId = apiModelId(config, modelId);
   // Endpoint and headers (constant across rounds)
-  final base = config.baseUrl.endsWith('/')
-      ? config.baseUrl.substring(0, config.baseUrl.length - 1)
-      : config.baseUrl;
+  // 审计 C-6：baseUrl 必须先过校验再拼 URL——已落盘的 http 地址绝不能
+  // 明文发密钥（与 openai_provider 同款写法）。
+  final safeBase = resolveProviderBaseUrl(config.baseUrl);
+  final base = safeBase.endsWith('/')
+      ? safeBase.substring(0, safeBase.length - 1)
+      : safeBase;
   final url = Uri.parse('$base/messages');
 
   final skipRedactedThinkingBlocks = BuiltInToolsHelper.isOpenRouterProvider(

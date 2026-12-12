@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../providers/settings_provider.dart';
 import '../../auth/provider_oauth_service.dart';
+import '../provider_base_url.dart';
 import '../../custom_request_merger.dart';
 import '../../model_override_payload_parser.dart';
 import '../../network/provider_http_client.dart';
@@ -370,7 +371,12 @@ class EmbeddingApiService {
       (config.location?.trim().isNotEmpty ?? false) &&
       (config.projectId?.trim().isNotEmpty ?? false);
 
-  static String _base(ProviderConfig config) => config.baseUrl.endsWith('/')
-      ? config.baseUrl.substring(0, config.baseUrl.length - 1)
-      : config.baseUrl;
+  // 审计 C-6：baseUrl 必须先过校验再拼 URL——已落盘的 http 地址绝不能
+  // 明文发密钥（与 openai_provider 同款写法）。
+  static String _base(ProviderConfig config) {
+    final safeBase = resolveProviderBaseUrl(config.baseUrl);
+    return safeBase.endsWith('/')
+        ? safeBase.substring(0, safeBase.length - 1)
+        : safeBase;
+  }
 }

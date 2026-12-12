@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../../custom_request_merger.dart';
+import '../provider_base_url.dart';
 import '../../../models/token_usage.dart';
 import '../../../providers/model_provider.dart';
 import '../../../providers/settings_provider.dart';
@@ -323,9 +324,12 @@ Stream<StreamChunk> sendGoogleStream(
   // Non-streaming path: use generateContent
   if (!stream) {
     final isVertex = config.vertexAI == true;
-    final base = config.baseUrl.endsWith('/')
-        ? config.baseUrl.substring(0, config.baseUrl.length - 1)
-        : config.baseUrl;
+    // 审计 C-6：baseUrl 必须先过校验再拼 URL——已落盘的 http 地址绝不能
+    // 明文发密钥（与 openai_provider 同款写法）。
+    final safeBase = resolveProviderBaseUrl(config.baseUrl);
+    final base = safeBase.endsWith('/')
+        ? safeBase.substring(0, safeBase.length - 1)
+        : safeBase;
     String url;
     if (isVertex &&
         (config.projectId?.isNotEmpty == true) &&
@@ -825,9 +829,11 @@ Stream<StreamChunk> sendGoogleStream(
     baseUrl =
         'https://aiplatform.googleapis.com/v1/projects/$proj/locations/$loc/publishers/google/models/$upstreamModelId:streamGenerateContent';
   } else {
-    final base = config.baseUrl.endsWith('/')
-        ? config.baseUrl.substring(0, config.baseUrl.length - 1)
-        : config.baseUrl;
+    // 审计 C-6：baseUrl 必须先过校验再拼 URL（与非流式分支同款）。
+    final safeBase = resolveProviderBaseUrl(config.baseUrl);
+    final base = safeBase.endsWith('/')
+        ? safeBase.substring(0, safeBase.length - 1)
+        : safeBase;
     baseUrl = '$base/models/$upstreamModelId:streamGenerateContent';
   }
 

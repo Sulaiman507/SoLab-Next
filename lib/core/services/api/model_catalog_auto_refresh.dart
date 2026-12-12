@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../providers/model_provider.dart';
 import '../../providers/settings_provider.dart';
 import 'model_route_resolver.dart';
+import 'provider_base_url.dart';
 
 /// 模型目录自动刷新。
 ///
@@ -147,7 +148,14 @@ abstract final class ModelCatalogAutoRefresh {
   static Future<Map<String, dynamic>> _fetchDeclaredEndpoints(
     ProviderConfig cfg,
   ) async {
-    final base = cfg.baseUrl.trim().replaceAll(RegExp(r'/\$'), '');
+    // 审计 C-6：baseUrl 先过校验；不安全时当作拿不到端点声明（返回空表），
+    // 绝不带着 Bearer 明文发请求。本函数本来就是 best-effort。
+    final String base;
+    try {
+      base = resolveProviderBaseUrl(cfg.baseUrl).replaceAll(RegExp(r'/\$'), '');
+    } on StateError {
+      return const <String, dynamic>{};
+    }
     if (base.isEmpty) return const <String, dynamic>{};
     try {
       final response = await http

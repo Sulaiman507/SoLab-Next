@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../../custom_request_merger.dart';
+import '../provider_base_url.dart';
 import '../../../models/token_usage.dart';
 import '../../../models/model_spec.dart';
 import '../../../providers/settings_provider.dart';
@@ -781,5 +782,9 @@ String vertexOrigin(ProviderConfig config, String loc) {
     };
     return 'https://$regional';
   }
-  return raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
+  // 审计 C-6：自定义 origin 也必须过校验——已落盘的 http origin 会明文发密钥。
+  final safeOrigin = resolveProviderBaseUrl(raw);
+  return safeOrigin.endsWith('/')
+      ? safeOrigin.substring(0, safeOrigin.length - 1)
+      : safeOrigin;
 }

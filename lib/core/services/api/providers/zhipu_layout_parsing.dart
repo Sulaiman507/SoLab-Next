@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../../models/token_usage.dart';
 import '../../../providers/settings_provider.dart';
 import '../chat_api_helpers.dart';
+import '../provider_base_url.dart';
 import '../stream/stream_chunk.dart';
 import '../stream/stream_chunk_emit.dart';
 import '../stream/stream_chunk_ids.dart';
@@ -66,9 +67,11 @@ Stream<StreamChunk> sendZhipuLayoutParsingStream(
 }
 
 Uri _layoutParsingUrl(ProviderConfig config) {
-  final rawBase = config.baseUrl.endsWith('/')
-      ? config.baseUrl.substring(0, config.baseUrl.length - 1)
-      : config.baseUrl;
+  // 审计 C-6：baseUrl 必须先过校验再拼 URL（与 openai_provider 同款）。
+  final safeBase = resolveProviderBaseUrl(config.baseUrl);
+  final rawBase = safeBase.endsWith('/')
+      ? safeBase.substring(0, safeBase.length - 1)
+      : safeBase;
   return Uri.parse('$rawBase/layout_parsing');
 }
 

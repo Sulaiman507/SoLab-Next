@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io' show HttpException;
 
 import '../providers/settings_provider.dart';
+import 'api/provider_base_url.dart';
 import 'api/provider_request_headers.dart';
 import 'api_key_manager.dart';
 import 'network/provider_http_client.dart';
@@ -149,9 +150,12 @@ class ProviderBalanceService {
     final absolute = Uri.tryParse(apiPath);
     if (absolute != null && absolute.hasScheme) return absolute;
 
-    final base = baseUrl.endsWith('/')
-        ? baseUrl.substring(0, baseUrl.length - 1)
-        : baseUrl;
+    // 审计 C-6：baseUrl 先过校验再拼 URL——已落盘的 http 地址绝不能
+    // 明文发密钥。注意：apiPath 本身若是绝对 URL 仍原样返回（另见报告）。
+    final safeBase = resolveProviderBaseUrl(baseUrl);
+    final base = safeBase.endsWith('/')
+        ? safeBase.substring(0, safeBase.length - 1)
+        : safeBase;
     final path = apiPath.startsWith('/') ? apiPath : '/$apiPath';
     return Uri.parse('$base$path');
   }
