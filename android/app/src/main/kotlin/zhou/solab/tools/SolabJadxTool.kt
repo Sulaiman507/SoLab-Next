@@ -9,6 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.nio.file.Path
+import java.util.concurrent.CancellationException
 
 /**
  * A1: jadx DEX→Java 反编译（移植自玄星逆核 JadxTool.kt）。
@@ -88,7 +89,11 @@ object SolabJadxTool {
                 .filter { !it.isDirectory && it.name.matches(Regex("classes\\d*\\.dex", RegexOption.IGNORE_CASE)) }
                 .sumOf { it.size }
         }
-    }.getOrDefault(0L)
+    }.getOrElse { e ->
+        // 取消异常绝不能被当作“读不到”吞掉（否则取消信号在这里消失）。
+        if (e is CancellationException) throw e
+        0L
+    }
 
     /**
      * 闸门超限时的 list 降级：逐个提取 classesN.dex 单独 load 只收集类名
@@ -96,8 +101,12 @@ object SolabJadxTool {
      */
     private fun listClassNamesByDex(context: Context, input: File): List<String> {
         val names = sortedSetOf<String>()
+        var seen = 0
         DexIo.eachDex(context, input) { _, dex ->
             dex.classes.forEach { classDef ->
+                // DexIo.eachDex 已在每个 dex 前检查；类极多时仍需周期性检查，
+                // 否则单个大 dex 内的聚合循环收不到取消信号。
+                if (++seen % 1000 == 0) TaskCancel.check()
                 names.add(
                     classDef.type.removePrefix("L").removeSuffix(";").replace('/', '.'),
                 )
@@ -123,6 +132,9 @@ object SolabJadxTool {
     }
 
     fun handle(context: Context, args: JSONObject): JSONObject {
+        // 审计 C-2/F2：入口检查点——已取消则直接抛，让 runAsync 转成
+        // TASK_CANCELLED，而不是继续跑完再报普通失败。
+        TaskCancel.check()
         ensureJadxTmp(context)
         val (input, inputErr) = resolveInputFile(args)
         if (inputErr != null) return inputErr
@@ -169,11 +181,17 @@ object SolabJadxTool {
                             .put("classes", names))
                     } else {
                         JadxDecompiler(buildArgs(input, outDir, appCache)).use { jadx ->
+                            // 取消检查点：load 是秒级~分钟级闭库调用，前后各查一次；
+                            // 类遍历每 500 个查一次（jadx.classes 本身已加载完）。
+                            TaskCancel.check()
                             jadx.load()
+                            TaskCancel.check()
                             val names = JSONArray()
                             var skipped = 0
                             var count = 0
+                            var seen = 0
                             for (cls in jadx.classes) {
+                                if (++seen % 500 == 0) TaskCancel.check()
                                 if (skipped < offset) { skipped++; continue }
                                 if (count >= limit) break
                                 names.put(cls.fullName)
@@ -221,16 +239,25 @@ object SolabJadxTool {
                     val direct = if (wholeApk && !overLimit) {
                         runCatching {
                             decompileClass(buildArgs(input, outDir, appCache), className)
-                        }.getOrNull()
+                        }.getOrElse { e ->
+                            // 取消异常绝不能被当作“直接路径失败”吞掉去走降级：
+                            // 直接抛，让外层转成 TASK_CANCELLED。
+                            if (e is CancellationException) throw e
+                            null
+                        }
                     } else {
                         null // 超/非 APK 输入走降级路径（异常直接抛给外层 handler）
                     }
                     if (direct != null) return@runCatching direct
                     if (!wholeApk) {
                         JadxDecompiler(buildArgs(input, outDir, appCache)).use { jadx ->
+                            TaskCancel.check()
                             jadx.load()
+                            TaskCancel.check()
                             val cls = jadx.classes.firstOrNull { it.fullName == className || it.name == className }
                                 ?: return@use err("CLASS_NOT_FOUND", "未找到类: $className", "className", className)
+                            // cls.code 触发单类反编译（可能耗时），读前再查一次。
+                            TaskCancel.check()
                             return@use ok(JSONObject()
                                 .put("action", "class")
                                 .put("className", cls.fullName)
@@ -262,8 +289,12 @@ object SolabJadxTool {
                         mkdirs()
                     }
                     JadxDecompiler(buildArgs(input, outDir, appCache)).use { jadx ->
+                        // load/save 都是分钟级闭库调用，前后各查一次。
+                        TaskCancel.check()
                         jadx.load()
+                        TaskCancel.check()
                         val total = jadx.classes.size
+                        TaskCancel.check()
                         jadx.save()
                         ok(JSONObject()
                             .put("action", "save")
@@ -274,6 +305,9 @@ object SolabJadxTool {
                 }
             }
         }.getOrElse { e ->
+            // 取消异常绝不能被下面的通用处理转成 JADX_FAILED：直接抛，
+            // 由 runAsync 转成 TASK_CANCELLED 结构化错误。
+            if (e is CancellationException) throw e
             // save 半途失败会留下不完整的 jadx-out 目录，清掉防止后续误读残件
             runCatching { File(outputRoot(context, args, "output/jadx"), safeArtifactName(input.nameWithoutExtension, "jadx")).deleteRecursively() }
             val causeChain = generateSequence<Throwable>(e) { it.cause }
@@ -321,12 +355,21 @@ object SolabJadxTool {
         return result
     }
 
-    /** 在给定 [args] 配置下 load 并反编译单个类；任何异常向上抛（由调用方决定降级）。 */
-    private fun decompileClass(args: JadxArgs, className: String): JSONObject {
+    /**
+     * 在给定 [args] 配置下 load 并反编译单个类；任何异常向上抛（由调用方决定降级）。
+     * 取消异常不在此处理——直接抛给调用方（调用方的 runCatching 显式重抛）。
+     * internal 而非 private：单测直接验证取消检查点（同 ApkArchiveTool 的
+     * internal 测试接缝先例）。
+     */
+    internal fun decompileClass(args: JadxArgs, className: String): JSONObject {
+        // load 与 cls.code 都是闭库调用，前后查一次，取消信号不被 load 吞掉。
+        TaskCancel.check()
         JadxDecompiler(args).use { jadx ->
             jadx.load()
+            TaskCancel.check()
             val cls = jadx.classes.firstOrNull { it.fullName == className || it.name == className }
                 ?: return err("CLASS_NOT_FOUND", "未找到类: $className", "className", className)
+            TaskCancel.check()
             return ok(JSONObject()
                 .put("action", "class")
                 .put("className", cls.fullName)
@@ -338,8 +381,11 @@ object SolabJadxTool {
      * 整包 load 失败后的降级路径：逐个提取 classesN.dex 到临时文件，
      * 对每个 dex 单独 load 找目标类（单 dex 负载小，可绕过整包 OOM/初始化失败）。
      * 返回 null 表示所有 dex 都没找到（或全部 load 失败）。
+     * 取消时直接抛 CancellationException（循环即停），绝不返回 null 让
+     * 调用方误报 CLASS_NOT_FOUND。internal 而非 private：单测直接验证
+     * 循环在取消时停下（同上）。
      */
-    private fun decompileClassFromDexes(input: File, appCache: File, className: String): JSONObject? {
+    internal fun decompileClassFromDexes(input: File, appCache: File, className: String): JSONObject? {
         val dexDir = File(appCache, "jadx-dex-fallback/${input.nameWithoutExtension}").apply {
             deleteRecursively()
             mkdirs()
@@ -351,6 +397,8 @@ object SolabJadxTool {
                     .sortedBy { it.name }
                     .toList()
                 for ((index, entry) in dexEntries.withIndex()) {
+                    // 每个 dex 前查一次：取消时立即停，不继续下一个 dex。
+                    TaskCancel.check()
                     val dexFile = File(dexDir, entry.name)
                     zip.getInputStream(entry).use { ins -> dexFile.outputStream().use { ins.copyTo(it) } }
                     val result = runCatching {
@@ -358,7 +406,12 @@ object SolabJadxTool {
                             buildArgs(dexFile, dexDir, appCache),
                             className,
                         )
-                    }.getOrNull()
+                    }.getOrElse { e ->
+                        // 取消异常绝不能被当作“这个 dex 没找到类”吞掉继续：
+                        // 直接抛，循环即停。
+                        if (e is CancellationException) throw e
+                        null
+                    }
                     if (result != null && result.optBoolean("ok", false)) {
                         return result.put("sourceDex", entry.name)
                             .put("note", "整包 load 失败，已自动降级为逐 dex 反编译（源自 $entry，第 ${index + 1}/${dexEntries.size} 个）")

@@ -4,12 +4,15 @@ import android.content.Context
 import com.reandroid.apkeditor.compile.BuildOptions
 import com.reandroid.apkeditor.decompile.DecompileOptions
 import com.reandroid.apkeditor.decompile.Decompiler
+import com.reandroid.apkeditor.merge.Merger
 import com.reandroid.apkeditor.merge.MergerOptions
+import com.reandroid.apkeditor.refactor.Refactor
 import com.reandroid.apkeditor.refactor.RefactorOptions
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 import java.io.File
+import java.util.concurrent.CancellationException
 
 /**
  * A6: APKEditor 完整回编/合并/去混淆（移植自玄星逆核 ApkEditorTool.kt）。
@@ -36,7 +39,23 @@ object SolabApkEditorTool {
         onProgress.onProgress(pct, msg.trim().take(120))
     }
 
+    /**
+     * 审计 C-2/F2：日志回调里的取消检查点——先查取消再记进度。
+     * 库在 decode/build/merge/refactor 的漫长工作里都会回调 logMessage /
+     * logVerbose（逐个 res 文件、逐个 dex，见 APKEditor V1.4.9 源码），
+     * 且调用处均无 try/catch 包裹，所以这里抛出的 CancellationException
+     * 能一路穿出 runCommand，到 runAsync 转成 TASK_CANCELLED。
+     * 四个 action 的日志覆写统一走这里。
+     */
+    private fun checkThenLogProgress(onProgress: OnProgress?, msg: String?) {
+        TaskCancel.check()
+        logToProgress(onProgress, msg)
+    }
+
     fun handle(context: Context, args: JSONObject, onProgress: OnProgress? = null): JSONObject {
+        // 审计 C-2/F2：入口检查点——已取消则直接抛，让 runAsync 转成
+        // TASK_CANCELLED，而不是继续跑完再报普通失败。
+        TaskCancel.check()
         val action = args.str("action", "decode")
         val inputPath = args.str("path").ifBlank { args.str("filePath") }
         if (inputPath.isBlank()) {
@@ -99,13 +118,16 @@ object SolabApkEditorTool {
                         type = args.str("type", "json")
                         dex = args.bool("dex", true)
                     }
-                    // 子类化劫持 APKEditor 日志 → 进度事件（runCommand 本身无回调）
+                    // 子类化劫持 APKEditor 日志 → 进度事件（runCommand 本身无回调）。
+                    // 每个日志回调同时是取消检查点（见 checkThenLogProgress）。
+                    TaskCancel.check()
                     object : Decompiler(opt) {
-                        override fun logMessage(msg: String?) { logToProgress(onProgress, msg) }
-                        override fun logVerbose(msg: String?) { logToProgress(onProgress, msg) }
-                        override fun logMessage(tag: String?, msg: String?) { logToProgress(onProgress, msg) }
-                        override fun logVerbose(tag: String?, msg: String?) { logToProgress(onProgress, msg) }
+                        override fun logMessage(msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logVerbose(msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logMessage(tag: String?, msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logVerbose(tag: String?, msg: String?) { checkThenLogProgress(onProgress, msg) }
                     }.runCommand()
+                    TaskCancel.check()
                     val fileCount = if (out.isDirectory) out.walkTopDown().count { it.isFile } else 0
                     val layout = writePathMap(input, out)
                     val hint = if (opt.dex) {
@@ -145,12 +167,14 @@ object SolabApkEditorTool {
                         this.force = force
                         type = args.str("type", "json")
                     }
+                    TaskCancel.check()
                     object : com.reandroid.apkeditor.compile.Builder(opt) {
-                        override fun logMessage(msg: String?) { logToProgress(onProgress, msg) }
-                        override fun logVerbose(msg: String?) { logToProgress(onProgress, msg) }
-                        override fun logMessage(tag: String?, msg: String?) { logToProgress(onProgress, msg) }
-                        override fun logVerbose(tag: String?, msg: String?) { logToProgress(onProgress, msg) }
+                        override fun logMessage(msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logVerbose(msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logMessage(tag: String?, msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logVerbose(tag: String?, msg: String?) { checkThenLogProgress(onProgress, msg) }
                     }.runCommand()
+                    TaskCancel.check()
                     result("build", out, "已回编成完整 APK。必须用 apk_sign 签名后才能安装。", elapsed(pathMap))
                 }
 
@@ -163,7 +187,17 @@ object SolabApkEditorTool {
                         this.force = force
                         cleanMeta = args.bool("cleanMeta", true)
                     }
-                    opt.newCommandExecutor().runCommand()
+                    // Merger 与 Decompiler/Builder 一样继承 CommandExecutor，
+                    // 日志方法可覆写（APKEditor V1.4.9 源码确认），所以这里也用
+                    // 同样的日志检查点，而不是原来无钩子的 newCommandExecutor。
+                    TaskCancel.check()
+                    object : Merger(opt) {
+                        override fun logMessage(msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logVerbose(msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logMessage(tag: String?, msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logVerbose(tag: String?, msg: String?) { checkThenLogProgress(onProgress, msg) }
+                    }.runCommand()
+                    TaskCancel.check()
                     result("merge", out, "已把拆分包合并成单个 APK。用 apk_sign 签名后可安装。", elapsed(null))
                 }
 
@@ -177,13 +211,24 @@ object SolabApkEditorTool {
                         cleanMeta = args.bool("cleanMeta", true)
                         fixTypeNames = args.bool("fixTypeNames", false)
                     }
-                    opt.newCommandExecutor().runCommand()
+                    // 同 merge：Refactor 同样继承 CommandExecutor，日志可覆写。
+                    TaskCancel.check()
+                    object : Refactor(opt) {
+                        override fun logMessage(msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logVerbose(msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logMessage(tag: String?, msg: String?) { checkThenLogProgress(onProgress, msg) }
+                        override fun logVerbose(tag: String?, msg: String?) { checkThenLogProgress(onProgress, msg) }
+                    }.runCommand()
+                    TaskCancel.check()
                     result("refactor", out, "已还原混淆的资源名。", elapsed(null))
                 }
 
                 else -> err("UNKNOWN_ACTION", "未知 action: $action", "action", action)
             }
         }.getOrElse { e ->
+            // 取消异常绝不能被转成 APKEDITOR_FAILED：直接抛，由 runAsync
+            // 转成 TASK_CANCELLED 结构化错误。
+            if (e is CancellationException) throw e
             err("APKEDITOR_FAILED", "APKEditor $action 失败: ${e.message ?: e.javaClass.simpleName}", "path", inputPath)
         }
     }
@@ -240,7 +285,10 @@ object SolabApkEditorTool {
         val entries = JSONArray()
         if (root.isDirectory) {
             ApkZipCache.shared.withZip(input) { zip ->
+                var seen = 0
                 zip.entries().asSequence().filterNot { it.isDirectory }.forEach { entry ->
+                    // 大包的 path-map 循环本身可能很长，每 500 条查一次。
+                    if (++seen % 500 == 0) TaskCancel.check()
                     val name = entry.name
                     if (name.startsWith('/') || name.contains('\\') || name.split('/').contains("..")) return@forEach
                     val decoded = File(root, name)
