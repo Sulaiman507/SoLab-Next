@@ -5,7 +5,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.InetAddress
 import java.net.URL
 import java.security.MessageDigest
 
@@ -14,9 +13,11 @@ import java.security.MessageDigest
  *
  * 安全约束（Mimosa）：
  *  - 仅允许 http/https 协议；
- *  - 发请求前校验 host：拒绝 localhost / 环回 / 链路本地 / 站点私有 / 保留地址
- *    （域名先解析为 IP 再判定，覆盖"域名指向私有地址"的场景）。
- *  - 下载后强制 SHA-256 校验（期望值不匹配即删除并报错），原子落盘。
+ *  - 发请求前校验 host：交给 UrlTargetGuard（单一事实来源）——拒绝
+ *    localhost / 环回 / 链路本地 / 站点私有 / 保留地址，解析出的每个
+ *    地址都必须是公网地址（含 IPv4-mapped/6to4/NAT64 拆包判定）。
+ *  - 下载必须提供非空 SHA-256 并校验通过（期望值不匹配即删除并报错），
+ *    原子落盘；空 SHA 直接拒绝，不再跳过校验。
  */
 object AssetDownloader {
 
@@ -61,6 +62,20 @@ object AssetDownloader {
     fun download(context: Context, url: String, name: String, sha256: String): JSONObject? {
         val validateErr = validateUrl(url)
         if (validateErr != null) return err("INVALID_URL", validateErr, "url", url)
+
+        // 审计 F5：sha256 为空时旧实现直接跳过完整性校验——经 http 下到的
+        // 任意内容都会落进 runtimes 自动发现的 assets 目录，等于是未认证
+        // 的供应链写入。Frida gadget 等第一方流程本来就传 SHA；模型侧
+        // asset_download 必须同时提供 SHA，否则拒绝。
+        if (sha256.isBlank()) {
+            return err(
+                "SHA256_REQUIRED",
+                "asset_download 必须提供 sha256（空值会跳过完整性校验）",
+                "url",
+                url,
+                "name" to name,
+            )
+        }
 
         val safe = safeName(name)
             ?: return err(
@@ -220,25 +235,16 @@ object AssetDownloader {
 
     /**
      * URL 安全校验（Mimosa 约束）：
-     * 仅 http/https；拒绝 localhost、环回、链路本地、站点私有、保留地址。
+     * 仅 http/https；其余全部交给 UrlTargetGuard（单一事实来源）——
+     * 审计 F5：旧实现只解析单个地址（InetAddress.getByName），且不拆
+     * IPv4-mapped/6to4/NAT64、不拦 CGNAT/TEST-NET/192.0.0.0/24/
+     * 198.18/15、不拦 *.local/*.internal；公私混合解析只要首个是公网
+     * 就放行，连接却可能用上私有地址。
      */
     fun validateUrl(raw: String): String? {
         val url = runCatching { URL(raw.trim()) }.getOrNull()
             ?: return "URL 格式错误"
         if (url.protocol !in setOf("http", "https")) return "仅支持 http/https 协议"
-        val host = url.host.lowercase()
-        if (host.isBlank()) return "URL 缺少 host"
-        if (host == "localhost" || host.endsWith(".localhost") || host == "127.0.0.1") {
-            return "拒绝 localhost/环回地址"
-        }
-        // 解析为 IP 后判定（覆盖"域名指向私有地址"）
-        val ip = runCatching { InetAddress.getByName(host) }.getOrNull()
-            ?: return "host 无法解析"
-        if (ip.isAnyLocalAddress || ip.isLoopbackAddress ||
-            ip.isLinkLocalAddress || ip.isSiteLocalAddress || ip.isMulticastAddress
-        ) {
-            return "拒绝环回/私有/链路本地/保留地址: $host"
-        }
-        return null
+        return zhou.solab.engine.UrlTargetGuard.rejectReason(url)
     }
 }

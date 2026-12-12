@@ -1,0 +1,124 @@
+import 'dart:io';
+
+/// SSRF guard for outbound HTTP targets (Dart side).
+///
+/// Single source of truth for the Dart-side rules, mirroring the Kotlin
+/// `UrlTargetGuard`: only http/https, blocked hostnames/suffixes, and every
+/// resolved address must be public — including IPv4 embedded in IPv6
+/// (mapped / 6to4 / NAT64) and IPv4-compatible forms. Redirects must
+/// re-validate each hop through [assertPublicHttpTarget].
+class UrlTargetGuard {
+  UrlTargetGuard._();
+
+  static const Set<String> blockedHosts = <String>{
+    'localhost',
+    'localhost.localdomain',
+    'ip6-localhost',
+    'ip6-loopback',
+    'metadata',
+    'metadata.google.internal',
+    'instance-data',
+  };
+
+  static const List<String> blockedSuffixes = <String>[
+    '.localhost',
+    '.local',
+    '.internal',
+    '.home.arpa',
+  ];
+
+  /// Throws [StateError] unless [uri] is an http/https URL whose host
+  /// resolves entirely to public addresses.
+  ///
+  /// [hostResolver] is injectable for tests (the workflow engine passes its
+  /// own); otherwise the system resolver is used. Literal IP hosts are
+  /// checked directly and never go through the resolver.
+  static Future<void> assertPublicHttpTarget(
+    Uri uri, {
+    Future<List<InternetAddress>> Function(String host)? hostResolver,
+  }) async {
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
+      throw StateError('只支持 http/https：$uri');
+    }
+    var host = uri.host.trim().toLowerCase();
+    if (host.endsWith('.')) host = host.substring(0, host.length - 1);
+    if (host.isEmpty) throw StateError('URL 缺少主机名');
+    if (blockedHosts.contains(host) ||
+        blockedSuffixes.any((suffix) => host.endsWith(suffix))) {
+      throw StateError('禁止访问本机/内网主机：$host');
+    }
+    final literal = InternetAddress.tryParse(host);
+    final List<InternetAddress> addresses;
+    if (literal != null) {
+      addresses = <InternetAddress>[literal];
+    } else {
+      try {
+        addresses = await (hostResolver ?? InternetAddress.lookup)(host);
+      } on SocketException {
+        throw StateError('无法解析主机：$host');
+      }
+    }
+    if (addresses.isEmpty) throw StateError('无法解析主机：$host');
+    for (final address in addresses) {
+      if (!isPublicAddress(address)) {
+        throw StateError(
+          '禁止访问非公网地址：${address.address}（本机/环回/私有/保留网段）',
+        );
+      }
+    }
+  }
+
+  /// Public-reachability check (same rules as Kotlin UrlTargetGuard):
+  /// excludes loopback, private, link-local, multicast and reserved ranges,
+  /// plus IPv4 embedded in IPv6 (mapped / 6to4 / NAT64).
+  static bool isPublicAddress(InternetAddress address) {
+    if (address.isLoopback || address.isLinkLocal || address.isMulticast) {
+      return false;
+    }
+    final bytes = address.rawAddress;
+    if (bytes.length == 4) return isPublicIpv4(bytes);
+    if (bytes.length != 16) return false;
+    if (bytes.every((b) => b == 0)) return false; // ::
+    if ((bytes[0] & 0xfe) == 0xfc) return false; // fc00::/7
+    if (bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0x80) {
+      return false; // fe80::/10
+    }
+    if (bytes[0] == 0xfe && (bytes[1] & 0xc0) == 0xc0) {
+      return false; // fec0::/10
+    }
+    final zerosPrefix = bytes.sublist(0, 10).every((b) => b == 0);
+    if (zerosPrefix && bytes[10] == 0xff && bytes[11] == 0xff) {
+      return isPublicIpv4(bytes.sublist(12, 16)); // ::ffff:a.b.c.d
+    }
+    if (zerosPrefix && bytes[10] == 0 && bytes[11] == 0) {
+      return false; // ::a.b.c.d（IPv4 兼容，已弃用）
+    }
+    if (bytes[0] == 0x20 && bytes[1] == 0x02) {
+      return isPublicIpv4(bytes.sublist(2, 6)); // 2002::/16 6to4
+    }
+    if (bytes[0] == 0x00 &&
+        bytes[1] == 0x64 &&
+        bytes[2] == 0xff &&
+        bytes[3] == 0x9b &&
+        bytes.sublist(4, 12).every((b) => b == 0)) {
+      return isPublicIpv4(bytes.sublist(12, 16)); // 64:ff9b::/96 NAT64
+    }
+    return true;
+  }
+
+  static bool isPublicIpv4(List<int> b) {
+    final a = b[0], c = b[1], d = b[2];
+    if (a == 0 || a == 10 || a == 127) return false;
+    if (a == 100 && c >= 64 && c <= 127) return false; // CGNAT
+    if (a == 169 && c == 254) return false;
+    if (a == 172 && c >= 16 && c <= 31) return false;
+    if (a == 192 && c == 168) return false;
+    if (a == 192 && c == 0 && (d == 0 || d == 2)) return false;
+    if (a == 192 && c == 88 && d == 99) return false;
+    if (a == 198 && (c == 18 || c == 19)) return false;
+    if (a == 198 && c == 51 && d == 100) return false;
+    if (a == 203 && c == 0 && d == 113) return false;
+    if (a >= 224) return false; // 组播 + 保留
+    return true;
+  }
+}

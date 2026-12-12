@@ -8,6 +8,8 @@ import 'package:html/dom.dart' as dom;
 import 'package:html2md/html2md.dart' as html2md;
 import 'package:mcp_client/mcp_client.dart' as mcp;
 
+import 'package:solab/core/services/network/url_target_guard.dart';
+
 /// @kelivo/fetch — In-memory MCP server engine and transport (Flutter/Dart)
 ///
 /// Provides one token-conscious `fetch` tool. HTML is simplified to Markdown
@@ -175,34 +177,75 @@ class SolabFetcher {
   static const _defaultUA =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
-  static Future<http.Response> _fetch(SolabFetchRequestPayload payload) async {
+  /// 手动跟随重定向的上限（与工作流引擎、Kotlin 侧同为 5 跳）。
+  static const _maxRedirects = 5;
+
+  static Future<http.Response> _fetch(
+    SolabFetchRequestPayload payload, {
+    bool allowPrivateTargets = false,
+  }) async {
     try {
-      final merged = <String, String>{
-        'User-Agent': _defaultUA,
-        ...payload.headers,
-      };
-      if (payload.method == 'POST') {
-        // Send bytes so the caller's Content-Type header is passed through
-        // untouched instead of having its charset rewritten by `encoding`.
-        return await http.post(
-          payload.url,
-          headers: merged,
-          body: utf8.encode(payload.body ?? ''),
-        );
+      // 审计 F4：SSRF 防护——目标（含每一跳重定向）必须过 UrlTargetGuard
+      //（只允许公网地址；环回/私网/链路本地/元数据一律拒绝）。旧实现直接
+      // 用 http.get/post，package:http 默认跟随重定向，模型（含被提示词
+      // 注入的模型）可以读局域网/本机服务并把响应带回对话。
+      var currentUri = payload.url;
+      var currentMethod = payload.method;
+      var currentBody = payload.body;
+      late http.Response response;
+      for (var hop = 0;; hop++) {
+        if (!allowPrivateTargets) {
+          await UrlTargetGuard.assertPublicHttpTarget(currentUri);
+        }
+        final request = http.Request(currentMethod, currentUri)
+          ..followRedirects = false
+          ..headers.addAll(<String, String>{
+            'User-Agent': _defaultUA,
+            ...payload.headers,
+          });
+        if (currentMethod == 'POST') {
+          // Send bytes so the caller's Content-Type header is passed through
+          // untouched instead of having its charset rewritten by `encoding`.
+          request.bodyBytes = utf8.encode(currentBody ?? '');
+        }
+        response = await http.Response.fromStream(await request.send());
+        final status = response.statusCode;
+        final location = response.headers['location'];
+        final isRedirect =
+            (status == 301 ||
+                    status == 302 ||
+                    status == 303 ||
+                    status == 307 ||
+                    status == 308) &&
+                location != null &&
+                location.isNotEmpty;
+        if (!isRedirect) break;
+        if (hop >= _maxRedirects) {
+          throw Exception('HTTP 重定向超过 $_maxRedirects 次');
+        }
+        currentUri = currentUri.resolve(location);
+        if (status != 307 && status != 308) {
+          currentMethod = 'GET';
+          currentBody = null;
+        }
       }
-      return await http.get(payload.url, headers: merged);
+      return response;
     } catch (e) {
-      throw Exception(
-        'Failed to fetch ${payload.url}: ${e is Exception ? e.toString() : 'Unknown error'}',
-      );
+      // 注意：守卫抛的是 StateError（属 Error 不是 Exception），旧写法
+      // `e is Exception ? ... : 'Unknown error'` 会把拒绝原因吞掉。
+      throw Exception('Failed to fetch ${payload.url}: $e');
     }
   }
 
   static Future<Map<String, dynamic>> fetch(
-    SolabFetchRequestPayload payload,
-  ) async {
+    SolabFetchRequestPayload payload, {
+    bool allowPrivateTargets = false,
+  }) async {
     try {
-      final resp = await _fetch(payload);
+      final resp = await _fetch(
+        payload,
+        allowPrivateTargets: allowPrivateTargets,
+      );
       final contentType = (resp.headers['content-type'] ?? '').toLowerCase();
       final body = _decodeBody(resp, contentType: contentType);
       final text = payload.raw
@@ -344,6 +387,12 @@ class SolabFetcher {
 
 /// Minimal JSON-RPC server for MCP that serves @kelivo/fetch tools.
 class SolabFetchMcpServerEngine {
+  SolabFetchMcpServerEngine({this.allowPrivateTargets = false});
+
+  /// 仅测试用：单元测试用本机回环服务器验证抓取行为，SSRF 守卫在生产
+  /// 上必须拦截回环目标。生产实例（mcp_provider）永远用默认值 false。
+  final bool allowPrivateTargets;
+
   bool _closed = false;
 
   Future<dynamic> handleMessage(dynamic message) async {
@@ -403,7 +452,13 @@ class SolabFetchMcpServerEngine {
           }
 
           if (name == 'kelivo_fetch' || name == 'solab_fetch') {
-            return _ok(id, result: await SolabFetcher.fetch(payload));
+            return _ok(
+              id,
+              result: await SolabFetcher.fetch(
+                payload,
+                allowPrivateTargets: allowPrivateTargets,
+              ),
+            );
           }
           return _error(id, code: -32101, message: 'Tool not found: $name');
 

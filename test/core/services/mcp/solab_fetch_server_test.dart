@@ -14,7 +14,10 @@ void main() {
     setUp(() async {
       httpServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       baseUri = Uri.parse('http://127.0.0.1:${httpServer.port}');
-      engine = SolabFetchMcpServerEngine();
+      // 审计 F4：测试用本机回环服务器验证抓取行为，生产上 SSRF 守卫必须
+      // 拦截回环目标——本文件现有的回环测试显式放行，SSRF 测试另建默认
+      // 引擎（不放行）验证拦截。
+      engine = SolabFetchMcpServerEngine(allowPrivateTargets: true);
       httpServer.listen((request) async {
         if (request.uri.path == '/echo') {
           final body = await utf8.decoder.bind(request).join();
@@ -321,6 +324,48 @@ void main() {
 
       expect(result['isError'], isTrue);
       expect(_resultText(result), contains('Invalid max_length'));
+    });
+
+    group('F4: SSRF guard (no private-target bypass)', () {
+      // 默认引擎不放行回环/私网目标：下面每个请求都必须在发包前被守卫
+      // 拒绝，而不是连上目标或报连接失败。
+      late SolabFetchMcpServerEngine strictEngine;
+
+      setUp(() {
+        strictEngine = SolabFetchMcpServerEngine();
+      });
+
+      tearDown(() {
+        strictEngine.close();
+      });
+
+      test('blocks loopback, localhost and private literals', () async {
+        for (final url in <String>[
+          'http://127.0.0.1:9/x',
+          'http://localhost/x',
+          'http://192.168.1.10/',
+          'http://[::1]/',
+          'http://[::ffff:127.0.0.1]/x',
+          'http://169.254.169.254/latest/meta-data',
+        ]) {
+          final result = await _callFetch(
+            strictEngine,
+            Uri.parse(url),
+          );
+          expect(result['isError'], isTrue, reason: url);
+          expect(_resultText(result), contains('禁止访问'), reason: url);
+        }
+      });
+
+      test('blocks POST to a private target the same way', () async {
+        final result = await _callFetch(
+          strictEngine,
+          Uri.parse('http://192.168.1.10/api'),
+          arguments: const {'method': 'POST', 'body': '{}'},
+        );
+        expect(result['isError'], isTrue);
+        expect(_resultText(result), contains('禁止访问'));
+      });
     });
   });
 }

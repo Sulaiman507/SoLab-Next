@@ -351,7 +351,8 @@ class ApkToolchainService {
   }
 
   /// 按需下载可选引擎资源。
-  /// [url] 必须 http/https 且非私有地址（引擎侧校验）；[sha256] 可选校验。
+  /// [url] 必须 http/https 且非私有地址（引擎侧校验）；[sha256] 必填——
+  /// 为空时引擎侧直接拒绝（SHA256_REQUIRED），不再跳过完整性校验。
   static Future<ApkStructuralResult> assetDownload({
     required String url,
     required String name,
