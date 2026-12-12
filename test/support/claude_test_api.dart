@@ -17,9 +17,10 @@ import 'package:solab/core/services/api/stream/stream_chunk.dart';
 import 'package:solab/core/utils/multimodal_input_utils.dart';
 import 'collect_generation.dart';
 import 'legacy_reasoning.dart';
+import 'tls_proxy_mock.dart';
 
 /// The official endpoint, the one host Anthropic's server tools are sent to.
-const officialBaseUrl = 'http://api.anthropic.com';
+const officialBaseUrl = 'https://api.anthropic.com';
 
 /// Anywhere else: [captureClaudeExchange] points it at the fake server.
 const relayBaseUrl = 'https://relay.example.com/v1';
@@ -90,19 +91,6 @@ class FakePathProviderPlatform extends PathProviderPlatform {
 
   @override
   Future<String?> getTemporaryPath() async => '$path/tmp';
-}
-
-class ProxyHttpOverrides extends HttpOverrides {
-  ProxyHttpOverrides(this.port);
-
-  final int port;
-
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
-    client.findProxy = (_) => 'PROXY 127.0.0.1:$port';
-    return client;
-  }
 }
 
 /// A relay that ran `web_search` upstream but labelled the block `tool_use`.
@@ -278,7 +266,15 @@ Future<ClaudeExchange> captureClaudeExchange({
 }) async {
   final bodies = <Map<String, dynamic>>[];
   final paths = <String>[];
-  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  final cfg = config ?? claudeConfig();
+  final keepBaseUrl =
+      (Uri.tryParse(cfg.baseUrl)?.host ?? '') == 'api.anthropic.com';
+  // 官方端点必须走本地 TLS 模拟服务器：C-6 后 baseUrl 是 https،
+  // 明文代理接不住 CONNECT（见 tls_proxy_mock.dart）。
+  // غير الرسمي يبقى على明文 `http://127.0.0.1` كما كان.
+  final server = keepBaseUrl
+      ? await bindTlsMockServer()
+      : await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   addTearDown(() async {
     await server.close(force: true);
   });
@@ -312,9 +308,6 @@ Future<ClaudeExchange> captureClaudeExchange({
   });
 
   final serverUrl = 'http://${server.address.address}:${server.port}';
-  final cfg = config ?? claudeConfig();
-  final keepBaseUrl =
-      (Uri.tryParse(cfg.baseUrl)?.host ?? '') == 'api.anthropic.com';
 
   final chunks = <StreamChunk>[];
   Future<void> send(ProviderConfig effective) async {
@@ -357,7 +350,7 @@ Future<ClaudeExchange> captureClaudeExchange({
     await HttpOverrides.runZoned(
       () => send(cfg),
       createHttpClient: (context) =>
-          ProxyHttpOverrides(server.port).createHttpClient(context),
+          TlsMockHttpOverrides(server.port).createHttpClient(context),
     );
   } else {
     await send(cfg.copyWith(baseUrl: serverUrl));
