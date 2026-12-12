@@ -238,7 +238,7 @@ object AssetDownloader {
      * 仅 http/https；其余全部交给 UrlTargetGuard（单一事实来源）——
      * 审计 F5：旧实现只解析单个地址（InetAddress.getByName），且不拆
      * IPv4-mapped/6to4/NAT64、不拦 CGNAT/TEST-NET/192.0.0.0/24/
-     * 198.18/15、不拦 *.local/*.internal；公私混合解析只要首个是公网
+     * 198.18/15、不拦 .local / .internal 后缀；公私混合解析只要首个是公网
      * 就放行，连接却可能用上私有地址。
      */
     fun validateUrl(raw: String): String? {

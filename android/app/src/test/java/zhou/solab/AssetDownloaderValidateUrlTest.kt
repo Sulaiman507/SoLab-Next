@@ -8,7 +8,7 @@ import zhou.solab.tools.AssetDownloader
 /**
  * 审计 F5：AssetDownloader.validateUrl 必须委托给 UrlTargetGuard（单一事实
  * 来源）。旧实现只解析单个地址且不拆 IPv4-mapped/6to4/NAT64、不拦
- * CGNAT/TEST-NET/192.0.0.0/24/198.18/15、不拦 *.local/*.internal。
+ * CGNAT/TEST-NET/192.0.0.0/24/198.18/15、不拦 .local / .internal 后缀。
  *
  * 全部用字面量 IP/后缀/协议断言，不依赖 DNS。
  */
