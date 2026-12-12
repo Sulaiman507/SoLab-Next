@@ -26,9 +26,11 @@ Color _composite(Color foreground, Color background) {
   );
 }
 
-double _contrast(Color foreground, Color background) {
-  final fg = _composite(foreground, background);
-  final bg = _composite(background, const Color(0xFFFFFFFF));
+/// Contrast of [foreground] text on [background], with translucent layers
+/// composited over [surface] (the scheme surface the wash sits on).
+double _contrast(Color foreground, Color background, Color surface) {
+  final bg = _composite(background, surface);
+  final fg = _composite(foreground, bg);
   final l1 = _luminance(fg);
   final l2 = _luminance(bg);
   final hi = math.max(l1, l2);
@@ -39,8 +41,6 @@ double _contrast(Color foreground, Color background) {
 void main() {
   group('theme palette text contrast (WCAG AA, 4.5:1)', () {
     // Core opaque text roles: "onX" text on its "X" background.
-    // (inversePrimary and the translucent *Container washes are not
-    // covered here — they need their own design decision, see below.)
     final pairs = <(
       Color Function(ColorScheme),
       Color Function(ColorScheme),
@@ -61,6 +61,33 @@ void main() {
         (s) => s.inverseSurface,
         'onInverseSurface/inverseSurface',
       ),
+      // Stage 5: *Container washes (text on a translucent container) and
+      // inversePrimary (accent on the inverse surface) — same 4.5:1 bar.
+      (
+        (s) => s.onPrimaryContainer,
+        (s) => s.primaryContainer,
+        'onPrimaryContainer/primaryContainer',
+      ),
+      (
+        (s) => s.onSecondaryContainer,
+        (s) => s.secondaryContainer,
+        'onSecondaryContainer/secondaryContainer',
+      ),
+      (
+        (s) => s.onTertiaryContainer,
+        (s) => s.tertiaryContainer,
+        'onTertiaryContainer/tertiaryContainer',
+      ),
+      (
+        (s) => s.onErrorContainer,
+        (s) => s.errorContainer,
+        'onErrorContainer/errorContainer',
+      ),
+      (
+        (s) => s.inversePrimary,
+        (s) => s.inverseSurface,
+        'inversePrimary/inverseSurface',
+      ),
     ];
 
     for (final palette in ThemePalettes.all) {
@@ -71,7 +98,11 @@ void main() {
         test('${palette.id} ${entry.key}', () {
           final scheme = entry.value;
           for (final (textOf, bgOf, label) in pairs) {
-            final ratio = _contrast(textOf(scheme), bgOf(scheme));
+            final ratio = _contrast(
+              textOf(scheme),
+              bgOf(scheme),
+              scheme.surface,
+            );
             expect(
               ratio,
               greaterThanOrEqualTo(4.5),

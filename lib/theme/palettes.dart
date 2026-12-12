@@ -78,7 +78,9 @@ class ThemePalettes {
       scrim: Color(0xFF000000),
       inverseSurface: Color(0xFF121213),
       onInverseSurface: Color(0xFFF9F9F9),
-      inversePrimary: Color(0xFF4D5C92),
+      // Stage 5：浅色 inversePrimary #4D5C92 在深色 inverseSurface 上只有
+      // 2.91:1。改用浅蓝 #8EA2E8（7.56:1）；surfaceTint 不动（不是文字色）。
+      inversePrimary: Color(0xFF8EA2E8),
       surfaceTint: Color(0xFF4D5C92),
     ),
     dark: ColorScheme(
@@ -108,7 +110,9 @@ class ThemePalettes {
       scrim: Color(0xFF000000),
       inverseSurface: Color(0xFFF7F7F7),
       onInverseSurface: Color(0xFF202020),
-      inversePrimary: Color(0xFFB6C4FF),
+      // Stage 5：深色 inversePrimary #B6C4FF 在浅色 inverseSurface 上只有
+      // 1.59:1。改用深蓝 #4D5C92（6.01:1，即浅色原来的值，两边对调）。
+      inversePrimary: Color(0xFF4D5C92),
       surfaceTint: Color(0xFFB6C4FF),
     ),
   );
@@ -609,7 +613,9 @@ class ThemePalettes {
       error: Color(0xFFB3261E),
       onError: Color(0xFFFFFFFF),
       errorContainer: Color(0x1AFF0000),
-      onErrorContainer: Color(0xFFFF0000),
+      // Stage 5：浅色 onErrorContainer #FF0000 在 10% 红色洗底上只有 3.14:1，
+      // 与 error 同款加深到 #B3261E（5.13:1）。
+      onErrorContainer: Color(0xFFB3261E),
       surface: Color(0xFFF7F7F7),
       onSurface: Color(0xFF202020),
       onSurfaceVariant: Color(0xFF646464),
@@ -628,20 +634,22 @@ class ThemePalettes {
       // 4.00:1，与浅色同样加深（primary 5.43:1、error 6.54:1）。
       primary: Color(0xFF007A45),
       onPrimary: Color(0xFFFFFFFF),
-      primaryContainer: Color(0x3300B96B),
-      onPrimaryContainer: Color(0xFF003921),
+      // Stage 5：深色容器不能用浅色逻辑（半透明 tint + 深色字，在深色底上
+      // 只有 1.05:1）。改用 M3 深色口径：不透明深色容器 + 浅色字。
+      primaryContainer: Color(0xFF00513A),
+      onPrimaryContainer: Color(0xFF8FF0C0),
       secondary: Color(0xFFB4D7C6),
       onSecondary: Color(0xFF204D39),
-      secondaryContainer: Color(0x33B4D7C6),
-      onSecondaryContainer: Color(0xFF0B3A27),
+      secondaryContainer: Color(0xFF2A4A3C),
+      onSecondaryContainer: Color(0xFFB9D9C8),
       tertiary: Color(0xFFB5AFFD),
       onTertiary: Color(0xFF000000),
-      tertiaryContainer: Color(0x33B5AFFD),
-      onTertiaryContainer: Color(0xFF2D0D35),
+      tertiaryContainer: Color(0xFF3A2A6E),
+      onTertiaryContainer: Color(0xFFC9C2F7),
       error: Color(0xFFB3261E),
       onError: Color(0xFFFFFFFF),
-      errorContainer: Color(0x1AFF0000),
-      onErrorContainer: Color(0xFFFF0000),
+      errorContainer: Color(0xFF5C1512),
+      onErrorContainer: Color(0xFFFFB4AB),
       surface: Color(0xFF121213),
       onSurface: Color(0xFFF9F9F9),
       onSurfaceVariant: Color(0xFFCECECE),
@@ -651,7 +659,9 @@ class ThemePalettes {
       scrim: Color(0xFF000000),
       inverseSurface: Color(0xFFF7F7F7),
       onInverseSurface: Color(0xFF202020),
-      inversePrimary: Color(0xFF00B96B),
+      // Stage 5：深色 inversePrimary #00B96B 在浅色 inverseSurface 上只有
+      // 2.40:1，与 primary 同款加深到 #007A45（5.07:1）。
+      inversePrimary: Color(0xFF007A45),
       surfaceTint: Color(0xFF00B96B),
     ),
   );
