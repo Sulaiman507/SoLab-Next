@@ -39,6 +39,12 @@ const String _solabMcpAllowDeviceToolsKey = 'mcp_server_allow_device_tools_v1';
 const String _solabMcpAllowCalendarToolsKey =
     'mcp_server_allow_calendar_tools_v1';
 const String _solabMcpAllowApkInstallKey = 'mcp_server_allow_apk_install_v1';
+// Audit B-M2: which workspace the MCP surface runs in, chosen server-side
+// on the MCP page. Absent = the default workspace (the historical
+// behavior, zero change until the user picks another). Picking an
+// isolated workspace makes the isolation gate, forced sandbox, and
+// per-project memory tagging actually engage on the MCP surface.
+const String _solabMcpWorkspaceIdKey = 'mcp_server_workspace_id_v1';
 
 /// 与 `McpHttpServer.defaultPort` 保持一致（这里不引 import，避免环依赖）。
 const int _solabMcpDefaultPort = 8800;
@@ -135,6 +141,35 @@ extension SolabMcpSettings on SettingsProvider {
   Future<void> setMcpServerAllowApkInstall(bool v) async {
     if (mcpServerAllowApkInstall == v) return;
     await _preferences.setBool(_solabMcpAllowApkInstallKey, v);
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    notifyListeners();
+  }
+
+  /// The workspace MCP tool calls run in, by id. Null = the default
+  /// workspace (default; audit B-M2). A stale id (workspace deleted)
+  /// falls back to the default at resolution time and is surfaced on
+  /// the MCP page rather than silently kept.
+  String? get mcpServerWorkspaceId {
+    final raw = _preferences.getString(_solabMcpWorkspaceIdKey)?.trim();
+    return (raw == null || raw.isEmpty) ? null : raw;
+  }
+
+  /// Selects the MCP workspace; null (or the default workspace id)
+  /// clears the selection back to the default workspace. Takes effect
+  /// on the next MCP call — no server restart.
+  Future<void> setMcpServerWorkspaceId(String? workspaceId) async {
+    final next =
+        (workspaceId == null ||
+            workspaceId.trim().isEmpty ||
+            workspaceId.trim() == Workspace.defaultId)
+        ? null
+        : workspaceId.trim();
+    if (mcpServerWorkspaceId == next) return;
+    if (next == null) {
+      await _preferences.remove(_solabMcpWorkspaceIdKey);
+    } else {
+      await _preferences.setString(_solabMcpWorkspaceIdKey, next);
+    }
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     notifyListeners();
   }

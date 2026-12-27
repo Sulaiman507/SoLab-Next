@@ -15842,6 +15842,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mcpSensitiveToolsNote => 'Warning: "Allow device tools", "Allow calendar and reminders", and "Allow APK install" let any connected MCP client use the clipboard, location, screen time, and health summary, write calendar events and reminders, or install APKs on this device. They are off by default. Phone control is always forbidden over MCP and has no switch. Turn any of them on only for a specific need, then turn it off again.';
 
   @override
+  String get mcpWorkspaceLabel => 'MCP workspace';
+
+  @override
+  String get mcpWorkspaceNote => 'MCP tools run inside the workspace selected here. The default workspace is used until you pick another, so nothing changes until you do. Pick an isolated workspace and file/APK paths outside it are refused, and MCP memories are saved under that workspace. Switching applies to the next call, no restart needed. If the selected workspace is deleted, MCP falls back to the default workspace and a warning shows here.';
+
+  @override
+  String get mcpWorkspaceIsolatedCaption => 'Isolated: paths outside it are refused';
+
+  @override
   String mcpPortOnly(int port) {
     return 'Port $port';
   }

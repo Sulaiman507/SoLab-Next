@@ -6041,6 +6041,9 @@
   "mcpAllowCalendarTools": "允许日历和提醒",
   "mcpAllowApkInstall": "允许安装 APK",
   "mcpSensitiveToolsNote": "警告：“允许设备工具”“允许日历和提醒”和“允许安装 APK”会让任何已连接的 MCP 客户端使用剪贴板、位置、屏幕使用时间和健康摘要，写入日历事件和提醒，或在此设备上安装 APK。默认关闭。手机控制始终禁止通过 MCP 使用，且没有开关。仅在确有需要时打开，用完请关闭。",
+  "mcpWorkspaceLabel": "MCP 工作区",
+  "mcpWorkspaceNote": "MCP 工具在你在此选择的工作区内运行。默认使用默认工作区，在你选择其他工作区之前不会有任何变化。选择隔离工作区后，其外的文件/APK 路径会被拒绝，MCP 记忆也会按该工作区保存。切换在下一次调用时生效，无需重启。若所选工作区被删除，MCP 会回落到默认工作区，并在此显示警告。",
+  "mcpWorkspaceIsolatedCaption": "已隔离：其外路径会被拒绝",
   "mcpPortOnly": "端口 {port}",
   "@mcpPortOnly": {
     "placeholders": {

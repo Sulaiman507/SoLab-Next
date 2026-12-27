@@ -415,6 +415,24 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     return sensitiveCategoryAllowedResolver?.call(category) ?? false;
   }
 
+  /// Reads the server-side MCP workspace selection (main.dart injects
+  /// the live settings value); unset or null means the default
+  /// workspace — the historical behavior, zero change until the user
+  /// picks another workspace on the MCP page. Audit B-M2: MCP used to
+  /// resolve the default workspace unconditionally, and the default
+  /// workspace is never isolated, so the isolation gate could never
+  /// engage on this surface. Selecting an isolated workspace now
+  /// engages the gate, the forced sandbox, and per-project memory
+  /// tagging; a stale (deleted) selection falls back to the default
+  /// and is surfaced on the MCP page. Read live per call, so switching
+  /// the selection applies to the next call with no restart.
+  static String? Function()? workspaceIdResolver;
+
+  static String? get _selectedWorkspaceId {
+    final raw = workspaceIdResolver?.call()?.trim();
+    return (raw == null || raw.isEmpty) ? null : raw;
+  }
+
   /// English toggle name for the denial message, matching the Settings →
   /// MCP Server labels so the user can find the switch.
   static String _sensitiveToggleName(McpSensitiveCategory category) =>
@@ -1388,17 +1406,32 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   /// 同步构建读缓存。执行路径不读缓存（每次现解析，保证状态新鲜）。
   WorkspaceToolContext? _workspaceCtxCache;
   int _workspaceCtxCachedAt = 0;
+  String? _workspaceCtxCacheWorkspaceId;
   static const int _workspaceCtxTtlMs = 5000;
 
   Future<void> _refreshWorkspaceToolContextIfStale() async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    if (now - _workspaceCtxCachedAt < _workspaceCtxTtlMs) return;
+    final selectedId = _selectedWorkspaceId;
+    final selectionChanged = selectedId != _workspaceCtxCacheWorkspaceId;
+    if (!selectionChanged && now - _workspaceCtxCachedAt < _workspaceCtxTtlMs) {
+      return;
+    }
+    if (selectionChanged) {
+      // The published schemas embed the workspace family's context;
+      // a selection switch must not leave declaration and execution
+      // describing different workspaces (same reason the boundary
+      // switch clears this cache).
+      _publishedSchemaCache = null;
+    }
     try {
       _workspaceCtxCache =
-          await WorkspaceToolsService.resolveDefaultFromResolvers();
+          await WorkspaceToolsService.resolveDefaultFromResolvers(
+            workspaceId: selectedId,
+          );
     } catch (_) {
       _workspaceCtxCache = null;
     }
+    _workspaceCtxCacheWorkspaceId = selectedId;
     _workspaceCtxCachedAt = now;
   }
 
@@ -2135,19 +2168,21 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   /// 门禁（IsolatedWorkspaceGate.check，经 tryHandleToolCall）读不到隔离
   /// 标记恒放行，记忆作用域更会回落到上一次端内生成的进程级活动项目
   /// （ProjectScope.activeId），把 MCP 的补丁记忆打标/读到别的项目里。
-  /// 这里按默认工作区解析一次作用域并压进 zone（force: true，显式「MCP
-  /// 面没有别的项目」，屏蔽残留的活动项目）：
-  /// - 默认工作区在模型层永不隔离（Workspace.copyWith/fromJson 与
-  ///   WorkspaceProvider.create 三处强制 isolated=false），所以门禁在 MCP
-  ///   面仍按非隔离放行——与端内默认工作区一致。审计「解析默认工作区就能
-  ///   让门禁收紧」的方向不成立：能隔离的工作区从来不是默认工作区，而 MCP
-  ///   没有会话绑定、选不了别的工作区；不虚构「按客户端选工作区」的概念。
-  ///   门禁本身不用改：它已在 tryHandleToolCall 的咽喉里（端内与 MCP
-  ///   共用），zone 一到就读到正确的作用域。
-  /// - 记忆因此按全局处理（id 传 null，与端内默认工作区口径相同），不再
-  ///   串到上一个端内会话的项目；根则压入默认工作区根（与工作区族上下文
-  ///   同一个根），未设根时为 null——工作区族仍按原样报 workspace_not_bound，
-  ///   文件/APK 本地工具仍走原有的工作台目录回落，不因 zone 改变。
+  /// 这里按 MCP 面工作区解析一次作用域并压进 zone（force: true，显式
+  /// 「MCP 面就是这个项目」，屏蔽残留的活动项目）。
+  ///
+  /// 审计 B-M2：过去恒解析默认工作区，而默认工作区在模型层永不隔离
+  /// （Workspace.copyWith/fromJson 与 WorkspaceProvider.create 三处强制
+  /// isolated=false），门禁在 MCP 面永远收不紧。现在工作区由服务端选择器
+  /// 决定（MCP 页「MCP 工作区」，默认仍是默认工作区、零行为变化）：
+  /// - 未选定/选默认/选定已被删：与历史逐字一致——非隔离放行，记忆按全局
+  ///   处理（id 传 null），根为默认工作区根，未设根时为 null，工作区族仍
+  ///   按原样报 workspace_not_bound。
+  /// - 选定隔离工作区：id/root/isolated 都是它本人的，门禁真正拒绝越界
+  ///   路径，记忆按该项目打标；根解析失败时 isolated 保留、root 为 null，
+  ///   门禁 fail-closed，绝不静默放宽回默认工作区。
+  /// 门禁本身不用改：它已在 tryHandleToolCall 的咽喉里（端内与 MCP 共用），
+  /// zone 一到就读到正确的作用域。
   Future<String?> _runTool(
     String name,
     Map<String, dynamic> args,
@@ -2156,7 +2191,9 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     String? loopGuardKey,
   }) async {
     final project =
-        await WorkspaceToolsService.resolveDefaultProjectFromResolvers();
+        await WorkspaceToolsService.resolveDefaultProjectFromResolvers(
+          workspaceId: _selectedWorkspaceId,
+        );
     return ProjectScope.run(
       project.id,
       project.root,
@@ -2187,18 +2224,21 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     final executionArgs = detachBlutterWait
         ? <String, dynamic>{...args, 'wait': false}
         : args;
-    // 工作区/沙盒族：MCP 面无会话，用默认工作区上下文执行（与聊天面同一实现）。
-    // 用户 2026-10-06：MCP 模式必须真的能用沙盒，不是只把工具列出来。
+    // 工作区/沙盒族：MCP 面无会话，用选定工作区（默认即默认工作区）上下文
+    // 执行（与聊天面同一实现）。用户 2026-10-06：MCP 模式必须真的能用
+    // 沙盒，不是只把工具列出来。选定隔离工作区时上下文恒挂沙盒（A2）。
     if (WorkspaceToolsService.toolNames.contains(name)) {
       final workspaceCtx =
-          await WorkspaceToolsService.resolveDefaultFromResolvers();
+          await WorkspaceToolsService.resolveDefaultFromResolvers(
+            workspaceId: _selectedWorkspaceId,
+          );
       final workspaceTools = WorkspaceToolsService.sharedInstanceResolver
           ?.call();
       if (workspaceCtx == null || workspaceTools == null) {
         return _toolErrorOutput(
           'workspace_not_bound',
-          'MCP has no usable workspace: first set a default working directory in Settings → Workspace '
-              '(the workspace family needs it to resolve sandbox mounts and paths).',
+          'MCP has no usable workspace: set a working directory for the workspace selected on the MCP page '
+              '(the default workspace until you pick another; the workspace family needs it to resolve sandbox mounts and paths).',
           tool: name,
         );
       }

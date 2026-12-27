@@ -6,9 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/models/workspace.dart';
+import '../../../core/providers/workspace_provider.dart';
 import '../../../core/services/android_background.dart';
 import '../../../core/services/mcp_server/mcp_http_server.dart';
 import '../../../features/home/services/session_mode.dart';
+import '../../workspace/widgets/workspace_picker.dart';
 import '../../../features/solab_apk/services/apk_agent_policy.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -452,11 +455,71 @@ class McpHostModePage extends StatelessWidget {
                   ],
                 ),
                 IosSectionHeader(text: l10n.mcpToolPermissions),
-                // 用户 2026-10-06：MCP 可能是别的工具在调，而子代理/AI 工作流
-                // 花的是本机 App 里的模型额度——默认不允许，要显式打开。
                 SectionCard(
                   padding: EdgeInsets.zero,
                   children: [
+                    // Audit B-M2: server-side workspace selector. The
+                    // default workspace is the default selection (zero
+                    // behavior change); picking an isolated workspace
+                    // engages the isolation gate on the MCP surface.
+                    // A stale selection (workspace deleted) falls back
+                    // to the default at resolution time and is shown
+                    // here instead of being silently kept.
+                    Builder(
+                      builder: (context) {
+                        final workspaces = context
+                            .watch<WorkspaceProvider?>();
+                        final selectedId = settings.mcpServerWorkspaceId;
+                        final selected = selectedId == null
+                            ? workspaces?.byId(Workspace.defaultId)
+                            : workspaces?.byId(selectedId);
+                        final stale =
+                            selectedId != null &&
+                            workspaces != null &&
+                            selected == null;
+                        return IosNavRow(
+                          key: const ValueKey('mcp-workspace-selector'),
+                          icon: Lucide.FolderCode,
+                          label: l10n.mcpWorkspaceLabel,
+                          subtitle: stale
+                              ? l10n.workspaceFilesMissingWorkspace
+                              : selected?.name,
+                          caption: (selected?.isolated ?? false)
+                              ? l10n.mcpWorkspaceIsolatedCaption
+                              : null,
+                          trailing: Icon(
+                            Lucide.ChevronsUpDown,
+                            size: 17,
+                            color: cs.onSurfaceVariant,
+                          ),
+                          onTap: workspaces == null
+                              ? null
+                              : () async {
+                                  await workspaces.loaded;
+                                  if (!context.mounted) return;
+                                  final chosen =
+                                      await pickWorkspaceForConversation(
+                                        context,
+                                        selectedId:
+                                            selectedId ??
+                                            Workspace.defaultId,
+                                      );
+                                  if (chosen == null ||
+                                      !context.mounted) {
+                                    return;
+                                  }
+                                  await context
+                                      .read<SettingsProvider>()
+                                      .setMcpServerWorkspaceId(
+                                        chosen.isDefault ? null : chosen.id,
+                                      );
+                                },
+                        );
+                      },
+                    ),
+                    const IosRowDivider(),
+                    // 用户 2026-10-06：MCP 可能是别的工具在调，而子代理/AI 工作流
+                    // 花的是本机 App 里的模型额度——默认不允许，要显式打开。
                     FormSheetSwitchRow(
                       key: const ValueKey('mcp-allow-quota-tools'),
                       label: l10n.mcpAllowSubagents,
@@ -531,6 +594,9 @@ class McpHostModePage extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                IosSectionFooter(
+                  text: l10n.mcpWorkspaceNote,
                 ),
                 IosSectionFooter(
                   text: l10n.mcpQuotaToolsNote,

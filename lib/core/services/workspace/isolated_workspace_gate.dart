@@ -15,13 +15,12 @@ import 'project_scope.dart';
 /// 工具，**不是**完整隔离——Shell 仍可到达应用能到达的任何路径。不要对外
 /// 宣称「完全隔离」。
 ///
-/// MCP 面：每次工具调用在 [McpHttpServer._runTool] 按默认工作区解析一次作用域
-/// 并压进 zone——但默认工作区在模型层永不隔离（见 Workspace.copyWith/
-/// fromJson 与 WorkspaceProvider.create 的三处强制），所以门禁在 MCP 面恒按
-/// 非隔离放行（与端内默认工作区一致）。能隔离的工作区从来不是默认工作区，
-/// 而 MCP 没有会话绑定、选不了别的工作区；不要在这里虚构「按客户端选工作区」。
-/// zone 的实际作用在记忆面：MCP 的补丁记忆按全局处理，不再回落到上一次端内
-/// 生成的活动项目（ProjectScope.activeId）。
+/// MCP 面：每次工具调用在 [McpHttpServer._runTool] 按服务端选定的工作区
+/// 解析一次作用域并压进 zone（审计 B-M2）。未选定时是默认工作区——它在
+/// 模型层永不隔离（见 Workspace.copyWith/fromJson 与
+/// WorkspaceProvider.create 的三处强制），门禁按非隔离放行、记忆按全局
+/// 处理，与端内默认工作区一致。选定隔离工作区后门禁在此真正收紧，记忆
+/// 按该项目打标。选择是服务端设置（MCP 页），不是按客户端/会话选。
 abstract final class IsolatedWorkspaceGate {
   /// 参与门禁的文件/APK 工具（按发布名/内部名，调用方已归一到内部名）。
   /// 记忆/待办/目标/子代理/工作流/指南类工具不碰文件系统，不进门禁。

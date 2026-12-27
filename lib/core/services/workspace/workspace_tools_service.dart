@@ -158,25 +158,52 @@ class WorkspaceToolsService {
   static ExternalMountsProvider? Function()? externalMountsResolver;
   static WorkspaceToolsService? Function()? sharedInstanceResolver;
 
-  /// 无会话场景（MCP 面 / 计划任务）解析**默认工作区**上下文。
+  /// The workspace explicitly selected for the MCP surface (audit B-M2),
+  /// or null when the selection means "the default workspace": no
+  /// selection stored, the default id itself, or a stale id whose
+  /// workspace was deleted (fall back to the default; the MCP page
+  /// surfaces the stale selection instead of hiding it). A selected
+  /// workspace that still exists is returned as-is even when its root
+  /// cannot be resolved — callers then fail closed rather than silently
+  /// widening to the non-isolated default.
+  static Workspace? selectedMcpWorkspace(
+    WorkspaceProvider workspaceProvider,
+    String? workspaceId,
+  ) {
+    final id = workspaceId?.trim() ?? '';
+    if (id.isEmpty || id == Workspace.defaultId) return null;
+    return workspaceProvider.byId(id);
+  }
+
+  /// 无会话场景（MCP 面 / 计划任务）解析工作区上下文：默认落到**默认工作区**，
+  /// [workspaceId] 给出 MCP 页选定的工作区时落到它（审计 B-M2 服务端选择器）。
   ///
   /// 用户 2026-10-06：「MCP 模式连沙盒环境都找不着」——MCP 面过去既不发工作区
   /// 工具族、也没有可注入的上下文（绑定挂在会话上），沙盒在 MCP 上等于不存在。
   /// 现在无会话调用直接落到「设置里配置的默认工作区」：它按配置视为已绑定，
   /// 是否真的挂沙盒仍由工作区 envMode + 运行时状态决定（环境不可用就是不挂，
-  /// 由工具回报，不假装可用）。
+  /// 由工具回报，不假装可用）。选定隔离工作区时 [resolveSandboxed] 恒挂沙盒
+  /// （A2），工作区族的 containment 随之真正生效；未选定（null）与历史行为
+  /// 逐字一致。
   static Future<WorkspaceToolContext?> resolveDefault({
     required WorkspaceProvider workspaceProvider,
     required WorkspaceRuntimeProvider runtimeProvider,
     ExternalMountsProvider? externalMounts,
+    String? workspaceId,
   }) async {
     try {
       await workspaceProvider.loaded;
     } catch (_) {}
-    final fallbackRoot = await effectiveWorkRootResolver?.call();
-    final workspace = await workspaceProvider.defaultWorkspace(
-      hostPath: fallbackRoot,
-    );
+    final selected = selectedMcpWorkspace(workspaceProvider, workspaceId);
+    final Workspace? workspace;
+    if (selected != null) {
+      workspace = selected;
+    } else {
+      final fallbackRoot = await effectiveWorkRootResolver?.call();
+      workspace = await workspaceProvider.defaultWorkspace(
+        hostPath: fallbackRoot,
+      );
+    }
     if (workspace == null || workspace.needsRoot) return null;
     return _buildContext(
       workspace: workspace,
@@ -192,7 +219,9 @@ class WorkspaceToolsService {
   }
 
   /// [resolveDefault] 的解析器版本：MCP 面调用入口（无 context）。
-  static Future<WorkspaceToolContext?> resolveDefaultFromResolvers() async {
+  static Future<WorkspaceToolContext?> resolveDefaultFromResolvers({
+    String? workspaceId,
+  }) async {
     final workspaceProvider = workspaceProviderResolver?.call();
     final runtimeProvider = runtimeProviderResolver?.call();
     if (workspaceProvider == null || runtimeProvider == null) return null;
@@ -200,36 +229,44 @@ class WorkspaceToolsService {
       workspaceProvider: workspaceProvider,
       runtimeProvider: runtimeProvider,
       externalMounts: externalMountsResolver?.call(),
+      workspaceId: workspaceId,
     );
   }
 
-  /// 轻量解析：**默认工作区**的项目身份（MCP 面用，与 [resolveConversationProject]
+  /// 轻量解析：MCP 面工作区的项目身份（与 [resolveConversationProject]
   /// 同一口径——记忆打标/过滤、门禁根判定只需要「项目身份」，不起运行时）。
   ///
-  /// MCP 无会话绑定，能解析的唯一工作区就是默认工作区。与 [resolve] /
+  /// 未选定工作区（[workspaceId] 为 null/默认 id/已删的陈旧 id）时解析默认
+  /// 工作区，口径与历史逐字一致：id 恒为 null（默认工作区不参与记忆隔离，
+  /// 记忆按全局处理），isolated 恒为 false（模型层强制）。与 [resolve] /
   /// [resolveDefault] 的区别：默认工作区没设根（needsRoot）时不返回 null，
-  /// 只返回 `(id: null, root: null, isolated: false)`——调用方仍按全局处理，
-  /// 但绝不能把根悄悄落到应用私有目录（hostRootFor 对无根 managed 工作区会
-  /// 给出私有目录，那是 resolve 家族拒绝的口径）。
+  /// 只返回 `(id: null, root: null, isolated: false)`——绝不能把根悄悄落到
+  /// 应用私有目录（hostRootFor 对无根 managed 工作区会给出私有目录，那是
+  /// resolve 家族拒绝的口径）。
   ///
-  /// id 恒为 null：默认工作区不参与记忆隔离（与端内 tool_handler_service
-  /// 默认工作区口径相同——记忆仍按全局处理）。isolated 取工作区本身的标记；
-  /// 默认工作区在模型层恒为 false（Workspace.copyWith/fromJson 与
-  /// WorkspaceProvider.create 三处强制），所以 MCP 面的门禁读到它恒为非隔离
-  /// ——这是模型不变量的直接后果，不是本函数的选择（审计 M2 的方向因此在
-  /// MCP 面无法让门禁真正收紧，见 McpHttpServer._runTool 的注释）。
+  /// 选定非默认工作区时（审计 B-M2 服务端选择器）：id/root/isolated 都是它
+  /// 本人的——记忆按该项目打标，隔离门禁真正收紧。选定的工作区还在但根解析
+  /// 失败时保留 id 与 isolated、root 为 null：门禁 fail-closed，绝不静默
+  /// 放宽回非隔离的默认工作区。
   /// 不抛异常（后台/MCP 调用不该因为工作区解析失败而整轮失败）。
   static Future<({String? id, String? root, bool isolated})>
   resolveDefaultProject({
     required WorkspaceProvider workspaceProvider,
+    String? workspaceId,
   }) async {
     try {
       await workspaceProvider.loaded;
     } catch (_) {}
-    final fallbackRoot = await effectiveWorkRootResolver?.call();
-    final workspace = await workspaceProvider.defaultWorkspace(
-      hostPath: fallbackRoot,
-    );
+    final selected = selectedMcpWorkspace(workspaceProvider, workspaceId);
+    final Workspace? workspace;
+    if (selected != null) {
+      workspace = selected;
+    } else {
+      final fallbackRoot = await effectiveWorkRootResolver?.call();
+      workspace = await workspaceProvider.defaultWorkspace(
+        hostPath: fallbackRoot,
+      );
+    }
     if (workspace == null || workspace.needsRoot) {
       return (id: null, root: null, isolated: false);
     }
@@ -248,18 +285,25 @@ class WorkspaceToolsService {
     } catch (e) {
       debugPrint('resolveDefaultProject: host root unavailable: $e');
     }
-    return (id: null, root: root, isolated: workspace.isolated);
+    return (
+      id: workspace.isDefault ? null : workspace.id,
+      root: root,
+      isolated: workspace.isolated,
+    );
   }
 
   /// [resolveDefaultProject] 的解析器版本：MCP 面调用入口（无 context）。
   /// 解析器未注入时按「无工作区」处理（调用方仍进显式无项目 zone）。
   static Future<({String? id, String? root, bool isolated})>
-  resolveDefaultProjectFromResolvers() async {
+  resolveDefaultProjectFromResolvers({String? workspaceId}) async {
     final workspaceProvider = workspaceProviderResolver?.call();
     if (workspaceProvider == null) {
       return (id: null, root: null, isolated: false);
     }
-    return resolveDefaultProject(workspaceProvider: workspaceProvider);
+    return resolveDefaultProject(
+      workspaceProvider: workspaceProvider,
+      workspaceId: workspaceId,
+    );
   }
 
   /// 沙盒判定（审计 A2）：隔离工作区恒挂沙盒——envMode 再怎么切 direct 也

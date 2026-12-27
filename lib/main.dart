@@ -1209,6 +1209,11 @@ class MyApp extends StatelessWidget {
                       // MCP C2: sensitive tools are opt-in per category
                       // (default off), read live; phone_control (never)
                       // is denied by the server regardless.
+                      // MCP B-M2: server-side workspace selection
+                      // (default workspace until the user picks another
+                      // on the MCP page), read live per call.
+                      McpHttpServer.workspaceIdResolver =
+                          () => settings.mcpServerWorkspaceId;
                       McpHttpServer.sensitiveCategoryAllowedResolver =
                           (category) => switch (category) {
                             McpSensitiveCategory.device =>

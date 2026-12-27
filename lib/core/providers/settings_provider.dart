@@ -24,6 +24,7 @@ import '../models/backup.dart';
 import '../models/compress_context_options.dart';
 import '../models/auto_retry_options.dart';
 import '../models/provider_group.dart';
+import '../models/workspace.dart';
 
 import '../services/haptics.dart';
 import '../services/api/retry_policy.dart';

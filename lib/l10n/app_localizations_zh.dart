@@ -15062,6 +15062,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mcpSensitiveToolsNote => '警告：“允许设备工具”“允许日历和提醒”和“允许安装 APK”会让任何已连接的 MCP 客户端使用剪贴板、位置、屏幕使用时间和健康摘要，写入日历事件和提醒，或在此设备上安装 APK。默认关闭。手机控制始终禁止通过 MCP 使用，且没有开关。仅在确有需要时打开，用完请关闭。';
 
   @override
+  String get mcpWorkspaceLabel => 'MCP 工作区';
+
+  @override
+  String get mcpWorkspaceNote => 'MCP 工具在你在此选择的工作区内运行。默认使用默认工作区，在你选择其他工作区之前不会有任何变化。选择隔离工作区后，其外的文件/APK 路径会被拒绝，MCP 记忆也会按该工作区保存。切换在下一次调用时生效，无需重启。若所选工作区被删除，MCP 会回落到默认工作区，并在此显示警告。';
+
+  @override
+  String get mcpWorkspaceIsolatedCaption => '已隔离：其外路径会被拒绝';
+
+  @override
   String mcpPortOnly(int port) {
     return '端口 $port';
   }
@@ -30723,6 +30732,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mcpSensitiveToolsNote => '警告：“允许设备工具”“允许日历和提醒”和“允许安装 APK”会让任何已连接的 MCP 客户端使用剪贴板、位置、屏幕使用时间和健康摘要，写入日历事件和提醒，或在此设备上安装 APK。默认关闭。手机控制始终禁止通过 MCP 使用，且没有开关。仅在确有需要时打开，用完请关闭。';
+
+  @override
+  String get mcpWorkspaceLabel => 'MCP 工作区';
+
+  @override
+  String get mcpWorkspaceNote => 'MCP 工具在你在此选择的工作区内运行。默认使用默认工作区，在你选择其他工作区之前不会有任何变化。选择隔离工作区后，其外的文件/APK 路径会被拒绝，MCP 记忆也会按该工作区保存。切换在下一次调用时生效，无需重启。若所选工作区被删除，MCP 会回落到默认工作区，并在此显示警告。';
+
+  @override
+  String get mcpWorkspaceIsolatedCaption => '已隔离：其外路径会被拒绝';
 
   @override
   String mcpPortOnly(int port) {
@@ -46465,6 +46483,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get mcpSensitiveToolsNote => '警告：「允許裝置工具」「允許行事曆和提醒」和「允許安裝 APK」會讓任何已連接的 MCP 用戶端使用剪貼簿、位置、螢幕使用時間和健康摘要，寫入行事曆事件和提醒，或在此裝置上安裝 APK。預設關閉。手機控制始終禁止透過 MCP 使用，且沒有開關。僅在確有需要時開啟，用完請關閉。';
+
+  @override
+  String get mcpWorkspaceLabel => 'MCP 工作區';
+
+  @override
+  String get mcpWorkspaceNote => 'MCP 工具在你在此選擇的工作區內執行。預設使用預設工作區，在你選擇其他工作區之前不會有任何變化。選擇隔離工作區後，其外的檔案/APK 路徑會被拒絕，MCP 記憶也會按該工作區儲存。切換在下一次呼叫時生效，無需重新啟動。若所選工作區被刪除，MCP 會回落到預設工作區，並在此顯示警告。';
+
+  @override
+  String get mcpWorkspaceIsolatedCaption => '已隔離：其外路徑會被拒絕';
 
   @override
   String mcpPortOnly(int port) {
