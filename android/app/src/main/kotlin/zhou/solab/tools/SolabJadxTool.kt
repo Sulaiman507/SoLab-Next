@@ -236,6 +236,9 @@ object SolabJadxTool {
                         ).put("sourceDex", dexName)
                     }
                     val overLimit = wholeApk && dexTotalBytes(input) > maxWholeApkDexBytes
+                    // M-15 诊断（只留证据，不改错误码）：整包 load 的失败原因
+                    // 必须保留到最终结果里，不能吞掉后只剩 CLASS_NOT_FOUND。
+                    var wholeApkLoadError: String? = null
                     val direct = if (wholeApk && !overLimit) {
                         runCatching {
                             decompileClass(buildArgs(input, outDir, appCache), className)
@@ -243,6 +246,7 @@ object SolabJadxTool {
                             // 取消异常绝不能被当作“直接路径失败”吞掉去走降级：
                             // 直接抛，让外层转成 TASK_CANCELLED。
                             if (e is CancellationException) throw e
+                            wholeApkLoadError = loadErrorText(e)
                             null
                         }
                     } else {
@@ -264,13 +268,33 @@ object SolabJadxTool {
                                 .put("code", cls.code))
                         }
                     }
-                    // 降级：逐 dex 找类
-                    val fallback = decompileClassFromDexes(input, appCache, className)
-                    if (fallback != null) return@runCatching fallback
+                    // 降级：逐 dex 找类。M-15：结果分三态（找到 / 全部
+                    // dex 都搜过确无 / 有 dex 加载失败故不确定），证据随
+                    // diagnostics 返回；错误码保持 CLASS_NOT_FOUND 不变。
+                    val outcome = decompileClassFromDexes(input, appCache, className)
+                    if (outcome is DexClassSearchOutcome.Found) {
+                        return@runCatching outcome.result
+                    }
+                    val dexDiag = when (outcome) {
+                        is DexClassSearchOutcome.Absent -> outcome.diagnostics
+                        is DexClassSearchOutcome.Inconclusive -> outcome.diagnostics
+                        is DexClassSearchOutcome.Found -> error("unreachable")
+                    }
+                    val diag = dexDiag.copy(
+                        wholeApkAttempted = wholeApk && !overLimit,
+                        wholeApkLoadError = wholeApkLoadError,
+                        overWholeApkLimit = overLimit,
+                    )
                     err("CLASS_NOT_FOUND",
-                        "未找到类: $className（整包 load 失败后已逐 dex 降级查找仍未命中）。" +
-                            "可先用 jadx_decompile(action=list) 确认真实类名（支持 offset 分页），或 dex_search 反查",
-                        "className", className)
+                        classNotFoundMessage(className, diag),
+                        "className", className,
+                        "dexesSearched" to diag.dexesSearched,
+                        "dexesFailed" to diag.dexesFailed,
+                        "firstLoadError" to diag.firstLoadError,
+                        "searchConclusive" to diag.conclusive,
+                        "wholeApkLoadAttempted" to diag.wholeApkAttempted,
+                        "wholeApkLoadError" to diag.wholeApkLoadError,
+                        "overWholeApkLimit" to diag.overWholeApkLimit)
                 }
 
                 else -> { // save
@@ -284,23 +308,43 @@ object SolabJadxTool {
                                 "或用 action=class 只反编译目标类。", "path", inputPath)
                     }
                     val baseName = safeArtifactName(input.nameWithoutExtension, "jadx")
-                    val outDir = File(outputRoot(context, args, "output/jadx"), baseName).apply {
-                        if (exists()) deleteRecursively()
-                        mkdirs()
-                    }
-                    JadxDecompiler(buildArgs(input, outDir, appCache)).use { jadx ->
-                        // load/save 都是分钟级闭库调用，前后各查一次。
-                        TaskCancel.check()
-                        jadx.load()
-                        TaskCancel.check()
-                        val total = jadx.classes.size
-                        TaskCancel.check()
-                        jadx.save()
+                    // M-16 全保护：先写同级临时目录，全部成功后才原子换名
+                    // 发布；失败/取消只清临时目录，上一份完整产物原样保留
+                    // （旧实现 save 一开始就删旧产物，失败即两头落空）。
+                    val outputParent = outputRoot(context, args, "output/jadx")
+                    recoverSaveOutput(outputParent, baseName)
+                    val outDir = File(outputParent, baseName)
+                    val tempDir = File(
+                        outputParent,
+                        ".jadx-save-tmp-$baseName-${System.nanoTime()}",
+                    )
+                    try {
+                        check(tempDir.mkdirs() || tempDir.isDirectory) {
+                            "无法创建 jadx 临时输出目录: ${tempDir.absolutePath}"
+                        }
+                        val total = JadxDecompiler(
+                            buildArgs(input, tempDir, appCache),
+                        ).use { jadx ->
+                            // load/save 都是分钟级闭库调用，前后各查一次。
+                            TaskCancel.check()
+                            jadx.load()
+                            TaskCancel.check()
+                            val count = jadx.classes.size
+                            TaskCancel.check()
+                            jadx.save()
+                            count
+                        }
+                        publishSaveOutput(tempDir, outDir)
                         ok(JSONObject()
                             .put("action", "save")
                             .put("outputDir", outDir.absolutePath)
                             .put("totalClasses", total)
                             .put("hint", "反编译源码已导出到 outputDir,可用文件工具读取具体 .java 文件"))
+                    } finally {
+                        // 发布成功后 tempDir 已被换名走，这里只清失败残件。
+                        runCatching {
+                            if (tempDir.exists()) tempDir.deleteRecursively()
+                        }
                     }
                 }
             }
@@ -308,8 +352,10 @@ object SolabJadxTool {
             // 取消异常绝不能被下面的通用处理转成 JADX_FAILED：直接抛，
             // 由 runAsync 转成 TASK_CANCELLED 结构化错误。
             if (e is CancellationException) throw e
-            // save 半途失败会留下不完整的 jadx-out 目录，清掉防止后续误读残件
-            runCatching { File(outputRoot(context, args, "output/jadx"), safeArtifactName(input.nameWithoutExtension, "jadx")).deleteRecursively() }
+            // M-16：失败绝不删已有 save 产物。list/class 失败与 save
+            // 产物无关；save 本身写临时目录、成功才换名发布，失败残件
+            // 已在 save 分支的 finally 清理（旧实现在此无条件删产物
+            // 目录，任何 action 失败都会毁掉上一份完整导出）。
             val causeChain = generateSequence<Throwable>(e) { it.cause }
             val oom = e is OutOfMemoryError || causeChain.any { it is OutOfMemoryError }
             if (oom) {
@@ -332,12 +378,15 @@ object SolabJadxTool {
                 }
                 val code = if (initFailure) "JADX_LIMIT" else "JADX_FAILED"
                 val wholeApk = input.extension.equals("apk", true)
-                val workaround = if (wholeApk)
-                    "整包加载触发 jadx 内部初始化失败（App 进程限制，非 APK 损坏）。按需精准反编译：" +
-                        "① dex_search/class_outline/dex_xref 定位目标类所在 dex → ② 对目标类 jadx action=class 精准反编译；" +
-                        "仅确需全量源码时才使用 save。勿逐个全量反编译（Flutter 包业务逻辑在 libapp.so，dex 里主要是广告 SDK/原生层）。"
-                else
-                    "可尝试 action=class 只反编译目标类。"
+                // M-02：workaround 文案必须与分类一致——旧实现只看
+                // wholeApk，JADX_FAILED 也宣称“初始化失败、非 APK
+                // 损坏”；类已污染时还引导去走同样会失败的逐 dex 降级。
+                // 只改文案，错误码与分类逻辑不变。
+                val workaround = jadxFailureWorkaround(
+                    wholeApk = wholeApk,
+                    initFailure = initFailure,
+                    poisonedClass = causeChain.any { it is NoClassDefFoundError },
+                )
                 err(code, "jadx 反编译失败: ${e.message ?: e.javaClass.simpleName}。根因链(Caused by): $causeText（最内层: ${rootCause.javaClass.name}）。$workaround", "path", inputPath)
             }
         }
@@ -377,20 +426,179 @@ object SolabJadxTool {
         }
     }
 
-    /**
-     * 整包 load 失败后的降级路径：逐个提取 classesN.dex 到临时文件，
-     * 对每个 dex 单独 load 找目标类（单 dex 负载小，可绕过整包 OOM/初始化失败）。
-     * 返回 null 表示所有 dex 都没找到（或全部 load 失败）。
-     * 取消时直接抛 CancellationException（循环即停），绝不返回 null 让
-     * 调用方误报 CLASS_NOT_FOUND。internal 而非 private：单测直接验证
-     * 循环在取消时停下（同上）。
-     */
-    internal fun decompileClassFromDexes(input: File, appCache: File, className: String): JSONObject? {
+    // M-15 诊断证据：逐 dex 查找到底搜了几个、失败几个、首个失败原因。
+    // 只作 diagnostics 字段与文案依据，不参与任何错误码映射。
+    internal data class JadxSearchDiagnostics(
+        val dexesSearched: Int = 0,
+        val dexesFailed: Int = 0,
+        val firstLoadError: String? = null,
+        val wholeApkAttempted: Boolean = false,
+        val wholeApkLoadError: String? = null,
+        val overWholeApkLimit: Boolean = false,
+    ) {
+        // 至少搜过一个 dex 且无一失败，才敢断言“类不存在”；
+        // 一个 dex 都没搜到（无 classes*.dex 或全部失败）同样不确定。
+        val conclusive: Boolean
+            get() = dexesSearched > 0 && dexesFailed == 0
+    }
+
+    // M-15 三态分离：找到 / 全部 dex 搜过确无 / 有 dex 加载失败故
+    // 不确定。旧实现用 JSONObject? 把后两态压成同一个 null，调用方
+    // 无从分辨，只能一律宣称“降级查找仍未命中”。
+    internal sealed class DexClassSearchOutcome {
+        data class Found(val result: JSONObject) : DexClassSearchOutcome()
+        data class Absent(
+            val diagnostics: JadxSearchDiagnostics,
+        ) : DexClassSearchOutcome()
+        data class Inconclusive(
+            val diagnostics: JadxSearchDiagnostics,
+        ) : DexClassSearchOutcome()
+    }
+
+    internal fun loadErrorText(e: Throwable): String =
+        "${e.javaClass.name}: ${e.message ?: ""}".take(300)
+
+    // M-15 文案：按证据说话。超限时没尝试过整包 load 就不能宣称
+    // “整包 load 失败”；有 dex 加载失败时必须明说结果不确定。
+    internal fun classNotFoundMessage(
+        className: String,
+        diag: JadxSearchDiagnostics,
+    ): String {
+        val suffix = "可先用 jadx_decompile(action=list) 确认真实类名" +
+            "（支持 offset 分页），或 dex_search 反查"
+        return when {
+            diag.dexesFailed > 0 ->
+                "未找到类: $className，但结果不确定：逐 dex 查找中 " +
+                    "${diag.dexesFailed} 个 dex 加载失败（成功搜索 " +
+                    "${diag.dexesSearched} 个），目标类可能位于加载失败的 " +
+                    "dex 中。首个加载错误: ${diag.firstLoadError ?: "未知"}。" +
+                    suffix
+            diag.dexesSearched == 0 ->
+                "未找到类: $className，但结果不确定：APK 中未发现可搜索的 " +
+                    "classes*.dex，未能搜索任何 dex。" + suffix
+            diag.overWholeApkLimit ->
+                "未找到类: $className（dex 总量超过整包上限，未尝试整包 " +
+                    "load；已逐 dex 查找，全部 ${diag.dexesSearched} 个 " +
+                    "dex 均已搜索仍未命中）。" + suffix
+            diag.wholeApkLoadError != null ->
+                "未找到类: $className（整包 load 失败后已逐 dex 降级查找，" +
+                    "全部 ${diag.dexesSearched} 个 dex 均已搜索仍未命中）。" +
+                    "整包加载错误: ${diag.wholeApkLoadError}。" + suffix
+            else ->
+                "未找到类: $className（已逐 dex 查找，全部 " +
+                    "${diag.dexesSearched} 个 dex 均已搜索仍未命中）。" + suffix
+        }
+    }
+
+    // M-02 文案（纯函数，单测直测三分支）：与分类标志同源。
+    // 类已污染（NoClassDefFoundError）时逐 dex 降级复用同一批类，
+    // 引导降级是死路，唯一出路是重启 App；未分类失败不许宣称
+    // “初始化失败、非 APK 损坏”，根因链才是证据。
+    internal fun jadxFailureWorkaround(
+        wholeApk: Boolean,
+        initFailure: Boolean,
+        poisonedClass: Boolean,
+    ): String = when {
+        poisonedClass ->
+            "jadx 类已因先前初始化失败被污染（NoClassDefFoundError）：" +
+                "同一进程内 action=class 逐 dex 降级复用同一批类，同样会" +
+                "失败，请重启 App 后再试；重启前可用 dex_search / " +
+                "dex_class_outline / smali_read 直接读字节码。"
+        initFailure && wholeApk ->
+            "整包加载触发 jadx 内部初始化失败（App 进程限制，非 APK 损坏）。按需精准反编译：" +
+                "① dex_search/class_outline/dex_xref 定位目标类所在 dex → ② 对目标类 jadx action=class 精准反编译；" +
+                "仅确需全量源码时才使用 save。勿逐个全量反编译（Flutter 包业务逻辑在 libapp.so，dex 里主要是广告 SDK/原生层）。"
+        initFailure ->
+            "jadx 内部初始化失败（App 进程限制）。可尝试 action=class " +
+                "只反编译目标类；若持续失败请重启 App。"
+        wholeApk ->
+            "失败原因未归类为初始化限制，不能断定 APK 是否损坏——以上根因链" +
+                "即现有证据。action=class 逐 dex 查找可作诊断探针（先用 " +
+                "dex_search/class_outline 定位目标类所在 dex 再精准反编译），" +
+                "但不保证成功；也可先用 dex_search / dex_class_outline / " +
+                "smali_read 直接读字节码确认 dex 本身可读。"
+        else ->
+            "失败原因未归类为初始化限制，不能断定输入是否损坏——以上根因链" +
+                "即现有证据。可尝试 action=class 只反编译目标类，但不保证成功。"
+    }
+
+    // M-16 发布：临时目录与产物同级，换名是同一文件系统内的原子操作。
+    // 旧产物先换名成备份，新产物就位后才删备份；中途失败把备份换回，
+    // 任何一步失败都不会出现“旧的没了、新的不完整”。
+    internal fun publishSaveOutput(tempDir: File, finalDir: File) {
+        check(tempDir.isDirectory) {
+            "jadx 临时输出目录不存在: ${tempDir.absolutePath}"
+        }
+        val parent = finalDir.parentFile
+            ?: error("jadx 输出目录无父目录: ${finalDir.absolutePath}")
+        val backup = File(
+            parent,
+            ".jadx-save-backup-${finalDir.name}-${System.nanoTime()}",
+        )
+        var movedOld = false
+        try {
+            if (finalDir.exists()) {
+                check(finalDir.renameTo(backup)) {
+                    "无法暂存旧 jadx 产物: ${finalDir.absolutePath}"
+                }
+                movedOld = true
+            }
+            check(tempDir.renameTo(finalDir)) {
+                "无法发布 jadx 产物: ${finalDir.absolutePath}"
+            }
+            if (movedOld) runCatching { backup.deleteRecursively() }
+        } catch (e: Throwable) {
+            if (movedOld && !finalDir.exists() && backup.exists()) {
+                runCatching { backup.renameTo(finalDir) }
+            }
+            throw e
+        }
+    }
+
+    // M-16 恢复：save 开始前收拾上次崩溃/被杀留下的残件。产物目录
+    // 缺失而备份还在，说明上次死在换名中途——先把备份恢复成产物，
+    // 再清临时目录与多余备份，绝不让恢复动作本身毁掉唯一一份。
+    internal fun recoverSaveOutput(outputParent: File, baseName: String) {
+        outputParent.mkdirs()
+        val finalDir = File(outputParent, baseName)
+        val backups = outputParent.listFiles()
+            ?.filter { it.name.startsWith(".jadx-save-backup-$baseName-") }
+            ?.sortedByDescending { it.lastModified() }
+            .orEmpty()
+        if (!finalDir.exists() && backups.isNotEmpty()) {
+            runCatching { backups.first().renameTo(finalDir) }
+        }
+        if (finalDir.exists()) {
+            backups.forEach { runCatching { it.deleteRecursively() } }
+        }
+        outputParent.listFiles()
+            ?.filter { it.name.startsWith(".jadx-save-tmp-$baseName-") }
+            ?.forEach { runCatching { it.deleteRecursively() } }
+    }
+
+    // 整包 load 失败后的降级路径：逐个提取 classesN.dex 到临时文件，
+    // 对每个 dex 单独 load 找目标类（单 dex 负载小，可绕过整包
+    // OOM/初始化失败）。M-15：返回三态结果并保留每个 dex 的成败
+    // 证据，不再把“加载失败”与“确无此类”压成同一个 null。
+    // 取消时直接抛 CancellationException（循环即停）。internal 而非
+    // private：单测直接验证取消与诊断（同 decompileClass 先例）。
+    internal fun decompileClassFromDexes(
+        input: File,
+        appCache: File,
+        className: String,
+    ): DexClassSearchOutcome {
         val dexDir = File(appCache, "jadx-dex-fallback/${input.nameWithoutExtension}").apply {
             deleteRecursively()
             mkdirs()
         }
-        return try {
+        var searched = 0
+        var failed = 0
+        var firstLoadError: String? = null
+        fun noteFailure(e: Throwable) {
+            failed++
+            if (firstLoadError == null) firstLoadError = loadErrorText(e)
+        }
+        try {
             ApkZipCache.shared.withZip(input) { zip ->
                 val dexEntries = zip.entries().asSequence()
                     .filter { !it.isDirectory && it.name.matches(Regex("classes\\d*\\.dex", RegexOption.IGNORE_CASE)) }
@@ -400,28 +608,54 @@ object SolabJadxTool {
                     // 每个 dex 前查一次：取消时立即停，不继续下一个 dex。
                     TaskCancel.check()
                     val dexFile = File(dexDir, entry.name)
-                    zip.getInputStream(entry).use { ins -> dexFile.outputStream().use { ins.copyTo(it) } }
                     val result = runCatching {
+                        zip.getInputStream(entry).use { ins ->
+                            dexFile.outputStream().use { ins.copyTo(it) }
+                        }
                         decompileClass(
                             buildArgs(dexFile, dexDir, appCache),
                             className,
                         )
                     }.getOrElse { e ->
                         // 取消异常绝不能被当作“这个 dex 没找到类”吞掉继续：
-                        // 直接抛，循环即停。
+                        // 直接抛，循环即停。其余失败留证据后继续下一个。
                         if (e is CancellationException) throw e
+                        noteFailure(e)
                         null
-                    }
-                    if (result != null && result.optBoolean("ok", false)) {
-                        return result.put("sourceDex", entry.name)
-                            .put("note", "整包 load 失败，已自动降级为逐 dex 反编译（源自 $entry，第 ${index + 1}/${dexEntries.size} 个）")
+                    } ?: continue
+                    when {
+                        result.optBoolean("ok", false) ->
+                            return DexClassSearchOutcome.Found(
+                                result.put("sourceDex", entry.name)
+                                    .put(
+                                        "note",
+                                        "已逐 dex 反编译" +
+                                            "（源自 $entry，第 ${index + 1}/" +
+                                            "${dexEntries.size} 个）",
+                                    ),
+                            )
+                        result.optJSONObject("error")?.optString("code") ==
+                            "CLASS_NOT_FOUND" -> searched++
+                        else -> noteFailure(
+                            IllegalStateException(
+                                result.optString("message", "未知 jadx 错误"),
+                            ),
+                        )
                     }
                 }
             }
-            null
         } finally {
             runCatching { dexDir.deleteRecursively() }
         }
+        val diag = JadxSearchDiagnostics(
+            dexesSearched = searched,
+            dexesFailed = failed,
+            firstLoadError = firstLoadError,
+        )
+        return if (diag.conclusive) {
+            DexClassSearchOutcome.Absent(diag)
+        } else {
+            DexClassSearchOutcome.Inconclusive(diag)
+        }
     }
 }
-
