@@ -185,4 +185,36 @@ void main() {
     final line = ContextLogger.encodeSnapshotForLog(snapshot);
     expect(line, isNot(contains('straddleSECRET')));
   });
+
+  test('segment meta is redacted and capped (B1)', () {
+    final snapshot = ContextLogSnapshot(
+      timestamp: DateTime(2026, 1, 1),
+      conversationId: 'c-meta',
+      assistantName: 'A',
+      provider: 'p',
+      model: 'm',
+      totalTokens: 1,
+      messages: [
+        ContextLogMessage(
+          role: 'tool',
+          segments: [
+            ContextSegment(
+              source: ContextSource.toolResult,
+              text: 'ok',
+              tokens: 1,
+              meta: {
+                'apiKey': 'metaSECRETvalue123456',
+                'nested': {'authorization': 'Bearer metaBearerSECRET123'},
+                'count': 3,
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+    final line = ContextLogger.encodeSnapshotForLog(snapshot);
+    expect(line, isNot(contains('metaSECRETvalue123456')));
+    expect(line, isNot(contains('metaBearerSECRET123')));
+    expect(jsonDecode(line), isA<Map<String, dynamic>>());
+  });
 }

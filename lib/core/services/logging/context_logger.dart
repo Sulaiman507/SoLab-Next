@@ -119,6 +119,19 @@ class ContextLogger {
     return _truncate(redacted, cap, text.length);
   }
 
+  // Meta values are bare strings: the key is the only signal that a
+  // value is a secret (a bare token has no known prefix to match).
+  static final RegExp _sensitiveMetaKeyRe = RegExp(
+    r'(key|token|secret|password|auth|credential|signature|session|cookie)',
+    caseSensitive: false,
+  );
+
+  static bool _isSensitiveMetaKey(String key) =>
+      _sensitiveMetaKeyRe.hasMatch(key);
+
+  static String _maskMetaValue(Object? value) =>
+      '***(len=${value.toString().length})';
+
   static Object? _redactMetaValue(Object? value, int depth) {
     if (value == null || value is num || value is bool) return value;
     if (value is String) return _redactAndCap(value, 512);
@@ -131,10 +144,12 @@ class ContextLogger {
     if (value is Map) {
       return {
         for (final entry in value.entries.take(16))
-          _redactAndCap(entry.key.toString(), 128): _redactMetaValue(
-            entry.value,
-            depth + 1,
-          ),
+          _redactAndCap(
+            entry.key.toString(),
+            128,
+          ): _isSensitiveMetaKey(entry.key.toString())
+              ? _maskMetaValue(entry.value)
+              : _redactMetaValue(entry.value, depth + 1),
       };
     }
     return _redactAndCap(value.toString(), 512);
