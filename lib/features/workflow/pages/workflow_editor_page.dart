@@ -1016,6 +1016,11 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
         definition: definition,
         input: input,
         control: _runControl,
+        // C-7: editor cap is larger than the 10-minute tool-path cap —
+        // the user is present with a stop button and may debug a long
+        // graph — but still bounded so a forgotten run cannot churn for
+        // hours behind delay/HTTP/AI nodes.
+        maxDuration: const Duration(minutes: 60),
         l10n: l10n,
         onLog: (entry) {
           // 每个节点**一行**：完成记录就地替换它的 running 记录。

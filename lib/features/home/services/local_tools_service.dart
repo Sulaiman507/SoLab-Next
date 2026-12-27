@@ -258,7 +258,8 @@ class LocalToolsService {
 
   /// 工作流工具（run_workflow）。引擎调用口同样由应用层在
   /// ToolHandlerService.buildToolDefinitions 里注册（那里才有 provider/model）。
-  static final WorkflowToolsHandler workflowHandler = WorkflowToolsHandler();
+  static final WorkflowToolsHandler workflowHandler =
+      WorkflowToolsHandler.instance;
   static final WorkflowToolsHandler _workflowHandler = workflowHandler;
 
   static final Map<String, ToolHandler>

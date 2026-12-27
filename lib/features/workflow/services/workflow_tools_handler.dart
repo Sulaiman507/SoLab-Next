@@ -15,9 +15,46 @@ import 'workflow_store.dart';
 /// 本来就不需要外部能力，照跑；只有 `ai_generate` 会在执行点报缺模型调用口
 /// （纯 MCP 会话就是这种情形，见 [_LocalOnlyWorkflowHost]）。
 class WorkflowToolsHandler {
-  WorkflowToolsHandler({WorkflowStore? store}) : _store = store ?? WorkflowStore();
+  WorkflowToolsHandler({WorkflowStore? store})
+    : _store = store ?? WorkflowStore();
+
+  /// Process-wide handler the tool surface actually runs through, so the
+  /// chat stop path can reach in-flight runs (see [cancelForConversation])
+  /// without importing the whole local-tools service.
+  static final WorkflowToolsHandler instance = WorkflowToolsHandler();
+
+  /// C-7: total wall-clock cap for tool-launched runs (agent / MCP).
+  /// Nobody is watching these runs with a stop button in hand, and the
+  /// MCP caller already times out at 5 minutes — without a cap the
+  /// engine kept running detached for hours (delay nodes alone allow
+  /// 300 s each). 10 minutes bounds the detached tail while leaving
+  /// room for a few AI/HTTP nodes. The editor path uses a larger cap:
+  /// the user is present, has a stop button, and may legitimately debug
+  /// a long graph.
+  static const Duration toolPathMaxDuration = Duration(minutes: 10);
 
   final WorkflowStore _store;
+
+  /// C-7: in-flight runs by conversation, so the conversation stop
+  /// button can cancel a tool-launched workflow the same way it already
+  /// cancels sub-agents. Previously handle() passed no control at all,
+  /// so stop never reached these runs.
+  final Map<String, Set<WorkflowRunControl>> _activeControls =
+      <String, Set<WorkflowRunControl>>{};
+
+  /// Cancel every in-flight tool-launched workflow in [conversationId].
+  /// Returns how many runs were signalled. MCP-scope runs have no chat
+  /// stop button; they are bounded by [toolPathMaxDuration] instead.
+  int cancelForConversation(String? conversationId) {
+    final key = conversationId?.trim() ?? '';
+    if (key.isEmpty) return 0;
+    final controls = _activeControls[key];
+    if (controls == null || controls.isEmpty) return 0;
+    for (final control in controls) {
+      control.cancel();
+    }
+    return controls.length;
+  }
 
   /// 会话级 host 的容量上限：超出丢最旧（Map 保有插入序）。
   static const int _maxHosts = 8;
@@ -60,6 +97,7 @@ class WorkflowToolsHandler {
   Future<String> handle(
     Map<String, dynamic> args, {
     required String? conversationId,
+    Duration maxDuration = toolPathMaxDuration,
   }) async {
     final key = (args['workflow'] ?? args['id'] ?? args['name'] ?? '')
         .toString()
@@ -67,7 +105,9 @@ class WorkflowToolsHandler {
     // 2026-10-03 单开关：清单与执行都只看**开着**的条目；关掉的写到
     // disabledWorkflows 里，模型知道「有这条但被用户关了」而不是查无此流。
     final allFlows = await _store.all();
-    final flows = allFlows.where((flow) => flow.enabled).toList(growable: false);
+    final flows = allFlows
+        .where((flow) => flow.enabled)
+        .toList(growable: false);
     if (key.isEmpty) {
       // 不带参数 = 列清单（模型先看一眼有哪些可用，再决定跑哪条）。
       return jsonEncode(<String, dynamic>{
@@ -85,9 +125,9 @@ class WorkflowToolsHandler {
         if (flows.isEmpty)
           'emptyCatalogNote':
               'No workflows are enabled right now (built-in templates were removed; '
-                  'users generate workflows with AI on the "Workflows" page and enable them one by one). '
-                  'To save a routine flow, guide the user to generate it on the workflow page; '
-                  'the caller should continue with its regular capabilities for this call.',
+              'users generate workflows with AI on the "Workflows" page and enable them one by one). '
+              'To save a routine flow, guide the user to generate it on the workflow page; '
+              'the caller should continue with its regular capabilities for this call.',
         'note':
             'Pass workflow (id or exact name) with optional input to run one of them.',
       });
@@ -122,11 +162,37 @@ class WorkflowToolsHandler {
     }
     final registered = hostFor(conversationId);
     final input = (args['input'] ?? args['text'] ?? '').toString();
+    // C-7: wire a run control (registered for the conversation stop
+    // button) and the tool-path wall-clock cap into every tool-launched
+    // run. Registration is removed in finally so a settled run can never
+    // be cancelled retroactively or leak into the map.
+    final control = WorkflowRunControl();
+    final controlKey = conversationId?.trim() ?? '';
+    if (controlKey.isNotEmpty) {
+      (_activeControls[controlKey] ??= <WorkflowRunControl>{}).add(control);
+    }
     // 没有注册口也照跑：不需要外部能力的节点引擎自己就能执行完，AI 节点到
     // 执行点才如实报「缺模型调用口」。
-    final result = await WorkflowEngine(
-      host: registered ?? const _LocalOnlyWorkflowHost(),
-    ).run(definition: flow, input: input);
+    final WorkflowRunResult result;
+    try {
+      result =
+          await WorkflowEngine(
+            host: registered ?? const _LocalOnlyWorkflowHost(),
+          ).run(
+            definition: flow,
+            input: input,
+            control: control,
+            maxDuration: maxDuration,
+          );
+    } finally {
+      if (controlKey.isNotEmpty) {
+        final controls = _activeControls[controlKey];
+        controls?.remove(control);
+        if (controls != null && controls.isEmpty) {
+          _activeControls.remove(controlKey);
+        }
+      }
+    }
     // 缺模型调用口导致的失败仍回原来的错误码（语义不变），引擎原文放进
     // message：兜底改变的是「还能跑什么」，不是「错误码叫什么」。
     final seamMissing =
@@ -146,13 +212,15 @@ class WorkflowToolsHandler {
           for (final id in result.skipped)
             <String, dynamic>{
               'id': id,
-              'name': <String, String>{
-                for (final node in flow.nodes) node.id: node.name,
-              }[id] ??
+              'name':
+                  <String, String>{
+                    for (final node in flow.nodes) node.id: node.name,
+                  }[id] ??
                   id,
             },
         ],
       if (result.cancelled) 'cancelled': true,
+      if (result.timedOut) 'timedOut': true,
       if (result.issues.isNotEmpty)
         'warnings': <Map<String, dynamic>>[
           for (final issue in result.issues)

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +182,56 @@ void main() {
       'workflow_engine_unavailable',
       reason: '别的会话不该偷用 c1 的模型',
     );
+  });
+
+
+  WorkflowDefinition delayFlow() => WorkflowDefinition(
+        id: 'wf-delay',
+        name: '延迟流',
+        nodes: <WorkflowNode>[
+          node('s', WorkflowNodeType.start),
+          node('d', WorkflowNodeType.delay,
+              config: <String, dynamic>{'seconds': '5'}),
+          node('o', WorkflowNodeType.output),
+        ],
+        edges: <WorkflowEdge>[edge('s', 'd'), edge('d', 'o')],
+      );
+
+  test('C-7: tool path wall-clock cap surfaces timedOut', () async {
+    final store = WorkflowStore();
+    await store.save(delayFlow());
+    final handler = WorkflowToolsHandler(store: store);
+    final payload = jsonDecode(
+      await handler.handle(
+        <String, dynamic>{'workflow': '延迟流'},
+        conversationId: 'c1',
+        maxDuration: const Duration(milliseconds: 200),
+      ),
+    ) as Map<String, dynamic>;
+    expect(payload['ok'], isFalse);
+    expect(payload['timedOut'], isTrue);
+    expect(WorkflowToolsHandler.toolPathMaxDuration,
+        const Duration(minutes: 10));
+  });
+
+  test('C-7: cancelForConversation stops a tool-launched workflow',
+      () async {
+    final store = WorkflowStore();
+    await store.save(delayFlow());
+    final handler = WorkflowToolsHandler(store: store);
+    final running = handler.handle(
+      <String, dynamic>{'workflow': '延迟流'},
+      conversationId: 'c1',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(handler.cancelForConversation('other'), 0);
+    expect(handler.cancelForConversation('c1'), 1);
+    final payload =
+        jsonDecode(await running) as Map<String, dynamic>;
+    expect(payload['ok'], isFalse);
+    expect(payload['cancelled'], isTrue);
+    // Registry cleaned up after the run settles.
+    expect(handler.cancelForConversation('c1'), 0);
   });
 
   test('失败时 trail 逐节点带错误，并如实报 skipped', () async {

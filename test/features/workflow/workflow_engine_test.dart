@@ -620,6 +620,67 @@ void main() {
     }
   });
 
+
+  test('C-7: maxDuration caps total wall clock; downstream never runs',
+      () async {
+    final flow = WorkflowDefinition(
+      id: 'w',
+      name: 'w',
+      nodes: <WorkflowNode>[
+        node('s', WorkflowNodeType.start),
+        node('d', WorkflowNodeType.delay,
+            config: <String, dynamic>{'seconds': '5'}),
+        node('after', WorkflowNodeType.text,
+            config: <String, dynamic>{'text': '不该执行'}),
+      ],
+      edges: <WorkflowEdge>[edge('s', 'd'), edge('d', 'after')],
+    );
+    final watch = Stopwatch()..start();
+    final result = await WorkflowEngine(host: _FakeHost()).run(
+      definition: flow,
+      maxDuration: const Duration(milliseconds: 200),
+    );
+    watch.stop();
+    expect(result.ok, isFalse);
+    expect(result.timedOut, isTrue);
+    expect(result.cancelled, isFalse);
+    expect(result.error, contains('200'));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(result.logs.map((e) => e.nodeId), isNot(contains('after')));
+    expect(result.skipped, contains('after'));
+  });
+
+  test('C-7: HTTP send() itself is inside the timeout (hung connect)',
+      () async {
+    final flow = WorkflowDefinition(
+      id: 'w',
+      name: 'w',
+      nodes: <WorkflowNode>[
+        node('s', WorkflowNodeType.start),
+        node('h', WorkflowNodeType.httpRequest,
+            config: <String, dynamic>{
+              'url': 'https://example.com/x',
+              'method': 'GET',
+            }),
+      ],
+      edges: <WorkflowEdge>[edge('s', 'h')],
+    );
+    final watch = Stopwatch()..start();
+    final result = await HttpOverrides.runZoned(
+      () => WorkflowEngine(
+        host: _FakeHost(),
+        hostResolver: (_) async =>
+            <InternetAddress>[InternetAddress('93.184.216.34')],
+        httpTimeout: const Duration(milliseconds: 200),
+      ).run(definition: flow),
+      createHttpClient: (_) => _HungHttpClient(),
+    );
+    watch.stop();
+    expect(result.ok, isFalse);
+    expect(result.error, contains('TimeoutException'));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+  });
+
   test('变量替换：未命中的引用变空串', () {
     expect(interpolate('a{{nope}}b', const <String, String>{}), 'ab');
     expect(
@@ -734,6 +795,45 @@ class _FakeHttpResponse extends Stream<List<int>>
 class _FakeHttpHeaders implements HttpHeaders {
   @override
   void forEach(void Function(String name, List<String> values) action) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.isSetter || invocation.isMethod) return null;
+    return super.noSuchMethod(invocation);
+  }
+}
+
+/// HTTP client whose request close() (i.e. connect + send headers) never
+/// completes: the pre-C-7 code awaited request.send() outside the timeout,
+/// so this hung the node forever.
+class _HungHttpClient implements HttpClient {
+  @override
+  Future<HttpClientRequest> openUrl(String method, Uri url) async =>
+      _HungHttpRequest();
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _HungHttpRequest implements HttpClientRequest {
+  @override
+  HttpHeaders get headers => _FakeHttpHeaders();
+
+  @override
+  List<Cookie> get cookies => const <Cookie>[];
+
+  @override
+  Future<void> addStream(Stream<List<int>> stream) => stream.drain<void>();
+
+  @override
+  void add(List<int> data) {}
+
+  @override
+  Future<HttpClientResponse> close() =>
+      Completer<HttpClientResponse>().future;
 
   @override
   dynamic noSuchMethod(Invocation invocation) {

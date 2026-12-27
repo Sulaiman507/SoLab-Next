@@ -30,7 +30,15 @@ import 'workflow_validation.dart';
 /// 带序号的列表透传，**子图重复执行**仍未做——它需要「循环体」这个结构概念，
 /// 不是当前定义模型能表达的。
 class WorkflowEngine {
-  WorkflowEngine({required this.host, this.hostResolver});
+  WorkflowEngine({
+    required this.host,
+    this.hostResolver,
+    this.httpTimeout = const Duration(seconds: 30),
+  });
+
+  /// Per-hop HTTP timeout (connect/send plus body read). Injectable so
+  /// tests can prove a hung send() is bounded without waiting 30 s.
+  final Duration httpTimeout;
 
   /// 主机名解析（SSRF 检查用）。默认走系统 DNS；测试可注入固定结果，避免依赖外网。
   final Future<List<InternetAddress>> Function(String host)? hostResolver;
@@ -45,6 +53,7 @@ class WorkflowEngine {
     void Function(WorkflowRunLogEntry entry)? onLog,
     WorkflowRunControl? control,
     int maxSteps = 500,
+    Duration? maxDuration,
     AppLocalizations? l10n,
   }) async {
     final validation = validateWorkflow(
@@ -90,6 +99,17 @@ class WorkflowEngine {
     var steps = 0;
     var cancelled = false;
     var budgetExceeded = false;
+    var timedOut = false;
+    // C-7: total wall-clock cap. maxSteps bounds node count, not time:
+    // delay nodes alone run up to 300 s each, so a graph of delay/HTTP/AI
+    // nodes could run for hours. Callers set the cap (tool path 10 min,
+    // editor 60 min); null keeps the old uncapped behaviour for direct
+    // engine use. Honest limit: on expiry the in-flight node's work is
+    // abandoned, not killed (a delay/AI/HTTP future may finish in the
+    // background) — but no further node executes.
+    final deadline = maxDuration == null
+        ? null
+        : DateTime.now().add(maxDuration);
 
     void log(WorkflowRunLogEntry entry) {
       logs.add(entry);
@@ -148,7 +168,8 @@ class WorkflowEngine {
         touched.add(target);
         if (executed.contains(target) || failed.contains(target)) continue;
         final targetIncoming = incoming[target] ?? const <WorkflowEdge>[];
-        final allSkipped = targetIncoming.isNotEmpty &&
+        final allSkipped =
+            targetIncoming.isNotEmpty &&
             targetIncoming.every((e) => skippedEdges.contains(e.id));
         if (!allSkipped) continue;
         for (final out in outgoing[target] ?? const <WorkflowEdge>[]) {
@@ -169,6 +190,10 @@ class WorkflowEngine {
         cancelled = true;
         break;
       }
+      if (deadline != null && !DateTime.now().isBefore(deadline)) {
+        timedOut = true;
+        break;
+      }
       if (steps >= maxSteps) {
         budgetExceeded = true;
         break;
@@ -177,12 +202,14 @@ class WorkflowEngine {
       final nodeInput = joinedInput(nodeId);
       steps++;
 
-      log(WorkflowRunLogEntry(
-        nodeId: nodeId,
-        nodeName: node.name,
-        type: node.type,
-        status: 'running',
-      ));
+      log(
+        WorkflowRunLogEntry(
+          nodeId: nodeId,
+          nodeName: node.name,
+          type: node.type,
+          status: 'running',
+        ),
+      );
 
       String output = '';
       String? error;
@@ -192,13 +219,16 @@ class WorkflowEngine {
         output = await _awaitUnlessCancelled(
           _execute(node, nodeInput, outputs, host, l10n),
           control,
+          deadline: deadline,
         );
       } on _WorkflowCancelled {
         cancelled = true;
+      } on _WorkflowTimedOut {
+        timedOut = true;
       } catch (err) {
         error = err.toString();
       }
-      if (cancelled) break;
+      if (cancelled || timedOut) break;
 
       // 条件节点：**判定只用来选边（并留在运行日志里），数据原样透传**。
       //
@@ -208,17 +238,19 @@ class WorkflowEngine {
       // 下游（含 {{节点id}} 引用）收到的都是上游文本。
       final isCondition = node.type == WorkflowNodeType.condition;
       outputs[nodeId] = isCondition ? nodeInput : output;
-      log(WorkflowRunLogEntry(
-        nodeId: nodeId,
-        nodeName: node.name,
-        type: node.type,
-        status: error == null ? 'success' : 'failed',
-        output: error == null && isCondition
-            ? l10n?.workflowConditionJudged(output) ??
-                  '判定 $output（上游文本原样透传给下游）'
-            : output,
-        error: error,
-      ));
+      log(
+        WorkflowRunLogEntry(
+          nodeId: nodeId,
+          nodeName: node.name,
+          type: node.type,
+          status: error == null ? 'success' : 'failed',
+          output: error == null && isCondition
+              ? l10n?.workflowConditionJudged(output) ??
+                    '判定 $output（上游文本原样透传给下游）'
+              : output,
+          error: error,
+        ),
+      );
 
       if (error != null) {
         failed.add(nodeId);
@@ -275,12 +307,19 @@ class WorkflowEngine {
     ];
 
     final failureText = failureMessages.entries
-        .map((entry) =>
-            '${nodesById[entry.key]?.name ?? entry.key}: ${entry.value}')
+        .map(
+          (entry) =>
+              '${nodesById[entry.key]?.name ?? entry.key}: ${entry.value}',
+        )
         .join('；');
     final String? error;
     if (cancelled) {
       error = l10n?.workflowEngineRunCancelled ?? '运行已取消';
+    } else if (timedOut) {
+      error =
+          'workflow_timeout: exceeded total wall-clock cap of '
+          '${maxDuration?.inMilliseconds}ms; remaining nodes were not '
+          'executed';
     } else if (budgetExceeded) {
       error =
           l10n?.workflowStepLimitExceeded(maxSteps) ??
@@ -292,12 +331,13 @@ class WorkflowEngine {
     }
 
     return WorkflowRunResult(
-      ok: !cancelled && !budgetExceeded && failureMessages.isEmpty,
+      ok: !cancelled && !timedOut && !budgetExceeded && failureMessages.isEmpty,
       error: error,
       output: terminalOutput ?? _lastMeaningfulOutput(logs, outputs),
       logs: logs,
       skipped: skipped,
       cancelled: cancelled,
+      timedOut: timedOut,
       steps: steps,
       issues: validation.issues,
     );
@@ -370,7 +410,7 @@ class WorkflowEngine {
       case WorkflowNodeType.delay:
         final seconds =
             int.tryParse(resolve((node.config['seconds'] ?? '0').toString())) ??
-                0;
+            0;
         if (seconds > 0) {
           await Future<void>.delayed(Duration(seconds: seconds.clamp(0, 300)));
         }
@@ -388,13 +428,17 @@ class WorkflowEngine {
   /// 与取消开关竞速：开关一打开就抛 [_WorkflowCancelled]（原任务在后台自然结束，结果丢弃）。
   Future<T> _awaitUnlessCancelled<T>(
     Future<T> work,
-    WorkflowRunControl? control,
-  ) {
-    if (control == null) return work;
+    WorkflowRunControl? control, {
+    DateTime? deadline,
+  }) {
+    if (control == null && deadline == null) return work;
     final completer = Completer<T>();
-    final timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (control.isCancelled && !completer.isCompleted) {
+    final timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      if (completer.isCompleted) return;
+      if (control?.isCancelled ?? false) {
         completer.completeError(const _WorkflowCancelled());
+      } else if (deadline != null && !DateTime.now().isBefore(deadline)) {
+        completer.completeError(const _WorkflowTimedOut());
       }
     });
     work.then<void>(
@@ -419,9 +463,9 @@ class WorkflowEngine {
     if (url.isEmpty) {
       throw StateError(l10n?.workflowHttpNoUrl ?? 'HTTP 节点没有配置 URL');
     }
-    final method = resolve((node.config['method'] ?? 'GET').toString())
-        .trim()
-        .toUpperCase();
+    final method = resolve(
+      (node.config['method'] ?? 'GET').toString(),
+    ).trim().toUpperCase();
     final body = resolve((node.config['body'] ?? '').toString());
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme) {
@@ -433,7 +477,7 @@ class WorkflowEngine {
     var currentMethod = method;
     var currentBody = body;
     late http.Response response;
-    for (var hop = 0;; hop++) {
+    for (var hop = 0; ; hop++) {
       await _assertPublicHttpTarget(currentUri);
       final request = http.Request(currentMethod, currentUri)
         ..followRedirects = false
@@ -443,12 +487,20 @@ class WorkflowEngine {
           currentBody.isNotEmpty) {
         request.body = currentBody;
       }
-      response = await http.Response.fromStream(await request.send()).timeout(
-        const Duration(seconds: 30),
-      );
+      // C-7: send() must be INSIDE the timeout. Previously
+      // `await request.send()` was evaluated first, so a hung TCP
+      // connect / stalled headers hung the node forever and the 30 s
+      // timeout only covered reading the body. Honest limit: the Dart
+      // timeout frees the node; the underlying socket may still finish
+      // or die on its own in the background.
+      response = await (() async {
+        final streamed = await request.send();
+        return http.Response.fromStream(streamed);
+      })().timeout(httpTimeout);
       final status = response.statusCode;
       final location = response.headers['location'];
-      final isRedirect = (status == 301 ||
+      final isRedirect =
+          (status == 301 ||
               status == 302 ||
               status == 303 ||
               status == 307 ||
@@ -484,6 +536,10 @@ class WorkflowEngine {
 
 class _WorkflowCancelled implements Exception {
   const _WorkflowCancelled();
+}
+
+class _WorkflowTimedOut implements Exception {
+  const _WorkflowTimedOut();
 }
 
 /// 条件表达式求值（v1 支持三种前缀形式，满足绝大多数分支需求）：
@@ -606,6 +662,7 @@ class WorkflowRunResult {
     this.error,
     this.skipped = const <String>[],
     this.cancelled = false,
+    this.timedOut = false,
     this.steps = 0,
     this.issues = const <WorkflowIssue>[],
   });
@@ -622,6 +679,10 @@ class WorkflowRunResult {
   final List<String> skipped;
 
   final bool cancelled;
+
+  /// C-7: total wall-clock cap (maxDuration) fired; remaining nodes did
+  /// not execute. Distinct from [cancelled] (user stop).
+  final bool timedOut;
 
   /// 实际执行的节点数。
   final int steps;

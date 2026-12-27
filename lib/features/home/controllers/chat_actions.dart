@@ -30,6 +30,7 @@ import '../services/composer_notices.dart';
 import '../services/context_usage_service.dart';
 import '../services/message_generation_service.dart';
 import '../services/subagent_run_monitor.dart';
+import '../../workflow/services/workflow_tools_handler.dart';
 import '../services/tool_approval_service.dart';
 import '../../solab_apk/services/apk_toolchain_service.dart';
 import 'active_streaming_message_store.dart';
@@ -2069,6 +2070,11 @@ class ChatActions {
     // sub-agent previously ignored the main stop button entirely. The loop
     // notices at the next step boundary and winds down with 'cancelled'.
     SubAgentRunMonitor.instance.requestCancelForConversation(cid);
+
+    // C-7: same for tool-launched workflows (run_workflow) in this
+    // conversation — they now register a WorkflowRunControl per run, so
+    // the stop button reaches them instead of only the editor's runs.
+    WorkflowToolsHandler.instance.cancelForConversation(cid);
 
     // Reset file processing state on cancel, for this conversation's message
     // only: a global reset would hide a bar another conversation still owns.

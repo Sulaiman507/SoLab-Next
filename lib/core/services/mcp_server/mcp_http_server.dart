@@ -31,6 +31,28 @@ import '../../services/workspace/workspace_tools_service.dart';
 import '../../../features/home/services/session_mode.dart';
 import '../../../features/solab_apk/assistant/operator_conventions.dart';
 
+/// C-5: a synchronous tool call waited in the lane/heavy queue longer
+/// than its queue-wait budget and was dropped BEFORE executing.
+///
+/// This is deliberately distinct from a [TimeoutException] (execution
+/// timeout, code `tool_busy_timeout`, task still running): here the task
+/// never ran and never will — when its turn in the chain arrives it is
+/// skipped. The client may safely retry later or resend with
+/// `async: true`. Code is `tool_busy`, matching the Kotlin heavy gate.
+class McpQueueWaitExpiredException implements Exception {
+  const McpQueueWaitExpiredException(this.toolName, this.queueWait);
+
+  final String toolName;
+  final Duration queueWait;
+
+  String get code => 'tool_busy';
+
+  @override
+  String toString() =>
+      'TOOL_BUSY: $toolName waited in queue longer than '
+      '${queueWait.inMilliseconds}ms and was NOT executed';
+}
+
 /// 把本机作为 MCP Server 对外暴露，局域网内的 AI 客户端
 /// （Claude Code / Cursor / Cherry Studio 等）可直接连接调用内置 SoLab 工具。
 ///
@@ -376,7 +398,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     'write_file',
     'edit_file',
   };
-  static final Set<String> _workspaceReadOnlyNames = WorkspaceToolsService.toolNames
+  static final Set<String> _workspaceReadOnlyNames = WorkspaceToolsService
+      .toolNames
       .difference(_workspaceDestructiveNames);
 
   static const Map<String, String> _publishedToolAliases = <String, String>{
@@ -857,8 +880,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           null,
           -32700,
           'INVALID_ENCODING: request body must be UTF-8 '
-              '(${error.message}). Escape non-ASCII as \\uXXXX if your '
-              'client cannot send UTF-8.',
+          '(${error.message}). Escape non-ASCII as \\uXXXX if your '
+          'client cannot send UTF-8.',
         ),
         status: HttpStatus.badRequest,
       );
@@ -1006,8 +1029,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           null,
           -32700,
           'INVALID_ENCODING: request body must be UTF-8 '
-              '(${error.message}). Escape non-ASCII as \\uXXXX if your '
-              'client cannot send UTF-8.',
+          '(${error.message}). Escape non-ASCII as \\uXXXX if your '
+          'client cannot send UTF-8.',
         ),
         status: HttpStatus.badRequest,
       );
@@ -1370,7 +1393,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     // 项目；环境不可用时执行会如实回报，不假装可用。
     try {
       final workspaceCtx = _workspaceCtxCache;
-      final workspaceTools = WorkspaceToolsService.sharedInstanceResolver?.call();
+      final workspaceTools = WorkspaceToolsService.sharedInstanceResolver
+          ?.call();
       if (workspaceCtx != null && workspaceTools != null) {
         definitions.addAll(workspaceTools.buildToolDefinitions(workspaceCtx));
       }
@@ -1603,7 +1627,9 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         'blockedByLoopGuard': blockedByLoopGuard,
         'elapsedMs': DateTime.now().difference(startedAt).inMilliseconds,
         'results': results,
-        if (rawCalls.length > 8) 'note': 'Calls over the limit of 8 were truncated; retry the remaining calls in batches',
+        if (rawCalls.length > 8)
+          'note':
+              'Calls over the limit of 8 were truncated; retry the remaining calls in batches',
       }),
       isError: succeeded == 0,
     );
@@ -1619,10 +1645,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     final args = _toolArguments(params['arguments']);
     // m2：审计日志——只记工具名与客户端会话键（不记参数，避免路径/密钥进日志），
     // 落 FlutterLogger（logs/flutter_logs.txt，按天轮转；文件日志开关关着时不写）。
-    FlutterLogger.log(
-      'tool=$name client=$analyzerContextKey',
-      tag: 'McpAudit',
-    );
+    FlutterLogger.log('tool=$name client=$analyzerContextKey', tag: 'McpAudit');
     if (name == LocalToolNames.apkToolMap) {
       final requestedTool = args['tool']?.toString();
       final internalTool = _internalToolAliases[requestedTool];
@@ -1657,7 +1680,9 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       // 工作区/沙盒族（用户 2026-10-06）：必须在发布白名单之外单独放行——
       // exposedToolIds 是静态集合，工区族是按「默认工作区是否可用」条件发布的，
       // 过去这里会把已发布的族又拒成 tool_not_found（发布与分发两套名单）。
-      final isWorkspaceFamilyTool = WorkspaceToolsService.toolNames.contains(name);
+      final isWorkspaceFamilyTool = WorkspaceToolsService.toolNames.contains(
+        name,
+      );
       if (!exposedToolIds.contains(name) && !isWorkspaceFamilyTool) {
         return _toolTextResult(
           _toolErrorOutput(
@@ -1842,15 +1867,23 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       // 失败重连（网络原因等）：超时/异常的调用没有可信结果，移除其
       // 指纹，客户端网络恢复后可用相同参数重试而不被 LOOP_DETECTED 拦。
       _loopGuardFor(loopGuardKey ?? analyzerContextKey).forget(name, args);
-      final message = error is TimeoutException
+      final message = error is McpQueueWaitExpiredException
+          ? _queueBusyMessage(name, error.queueWait)
+          : error is TimeoutException
           ? _timeoutMessage(name, error.duration ?? _toolTimeoutFor(name, args))
           : 'TOOL_EXCEPTION: $name :: ${error.toString()} :: $stack';
       return _toolTextResult(
         _toolErrorOutput(
-          error is TimeoutException ? 'tool_busy_timeout' : 'tool_exception',
+          error is McpQueueWaitExpiredException
+              ? 'tool_busy'
+              : error is TimeoutException
+              ? 'tool_busy_timeout'
+              : 'tool_exception',
           message,
           tool: name,
-          details: error is TimeoutException
+          details: error is McpQueueWaitExpiredException
+              ? _queueBusyDetails(name, error.queueWait)
+              : error is TimeoutException
               ? _timeoutDetails(
                   name,
                   error.duration ?? _toolTimeoutFor(name, args),
@@ -1900,8 +1933,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       'timeoutMs': timeout.inMilliseconds,
       'taskCancelled': false,
       'underlyingTask': 'still_running',
-      if (heavy)
-        'heavyLaneCooldownSeconds': _laneRecoveryCooldown.inSeconds,
+      if (heavy) 'heavyLaneCooldownSeconds': _laneRecoveryCooldown.inSeconds,
     };
   }
 
@@ -1929,6 +1961,42 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       _timeoutMessage(name, timeout),
       tool: name,
       details: _timeoutDetails(name, timeout, heavy: heavy),
+    );
+  }
+
+  /// C-5: queue-wait expiry text. Unlike [_timeoutMessage] the task was
+  /// NOT executed and will not execute later, so retrying (or async) is
+  /// safe and no lane stays blocked on this call's behalf.
+  static String _queueBusyMessage(String name, Duration queueWait) {
+    return 'TOOL_BUSY: $name waited in the tool queue longer than '
+        '${_formatTimeout(queueWait)} behind another task and was NOT '
+        'executed (it will not run later either). Retry after the current '
+        'task finishes, or resend with async: true and poll '
+        'mcp_task_status.';
+  }
+
+  static Map<String, dynamic> _queueBusyDetails(
+    String name,
+    Duration queueWait,
+  ) {
+    return <String, dynamic>{
+      'toolName': name,
+      'queueWaitSeconds': queueWait.inSeconds,
+      'queueWaitMs': queueWait.inMilliseconds,
+      'executed': false,
+      'taskCancelled': false,
+      'underlyingTask': 'not_started',
+    };
+  }
+
+  /// Only for tests: build the queue-busy error envelope _callTool returns.
+  @visibleForTesting
+  String debugQueueBusyError(String name, Duration queueWait) {
+    return _toolErrorOutput(
+      'tool_busy',
+      _queueBusyMessage(name, queueWait),
+      tool: name,
+      details: _queueBusyDetails(name, queueWait),
     );
   }
 
@@ -2063,7 +2131,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     if (WorkspaceToolsService.toolNames.contains(name)) {
       final workspaceCtx =
           await WorkspaceToolsService.resolveDefaultFromResolvers();
-      final workspaceTools = WorkspaceToolsService.sharedInstanceResolver?.call();
+      final workspaceTools = WorkspaceToolsService.sharedInstanceResolver
+          ?.call();
       if (workspaceCtx == null || workspaceTools == null) {
         return _toolErrorOutput(
           'workspace_not_bound',
@@ -2286,6 +2355,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           },
           readGateIndex: readGateIndex,
           isReadOnly: isReadOnly,
+          // Explicit run-later consent: no C-5 queue-wait expiry.
+          queueWaitBounded: false,
         );
       } catch (error) {
         task.fail(error.toString());
@@ -2324,6 +2395,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
           },
           readGateIndex: readGateIndex,
           isReadOnly: isReadOnly,
+          // Explicit run-later consent: no C-5 queue-wait expiry.
+          queueWaitBounded: false,
         );
         task.complete(output ?? 'TOOL_NOT_HANDLED: $name');
         if (!inline.isCompleted) {
@@ -2413,7 +2486,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         jsonEncode(<String, dynamic>{
           ...task.toJson(),
           'pollTool': taskStatusTool,
-          'message': 'Task queued. Poll taskId with mcp_task_status and read result when done.',
+          'message':
+              'Task queued. Poll taskId with mcp_task_status and read result when done.',
         }),
       ).$1,
       isError: false,
@@ -2451,9 +2525,24 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   /// shorten real timeouts for every later test in the same isolate.
   Duration? _debugTimeoutOverride;
 
+  /// Test-only queue-wait budget override (see [_debugTimeoutOverride]).
+  Duration? _debugQueueWaitOverride;
+
   /// Only for tests: set/clear the timeout override (see [_debugTimeoutOverride]).
   @visibleForTesting
   set debugTimeoutOverride(Duration? value) => _debugTimeoutOverride = value;
+
+  /// Only for tests: set/clear the queue-wait budget override.
+  @visibleForTesting
+  set debugQueueWaitOverride(Duration? value) =>
+      _debugQueueWaitOverride = value;
+
+  /// Only for tests: the queue-wait budget a tool call would get.
+  @visibleForTesting
+  Duration debugQueueWaitFor(
+    String name, [
+    Map<String, dynamic> args = const <String, dynamic>{},
+  ]) => _queueWaitFor(name, args);
 
   /// Only for tests: the timeout a tool call would get (production values
   /// unless [debugTimeoutOverride] is set).
@@ -2461,8 +2550,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   Duration debugToolTimeoutFor(
     String name, [
     Map<String, dynamic> args = const <String, dynamic>{},
-  ]) =>
-      _toolTimeoutFor(name, args);
+  ]) => _toolTimeoutFor(name, args);
 
   /// Only for tests: run a task through the same enqueue / timeout / gate
   /// machinery a real tool call uses, with a fake task body. Lets tests
@@ -2489,6 +2577,23 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   /// times out and kept until the zombie finishes or the cooldown expires).
   @visibleForTesting
   String? get debugBlockedWriteToolName => _blockedWriteToolName;
+
+  /// C-5: longest a synchronous call may wait in queue (lane gate plus
+  /// heavy gate) before it is dropped unexecuted with `tool_busy`.
+  /// Same 5-minute bound the Kotlin heavy gate already uses.
+  static const Duration _maxQueueWait = Duration(minutes: 5);
+
+  /// Queue-wait budget: the tool's own execution timeout, capped at
+  /// [_maxQueueWait]. A light 45 s tool behind a 15-minute heavy task
+  /// gives up after 45 s instead of executing a quarter hour late for a
+  /// client that already left; a heavy tool waits at most 5 minutes for
+  /// its turn. Execution timeout still starts only when the task starts.
+  Duration _queueWaitFor(String name, Map<String, dynamic> args) {
+    final override = _debugQueueWaitOverride;
+    if (override != null) return override;
+    final timeout = _toolTimeoutFor(name, args);
+    return timeout > _maxQueueWait ? _maxQueueWait : timeout;
+  }
 
   Duration _toolTimeoutFor(String name, Map<String, dynamic> args) {
     final override = _debugTimeoutOverride;
@@ -2530,6 +2635,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     Future<T> Function() task, {
     required int? readGateIndex,
     required bool isReadOnly,
+    bool queueWaitBounded = true,
   }) {
     // D1/D2（2026-09-21 自检）：lane-free 工具直接执行——不排 gate、不参与
     // 隔离标记与重内存互斥。
@@ -2612,21 +2718,90 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       );
     }
 
+    // C-5: bound the queue wait (lane gate + heavy gate) for synchronous
+    // calls. Previously gate.then(...) waited forever and the execution
+    // timeout only started inside attempt(), so a light write queued
+    // behind a 15-minute heavy task executed a quarter hour late even if
+    // the client had long given up. Now: if the budget expires before
+    // attempt() starts, the caller gets tool_busy at once and the slot
+    // is skipped when its turn arrives — never executed late.
+    // Async/adaptive background tasks pass queueWaitBounded: false: the
+    // client explicitly consented to run-later and polls mcp_task_status,
+    // so expiring them in queue would break that contract.
+    final queueWait = queueWaitBounded ? _queueWaitFor(name, args) : null;
+    var started = false;
+    var expired = false;
+    var gateDone = false;
+    Completer<void>? heavyHold;
+    final result = Completer<T>();
+    final nextGateCompleter = Completer<void>();
+    void freeLane() {
+      if (!nextGateCompleter.isCompleted) nextGateCompleter.complete();
+    }
+
+    Timer? queueTimer;
+    if (queueWait != null) {
+      queueTimer = Timer(queueWait, () {
+        if (started || result.isCompleted) return;
+        expired = true;
+        result.completeError(McpQueueWaitExpiredException(name, queueWait));
+        // Release our place in the heavy chain so the next heavy tool is
+        // not blocked by a waiter that will never run. The chain still
+        // includes the real predecessor, so nothing is bypassed.
+        _releaseHeavyHold(heavyHold);
+        // Free the lane only if we already hold it (waiting on the heavy
+        // gate): we never executed, so successors may proceed. If we are
+        // still behind the lane predecessor, freeing now would let a
+        // successor jump ahead of that predecessor and break lane
+        // serialization — in that case the guarded slot below settles
+        // (skipped) as soon as the predecessor finishes, freeing then.
+        if (gateDone) freeLane();
+      });
+    }
+    gate.then((_) => gateDone = true);
     final guarded = gate.then((_) {
-      if (!heavy) return attempt(null);
+      if (expired) {
+        throw McpQueueWaitExpiredException(name, queueWait ?? Duration.zero);
+      }
+      if (!heavy) {
+        started = true;
+        queueTimer?.cancel();
+        return attempt(null);
+      }
       // heavy：额外与全局 _heavyOpsGate 互斥，等前一个重内存工具释放后再执行
       final hold = Completer<void>();
+      heavyHold = hold;
       final heavyPrev = _heavyOpsGate;
       _heavyOpsGate = heavyPrev.then((_) => hold.future);
-      return heavyPrev.then((_) => attempt(hold));
+      return heavyPrev.then((_) {
+        if (expired) {
+          _releaseHeavyHold(hold);
+          throw McpQueueWaitExpiredException(name, queueWait ?? Duration.zero);
+        }
+        started = true;
+        queueTimer?.cancel();
+        return attempt(hold);
+      });
     });
-    final nextGate = guarded.then((_) {}, onError: (_) {});
+    guarded.then(
+      (value) {
+        queueTimer?.cancel();
+        if (!result.isCompleted) result.complete(value);
+        freeLane();
+      },
+      onError: (Object error, StackTrace stack) {
+        queueTimer?.cancel();
+        if (!result.isCompleted) result.completeError(error, stack);
+        freeLane();
+      },
+    );
+    final nextGate = nextGateCompleter.future;
     if (isReadOnly) {
       _readToolGates[gateIndex] = nextGate;
     } else {
       _writeToolGate = nextGate;
     }
-    return guarded;
+    return result.future;
   }
 
   /// 只读幂等调用的重放缓存（见 `_replayIfAvailable`）。
@@ -2891,7 +3066,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
                   'code': errorCode,
                   'message': rawError is Map
                       ? (rawError['message'] ?? rawError).toString()
-                      : (raw['message'] ?? rawError ?? 'Tool execution failed').toString(),
+                      : (raw['message'] ?? rawError ?? 'Tool execution failed')
+                            .toString(),
                   'recoverable': errorRecoverable,
                   'retrySameArguments': false,
                 }
@@ -2952,21 +3128,23 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     final action = _recoveryActionFor(normalized, tool: tool, details: details);
     // F-39（2026-10-05）：MCP 自产错误同样走唯一裁决点——否则它就是第五种
     // 失败形状（缺 error.severity/diagnostics 与顶层镜像）。
-    return jsonEncode(ToolErrorPolicy.unifyFailure(<String, dynamic>{
-      'ok': false,
-      'data': null,
-      'error': <String, dynamic>{
-        'code': normalized,
-        if (normalized != code.trim()) 'rawCode': code,
-        'message': message,
-        for (final entry in (details ?? const <String, dynamic>{}).entries)
-          if (entry.key != 'code' && entry.key != 'message')
-            entry.key: entry.value,
-        'recoverable': ToolErrorPolicy.recoverableFor(normalized),
-        'retrySameArguments': false,
-      },
-      'nextActions': <dynamic>[?action],
-    }, tool: tool));
+    return jsonEncode(
+      ToolErrorPolicy.unifyFailure(<String, dynamic>{
+        'ok': false,
+        'data': null,
+        'error': <String, dynamic>{
+          'code': normalized,
+          if (normalized != code.trim()) 'rawCode': code,
+          'message': message,
+          for (final entry in (details ?? const <String, dynamic>{}).entries)
+            if (entry.key != 'code' && entry.key != 'message')
+              entry.key: entry.value,
+          'recoverable': ToolErrorPolicy.recoverableFor(normalized),
+          'retrySameArguments': false,
+        },
+        'nextActions': <dynamic>[?action],
+      }, tool: tool),
+    );
   }
 
   /// D7/D8 + F-39：把已成型 envelope 收敛到**唯一规范失败形**（含错误码归一、
@@ -3016,13 +3194,22 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         return <String, dynamic>{
           'action': 'change_evidence',
           'tool': ?tool,
-          'reason': 'Same parameters already ran inside the sliding window: change parameters / address / page cursor / analysis path, or use the existing result; do not resend as-is.',
+          'reason':
+              'Same parameters already ran inside the sliding window: change parameters / address / page cursor / analysis path, or use the existing result; do not resend as-is.',
         };
       case 'tool_not_found':
         return <String, dynamic>{
           'action': 'list_tools',
           'tool': LocalToolNames.apkToolMap,
-          'reason': 'Fetch the available tool list with full parameters first (tools/list only gives a compacted schema).',
+          'reason':
+              'Fetch the available tool list with full parameters first (tools/list only gives a compacted schema).',
+        };
+      case 'tool_busy':
+        return <String, dynamic>{
+          'action': 'wait_then_retry',
+          'tool': ?tool,
+          'reason':
+              'The call waited in the tool queue past its budget and was NOT executed (it will not run later). Wait for the current task to finish and resend, or resend with async: true and poll mcp_task_status.',
         };
       case 'tool_busy_timeout':
         return <String, dynamic>{
@@ -3049,7 +3236,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         return <String, dynamic>{
           'action': 'restart',
           'tool': ?tool,
-          'reason': 'Task finished and was reclaimed (or the taskId is wrong): confirm, then restart the original call.',
+          'reason':
+              'Task finished and was reclaimed (or the taskId is wrong): confirm, then restart the original call.',
         };
       case 'missing_argument':
       case 'invalid_argument_type':
@@ -3058,7 +3246,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         return <String, dynamic>{
           'action': 'fix_argument',
           'tool': ?tool,
-          'reason': 'Fix the parameters using parameter/expected/allowedValues, then retry the same tool.',
+          'reason':
+              'Fix the parameters using parameter/expected/allowedValues, then retry the same tool.',
         };
       case 'confirmation_required':
       case 'preview_required':
@@ -3104,14 +3293,16 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         return <String, dynamic>{
           'action': 'configure_workspace',
           'tool': LocalToolNames.workspacePolicy,
-          'reason': 'Working directory / workspace is not set: check the current requirements and settings entry with get_workspace_policy, then resend this call.',
+          'reason':
+              'Working directory / workspace is not set: check the current requirements and settings entry with get_workspace_policy, then resend this call.',
         };
       case 'tool_exception':
       case 'tool_failed':
         return <String, dynamic>{
           'action': 'retry_or_report',
           'tool': ?tool,
-          'reason': 'Internal tool error (not a parameter problem): fix the input and retry once; after two consecutive failures, switch implementation path and report a defect.',
+          'reason':
+              'Internal tool error (not a parameter problem): fix the input and retry once; after two consecutive failures, switch implementation path and report a defect.',
         };
       case 'no_match':
         return <String, dynamic>{

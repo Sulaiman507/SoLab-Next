@@ -20,6 +20,7 @@ void main() {
 
   tearDown(() {
     server.debugTimeoutOverride = null;
+    server.debugQueueWaitOverride = null;
     server.debugClearLanes();
   });
 
@@ -46,7 +47,8 @@ void main() {
       expect(
         server.debugToolTimeoutFor(tool),
         const Duration(minutes: 15),
-        reason: '$tool runs the native APK toolchain and must survive '
+        reason:
+            '$tool runs the native APK toolchain and must survive '
             'a multi-minute jadx/apktool step under TCG',
       );
     }
@@ -89,10 +91,9 @@ void main() {
     );
     // File reads keep the 15 s cap, device IO keeps the 5 s cap.
     expect(
-      server.debugToolTimeoutFor(
-        LocalToolNames.file,
-        const <String, dynamic>{'action': 'read'},
-      ),
+      server.debugToolTimeoutFor(LocalToolNames.file, const <String, dynamic>{
+        'action': 'read',
+      }),
       const Duration(seconds: 15),
     );
     expect(
@@ -129,10 +130,7 @@ void main() {
     expect(error['heavyLaneCooldownSeconds'], 120);
     final actions = decoded['nextActions'] as List<dynamic>;
     expect(actions, isNotEmpty);
-    expect(
-      (actions.first as Map<String, dynamic>)['action'],
-      'poll_or_wait',
-    );
+    expect((actions.first as Map<String, dynamic>)['action'], 'poll_or_wait');
   });
 
   test('Perf M7: timeout error for a non-heavy tool carries no lane '
@@ -155,23 +153,110 @@ void main() {
     expect(error.containsKey('heavyLaneCooldownSeconds'), isFalse);
   });
 
-  test('Perf M7: a non-heavy timeout releases the write gate at once', () async {
-    server.debugTimeoutOverride = const Duration(milliseconds: 100);
-    final slow = Completer<String>();
+  test(
+    'Perf M7: a non-heavy timeout releases the write gate at once',
+    () async {
+      server.debugTimeoutOverride = const Duration(milliseconds: 100);
+      final slow = Completer<String>();
+      await expectLater(
+        server.debugEnqueueToolCall<String>(
+          LocalToolNames.file,
+          const <String, dynamic>{'action': 'copy'},
+          () => slow.future,
+          isReadOnly: false,
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+      // Non-heavy: the blocked marker is settled on timeout (no zombie
+      // holding hundreds of MB), so nothing stays blocked.
+      expect(server.debugBlockedWriteToolName, isNull);
+      // And the lane gate itself advanced: a follow-up call runs at once
+      // instead of queuing behind the timed-out Future forever.
+      final fast = await server.debugEnqueueToolCall<String>(
+        LocalToolNames.file,
+        const <String, dynamic>{'action': 'copy'},
+        () async => 'fast-ok',
+        isReadOnly: false,
+      );
+      expect(fast, 'fast-ok');
+    },
+  );
+
+  test('C-5: queue-wait budget is the tool timeout capped at 5 minutes', () {
+    expect(
+      server.debugQueueWaitFor(LocalToolNames.file, const <String, dynamic>{
+        'action': 'write',
+      }),
+      const Duration(seconds: 45),
+    );
+    expect(
+      server.debugQueueWaitFor(LocalToolNames.file, const <String, dynamic>{
+        'action': 'read',
+      }),
+      const Duration(seconds: 15),
+    );
+    // Heavy APK tools: 15 min execution timeout, but queue wait caps at
+    // 5 min (same bound as the Kotlin heavy gate) then tool_busy.
+    expect(
+      server.debugQueueWaitFor(LocalToolNames.jadxDecompile),
+      const Duration(minutes: 5),
+    );
+    expect(
+      server.debugQueueWaitFor(LocalToolNames.runWorkflow),
+      const Duration(minutes: 5),
+    );
+    // Envelope: tool_busy, explicitly NOT executed (the opposite of the
+    // tool_busy_timeout still-running semantics), retry/async guidance.
+    final decoded =
+        jsonDecode(
+              server.debugQueueBusyError(
+                LocalToolNames.file,
+                const Duration(seconds: 45),
+              ),
+            )
+            as Map<String, dynamic>;
+    final error = decoded['error'] as Map<String, dynamic>;
+    expect(error['code'], 'tool_busy');
+    expect(error['message'].toString(), contains('NOT executed'));
+    expect(error['executed'], isFalse);
+    expect(error['queueWaitSeconds'], 45);
+  });
+
+  test('C-5: queue wait expiry returns tool_busy and the expired waiter '
+      'never executes', () async {
+    server.debugTimeoutOverride = const Duration(seconds: 5);
+    server.debugQueueWaitOverride = const Duration(milliseconds: 100);
+    final blocker = Completer<String>();
+    final blocking = server.debugEnqueueToolCall<String>(
+      LocalToolNames.file,
+      const <String, dynamic>{'action': 'copy'},
+      () => blocker.future,
+      isReadOnly: false,
+    );
+    var waiterRan = false;
     await expectLater(
       server.debugEnqueueToolCall<String>(
         LocalToolNames.file,
         const <String, dynamic>{'action': 'copy'},
-        () => slow.future,
+        () async {
+          waiterRan = true;
+          return 'waiter';
+        },
         isReadOnly: false,
       ),
-      throwsA(isA<TimeoutException>()),
+      throwsA(
+        isA<McpQueueWaitExpiredException>()
+            .having((e) => e.code, 'code', 'tool_busy')
+            .having((e) => e.toolName, 'toolName', LocalToolNames.file),
+      ),
     );
-    // Non-heavy: the blocked marker is settled on timeout (no zombie
-    // holding hundreds of MB), so nothing stays blocked.
-    expect(server.debugBlockedWriteToolName, isNull);
-    // And the lane gate itself advanced: a follow-up call runs at once
-    // instead of queuing behind the timed-out Future forever.
+    expect(waiterRan, isFalse);
+    blocker.complete('blocker-done');
+    expect(await blocking, 'blocker-done');
+    // Give the expired slot its turn in the chain: it must be skipped,
+    // not executed late, and must not wedge the lane.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(waiterRan, isFalse, reason: 'expired waiter must never execute');
     final fast = await server.debugEnqueueToolCall<String>(
       LocalToolNames.file,
       const <String, dynamic>{'action': 'copy'},
@@ -180,6 +265,53 @@ void main() {
     );
     expect(fast, 'fast-ok');
   });
+
+  test(
+    'C-5: heavy-gate wait expiry frees the lane and never executes',
+    () async {
+      server.debugTimeoutOverride = const Duration(seconds: 5);
+      server.debugQueueWaitOverride = const Duration(milliseconds: 100);
+      final heavyBlocker = Completer<String>();
+      // Heavy read occupies the global heavy gate.
+      final blocking = server.debugEnqueueToolCall<String>(
+        LocalToolNames.apkRebuild,
+        const <String, dynamic>{},
+        () => heavyBlocker.future,
+        isReadOnly: true,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      var waiterRan = false;
+      // Heavy write acquires the write lane, then waits on the heavy gate.
+      await expectLater(
+        server.debugEnqueueToolCall<String>(
+          LocalToolNames.apkRebuild,
+          const <String, dynamic>{},
+          () async {
+            waiterRan = true;
+            return 'waiter';
+          },
+          isReadOnly: false,
+        ),
+        throwsA(isA<McpQueueWaitExpiredException>()),
+      );
+      expect(waiterRan, isFalse);
+      // The expired heavy waiter held the write lane while waiting on the
+      // heavy gate; expiry must free the lane for a light write even though
+      // the heavy blocker is still running.
+      server.debugQueueWaitOverride = const Duration(seconds: 2);
+      final fast = await server.debugEnqueueToolCall<String>(
+        LocalToolNames.file,
+        const <String, dynamic>{'action': 'copy'},
+        () async => 'fast-ok',
+        isReadOnly: false,
+      );
+      expect(fast, 'fast-ok');
+      heavyBlocker.complete('heavy-done');
+      expect(await blocking, 'heavy-done');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(waiterRan, isFalse, reason: 'expired waiter must never execute');
+    },
+  );
 
   // Declared last on purpose: the timed-out heavy task leaves its heavy
   // hold until the 2-minute cooldown timer fires, so no later test in
