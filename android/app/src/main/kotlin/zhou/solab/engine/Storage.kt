@@ -8,6 +8,7 @@ import zhou.solab.tools.AppLog
 import zhou.solab.tools.ApkZipCache
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipInputStream
 
@@ -38,6 +39,45 @@ data class FileFingerprint(
     val size: Long,
     val modified: Long,
 )
+
+// C-9: every path that loads a whole .so into memory shares one heap
+// budget: maxMemory/8 clamped to 8..64 MiB. The direct-file branch in
+// EngineRuntimeSources and the SAF branch below previously bypassed it
+// with an uncapped readBytes, so a huge .so OOM-killed the app (and the
+// MCP server with it) instead of failing with a stable error code.
+internal const val SO_HEAP_BUDGET_MIN_BYTES: Long = 8L * 1024 * 1024
+internal const val SO_HEAP_BUDGET_MAX_BYTES: Long = 64L * 1024 * 1024
+
+internal fun soHeapBudgetBytes(maxMemoryBytes: Long = Runtime.getRuntime().maxMemory()): Long =
+    (maxMemoryBytes / 8L).coerceIn(SO_HEAP_BUDGET_MIN_BYTES, SO_HEAP_BUDGET_MAX_BYTES)
+
+// Streaming cap: the declared size is never trusted, so a source that
+// grows or lies about its length is still stopped at maxBytes. The
+// INPUT_TOO_LARGE prefix is the stable code guarded() maps for callers.
+internal fun readStreamCapped(input: InputStream, maxBytes: Long): ByteArray {
+    val out = ByteArrayOutputStream(32 * 1024)
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        total += count
+        if (total > maxBytes) {
+            throw ApkAnalysisLimitException("INPUT_TOO_LARGE: input exceeds $maxBytes byte heap budget")
+        }
+        out.write(buffer, 0, count)
+    }
+    return out.toByteArray()
+}
+
+// Length pre-check rejects an oversized file before any allocation; the
+// streaming cap behind it covers a file that grows after the check.
+internal fun readFileCapped(file: File, maxBytes: Long): ByteArray {
+    if (file.length() > maxBytes) {
+        throw ApkAnalysisLimitException("INPUT_TOO_LARGE: ${file.name} exceeds $maxBytes byte heap budget")
+    }
+    return file.inputStream().use { readStreamCapped(it, maxBytes) }
+}
 
 class WorkDirectory(
     private val context: Context,
@@ -138,13 +178,11 @@ class WorkDirectory(
     }
 
     fun readSource(source: SoSource): ByteArray {
+        val heapBudget = soHeapBudgetBytes()
         if (isPathMode && source.source != "apk" && source.treeDocumentUri == null) {
-            val heapBudget = (Runtime.getRuntime().maxMemory() / 8L)
-                .coerceIn(8L * 1024 * 1024, 64L * 1024 * 1024)
             return readPathFile(File(source.path), heapBudget)
         }
         return if (source.source == "apk") {
-            val heapBudget = (Runtime.getRuntime().maxMemory() / 8L).coerceIn(8L * 1024 * 1024, 64L * 1024 * 1024)
             val declaredLimit = source.size.takeIf { it > 0 }?.plus(1L) ?: heapBudget
             val entry = source.apkEntry ?: error("Missing APK entry")
             // path 模式：apk: URI 指向本地 APK 文件（无 SAF document uri），直接 ZipFile 读取
@@ -154,8 +192,8 @@ class WorkDirectory(
                 val maxBytes = minOf(declaredLimit, heapBudget)
                 ApkZipCache.shared.withZip(apkFile) { zip ->
                     val zipEntry = zip.getEntry(entry) ?: error("Entry not found in APK: $entry")
-                    if (zipEntry.size > maxBytes) throw ApkAnalysisLimitException("APK entry exceeds $maxBytes byte limit")
-                    zip.getInputStream(zipEntry).use { it.readBytes() }
+                    if (zipEntry.size > maxBytes) throw ApkAnalysisLimitException("INPUT_TOO_LARGE: APK entry exceeds $maxBytes byte heap budget")
+                    zip.getInputStream(zipEntry).use { readStreamCapped(it, maxBytes) }
                 }
             } else {
                 extractZipEntry(
@@ -165,11 +203,12 @@ class WorkDirectory(
                 )
             }
         } else {
-            readBytes(source.treeDocumentUri ?: error("Missing document uri"))
+            // C-9: SAF branch was the uncapped one; same heap budget now.
+            readBytes(source.treeDocumentUri ?: error("Missing document uri"), heapBudget)
         }
     }
 
-    fun readFile(relativePath: String, maxBytes: Long = Long.MAX_VALUE): ByteArray {
+    fun readFile(relativePath: String, maxBytes: Long = soHeapBudgetBytes()): ByteArray {
         if (isPathMode) {
             val f = File(rootPath, relativePath)
             if (!f.isFile) error("File not found in work directory: $relativePath")
@@ -304,18 +343,8 @@ class WorkDirectory(
                 while (true) {
                     val entry = zis.nextEntry ?: break
                     if (!entry.isDirectory && entry.name == entryName) {
-                        if (entry.size > maxBytes) throw ApkAnalysisLimitException("APK entry exceeds $maxBytes byte heap budget")
-                        val out = ByteArrayOutputStream(32 * 1024)
-                        val buffer = ByteArray(64 * 1024)
-                        var total = 0L
-                        while (true) {
-                            val count = zis.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            if (total > maxBytes) throw ApkAnalysisLimitException("APK entry exceeds $maxBytes byte limit")
-                            out.write(buffer, 0, count)
-                        }
-                        return out.toByteArray()
+                        if (entry.size > maxBytes) throw ApkAnalysisLimitException("INPUT_TOO_LARGE: APK entry exceeds $maxBytes byte heap budget")
+                        return readStreamCapped(zis, maxBytes)
                     }
                     zis.closeEntry()
                 }
@@ -371,36 +400,14 @@ class WorkDirectory(
         }
     }
 
-    private fun readBytes(uri: Uri, maxBytes: Long = Long.MAX_VALUE): ByteArray {
+    private fun readBytes(uri: Uri, maxBytes: Long): ByteArray {
         resolver.openInputStream(uri).use { input ->
             requireNotNull(input) { "Cannot open $uri" }
-            val out = ByteArrayOutputStream()
-            val buffer = ByteArray(64 * 1024)
-            var total = 0L
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                if (total > maxBytes) throw ApkAnalysisLimitException("Input exceeds $maxBytes byte limit")
-                out.write(buffer, 0, count)
-            }
-            return out.toByteArray()
+            return readStreamCapped(input, maxBytes)
         }
     }
 
-    private fun readPathFile(file: File, maxBytes: Long): ByteArray {
-        if (file.length() > maxBytes) throw ApkAnalysisLimitException("Input exceeds $maxBytes byte limit")
-        return file.inputStream().use { input ->
-            val out = ByteArrayOutputStream(file.length().coerceAtMost(64L * 1024).toInt())
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                out.write(buffer, 0, count)
-            }
-            out.toByteArray()
-        }
-    }
+    private fun readPathFile(file: File, maxBytes: Long): ByteArray = readFileCapped(file, maxBytes)
 
     /** path 模式：递归扫描目录（.so / .apk）。 */
     private fun walkPath(

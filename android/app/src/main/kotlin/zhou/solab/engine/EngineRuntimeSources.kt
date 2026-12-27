@@ -386,7 +386,18 @@ internal fun EngineRuntime.openWorkspace(path: String, temporary: Boolean): Work
             return existing
         }
     }
-    val original = when (src.source) { "build_output", "local_file", "extracted" -> runCatching { File(src.path).readBytes() }.getOrElse { error("SO path not found: $path") }; else -> (workDir ?: error("No work directory selected")).readSource(src) }
+    // C-9: direct-file sources share the heap budget cap with readSource;
+    // an oversized .so fails as INPUT_TOO_LARGE, never as not-found or OOM.
+    val original = when (src.source) {
+        "build_output", "local_file", "extracted" -> try {
+            readFileCapped(File(src.path), soHeapBudgetBytes())
+        } catch (error: ApkAnalysisLimitException) {
+            throw error
+        } catch (error: java.io.IOException) {
+            error("SO path not found: $path")
+        }
+        else -> (workDir ?: error("No work directory selected")).readSource(src)
+    }
     require(original.size >= 4 && original[0] == 0x7f.toByte() && original[1] == 'E'.code.toByte() && original[2] == 'L'.code.toByte() && original[3] == 'F'.code.toByte()) { "NOT_ELF_INPUT: ${src.path} is not an ELF SO file. Use apk_analyze or an APK MCP tool." }
     val prepared = prepareAnalysisInput(original)
     // id 由 sourceKey 确定性派生（非随机 UUID）：进程被杀重启后重新 open

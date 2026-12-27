@@ -2,12 +2,21 @@ package zhou.solab.tools
 
 import android.content.Context
 import android.net.Uri
-import java.security.SecureRandom
 
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("solab_so_engine", Context.MODE_PRIVATE)
 
     init {
+        // A-M2: the accessToken / apkMcpToken / aiApiKey properties were dead
+        // (no reader anywhere; snapshot and applyPatch had no callers) and
+        // are removed. Scrub any legacy plaintext values left on disk by
+        // older installs. commit() so the removal is durable immediately;
+        // this only runs while a legacy key is still present.
+        if (LEGACY_SECRET_KEYS.any { prefs.contains(it) }) {
+            val editor = prefs.edit()
+            LEGACY_SECRET_KEYS.forEach { editor.remove(it) }
+            editor.commit()
+        }
         if (!prefs.getBoolean("apkAutoProbeDefaultMigrated", false)) {
             prefs.edit()
                 .putBoolean("apkMcpAutoProbe", false)
@@ -52,14 +61,6 @@ class SettingsStore(context: Context) {
     var authEnabled: Boolean
         get() = prefs.getBoolean("authEnabled", false)
         set(value) = prefs.edit().putBoolean("authEnabled", value).apply()
-
-    var accessToken: String
-        get() {
-            val existing = sanitizeCredential(prefs.getString("accessToken", "").orEmpty())
-            if (existing.isNotBlank()) return existing
-            return resetAccessToken()
-        }
-        set(value) = prefs.edit().putString("accessToken", sanitizeCredential(value)).apply()
 
     var floatingEnabled: Boolean
         get() = prefs.getBoolean("floatingEnabled", false)
@@ -411,10 +412,6 @@ class SettingsStore(context: Context) {
         get() = prefs.getString("apkMcpUrl", "") ?: ""
         set(value) = prefs.edit().putString("apkMcpUrl", value.trim()).apply()
 
-    var apkMcpToken: String
-        get() = sanitizeCredential(prefs.getString("apkMcpToken", "").orEmpty())
-        set(value) = prefs.edit().putString("apkMcpToken", sanitizeCredential(value)).apply()
-
     var apkMcpAutoProbe: Boolean
         get() = prefs.getBoolean("apkMcpAutoProbe", false)
         set(value) = prefs.edit().putBoolean("apkMcpAutoProbe", value).apply()
@@ -436,10 +433,6 @@ class SettingsStore(context: Context) {
     var aiEndpoint: String
         get() = prefs.getString("aiEndpoint", "https://api.openai.com/v1") ?: "https://api.openai.com/v1"
         set(value) = prefs.edit().putString("aiEndpoint", value.trim().trimEnd('/')).apply()
-
-    var aiApiKey: String
-        get() = sanitizeCredential(prefs.getString("aiApiKey", "").orEmpty())
-        set(value) = prefs.edit().putString("aiApiKey", sanitizeCredential(value)).apply()
 
     var aiModel: String
         get() = prefs.getString("aiModel", "gpt-4.1-mini") ?: "gpt-4.1-mini"
@@ -472,280 +465,11 @@ class SettingsStore(context: Context) {
             value.ifBlank { DEFAULT_AI_SYSTEM_PROMPT },
         ).apply()
 
-    fun resetAccessToken(): String {
-        val bytes = ByteArray(18)
-        SecureRandom().nextBytes(bytes)
-        val token = bytes.joinToString("") { "%02x".format(it) }
-        prefs.edit().putString("accessToken", token).apply()
-        return token
-    }
-
-    fun snapshot(maskSecrets: Boolean = true): org.json.JSONObject {
-        fun mask(value: String): String {
-            if (!maskSecrets || value.isBlank()) return value
-            if (value.length <= 8) return "****"
-            return value.take(4) + "…" + value.takeLast(4)
-        }
-        return org.json.JSONObject()
-            .put("appearance", org.json.JSONObject()
-                .put("language", language)
-                .put("themeMode", themeMode)
-                .put("accentColor", accentColor)
-                .put("pureBlackDark", pureBlackDark)
-                .put("uiDensity", uiDensity)
-                .put("cornerStyle", cornerStyle)
-                .put("motionMode", motionMode)
-                .put("showAdvancedHome", showAdvancedHome)
-                .put("highContrast", highContrast)
-                .put("textScale", textScale)
-                .put("predictiveBackEnabled", predictiveBackEnabled))
-            .put("service", org.json.JSONObject()
-                .put("port", port)
-                .put("bindHost", bindHost)
-                .put("authEnabled", authEnabled)
-                .put("accessToken", mask(accessToken))
-                .put("defaultWorkDirPath", defaultWorkDirPath)
-                .put("useDefaultWorkDir", useDefaultWorkDir)
-                .put("hasTreeUri", treeUri != null)
-                .put("floatingEnabled", floatingEnabled)
-                .put("wakeLockEnabled", wakeLockEnabled)
-                .put("bootAutoStart", bootAutoStart))
-            .put("engine", org.json.JSONObject()
-                .put("indexCacheEnabled", indexCacheEnabled)
-                .put("parseMetadataInList", parseMetadataInList)
-                .put("defaultLimit", defaultLimit)
-                .put("stringLimit", stringLimit)
-                .put("disasmLimit", disasmLimit)
-                .put("disasmMaxBytes", disasmMaxBytes)
-                .put("nativeBackend", nativeBackend)
-                .put("emulationEnabled", emulationEnabled)
-                .put("toolResultMaxChars", toolResultMaxChars)
-                .put("disasmPseudoFallback", disasmPseudoFallback)
-                .put("hexdumpMaxBytes", hexdumpMaxBytes)
-                .put("maxRequestKb", maxRequestKb)
-                .put("outputConflictStrategy", outputConflictStrategy)
-                .put("writePatchReport", writePatchReport)
-                .put("editStrictValidation", editStrictValidation)
-                .put("editCheckDeep", editCheckDeep)
-                .put("buildCopyToWorkDir", buildCopyToWorkDir)
-                .put("maxPatchBytes", maxPatchBytes)
-                .put("maxBuildOutputs", maxBuildOutputs)
-                .put("maxSnapshots", maxSnapshots)
-                .put("auditLogEnabled", auditLogEnabled)
-                .put("autoSnapshotBeforeEdit", autoSnapshotBeforeEdit)
-                .put("auditPersist", auditPersist)
-                .put("maxCompareRanges", maxCompareRanges)
-                .put("defaultBuildVariants", defaultBuildVariants)
-                .put("maxAudits", maxAudits)
-                .put("editAutoPersist", editAutoPersist)
-                .put("defaultDisasmBytes", defaultDisasmBytes)
-                .put("includeCategoryInSchema", includeCategoryInSchema)
-                .put("leanTools", leanTools)
-                .put("logMaxLines", logMaxLines)
-                .put("collectToolStats", collectToolStats)
-                .put("toolStatsPersist", toolStatsPersist)
-                .put("adaptiveLeanTools", adaptiveLeanTools)
-                .put("maxConcurrentTools", maxConcurrentTools)
-                .put("requestTimeoutMs", requestTimeoutMs)
-                .put("toolCallRateLimitPerMin", toolCallRateLimitPerMin)
-                .put("disabledTools", disabledTools)
-                .put("scanApks", scanApks)
-                .put("scanSubdirectories", scanSubdirectories)
-                .put("maxScanDepth", maxScanDepth)
-                .put("skipFilesLargerThanMb", skipFilesLargerThanMb)
-                .put("logLevel", logLevel)
-                .put("externalProbeUrl", externalProbeUrl))
-            .put("apkBridge", org.json.JSONObject()
-                .put("apkMcpUrl", apkMcpUrl)
-                .put("apkMcpToken", mask(apkMcpToken))
-                .put("apkMcpAutoProbe", apkMcpAutoProbe)
-                .put("apkMcpMergeTools", apkMcpMergeTools)
-                .put("apkMcpProbeTimeoutMs", apkMcpProbeTimeoutMs))
-            .put("ai", org.json.JSONObject()
-                .put("provider", aiProvider)
-                .put("endpoint", aiEndpoint)
-                .put("apiKey", mask(aiApiKey))
-                .put("model", aiModel)
-                .put("temperature", aiTemperature.toDouble())
-                .put("maxIterations", aiMaxIterations)
-                .put("historySoftLimit", aiHistorySoftLimit)
-                .put("customHeadersJson", aiCustomHeadersJson)
-                .put("customBodyJson", aiCustomBodyJson)
-                .put("systemPromptChars", aiSystemPrompt.length))
-    }
-
-    fun applyPatch(patch: org.json.JSONObject, allowSecrets: Boolean = true): org.json.JSONObject {
-        val changed = org.json.JSONArray()
-        fun touch(key: String) { changed.put(key) }
-        fun obj(name: String): org.json.JSONObject? = patch.optJSONObject(name)
-        fun applyBool(source: org.json.JSONObject?, key: String, apply: (Boolean) -> Unit) {
-            if (source != null && source.has(key) && !source.isNull(key)) {
-                apply(source.optBoolean(key))
-                touch(key)
-            }
-        }
-        fun applyInt(source: org.json.JSONObject?, key: String, apply: (Int) -> Unit) {
-            if (source != null && source.has(key) && !source.isNull(key)) {
-                apply(source.optInt(key))
-                touch(key)
-            }
-        }
-        fun applyStr(source: org.json.JSONObject?, key: String, apply: (String) -> Unit) {
-            if (source != null && source.has(key) && !source.isNull(key)) {
-                apply(source.optString(key))
-                touch(key)
-            }
-        }
-        val appearance = obj("appearance") ?: patch
-        applyStr(appearance, "language") { language = it }
-        applyStr(appearance, "themeMode") { themeMode = it }
-        applyStr(appearance, "accentColor") { accentColor = it }
-        applyBool(appearance, "pureBlackDark") { pureBlackDark = it }
-        applyStr(appearance, "uiDensity") { uiDensity = it }
-        applyStr(appearance, "cornerStyle") { cornerStyle = it }
-        applyStr(appearance, "motionMode") { motionMode = it }
-        applyBool(appearance, "showAdvancedHome") { showAdvancedHome = it }
-        applyBool(appearance, "highContrast") { highContrast = it }
-        applyStr(appearance, "textScale") { textScale = it }
-        applyBool(appearance, "predictiveBackEnabled") { predictiveBackEnabled = it }
-
-        val service = obj("service") ?: patch
-        applyInt(service, "port") { port = it }
-        applyStr(service, "bindHost") { bindHost = it }
-        applyBool(service, "authEnabled") { authEnabled = it }
-        if (allowSecrets) applyStr(service, "accessToken") { accessToken = it }
-        applyStr(service, "defaultWorkDirPath") { defaultWorkDirPath = it }
-        applyBool(service, "useDefaultWorkDir") { useDefaultWorkDir = it }
-        applyBool(service, "floatingEnabled") { floatingEnabled = it }
-        applyBool(service, "wakeLockEnabled") { wakeLockEnabled = it }
-        applyBool(service, "bootAutoStart") { bootAutoStart = it }
-
-        val engine = obj("engine") ?: patch
-        applyBool(engine, "indexCacheEnabled") { indexCacheEnabled = it }
-        applyBool(engine, "parseMetadataInList") { parseMetadataInList = it }
-        applyInt(engine, "defaultLimit") { defaultLimit = it }
-        applyInt(engine, "stringLimit") { stringLimit = it }
-        applyInt(engine, "disasmLimit") { disasmLimit = it }
-        applyInt(engine, "disasmMaxBytes") { disasmMaxBytes = it }
-        applyStr(engine, "nativeBackend") { nativeBackend = it }
-        applyBool(engine, "emulationEnabled") { emulationEnabled = it }
-        applyInt(engine, "toolResultMaxChars") { toolResultMaxChars = it }
-        applyBool(engine, "disasmPseudoFallback") { disasmPseudoFallback = it }
-        applyInt(engine, "hexdumpMaxBytes") { hexdumpMaxBytes = it }
-        applyInt(engine, "maxRequestKb") { maxRequestKb = it }
-        applyStr(engine, "outputConflictStrategy") { outputConflictStrategy = it }
-        applyBool(engine, "writePatchReport") { writePatchReport = it }
-        applyBool(engine, "editStrictValidation") { editStrictValidation = it }
-        applyBool(engine, "editCheckDeep") { editCheckDeep = it }
-        applyBool(engine, "buildCopyToWorkDir") { buildCopyToWorkDir = it }
-        applyInt(engine, "maxPatchBytes") { maxPatchBytes = it }
-        applyInt(engine, "maxBuildOutputs") { maxBuildOutputs = it }
-        applyInt(engine, "maxSnapshots") { maxSnapshots = it }
-        applyBool(engine, "auditLogEnabled") { auditLogEnabled = it }
-        applyBool(engine, "autoSnapshotBeforeEdit") { autoSnapshotBeforeEdit = it }
-        applyBool(engine, "auditPersist") { auditPersist = it }
-        applyInt(engine, "maxCompareRanges") { maxCompareRanges = it }
-        applyInt(engine, "defaultBuildVariants") { defaultBuildVariants = it }
-        applyInt(engine, "maxAudits") { maxAudits = it }
-        applyBool(engine, "editAutoPersist") { editAutoPersist = it }
-        applyInt(engine, "defaultDisasmBytes") { defaultDisasmBytes = it }
-        applyBool(engine, "includeCategoryInSchema") { includeCategoryInSchema = it }
-        applyBool(engine, "leanTools") { leanTools = it }
-        applyInt(engine, "logMaxLines") { logMaxLines = it }
-        applyBool(engine, "collectToolStats") { collectToolStats = it }
-        applyBool(engine, "toolStatsPersist") { toolStatsPersist = it }
-        applyBool(engine, "adaptiveLeanTools") { adaptiveLeanTools = it }
-        applyInt(engine, "maxConcurrentTools") { maxConcurrentTools = it }
-        applyInt(engine, "requestTimeoutMs") { requestTimeoutMs = it }
-        applyInt(engine, "toolCallRateLimitPerMin") { toolCallRateLimitPerMin = it }
-        applyStr(engine, "disabledTools") { disabledTools = it }
-        applyBool(engine, "scanApks") { scanApks = it }
-        applyBool(engine, "scanSubdirectories") { scanSubdirectories = it }
-        applyInt(engine, "maxScanDepth") { maxScanDepth = it }
-        applyInt(engine, "skipFilesLargerThanMb") { skipFilesLargerThanMb = it }
-        applyStr(engine, "logLevel") { logLevel = it }
-        applyStr(engine, "externalProbeUrl") { externalProbeUrl = it }
-
-        val apk = obj("apkBridge") ?: patch
-        applyStr(apk, "apkMcpUrl") { apkMcpUrl = it }
-        if (allowSecrets) applyStr(apk, "apkMcpToken") { apkMcpToken = it }
-        applyBool(apk, "apkMcpAutoProbe") { apkMcpAutoProbe = it }
-        applyBool(apk, "apkMcpMergeTools") { apkMcpMergeTools = it }
-        applyInt(apk, "apkMcpProbeTimeoutMs") { apkMcpProbeTimeoutMs = it }
-
-        // Flat key support for AI convenience: app_config set key=value
-        val flatKeys = listOf(
-            "language", "themeMode", "accentColor", "pureBlackDark", "uiDensity", "cornerStyle",
-            "motionMode", "showAdvancedHome", "highContrast", "textScale", "predictiveBackEnabled",
-            "port", "bindHost", "authEnabled", "accessToken", "floatingEnabled",
-            "wakeLockEnabled", "bootAutoStart", "defaultLimit", "stringLimit", "disasmLimit",
-            "disasmMaxBytes", "emulationEnabled", "leanTools", "adaptiveLeanTools", "logLevel",
-            "apkMcpUrl", "apkMcpToken", "apkMcpAutoProbe", "apkMcpMergeTools", "disabledTools",
-            "maxConcurrentTools", "requestTimeoutMs", "toolResultMaxChars", "toolCallRateLimitPerMin",
-        )
-        for (key in flatKeys) {
-            if (!patch.has(key) || patch.isNull(key)) continue
-            if (patch.opt(key) is org.json.JSONObject) continue
-            when (key) {
-                "language" -> { language = patch.optString(key); touch(key) }
-                "themeMode" -> { themeMode = patch.optString(key); touch(key) }
-                "accentColor" -> { accentColor = patch.optString(key); touch(key) }
-                "pureBlackDark" -> { pureBlackDark = patch.optBoolean(key); touch(key) }
-                "uiDensity" -> { uiDensity = patch.optString(key); touch(key) }
-                "cornerStyle" -> { cornerStyle = patch.optString(key); touch(key) }
-                "motionMode" -> { motionMode = patch.optString(key); touch(key) }
-                "showAdvancedHome" -> { showAdvancedHome = patch.optBoolean(key); touch(key) }
-                "highContrast" -> { highContrast = patch.optBoolean(key); touch(key) }
-                "textScale" -> { textScale = patch.optString(key); touch(key) }
-                "predictiveBackEnabled" -> { predictiveBackEnabled = patch.optBoolean(key); touch(key) }
-                "port" -> { port = patch.optInt(key); touch(key) }
-                "bindHost" -> { bindHost = patch.optString(key); touch(key) }
-                "authEnabled" -> { authEnabled = patch.optBoolean(key); touch(key) }
-                "accessToken" -> if (allowSecrets) { accessToken = patch.optString(key); touch(key) }
-                "floatingEnabled" -> { floatingEnabled = patch.optBoolean(key); touch(key) }
-                "wakeLockEnabled" -> { wakeLockEnabled = patch.optBoolean(key); touch(key) }
-                "bootAutoStart" -> { bootAutoStart = patch.optBoolean(key); touch(key) }
-                "defaultLimit" -> { defaultLimit = patch.optInt(key); touch(key) }
-                "stringLimit" -> { stringLimit = patch.optInt(key); touch(key) }
-                "disasmLimit" -> { disasmLimit = patch.optInt(key); touch(key) }
-                "disasmMaxBytes" -> { disasmMaxBytes = patch.optInt(key); touch(key) }
-                "emulationEnabled" -> { emulationEnabled = patch.optBoolean(key); touch(key) }
-                "leanTools" -> { leanTools = patch.optBoolean(key); touch(key) }
-                "adaptiveLeanTools" -> { adaptiveLeanTools = patch.optBoolean(key); touch(key) }
-                "logLevel" -> { logLevel = patch.optString(key); touch(key) }
-                "apkMcpUrl" -> { apkMcpUrl = patch.optString(key); touch(key) }
-                "apkMcpToken" -> if (allowSecrets) { apkMcpToken = patch.optString(key); touch(key) }
-                "apkMcpAutoProbe" -> { apkMcpAutoProbe = patch.optBoolean(key); touch(key) }
-                "apkMcpMergeTools" -> { apkMcpMergeTools = patch.optBoolean(key); touch(key) }
-                "disabledTools" -> { disabledTools = patch.optString(key); touch(key) }
-                "maxConcurrentTools" -> { maxConcurrentTools = patch.optInt(key); touch(key) }
-                "requestTimeoutMs" -> { requestTimeoutMs = patch.optInt(key); touch(key) }
-                "toolResultMaxChars" -> { toolResultMaxChars = patch.optInt(key); touch(key) }
-                "toolCallRateLimitPerMin" -> { toolCallRateLimitPerMin = patch.optInt(key); touch(key) }
-            }
-        }
-        return org.json.JSONObject()
-            .put("ok", true)
-            .put("changed", changed)
-            .put("changedCount", changed.length())
-            .put("config", snapshot(maskSecrets = true))
-    }
-
-    fun schema(): org.json.JSONObject {
-        fun enums(vararg values: String) = org.json.JSONArray(values.toList())
-        return org.json.JSONObject()
-            .put("appearance", org.json.JSONObject()
-                .put("themeMode", enums("system", "light", "dark"))
-                .put("accentColor", enums("blue", "teal", "indigo", "purple", "green", "orange", "red", "mono"))
-                .put("uiDensity", enums("compact", "comfortable", "spacious"))
-                .put("cornerStyle", enums("small", "medium", "large", "xlarge"))
-                .put("motionMode", enums("system", "reduced", "full"))
-                .put("textScale", enums("normal", "large", "xlarge"))
-                .put("language", enums("system", "zh", "en")))
-            .put("notes", "Use app_config action=get|set|schema|reset_token. Nested groups or flat keys both work. Secret fields are masked on get.")
-    }
-
     companion object {
+        // A-M2: preference keys of the removed dead secret properties,
+        // scrubbed from disk on first construction after upgrade.
+        private val LEGACY_SECRET_KEYS = listOf("accessToken", "apkMcpToken", "aiApiKey")
+
         const val DEFAULT_AI_SYSTEM_PROMPT =
             """You are SOMCP Deep Reverse Agent for Android native .so analysis.
 Always call MCP tools to gather evidence before concluding. Prefer this workflow:
