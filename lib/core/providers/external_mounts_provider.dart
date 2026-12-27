@@ -15,8 +15,11 @@ import '../services/workspace/workspace_paths.dart';
 /// Environment-level mounts, independent of the current workspace or chat.
 class ExternalMountsProvider extends ChangeNotifier
     with WidgetsBindingObserver {
-  ExternalMountsProvider({required this.store, WorkspaceChannel? channel})
-    : channel = channel ?? WorkspaceChannel() {
+  ExternalMountsProvider({
+    required this.store,
+    WorkspaceChannel? channel,
+    this.protectedRootsResolver,
+  }) : channel = channel ?? WorkspaceChannel() {
     loaded = _load();
     WidgetsBinding.instance.addObserver(this);
   }
@@ -25,6 +28,12 @@ class ExternalMountsProvider extends ChangeNotifier
   static const maxMounts = 10;
   final ExtensionEntityStore store;
   final WorkspaceChannel channel;
+
+  /// E-M07: host roots an external mount may never alias (app data, which
+  /// contains skills/workspaces/sessions/environment). Injected from main;
+  /// WorkspacePaths and the Kotlin bind layer re-check per-workspace zone
+  /// roots at use time, so a resolver failure here is not the only guard.
+  final Future<List<String>> Function()? protectedRootsResolver;
   late final Future<void> loaded;
   bool _disposed = false;
   List<ExternalMount> _entries = [];
@@ -96,6 +105,24 @@ class ExternalMountsProvider extends ChangeNotifier
         resolved.add(entry);
       }
     }
+    // E-M07: refuse mounts that alias protected roots or a broad storage
+    // root. A writable mount of the skills parent (or app data, or all of
+    // shared storage) would reach read-only zones and other conversations
+    // through /mounts/alias, bypassing skills_readonly and the shell
+    // write guards. Entries stay editable; the binding is deactivated with
+    // a visible error, and add/update of such a mount throws.
+    final protectedRoots = await _protectedRoots();
+    for (final id in active.keys.toList()) {
+      final host = active[id]!.host;
+      if (await _isProtectedMountHost(host, protectedRoots)) {
+        const error = WorkspaceChannelException(
+          code: 'external_mount_protected',
+        );
+        if (id == validateId) throw error;
+        errors[id] = error.toString();
+        active.remove(id);
+      }
+    }
     // Do not allow writable aliases of a read-only external directory.
     final candidates = active.entries.toList();
     for (var i = 0; i < candidates.length; i++) {
@@ -140,6 +167,54 @@ class ExternalMountsProvider extends ChangeNotifier
 
   static bool _overlap(String a, String b) =>
       p.equals(a, b) || p.isWithin(a, b) || p.isWithin(b, a);
+
+  Future<List<String>> _protectedRoots() async {
+    final resolver = protectedRootsResolver;
+    if (resolver == null) return const [];
+    try {
+      return await resolver();
+    } catch (error) {
+      debugPrint('External mount protected roots unavailable: $error');
+      return const [];
+    }
+  }
+
+  /// Broad roots whose mount would expose far more than one chosen folder:
+  /// the filesystem root and the shared-storage / app-data ancestors.
+  /// Checked lexically and after symlink resolution (e.g. /sdcard).
+  static bool isBroadMountRoot(String host) {
+    var normalized = p.posix.normalize(host.replaceAll(r'\', '/'));
+    if (normalized.length > 1 && normalized.endsWith('/')) {
+      normalized = normalized.substring(0, normalized.length - 1);
+    }
+    if (const {
+      '/',
+      '/storage',
+      '/storage/emulated',
+      '/sdcard',
+      '/data',
+      '/data/user',
+    }.contains(normalized)) {
+      return true;
+    }
+    return RegExp(r'^/storage/emulated/\d+$').hasMatch(normalized) ||
+        RegExp(r'^/data/user/\d+$').hasMatch(normalized);
+  }
+
+  Future<bool> _isProtectedMountHost(
+    String host,
+    List<String> protectedRoots,
+  ) async {
+    if (isBroadMountRoot(host)) return true;
+    final realHost = await WorkspacePaths.resolveHostPath(host);
+    if (isBroadMountRoot(realHost)) return true;
+    for (final root in protectedRoots) {
+      if (root.trim().isEmpty) continue;
+      final realRoot = await WorkspacePaths.resolveHostPath(root);
+      if (_overlap(realHost, realRoot) || _overlap(host, root)) return true;
+    }
+    return false;
+  }
 
   Future<void> _persist(List<ExternalMount> entries) =>
       store.upsert(kind, 'global', {

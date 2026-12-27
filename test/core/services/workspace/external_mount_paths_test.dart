@@ -142,4 +142,60 @@ void main() {
       '/mounts/Output',
     ]);
   });
+
+  // E-M07 adversarial: a writable mount aliasing the skills parent, the
+  // workspace parent, or a folder inside a zone is dropped, so writes
+  // through /mounts/<alias> cannot reach the read-only skills zone; a
+  // plain sibling mount still works.
+  test('E-M07: mounts aliasing zone roots are dropped', () async {
+    final aliasPaths = WorkspacePaths.sandboxed(
+      workspaceHostRoot: '${root.path}/ws',
+      sessionHostDir: '${root.path}/chat',
+      skillsHostDir: '${root.path}/skills',
+      externalMounts: [
+        // Parent of skills (and of every other zone here).
+        Mount(host: root.path, guest: '/mounts/Parent'),
+        // Skills itself, writable.
+        Mount(host: '${root.path}/skills', guest: '/mounts/SkillsAlias'),
+        // Inside the workspace.
+        Mount(host: '${root.path}/ws', guest: '/mounts/WsAlias'),
+        // Legit sibling.
+        Mount(host: '${root.path}/output', guest: '/mounts/Output'),
+      ],
+    );
+    expect(aliasPaths.externalMounts.map((m) => m.guest), ['/mounts/Output']);
+    expect(
+      aliasPaths.runtimeMounts.map((m) => m.guest),
+      isNot(contains('/mounts/Parent')),
+    );
+    expect(
+      () => aliasPaths.resolve(
+        '/mounts/Parent/skills/evil.txt',
+        cwd: '/workspace',
+      ),
+      throwsA(isA<PathResolutionException>()),
+    );
+    // Classification: skills host path stays skills (read-only), never
+    // re-labelled external, even via resolveReal on the host path.
+    expect(aliasPaths.isReadOnlyPath('${root.path}/skills/x.txt'), isTrue);
+    expect(
+      await aliasPaths.zoneOfHostPath('${root.path}/skills/x.txt'),
+      WorkspaceZone.skills,
+    );
+    expect(
+      aliasPaths.toModelPath('${root.path}/skills/x.txt'),
+      '/skills/x.txt',
+    );
+    // Refresh path sanitizes too.
+    final refreshed = WorkspacePaths.sandboxed(
+      workspaceHostRoot: '${root.path}/ws',
+      sessionHostDir: '${root.path}/chat',
+      skillsHostDir: '${root.path}/skills',
+      loadExternalMounts: () async => [
+        Mount(host: root.path, guest: '/mounts/Parent'),
+      ],
+    );
+    await refreshed.refreshExternalMounts();
+    expect(refreshed.externalMounts, isEmpty);
+  });
 }

@@ -395,17 +395,30 @@ class WorkspacePlugin(private val context: Context) {
         val mountRoot = File(rootfs, "mounts")
         require(mountRoot.canonicalPath.startsWith(rootfs.canonicalPath + "/"))
         mountRoot.mkdirs()
-        val names = externalMounts.map { it.guest.substringAfterLast('/') }.toSet()
+        // E-M07: drop external mounts aliasing a zone root or the rootfs
+        // before placeholders/guards/binds are built from the list.
+        val zoneBinds = parseBinds(args["binds"]).filterNot {
+            it.guest.startsWith("/mounts/")
+        }
+        val safeExternalMounts = filterExternalMounts(
+            externalMounts,
+            zoneBinds.map { it.host } + rootfs.absolutePath,
+        )
+        if (safeExternalMounts.size != externalMounts.size) {
+            android.util.Log.w(
+                "KelivoWorkspace",
+                "dropping external mounts overlapping protected roots",
+            )
+        }
+        val names = safeExternalMounts.map { it.guest.substringAfterLast('/') }.toSet()
         // Only remove empty placeholders left by renamed or detached mounts.
         mountRoot.listFiles()?.filter { it.name !in names && it.isDirectory && it.list()?.isEmpty() == true }?.forEach { it.delete() }
-        for (mount in externalMounts) {
+        for (mount in safeExternalMounts) {
             val target = File(mountRoot, mount.guest.substringAfterLast('/'))
             require(target.canonicalFile.parentFile == mountRoot.canonicalFile)
             target.mkdirs()
         }
-        MountWriteGuards.install(rootfs, externalMounts)
-        return parseBinds(args["binds"]).filterNot {
-            it.guest.startsWith("/mounts/")
-        } + externalMounts
+        MountWriteGuards.install(rootfs, safeExternalMounts)
+        return zoneBinds + safeExternalMounts
     }
 }

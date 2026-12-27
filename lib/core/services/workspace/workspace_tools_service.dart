@@ -472,10 +472,18 @@ class WorkspaceToolsService {
     // Frida 运行期驱动：把「在沙盒里跑一条命令」接到 frida 工具上（宿主侧注入
     // 不需要它）。环境没装时命令会以 exitCode!=0 返回，frida 那边会转成
     // environment_not_ready + 安装指引，不会假装成功。
-    FridaToolRuntime.sandbox = FridaSandboxRuntime(
-      exec: (command, {int timeoutMs = 60000}) =>
-          _execInSandbox(ctx, command, timeoutMs),
-    );
+    // E-M06: register under this conversation's scope only. A skills-only
+    // context has placeholder roots and must not claim the conversation's
+    // frida driver either.
+    if (!ctx.skillsOnly) {
+      FridaToolRuntime.register(
+        ctx.conversationId,
+        FridaSandboxRuntime(
+          exec: (command, {int timeoutMs = 60000}) =>
+              _execInSandbox(ctx, command, timeoutMs),
+        ),
+      );
+    }
     if (ctx.skillsOnly) {
       return [
         _fn(
@@ -1942,19 +1950,21 @@ class WorkspaceToolsService {
     ToolApprovalService? approvalService,
     String? conversationId,
   }) async {
-    if (ctx.paths.isReadOnlyPath(resolved.hostPath)) {
-      return _deniedResult(
-        tool: tool,
-        error: 'mount_readonly',
-        message: 'This external mount is read-only',
-        path: resolved.modelPath,
-      );
-    }
+    // E-M07: skills first — isReadOnlyPath now also covers the skills zone,
+    // and its specific error must not be masked as mount_readonly.
     if (resolved.zone == WorkspaceZone.skills) {
       return _deniedResult(
         tool: tool,
         error: 'skills_readonly',
         message: 'The skills zone is read-only',
+        path: resolved.modelPath,
+      );
+    }
+    if (ctx.paths.isReadOnlyPath(resolved.hostPath)) {
+      return _deniedResult(
+        tool: tool,
+        error: 'mount_readonly',
+        message: 'This external mount is read-only',
         path: resolved.modelPath,
       );
     }

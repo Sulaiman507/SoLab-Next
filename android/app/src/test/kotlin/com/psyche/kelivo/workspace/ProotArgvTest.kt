@@ -104,4 +104,29 @@ class ProotArgvTest {
     fun externalMountHostCannotInjectProotDelimiter() {
         validateExternalMounts(listOf(BindMount("/storage/Notes:other", "/mounts/Notes")))
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun externalMountCannotAliasFilesystemRoot() {
+        validateExternalMounts(listOf(BindMount("/", "/mounts/Root")))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun externalMountCannotAliasWholeSharedStorage() {
+        validateExternalMounts(listOf(BindMount("/storage/emulated/0", "/mounts/Storage")))
+    }
+
+    @Test
+    fun filterDropsMountsOverlappingZoneRoots() {
+        val external = listOf(
+            BindMount("/data/app/skills", "/mounts/SkillsAlias"),
+            BindMount("/data/app", "/mounts/AppData"),
+            BindMount("/storage/emulated/0", "/mounts/Storage"),
+            BindMount("/storage/Notes", "/mounts/Notes", true),
+        )
+        val kept = filterExternalMounts(
+            external,
+            listOf("/data/app/workspaces/ws1", "/data/app/sessions/c1", "/data/app/skills", "/data/app/environment/rootfs"),
+        )
+        assertEquals(listOf("/mounts/Notes"), kept.map { it.guest })
+    }
 }

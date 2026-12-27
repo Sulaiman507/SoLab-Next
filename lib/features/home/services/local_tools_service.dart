@@ -419,7 +419,8 @@ class LocalToolsService {
     LocalToolNames.classOutline: (args, context) => _handleClassOutline(args),
     LocalToolNames.smaliRead: (args, context) => _handleSmaliRead(args),
     LocalToolNames.soAnalyze: (args, context) => _handleSoAnalyze(args),
-    LocalToolNames.frida: (args, context) => handleFridaTool(args),
+    LocalToolNames.frida: (args, context) =>
+        handleFridaTool(args, scopeKey: context.runtimeScopeKey),
     LocalToolNames.todoWrite: (args, context) => _todoHandler.handle(
       LocalToolNames.todoWrite,
       args,

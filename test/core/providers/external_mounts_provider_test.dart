@@ -21,6 +21,7 @@ void main() {
   late List<Map<dynamic, dynamic>> native;
   late List<String> released;
   var failNextMount = false;
+  var protectedRoots = <String>[];
 
   WorkspaceDirectory directory(String token) => WorkspaceDirectory(
     path: sources[token]!,
@@ -35,6 +36,7 @@ void main() {
     native = [];
     released = [];
     failNextMount = false;
+    protectedRoots = [];
     harness = SandboxChannelHarness();
     harness.handler = (call) {
       final args = Map<String, dynamic>.from(call.arguments as Map);
@@ -48,6 +50,7 @@ void main() {
         case 'setExternalMounts':
           if (failNextMount) {
             failNextMount = false;
+            protectedRoots = [];
             throw PlatformException(code: 'mount_failed');
           }
           native = [for (final item in args['mounts'] as List) item as Map];
@@ -59,7 +62,11 @@ void main() {
       return null;
     };
     harness.install();
-    provider = ExternalMountsProvider(store: store, channel: harness.channel);
+    provider = ExternalMountsProvider(
+      store: store,
+      channel: harness.channel,
+      protectedRootsResolver: () async => protectedRoots,
+    );
     await provider.loaded;
   });
 
@@ -86,7 +93,11 @@ void main() {
         isEmpty,
       );
       provider.dispose();
-      provider = ExternalMountsProvider(store: store, channel: harness.channel);
+      provider = ExternalMountsProvider(
+        store: store,
+        channel: harness.channel,
+        protectedRootsResolver: () async => protectedRoots,
+      );
       await provider.loaded;
       expect(provider.entries.map((m) => m.name), ['Notes', 'Output']);
       expect(provider.activeMounts.first.readOnly, true);
@@ -162,7 +173,11 @@ void main() {
     provider.dispose();
     sources['b'] = '/storage/A/B';
     sources['c'] = '/storage/A/C';
-    provider = ExternalMountsProvider(store: store, channel: harness.channel);
+    provider = ExternalMountsProvider(
+      store: store,
+      channel: harness.channel,
+      protectedRootsResolver: () async => protectedRoots,
+    );
     await provider.loaded;
     expect(provider.entries, hasLength(3));
     expect(native, isEmpty);
@@ -237,4 +252,39 @@ void main() {
       expect(native, hasLength(10));
     },
   );
+
+  // E-M07 adversarial: mounts aliasing app data (skills parent chain) or a
+  // broad storage root are refused at add time; a saved mount that later
+  // overlaps a protected root is deactivated with a visible error instead
+  // of staying a writable alias into read-only zones.
+  test('E-M07: protected and broad mount roots are refused', () async {
+    protectedRoots = ['/storage/AppData'];
+    sources['appdata'] = '/storage/AppData';
+    sources['skills'] = '/storage/AppData/skills';
+    sources['parent'] = '/storage';
+    sources['whole'] = '/storage/emulated/0';
+    sources['fsroot'] = '/';
+    for (final token in ['appdata', 'skills', 'parent', 'whole', 'fsroot']) {
+      await expectLater(
+        provider.add(directory(token), name: 'Alias$token', readOnly: false),
+        throwsA(isA<WorkspaceChannelException>()),
+        reason: token,
+      );
+    }
+    expect(provider.entries, isEmpty);
+    expect(native, isEmpty);
+
+    await provider.add(directory('a'), name: 'Notes', readOnly: false);
+    expect(native, hasLength(1));
+    // The same folder becomes protected (e.g. app data moved): the saved
+    // entry stays editable but its binding is deactivated.
+    protectedRoots = ['/storage/A'];
+    expect(await provider.resolveMounts(), isEmpty);
+    expect(native, isEmpty);
+    expect(provider.entries, hasLength(1));
+    expect(
+      provider.errorFor(provider.entries.single.id),
+      contains('external_mount_protected'),
+    );
+  });
 }

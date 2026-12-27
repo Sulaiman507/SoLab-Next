@@ -36,12 +36,13 @@ class WorkspacePaths {
     required String skillsHostDir,
     List<Mount> externalMounts = const [],
     this.loadExternalMounts,
-  }) : _externalMounts = List.unmodifiable(externalMounts),
-       sandboxed = true,
+  }) : sandboxed = true,
        workspaceHostRoot = _canonHost(workspaceHostRoot),
        sessionHostDir = _canonHost(sessionHostDir),
        skillsHostDir = _canonHost(skillsHostDir),
-       tmpHostRoot = _sessionTmpHostRoot(sessionHostDir);
+       tmpHostRoot = _sessionTmpHostRoot(sessionHostDir) {
+    _externalMounts = _sanitizeExternalMounts(externalMounts);
+  }
 
   // E-M02: direct（native）也必须携带外部挂载——shell/终端仍跑在 PRoot 里，
   // 挂载表走 runtimeMounts；过去 native 把挂载钉死为空，direct 下 /mounts
@@ -52,12 +53,13 @@ class WorkspacePaths {
     required String skillsHostDir,
     List<Mount> externalMounts = const [],
     this.loadExternalMounts,
-  }) : _externalMounts = List.unmodifiable(externalMounts),
-       sandboxed = false,
+  }) : sandboxed = false,
        workspaceHostRoot = _canonHost(workspaceHostRoot),
        sessionHostDir = _canonHost(sessionHostDir),
        skillsHostDir = _canonHost(skillsHostDir),
-       tmpHostRoot = _sessionTmpHostRoot(sessionHostDir);
+       tmpHostRoot = _sessionTmpHostRoot(sessionHostDir) {
+    _externalMounts = _sanitizeExternalMounts(externalMounts);
+  }
 
   /// 每会话独立 /tmp（审计 A3）：两个构造函数过去都把 tmpHostRoot 指向系统
   /// 临时目录——跨工作区的常驻共享通道，A 工作区写的文件 B 工作区能直接读。
@@ -78,19 +80,48 @@ class WorkspacePaths {
   final String sessionHostDir;
   final String skillsHostDir;
   final String tmpHostRoot;
-  List<Mount> _externalMounts;
+  List<Mount> _externalMounts = const [];
   final Future<List<Mount>> Function()? loadExternalMounts;
   List<Mount> get externalMounts => List.unmodifiable(_externalMounts);
 
   Future<void> refreshExternalMounts() async {
     if (loadExternalMounts != null) {
-      _externalMounts = await loadExternalMounts!();
+      _externalMounts = _sanitizeExternalMounts(await loadExternalMounts!());
     }
   }
 
-  bool isReadOnlyPath(String hostPath) => _externalMounts.any(
-    (mount) => mount.readOnly && _hostInside(mount.host, hostPath),
-  );
+  /// E-M07: an external mount must never alias a zone root. A writable mount
+  /// of the skills parent (or of app data generally) resolved through
+  /// /mounts/alias as zone `external`, bypassing skills_readonly and the
+  /// shell write guards; a mount of a workspace/session parent likewise
+  /// reaches other conversations' roots. Such mounts are dropped here (the
+  /// provider deactivates app-data/broad mounts with a visible error, and
+  /// the Kotlin bind layer drops overlaps again at exec time). Overlap is
+  /// checked in both directions with symlink variants, so a mount inside a
+  /// zone and a mount containing a zone are both refused; mounting a plain
+  /// sibling folder is unaffected.
+  List<Mount> _sanitizeExternalMounts(List<Mount> mounts) {
+    final zoneRoots = [
+      workspaceHostRoot,
+      sessionHostDir,
+      skillsHostDir,
+      tmpHostRoot,
+    ];
+    return List.unmodifiable([
+      for (final mount in mounts)
+        if (!zoneRoots.any(
+          (root) =>
+              _hostInside(root, mount.host) || _hostInside(mount.host, root),
+        ))
+          mount,
+    ]);
+  }
+
+  bool isReadOnlyPath(String hostPath) =>
+      _hostInside(skillsHostDir, hostPath) ||
+      _externalMounts.any(
+        (mount) => mount.readOnly && _hostInside(mount.host, hostPath),
+      );
 
   static const String guestWorkspace = '/workspace';
   static const String guestChat = '/chat';
@@ -244,10 +275,8 @@ class WorkspacePaths {
   /// Inverse of [resolve] for a host path that sits under a known root.
   String toModelPath(String hostPath) {
     if (!sandboxed) return _canonHost(hostPath);
-    for (final mount in _externalMounts) {
-      final rel = relativeToHostRoot(mount.host, hostPath);
-      if (rel != null) return _guestJoin(mount.guest, rel);
-    }
+    // E-M07: zone roots win over external mounts, so a host path inside the
+    // read-only skills zone can never be re-labelled /mounts/alias.
     final workspaceRel = relativeToHostRoot(workspaceHostRoot, hostPath);
     if (workspaceRel != null) {
       return _guestJoin(guestWorkspace, workspaceRel);
@@ -266,6 +295,10 @@ class WorkspacePaths {
     final skillsRel = relativeToHostRoot(skillsHostDir, hostPath);
     if (skillsRel != null) {
       return _guestJoin(guestSkills, skillsRel);
+    }
+    for (final mount in _externalMounts) {
+      final rel = relativeToHostRoot(mount.host, hostPath);
+      if (rel != null) return _guestJoin(mount.guest, rel);
     }
     return _canonHost(hostPath);
   }
@@ -440,9 +473,6 @@ class WorkspacePaths {
   }
 
   WorkspaceZone _classifyHost(String hostPath) {
-    if (_externalMounts.any((mount) => _hostInside(mount.host, hostPath))) {
-      return WorkspaceZone.external;
-    }
     if (_hostInside(workspaceHostRoot, hostPath)) {
       return WorkspaceZone.workspace;
     }
@@ -450,7 +480,12 @@ class WorkspacePaths {
     // 必须先判 tmp，否则会话的 tmp 文件全被误判成 chat 区。
     if (_hostInside(tmpHostRoot, hostPath)) return WorkspaceZone.tmp;
     if (_hostInside(sessionHostDir, hostPath)) return WorkspaceZone.chat;
+    // E-M07: skills before external — a writable mount aliasing the skills
+    // tree must not reclassify it as writable `external`.
     if (_hostInside(skillsHostDir, hostPath)) return WorkspaceZone.skills;
+    if (_externalMounts.any((mount) => _hostInside(mount.host, hostPath))) {
+      return WorkspaceZone.external;
+    }
     return WorkspaceZone.outside;
   }
 

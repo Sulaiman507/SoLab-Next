@@ -134,4 +134,35 @@ void main() {
     expect(attached['action'], 'open');
     expect(fake.commands, isNotEmpty);
   });
+
+  // E-M06 adversarial: two conversations register drivers; the second
+  // registration must not hijack the first conversation's frida commands,
+  // an unknown scope must refuse, and an unscoped call with two scopes
+  // registered must refuse rather than guess.
+  test('E-M06: scoped drivers never cross conversations', () async {
+    final fakeA = _FakeExec(runOutput: '{"ok":true,"result":"A"}');
+    final fakeB = _FakeExec(runOutput: '{"ok":true,"result":"B"}');
+    FridaToolRuntime.register('chat-a', FridaSandboxRuntime(exec: fakeA.exec));
+    FridaToolRuntime.register('chat-b', FridaSandboxRuntime(exec: fakeB.exec));
+
+    final a = jsonDecode(
+      await handleFridaTool(<String, dynamic>{'action': 'open'}, scopeKey: 'chat-a'),
+    ) as Map;
+    expect(a['ok'], isTrue);
+    expect(fakeA.commands, isNotEmpty);
+    expect(fakeB.commands, isEmpty);
+
+    final unknown = jsonDecode(
+      await handleFridaTool(<String, dynamic>{'action': 'open'}, scopeKey: 'chat-c'),
+    ) as Map;
+    expect(unknown['ok'], isFalse);
+    expect(unknown['error'], 'environment_not_ready');
+    expect(fakeB.commands, isEmpty);
+
+    final unscoped = jsonDecode(
+      await handleFridaTool(<String, dynamic>{'action': 'open'}),
+    ) as Map;
+    expect(unscoped['ok'], isFalse);
+    expect(unscoped['error'], 'environment_not_ready');
+  });
 }

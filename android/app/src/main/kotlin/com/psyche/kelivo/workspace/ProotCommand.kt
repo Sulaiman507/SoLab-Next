@@ -136,5 +136,54 @@ internal fun validateExternalMounts(mounts: List<BindMount>) {
         require(name.isNotEmpty() && name == name.trim() && name != "." && name != "..")
         require(name.none { it == '/' || it == '\\' || it == ':' || it.code < 32 || it.code == 127 })
         require(File(mount.host).isAbsolute && mount.host.none { it == ':' || it == '\u0000' })
+        // E-M07: lexical shape alone let a mount alias the whole filesystem,
+        // all of shared storage, or the app-data ancestors, reaching
+        // read-only zones through /mounts. Canonical form also catches
+        // symlink spellings such as /sdcard.
+        require(!isBroadMountRoot(mount.host)) {
+            "external mount host is too broad: ${mount.host}"
+        }
+        require(!isBroadMountRoot(File(mount.host).canonicalPath)) {
+            "external mount host resolves to a broad root: ${mount.host}"
+        }
     }
+}
+
+// E-M07: roots whose bind would expose far more than one chosen folder.
+internal fun isBroadMountRoot(host: String): Boolean {
+    var normalized = host.replace('\\', '/')
+    while (normalized.length > 1 && normalized.endsWith("/")) {
+        normalized = normalized.dropLast(1)
+    }
+    if (normalized in setOf("/", "/storage", "/storage/emulated", "/sdcard", "/data", "/data/user")) {
+        return true
+    }
+    return Regex("^/storage/emulated/[0-9]+$").matches(normalized) ||
+        Regex("^/data/user/[0-9]+$").matches(normalized)
+}
+
+private fun canonicalHost(path: String): String =
+    runCatching { File(path).canonicalPath }.getOrDefault(path)
+
+private fun hostOverlaps(a: String, b: String): Boolean {
+    val left = canonicalHost(a)
+    val right = canonicalHost(b)
+    return left == right ||
+        left.startsWith(right.trimEnd('/') + "/") ||
+        right.startsWith(left.trimEnd('/') + "/")
+}
+
+// E-M07 defense in depth at exec time: the Dart provider and WorkspacePaths
+// refuse mounts aliasing protected roots, but the bind table assembled here
+// is what PRoot actually mounts. Drop any external mount overlapping a
+// zone bind host (workspace/chat/skills/tmp) or the rootfs, in either
+// direction, so a stale or hand-crafted mount list cannot re-open the
+// alias. Dropped mounts simply do not appear under /mounts for this run.
+internal fun filterExternalMounts(
+    external: List<BindMount>,
+    protectedHosts: List<String>,
+): List<BindMount> = external.filter { mount ->
+    !isBroadMountRoot(mount.host) &&
+        !isBroadMountRoot(canonicalHost(mount.host)) &&
+        protectedHosts.none { hostOverlaps(mount.host, it) }
 }

@@ -24,10 +24,46 @@ import 'frida_sandbox_runtime.dart';
 class FridaToolRuntime {
   const FridaToolRuntime._();
 
-  static FridaSandboxRuntime? sandbox;
+  // E-M06: the sandbox driver captures one conversation's workspace context
+  // (mounts + cwd). A single process-global slot meant the last chat (or the
+  // MCP surface) to build tool definitions silently won, and another chat's
+  // frida commands then ran as guest root inside the wrong workspace.
+  // Registrations are keyed by scope (conversationId, or 'mcp-host' for the
+  // MCP surface); a lookup with a scope only ever returns that scope's own
+  // driver, and an unscoped lookup refuses when more than one scope is
+  // registered instead of guessing.
+  static final Map<String, FridaSandboxRuntime> _byScope = {};
+  static FridaSandboxRuntime? _unscoped;
+
+  static void register(String? scopeKey, FridaSandboxRuntime runtime) {
+    final key = scopeKey?.trim() ?? '';
+    if (key.isEmpty) {
+      _unscoped = runtime;
+    } else {
+      _byScope[key] = runtime;
+    }
+  }
+
+  static FridaSandboxRuntime? resolve(String? scopeKey) {
+    final key = scopeKey?.trim() ?? '';
+    if (key.isNotEmpty) return _byScope[key];
+    if (_unscoped != null) return _unscoped;
+    if (_byScope.length == 1) return _byScope.values.single;
+    return null;
+  }
+
+  /// Legacy unscoped slot (tests / callers without a conversation identity).
+  static FridaSandboxRuntime? get sandbox => _unscoped;
+  static set sandbox(FridaSandboxRuntime? runtime) {
+    _unscoped = runtime;
+    if (runtime == null) _byScope.clear();
+  }
 }
 
-Future<String> handleFridaTool(Map<String, dynamic> args) async {
+Future<String> handleFridaTool(
+  Map<String, dynamic> args, {
+  String? scopeKey,
+}) async {
   const hostActions = {'status', 'install_gadget', 'inject'};
   const sandboxActions = {'open', 'hook', 'call', 'read', 'backtrace', 'close'};
   final action = (args['action'] ?? 'status').toString().trim();
@@ -35,14 +71,15 @@ Future<String> handleFridaTool(Map<String, dynamic> args) async {
   if (sandboxActions.contains(action)) {
     // 运行期动作走沙盒：宿主侧只管注入，驱动在 Linux 环境里跑 python frida
     // （PRoot 与设备共享网络命名空间，能直连 gadget 监听的 loopback 端口）。
-    final runtime = FridaToolRuntime.sandbox;
+    final runtime = FridaToolRuntime.resolve(scopeKey);
     if (runtime == null) {
       return jsonEncode({
         'ok': false,
         'error': 'environment_not_ready',
         'message':
-            'frida(action=$action) needs the python frida client in the Linux sandbox: '
-            'install the Linux environment and Python dependencies in "Settings → Workspace" first.',
+            'frida(action=$action) needs the python frida client in the Linux sandbox bound to this conversation: '
+            'install the Linux environment and Python dependencies in "Settings → Workspace" first, '
+            'and make sure this conversation has a workspace (another conversation\'s sandbox is never borrowed).',
         'recoverable': true,
         'nextActions': [
           {
@@ -139,7 +176,7 @@ Future<String> handleFridaTool(Map<String, dynamic> args) async {
   if (data is Map) {
     data.forEach((key, value) => payload[key.toString()] = value);
   }
-  final runtime = FridaToolRuntime.sandbox;
+  final runtime = FridaToolRuntime.resolve(scopeKey);
   Map<String, dynamic>? clientStatus;
   if (action == 'status') {
     payload['sandboxDriver'] = runtime == null

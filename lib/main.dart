@@ -922,7 +922,14 @@ class MyApp extends StatelessWidget {
           ChangeNotifierProvider(
             lazy: false,
             create: (ctx) =>
-                ExternalMountsProvider(store: ctx.read<ExtensionEntityStore>()),
+                ExternalMountsProvider(
+                  store: ctx.read<ExtensionEntityStore>(),
+                  // E-M07: mounts may never alias app data (skills,
+                  // workspaces, sessions and the environment live under it).
+                  protectedRootsResolver: () async => [
+                    (await AppDirectories.getAppDataDirectory()).path,
+                  ],
+                ),
           ),
         ChangeNotifierProvider(
           create: (ctx) => WorkspaceProvider(
