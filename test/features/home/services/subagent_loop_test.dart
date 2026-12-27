@@ -277,26 +277,26 @@ void main() {
   test('单工具超时分档与 MCP 同表（Perf M3）', () {
     expect(
       subagentToolTimeoutFor(LocalToolNames.jadxDecompile, <String, dynamic>{}),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       subagentToolTimeoutFor(LocalToolNames.soAnalyze, <String, dynamic>{}),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       subagentToolTimeoutFor(LocalToolNames.apkRebuild, <String, dynamic>{}),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       subagentToolTimeoutFor(LocalToolNames.runWorkflow, <String, dynamic>{}),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       subagentToolTimeoutFor(
         LocalToolNames.apkAnalyzeWorkspace,
         <String, dynamic>{},
       ),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       subagentToolTimeoutFor(LocalToolNames.todoRead, <String, dynamic>{}),
@@ -322,7 +322,7 @@ void main() {
       subagentToolTimeoutFor(LocalToolNames.todoRead, <String, dynamic>{
         'async': true,
       }),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
   });
 
