@@ -111,12 +111,44 @@ class JadxStage4Batch2Test {
                 method = ZipEntry.STORED
                 size = truncated.size.toLong()
                 compressedSize = truncated.size.toLong()
-                this.crc = crc xor 0xFFFFFFFFL
+                this.crc = crc
             }
             zip.putNextEntry(entry)
             zip.write(truncated)
             zip.closeEntry()
         }
+        // ZipOutputStream refuses to write a wrong CRC, so corrupt the
+        // recorded CRC in both headers after the fact.
+        val bytes = apk.readBytes()
+        val name = "classes2.dex".toByteArray()
+        var patched = 0
+        for (i in 0..bytes.size - name.size) {
+            if (!bytes.copyOfRange(i, i + name.size).contentEquals(name)) {
+                continue
+            }
+            // Local header: signature at name-30, CRC at signature+14.
+            // Central header: signature at name-46, CRC at signature+16.
+            for ((sigOffset, crcOffset) in listOf(30 to 14, 46 to 16)) {
+                val sig = i - sigOffset
+                if (sig < 0) continue
+                val isLocal = sigOffset == 30 &&
+                    bytes[sig] == 'P'.code.toByte() &&
+                    bytes[sig + 3] == 4.toByte()
+                val isCentral = sigOffset == 46 &&
+                    bytes[sig] == 'P'.code.toByte() &&
+                    bytes[sig + 3] == 2.toByte()
+                if (isLocal || isCentral) {
+                    for (k in 0 until 4) {
+                        bytes[sig + crcOffset + k] =
+                            (bytes[sig + crcOffset + k].toInt() xor 0xFF)
+                                .toByte()
+                    }
+                    patched++
+                }
+            }
+        }
+        check(patched == 2) { "expected 2 CRC fields patched, got $patched" }
+        apk.writeBytes(bytes)
         return apk
     }
 
