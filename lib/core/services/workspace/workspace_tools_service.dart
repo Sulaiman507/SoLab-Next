@@ -1370,8 +1370,14 @@ class WorkspaceToolsService {
     try {
       final resolved = await ctx.paths.resolveReal(path, cwd: ctx.cwd);
       ToolCallCancellation.current?.throwIfCancelled();
-      if (ctx.paths.sandboxed && resolved.zone == WorkspaceZone.outside) {
-        throw const PathResolutionException('Path is outside sandbox zones');
+      if ((ctx.paths.sandboxed || ctx.outsideZoneReadDenied) &&
+          resolved.zone == WorkspaceZone.outside) {
+        throw const PathResolutionException(
+          'Path is outside the workspace zones and this caller may not '
+          'read there. Keep the file inside the workspace, or enable '
+          '"Allow reading outside the workspace" in Settings -> MCP '
+          'Server.',
+        );
       }
       final image = await WorkspaceImage.read(resolved.hostPath);
       ToolCallCancellation.current?.throwIfCancelled();
@@ -1433,15 +1439,23 @@ class WorkspaceToolsService {
           message: 'read_file is limited to /skills in skills-only mode',
         );
       }
-      if (ctx.paths.sandboxed && resolved.zone == WorkspaceZone.outside) {
+      if ((ctx.paths.sandboxed || ctx.outsideZoneReadDenied) &&
+          resolved.zone == WorkspaceZone.outside) {
         return _deniedResult(
           tool: tool,
           error: 'path_outside',
-          message: 'Reads outside the workspace are not allowed',
+          message:
+              'Reads outside the workspace zones are not allowed for '
+              'this caller. Keep the file inside the workspace, or '
+              'enable "Allow reading outside the workspace" in '
+              'Settings -> MCP Server.',
           path: resolved.modelPath,
         );
       }
-      final result = await HostFileTools(ctx.paths).readFile(
+      final result = await HostFileTools(
+        ctx.paths,
+        denyOutsideZone: ctx.outsideZoneReadDenied,
+      ).readFile(
         path,
         offset: _intArg(args, 'offset'),
         limit: _intArg(args, 'limit'),
@@ -1695,6 +1709,7 @@ class WorkspaceToolsService {
     try {
       final result = await HostFileTools(
         ctx.paths,
+        denyOutsideZone: ctx.outsideZoneReadDenied,
       ).listDir(path, depth: _intArg(args, 'depth') ?? 1, cwd: ctx.cwd);
       final lines = <String>[
         for (final entry in result.entries)
@@ -1746,6 +1761,7 @@ class WorkspaceToolsService {
     try {
       final result = await HostFileTools(
         ctx.paths,
+        denyOutsideZone: ctx.outsideZoneReadDenied,
       ).glob(pattern, path: _optionalString(args, 'path'), cwd: ctx.cwd);
       final lines = List<String>.from(result.paths);
       if (result.truncated) lines.add('... truncated');
@@ -1784,7 +1800,10 @@ class WorkspaceToolsService {
       );
     }
     try {
-      final result = await HostFileTools(ctx.paths).grep(
+      final result = await HostFileTools(
+        ctx.paths,
+        denyOutsideZone: ctx.outsideZoneReadDenied,
+      ).grep(
         pattern,
         path: _optionalString(args, 'path'),
         cwd: ctx.cwd,

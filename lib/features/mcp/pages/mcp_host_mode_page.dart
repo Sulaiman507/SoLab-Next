@@ -480,10 +480,27 @@ class McpHostModePage extends StatelessWidget {
                             .setMcpServerOperatorConventions(v),
                       ),
                     ),
+                    const IosRowDivider(),
+                    // Audit MCP C1: outside-workspace reads over LAN are
+                    // opt-in, default off; the warning sits in the
+                    // footer note below.
+                    FormSheetSwitchRow(
+                      key: const ValueKey('mcp-allow-outside-read'),
+                      label: l10n.mcpAllowOutsideRead,
+                      value: settings.mcpServerAllowOutsideRead,
+                      onChanged: (v) => unawaited(
+                        context
+                            .read<SettingsProvider>()
+                            .setMcpServerAllowOutsideRead(v),
+                      ),
+                    ),
                   ],
                 ),
                 IosSectionFooter(
                   text: l10n.mcpQuotaToolsNote,
+                ),
+                IosSectionFooter(
+                  text: l10n.mcpAllowOutsideReadNote,
                 ),
                 // 2026-11-24 审计 M1 修复：mcp-host 边界开关——此前策略恒为默认
                 // modify 且无处可改；现在这里是唯一入口，默认 تعديل（与今天一致）。

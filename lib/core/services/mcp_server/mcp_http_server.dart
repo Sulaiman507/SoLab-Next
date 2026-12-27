@@ -390,6 +390,15 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     return quotaToolsAllowedResolver?.call() ?? false;
   }
 
+  /// Reads the "MCP may read outside the workspace" opt-in (main.dart
+  /// injects the live settings value); unset means fail-closed. Same
+  /// pattern as [quotaToolsAllowedResolver]: the toggle takes effect on
+  /// the next call, no server restart needed.
+  static bool Function()? outsideReadAllowedResolver;
+
+  static bool get _outsideReadAllowed =>
+      outsideReadAllowedResolver?.call() ?? false;
+
   /// 工作区/沙盒族在 MCP 出口的静态标注。族的读工具过去没标注，而 MCP 规范里
   /// destructiveHint 缺省就是 true —— 客户端于是把 read_file 也当破坏性工具，
   /// 每次调用都弹确认（用户 2026-10-06 实测「别的工具一直弹授权」）。
@@ -2142,8 +2151,15 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         );
       }
       try {
+        // Audit MCP C1: tag the caller surface so read tools refuse
+        // zone == outside on MCP even when the default workspace is
+        // direct/non-sandboxed, unless the user opted in. Inside the
+        // workspace zones everything works exactly as before.
         final result = await workspaceTools.handle(
-          workspaceCtx,
+          workspaceCtx.copyWith(
+            callerSurface: ToolCallerSurface.mcp,
+            allowOutsideZoneRead: _outsideReadAllowed,
+          ),
           name,
           executionArgs,
           toolCallId: 'mcp_${DateTime.now().microsecondsSinceEpoch}',

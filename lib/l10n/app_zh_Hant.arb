@@ -6035,6 +6035,8 @@
     }
   },
   "mcpOperatorConventions": "作業約定",
+  "mcpAllowOutsideRead": "允許讀取工作區之外的檔案",
+  "mcpAllowOutsideReadNote": "警告：開啟「允許讀取工作區之外的檔案」後，任何已連接的 MCP 用戶端都能用讀取工具讀取工作區之外的任意檔案，例如下載目錄和共享儲存。預設關閉：讀取只限於工作區及其分區。僅在確有需要時開啟，用完請關閉。",
   "mcpPortOnly": "端口 {port}",
   "@mcpPortOnly": {
     "placeholders": {

@@ -15778,6 +15778,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mcpOperatorConventions => 'اتفاقيات العمل';
 
   @override
+  String get mcpAllowOutsideRead => 'السماح بالقراءة خارج مساحة العمل';
+
+  @override
+  String get mcpAllowOutsideReadNote =>
+      'تحذير: عند تفعيل «السماح بالقراءة خارج مساحة العمل» يستطيع أي عميل MCP متصل أن يقرأ بأدوات القراءة أي ملف خارج مساحة العمل، مثل التنزيلات والتخزين المشترك. وهو مغلق افتراضيًا: تبقى القراءة داخل مساحة العمل ومناطقها فقط. لا تفتحه إلا لحاجة محددة، وأغلقه بعدها.';
+
+  @override
   String mcpPortOnly(int port) {
     return 'المنفذ $port';
   }

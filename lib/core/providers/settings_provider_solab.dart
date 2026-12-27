@@ -26,6 +26,11 @@ const String _solabMcpAllowQuotaToolsKey = 'mcp_server_allow_quota_tools_v1';
 // 打开后随 initialize 的 instructions 下发。默认关（MCP 常被外部工具连）。
 const String _solabMcpOperatorConventionsKey =
     'mcp_server_operator_conventions_v1';
+// Audit MCP C1: a LAN MCP client must not read shared storage outside the
+// workspace zones just because the default workspace is direct. Default
+// off; only an explicit opt-in restores outside reads on the MCP surface.
+const String _solabMcpAllowOutsideReadKey =
+    'mcp_server_allow_outside_read_v1';
 
 /// 与 `McpHttpServer.defaultPort` 保持一致（这里不引 import，避免环依赖）。
 const int _solabMcpDefaultPort = 8800;
@@ -70,6 +75,21 @@ extension SolabMcpSettings on SettingsProvider {
   Future<void> setMcpServerOperatorConventions(bool v) async {
     if (mcpServerOperatorConventions == v) return;
     await _preferences.setBool(_solabMcpOperatorConventionsKey, v);
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    notifyListeners();
+  }
+
+  /// Whether MCP read tools may read outside the workspace zones
+  /// (Downloads, shared storage, other apps' files). Default **off**:
+  /// containment on the MCP surface does not depend on the workspace
+  /// being sandboxed (audit MCP C1). In-app reads are unaffected, and
+  /// turning this on never punches through a sandboxed workspace.
+  bool get mcpServerAllowOutsideRead =>
+      _preferences.getBool(_solabMcpAllowOutsideReadKey) ?? false;
+
+  Future<void> setMcpServerAllowOutsideRead(bool v) async {
+    if (mcpServerAllowOutsideRead == v) return;
+    await _preferences.setBool(_solabMcpAllowOutsideReadKey, v);
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     notifyListeners();
   }

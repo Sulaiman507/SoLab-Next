@@ -394,6 +394,14 @@ class WorkspacePaths {
     return null;
   }
 
+  /// Zone of a host path after following symlinks. Used by the read-tool
+  /// traversal guard: a link inside a zone whose target lands outside
+  /// every zone must not be followed by list/glob/grep walks.
+  Future<WorkspaceZone> zoneOfHostPath(String hostPath) async {
+    final realHost = await resolveHostPath(hostPath);
+    return _classifyHost(realHost);
+  }
+
   WorkspaceZone _classifyHost(String hostPath) {
     if (_externalMounts.any((mount) => _hostInside(mount.host, hostPath))) {
       return WorkspaceZone.external;

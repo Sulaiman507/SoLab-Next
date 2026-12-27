@@ -27962,6 +27962,18 @@ abstract class AppLocalizations {
   /// **'Work conventions'**
   String get mcpOperatorConventions;
 
+  /// No description provided for @mcpAllowOutsideRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow reading outside the workspace'**
+  String get mcpAllowOutsideRead;
+
+  /// No description provided for @mcpAllowOutsideReadNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: with \"Allow reading outside the workspace\" on, any connected MCP client can use the read tools on any file outside the workspace, such as Downloads and shared storage. It is off by default: reads stay inside the workspace and its zones. Turn it on only for a specific need, then turn it off again.'**
+  String get mcpAllowOutsideReadNote;
+
   /// No description provided for @mcpPortOnly.
   ///
   /// In en, this message translates to:

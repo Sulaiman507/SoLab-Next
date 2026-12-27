@@ -15823,6 +15823,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mcpOperatorConventions => 'Work conventions';
 
   @override
+  String get mcpAllowOutsideRead => 'Allow reading outside the workspace';
+
+  @override
+  String get mcpAllowOutsideReadNote =>
+      'Warning: with \"Allow reading outside the workspace\" on, any connected MCP client can use the read tools on any file outside the workspace, such as Downloads and shared storage. It is off by default: reads stay inside the workspace and its zones. Turn it on only for a specific need, then turn it off again.';
+
+  @override
   String mcpPortOnly(int port) {
     return 'Port $port';
   }

@@ -15043,6 +15043,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mcpOperatorConventions => '作业约定';
+  @override
+  String get mcpAllowOutsideRead => '允许读取工作区之外的文件';
+
+  @override
+  String get mcpAllowOutsideReadNote => '警告：打开“允许读取工作区之外的文件”后，任何已连接的 MCP 客户端都能用读取工具读取工作区之外的任意文件，例如下载目录和共享存储。默认关闭：读取只限于工作区及其分区。仅在确有需要时打开，用完请关闭。';
 
   @override
   String mcpPortOnly(int port) {
@@ -30689,6 +30694,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mcpOperatorConventions => '作业约定';
+  @override
+  String get mcpAllowOutsideRead => '允许读取工作区之外的文件';
+
+  @override
+  String get mcpAllowOutsideReadNote => '警告：打开“允许读取工作区之外的文件”后，任何已连接的 MCP 客户端都能用读取工具读取工作区之外的任意文件，例如下载目录和共享存储。默认关闭：读取只限于工作区及其分区。仅在确有需要时打开，用完请关闭。';
 
   @override
   String mcpPortOnly(int port) {
@@ -46414,6 +46424,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get mcpOperatorConventions => '作業約定';
+  @override
+  String get mcpAllowOutsideRead => '允許讀取工作區之外的檔案';
+
+  @override
+  String get mcpAllowOutsideReadNote => '警告：開啟「允許讀取工作區之外的檔案」後，任何已連接的 MCP 用戶端都能用讀取工具讀取工作區之外的任意檔案，例如下載目錄和共享儲存。預設關閉：讀取只限於工作區及其分區。僅在確有需要時開啟，用完請關閉。';
 
   @override
   String mcpPortOnly(int port) {

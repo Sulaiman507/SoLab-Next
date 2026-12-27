@@ -112,10 +112,32 @@ class GrepResult {
 }
 
 class HostFileTools {
-  HostFileTools(this.paths, {this.checkCancelled});
+  HostFileTools(
+    this.paths, {
+    this.checkCancelled,
+    this.denyOutsideZone = false,
+  });
 
   final WorkspacePaths paths;
   final void Function()? checkCancelled;
+
+  /// Caller-surface containment (audit MCP C1): when true, reads refuse
+  /// `zone == outside` even in a direct/non-sandboxed workspace, and
+  /// directory walks skip symlinks whose target escapes every zone.
+  /// The workspace tool layer sets this for MCP-surface read tools
+  /// unless the user opted in to outside reads; in-app callers and the
+  /// write/edit paths leave it false, keeping their behavior unchanged.
+  final bool denyOutsideZone;
+
+  bool get _outsideDenied => paths.sandboxed || denyOutsideZone;
+
+  /// True when [entity] is a symlink escaping every zone while the
+  /// outside gate is active. Non-link children of an inside root stay
+  /// inside by construction, so only links need the real-path check.
+  Future<bool> _escapesZones(FileSystemEntity entity) async {
+    if (!_outsideDenied || entity is! Link) return false;
+    return await paths.zoneOfHostPath(entity.path) == WorkspaceZone.outside;
+  }
 
   static const int readCapBytes = 32 * 1024;
   static const int binaryProbeBytes = 8 * 1024;
@@ -467,9 +489,12 @@ class HostFileTools {
     // inside the workspace that points outside it (app-private dirs, shared
     // storage, another app's files) was followed and its content handed back
     // to the model — the write path refused the very same resolved path.
-    if (paths.sandboxed && resolved.zone == WorkspaceZone.outside) {
+    if (_outsideDenied && resolved.zone == WorkspaceZone.outside) {
       throw HostFileException(
-        'path resolves outside the workspace: ${resolved.modelPath}',
+        'path resolves outside the workspace zones and this caller may '
+        'not read there: ${resolved.modelPath}. Keep the file inside the '
+        'workspace, or enable "Allow reading outside the workspace" in '
+        'Settings -> MCP Server.',
       );
     }
     return resolved;
@@ -495,6 +520,10 @@ class HostFileTools {
       if (out.length >= listCap) return true;
       final name = p.basename(entity.path);
       if (_isL2s(name)) continue;
+      // A symlink out of every zone is not listed at all while the gate
+      // is active: stat() would follow it and leak the target's size,
+      // and the depth recursion would walk the outside tree.
+      if (await _escapesZones(entity)) continue;
       final stat = await entity.stat();
       final isDir = stat.type == FileSystemEntityType.directory;
       out.add(
@@ -525,6 +554,9 @@ class HostFileTools {
       final children = await dir.list(followLinks: false).toList();
       for (final entity in children) {
         final name = p.basename(entity.path);
+        // Same escape rule as _walkDir: glob must not name, and grep
+        // must not read, a symlink target outside every zone.
+        if (await _escapesZones(entity)) continue;
         if (entity is Directory) {
           if (skipDotDirs && name.startsWith('.')) continue;
           if (_isL2s(name)) continue;

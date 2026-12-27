@@ -1202,6 +1202,10 @@ class MyApp extends StatelessWidget {
                       // 同一份工作台约定（端内助手与 MCP 面共用一段文本）。
                       McpHttpServer.operatorConventionsResolver =
                           () => settings.mcpServerOperatorConventions;
+                      // MCP C1: outside-workspace reads on the MCP
+                      // surface are opt-in (default off), read live.
+                      McpHttpServer.outsideReadAllowedResolver =
+                          () => settings.mcpServerAllowOutsideRead;
                       if (settings.mcpServerEnabled) {
                         McpHttpServer.instance.configure(
                           port: settings.mcpServerPort,
