@@ -246,15 +246,39 @@ class FieldRefsIndexStore(context: Context) :
         }
     }
 
+    // 字段引用计数真值（M-20）：聚合查询，不物化任何行。
+    data class FieldCounts(val total: Int, val writes: Int, val reads: Int)
+
+    fun fieldCounts(
+        apkSha256: String,
+        fieldQid: String,
+        fieldOwner: String,
+    ): FieldCounts {
+        readableDatabase.rawQuery(
+            "SELECT COUNT(*), " +
+                "COALESCE(SUM(CASE WHEN relation='WRITE_FIELD' THEN 1 ELSE 0 END), 0) " +
+                "FROM field_refs WHERE apk_sha256=? AND (field_qid=? OR field_owner=?)",
+            arrayOf(apkSha256, fieldQid, fieldOwner),
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return FieldCounts(0, 0, 0)
+            val total = cursor.getInt(0)
+            val writes = cursor.getInt(1)
+            return FieldCounts(total, writes, total - writes)
+        }
+    }
+
     /**
      * 查询字段引用：写入方优先（WRITE_FIELD 先），其余按构建扫描序。
-     * 返回与 DexXrefEngine 全量扫描完全同构的紧凑行（\u0001 分隔），
+     * 返回与 DexXrefEngine 扫描完全同构的紧凑行（\u0001 分隔），
      * 调用方直接走既有 fieldPage/fieldRowJson，索引/扫描结果天然等价。
+     * M-20: [limitRows] 是保留上限，SELECT 带 LIMIT——热门字段的
+     * 全部匹配行不再物化进堆；总数走 [fieldCounts] 聚合。
      */
     fun fieldRows(
         apkSha256: String,
         fieldQid: String,
         fieldOwner: String,
+        limitRows: Int,
     ): List<String> {
         val out = ArrayList<String>()
         readableDatabase.query(
@@ -268,6 +292,7 @@ class FieldRefsIndexStore(context: Context) :
             null,
             null,
             "CASE WHEN relation='WRITE_FIELD' THEN 0 ELSE 1 END, seq",
+            limitRows.coerceAtLeast(0).toString(),
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 out += DexXrefEngine.fieldRefRow(

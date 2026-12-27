@@ -390,4 +390,146 @@ class SmaliAndXrefUnitTest {
         assertEquals(7, row.getInt("instructionIndex"))
         assertEquals("classes2.dex", row.getString("dexFile"))
     }
+
+    // M-20: retention is a bounded multiple of the requested page:
+    // floored for small first pages, grows with deep offsets so the
+    // page itself is inside the retained prefix, hard-capped.
+    @Test
+    fun xrefRetentionCapBoundsPageMultiple() {
+        assertEquals(5000, DexXrefEngine.xrefRetentionCap(0, 300))
+        assertEquals(5000, DexXrefEngine.xrefRetentionCap(-5, 0))
+        assertEquals(12000, DexXrefEngine.xrefRetentionCap(5500, 500))
+        assertEquals(
+            DexXrefEngine.MAX_RETAINED_XREF_ROWS,
+            DexXrefEngine.xrefRetentionCap(90_000, 5000),
+        )
+        assertEquals(
+            DexXrefEngine.MAX_RETAINED_XREF_ROWS,
+            DexXrefEngine.xrefRetentionCap(Int.MAX_VALUE, 5000),
+        )
+    }
+
+    // M-20: a retention-capped call-site snapshot reports the true
+    // counted total separately from retained rows, pages inside the
+    // retained prefix, and offers a cursor only while a deeper
+    // rescan can actually serve the next page.
+    @Test
+    fun xrefPageReportsTrueTotalAndRetainedSeparately() {
+        val sites = (0 until 5000).map {
+            listOf("Lc;->caller$it()V", "$it", "INVOKE_VIRTUAL", "virtual", "classes.dex")
+                .joinToString("\u0001")
+        }
+        val snapshot = DexXrefEngine.XrefSnapshot(
+            callSites = sites,
+            summary = JSONObject().put("totalCallSites", 250_000),
+        )
+        val first = DexXrefEngine.xrefPage(snapshot, "Lt;->m()V", "to", 0, 50)
+        assertEquals(250_000, first.getInt("callSiteCount"))
+        assertEquals(5000, first.getInt("callSitesRetained"))
+        assertTrue(first.getBoolean("callSitesRetentionCapped"))
+        assertTrue(first.getBoolean("callSitesTruncated"))
+        assertEquals("300", first.getString("callSitesNextCursor"))
+
+        // Deep page inside the retained prefix is served exactly.
+        val deep = DexXrefEngine.xrefPage(
+            snapshot, "Lt;->m()V", "to", 0, 50,
+            callSiteOffset = 4700, callSiteLimit = 300,
+        )
+        assertEquals(300, deep.getJSONArray("callSites").length())
+        assertEquals(
+            "Lc;->caller4700()V",
+            deep.getJSONArray("callSites").getJSONObject(0).getString("caller"),
+        )
+        // Next page starts at the retained edge: reachable by rescan
+        // (retained below the hard ceiling), so the cursor is real.
+        assertEquals("5000", deep.getString("callSitesNextCursor"))
+    }
+
+    // M-20: at the hard retention ceiling with more beyond it, no
+    // cursor is offered (paging would return empty pages forever)
+    // and the hint says how to reach the truncated part.
+    @Test
+    fun xrefPageAtRetentionCeilingOffersNoFakeCursor() {
+        val sites = (0 until DexXrefEngine.MAX_RETAINED_XREF_ROWS).map {
+            listOf("Lc;->caller$it()V", "$it", "INVOKE_VIRTUAL", "virtual", "classes.dex")
+                .joinToString("\u0001")
+        }
+        val snapshot = DexXrefEngine.XrefSnapshot(
+            callSites = sites,
+            summary = JSONObject().put("totalCallSites", 250_000),
+        )
+        val tail = DexXrefEngine.xrefPage(
+            snapshot, "Lt;->m()V", "to", 0, 50,
+            callSiteOffset = DexXrefEngine.MAX_RETAINED_XREF_ROWS - 300,
+            callSiteLimit = 300,
+        )
+        assertEquals(300, tail.getJSONArray("callSites").length())
+        assertTrue(tail.getBoolean("callSitesTruncated"))
+        assertEquals("", tail.getString("callSitesNextCursor"))
+        assertTrue(tail.getString("hint"), tail.getString("hint").contains("callerPrefix"))
+    }
+
+    // M-20: field pages keep writer-first order, report counted
+    // totals vs retained rows, and full mode marks truncation
+    // instead of silently returning a prefix as if it were all.
+    @Test
+    fun fieldPageReportsTrueTotalAndRetainedSeparately() {
+        val writers = (0 until 3).map {
+            listOf("Lf;->x:Z", "Lw;->w$it()V", "WRITE_FIELD", "WRITE_INSTANCE", "IPUT", "$it", "0", "classes.dex")
+                .joinToString("\u0001")
+        }
+        val readers = (0 until 4997).map {
+            listOf("Lf;->x:Z", "Lr;->r$it()V", "READ_FIELD", "READ_INSTANCE", "IGET", "$it", "0", "classes.dex")
+                .joinToString("\u0001")
+        }
+        val snapshot = DexXrefEngine.XrefSnapshot(
+            fieldRefs = writers + readers,
+            summary = JSONObject()
+                .put("totalRefs", 120_000)
+                .put("totalWrites", 3)
+                .put("totalReads", 119_997),
+        )
+        val full = DexXrefEngine.fieldPage(snapshot, "Lf;->x:Z", null, null)
+        assertEquals(5000, full.getJSONArray("fieldRefs").length())
+        assertEquals(120_000, full.getInt("totalRefs"))
+        assertEquals(5000, full.getInt("fieldRefsRetained"))
+        assertTrue(full.getBoolean("retentionCapped"))
+        assertTrue(full.getBoolean("truncated"))
+        assertEquals(
+            "WRITE_FIELD",
+            full.getJSONArray("fieldRefs").getJSONObject(0).getString("relation"),
+        )
+
+        val deep = DexXrefEngine.fieldPage(snapshot, "Lf;->x:Z", 4500, 500)
+        assertEquals(500, deep.getJSONArray("fieldRefs").length())
+        assertEquals(
+            "Lr;->r4497()V",
+            deep.getJSONArray("fieldRefs").getJSONObject(0).getString("method"),
+        )
+        assertTrue(deep.getBoolean("truncated"))
+        assertEquals("5000", deep.getString("nextCursor"))
+    }
+
+    // M-20: complete snapshots are unchanged: no capped flag, deep
+    // offsets reachable, cursor ends exactly at the true total.
+    @Test
+    fun completeSnapshotsReportNotCapped() {
+        val sites = (0 until 350).map {
+            listOf("Lc;->caller$it()V", "$it", "INVOKE_VIRTUAL", "virtual", "classes.dex")
+                .joinToString("\u0001")
+        }
+        val snapshot = DexXrefEngine.XrefSnapshot(
+            callSites = sites,
+            summary = JSONObject().put("totalCallSites", 350),
+        )
+        val page = DexXrefEngine.xrefPage(
+            snapshot, "Lt;->m()V", "to", 0, 50,
+            callSiteOffset = 300, callSiteLimit = 300,
+        )
+        assertEquals(350, page.getInt("callSiteCount"))
+        assertEquals(350, page.getInt("callSitesRetained"))
+        assertFalse(page.getBoolean("callSitesRetentionCapped"))
+        assertFalse(page.getBoolean("callSitesTruncated"))
+        assertEquals("", page.getString("callSitesNextCursor"))
+    }
 }

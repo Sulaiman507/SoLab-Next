@@ -55,10 +55,19 @@ object BlutterDiff {
             var currentClass: String? = null
             var pendingSig: String? = null
 
+            // M-22: blutter layout is signature line first, then the
+            // addr header inside the braces (the order every other
+            // parser in BlutterSearchIndex/AsmFastIndex assumes:
+            // header consumes pendingSignature). commit() therefore
+            // must NOT clear pendingSig: at a header it holds the
+            // name of the function that is about to start, not the
+            // one being closed. The old code cleared it in commit()
+            // and wrote each signature onto the previous builder, so
+            // every FuncRec carried its successor's name and the
+            // last one was empty.
             fun commit() {
                 cur?.commit(out)
                 cur = null
-                pendingSig = null
             }
 
             file.useLines { seq ->
@@ -74,24 +83,26 @@ object BlutterDiff {
                             header.second,
                             rel,
                             currentClass.orEmpty(),
-                        )
+                        ).apply { name = pendingSig.orEmpty() }
+                        pendingSig = null
                         continue
                     }
 
-                    // 缩进两行的签名行：挂到当前（或即将到来的）函数名上
+                    // 缩进两行的签名行：属于下一个 addr 头开启的函数，
+                    // 只挂 pending，绝不写到当前（上一个）函数上。
                     if (raw.startsWith("  ") && !trimmed.startsWith("//") &&
                         BlutterSearchIndex.isFunctionSignature(trimmed)
                     ) {
                         pendingSig = trimmed.trimEnd('{', ' ', ';')
-                        cur?.name = pendingSig ?: ""
                         continue
                     }
 
-                    // 类声明更新归属
+                    // 类声明更新归属：同理只更新 currentClass 供下一个
+                    // Builder 在 addr 头取用；写 cur 会把上一个函数的
+                    // className 改成下一个类的名字（与 M-22 同形）。
                     if (trimmed.startsWith("class ") && trimmed.endsWith("{")) {
                         currentClass = trimmed.removePrefix("class ")
                             .substringBefore('{').substringBefore("//").trim()
-                        cur?.className = currentClass!!
                         continue
                     }
 

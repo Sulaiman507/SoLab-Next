@@ -25,13 +25,22 @@ import java.io.File
  *  - dispatchCandidates：命中 target 的 invoke-virtual 调用点
  *    （虚拟分派噪声，单独列出不混入 directCallers）
  *
- * 缓存与分页契约（2026-08-28 重设计，取代"物化列表封顶"方案）：
- *  - 快照缓存完整结果（compact 行，\u0001 分隔），翻页只为请求切片物化
- *    JSON——任何 offset 都能到达真实数据，不存在"封顶后看不见的尾部"。
- *  - 缓存按条数 + 总字符预算驱逐；单条快照超预算时跳过缓存（翻页重算），
- *    保证预算是硬上界。
- *  - 真实总数保留在 summary（totalCallers/totalCallSites/totalRefs），
- *    truncated 标记=是否还有下一页（可达），不是"数据被丢弃"。
+ * 缓存与分页契约（2026-08-28 重设计，M-20 修订保留上限）：
+ *  - 快照行是 compact 字符串（\u0001 分隔），翻页只为请求切片物化 JSON。
+ *  - M-20 前 callSiteRows/fieldRows 全量累积后才轮到缓存字符预算：
+ *    热门目标（Log.d 一类）在大 APK 里是百万级行，先把 512MB 堆撑爆
+ *    再谈缓存。现在扫描期只保留有界前缀：保留量 = 请求页
+ *    (offset+limit) 的有界倍数，下限 5000 行、上限
+ *    [MAX_RETAINED_XREF_ROWS] 行；其余只计数不建行字符串。
+ *  - 真实总数始终计数保留在 summary（totalCallSites/totalRefs 等），
+ *    与保留行数分开报告（callSitesRetained/fieldRefsRetained +
+ *    retentionCapped）。truncated 表示还有未返回的数据；
+ *    nextCursor 只在下一页真的可达时给出（保留前缀内，或保留量未触
+ *    硬顶、重扫能保留更多时）；触硬顶后 nextCursor 为空并在 hint
+ *    明说收窄查询，绝不给一个翻过去是空页的假游标。
+ *  - 只有完整快照（总数 == 保留数）才进缓存；被保留上限截过的
+ *    快照不缓存，翻页重扫并按新页保留更多——深 offset 因此仍可达
+ *    到硬顶为止。缓存按条数 + 总字符预算驱逐，单条超预算跳过缓存。
  */
 object DexXrefEngine {
 
@@ -39,6 +48,27 @@ object DexXrefEngine {
     private const val MAX_CALL_SITES = 300
     private const val MAX_GRAPH_NODES = 200
     private const val XREF_CACHE_MAX = 64
+
+    // M-20 retention ceiling: rows kept in heap per xref/field query.
+    // 100k compact rows is roughly 10-20M chars, the same order as
+    // the snapshot cache char budget below; beyond it the scan only
+    // counts. Popular targets stay answerable (true totals, first
+    // 100k rows pageable) instead of OOM-killing the process.
+    internal const val MAX_RETAINED_XREF_ROWS = 100_000
+    private const val MIN_RETAINED_XREF_ROWS = 5_000
+
+    // Retention for one requested page: twice the page end (margin
+    // so the next page usually lands inside the same scan), floored
+    // so small first pages still retain a useful prefix, capped at
+    // the hard ceiling. Deep offsets retain up to offset+limit,
+    // which is what makes deep pages reachable at all.
+    internal fun xrefRetentionCap(offset: Int, limit: Int): Int {
+        val pageEnd = offset.coerceAtLeast(0).toLong() + limit.coerceAtLeast(1).toLong()
+        return minOf(
+            MAX_RETAINED_XREF_ROWS.toLong(),
+            maxOf(MIN_RETAINED_XREF_ROWS.toLong(), pageEnd * 2L),
+        ).toInt()
+    }
 
     /** 缓存总字符预算（≈16MB 堆，UTF-16）：单条超预算的快照不缓存，翻页时重算。 */
     private const val XREF_CACHE_MAX_CHARS = 8_000_000L
@@ -189,6 +219,13 @@ object DexXrefEngine {
             var scannedMethods = 0
             var targetSeen = false
             var totalCallSites = 0
+            // M-20: retain only a bounded prefix of call-site rows;
+            // totalCallSites keeps counting past the cap so totals
+            // stay true, and row strings are not even built beyond it.
+            val callSiteRetentionCap = xrefRetentionCap(
+                callSiteOffset,
+                callSiteLimit.coerceIn(1, 5000),
+            )
             val callSiteRows = mutableListOf<String>()
 
             fun hit(qid: String): Boolean =
@@ -228,15 +265,17 @@ object DexXrefEngine {
                                             callerCounts.merge(callerQId, 1) { a, b -> a + b }
                                             dexOf.putIfAbsent(callerQId, dexName)
                                             totalCallSites++
-                                            callSiteRows.add(
-                                                listOf(
-                                                    callerQId,
-                                                    instructionIndex.toString(),
-                                                    "invoke-custom/lambda",
-                                                    "direct",
-                                                    dexName,
-                                                ).joinToString("\u0001")
-                                            )
+                                            if (callSiteRows.size < callSiteRetentionCap) {
+                                                callSiteRows.add(
+                                                    listOf(
+                                                        callerQId,
+                                                        instructionIndex.toString(),
+                                                        "invoke-custom/lambda",
+                                                        "direct",
+                                                        dexName,
+                                                    ).joinToString("\u0001")
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -263,15 +302,17 @@ object DexXrefEngine {
                                     counts.merge(callerQId, 1) { a, b -> a + b }
                                     dexOf.putIfAbsent(callerQId, dexName)
                                     totalCallSites++
-                                    callSiteRows.add(
-                                        listOf(
-                                            callerQId,
-                                            instructionIndex.toString(),
-                                            insn.opcode.name,
-                                            if (virtualDispatch) "virtual" else "direct",
-                                            dexName,
-                                        ).joinToString("\u0001")
-                                    )
+                                    if (callSiteRows.size < callSiteRetentionCap) {
+                                        callSiteRows.add(
+                                            listOf(
+                                                callerQId,
+                                                instructionIndex.toString(),
+                                                insn.opcode.name,
+                                                if (virtualDispatch) "virtual" else "direct",
+                                                dexName,
+                                            ).joinToString("\u0001")
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -324,7 +365,13 @@ object DexXrefEngine {
                 summary = summary,
                 flowGraph = flowGraphJson,
             )
-            cachePut(cacheKey, snapshot)
+            // M-20: only a complete snapshot may be cached. A
+            // retention-capped prefix cached under the pagination-
+            // free key would silently serve empty deep pages later;
+            // capped results rescan and retain per requested page.
+            if (totalCallSites == callSiteRows.size) {
+                cachePut(cacheKey, snapshot)
+            }
             xrefPage(snapshot, normTarget, direction, offset, limit, callSiteOffset, callSiteLimit)
         }.getOrElse { e ->
             err("XREF_INDEX_FAILED", "DEX 调用图构建失败: ${e.message ?: e.javaClass.simpleName}", "apkPath", apkPath)
@@ -349,7 +396,21 @@ object DexXrefEngine {
         val sites = snapshot.callSites
         val safeCsOffset = callSiteOffset.coerceAtLeast(0)
         val safeCsLimit = callSiteLimit.coerceIn(1, 5000)
-        val csTruncated = safeCsOffset + safeCsLimit < sites.size
+        // M-20: total is the counted truth from summary, retained is
+        // what this snapshot actually holds. They differ exactly
+        // when retention capped the scan.
+        val totalCallSites = snapshot.summary.optInt("totalCallSites", sites.size)
+            .coerceAtLeast(sites.size)
+        val csRetentionCapped = totalCallSites > sites.size
+        val csTruncated = safeCsOffset.toLong() + safeCsLimit < totalCallSites
+        val csNextOffset = safeCsOffset.toLong() + safeCsLimit
+        // A cursor is only honest if the next page can be served:
+        // inside the retained prefix, or by a rescan that retains
+        // more (retained below the hard ceiling). At the ceiling
+        // with more beyond it, no cursor: paging further would
+        // return empty pages forever.
+        val csNextReachable = csTruncated &&
+            (csNextOffset < sites.size || sites.size < MAX_RETAINED_XREF_ROWS)
         val dispatchRows = materializeDispatchRows(snapshot.dispatchCandidates)
         // C4（阶段 0）：directCallers 为空但 dispatchCandidates 非空时，虚分派
         // 候选是唯一调用线索——提升为 callerClue 并明确证据级别（不可当直接证据，
@@ -368,24 +429,39 @@ object DexXrefEngine {
             .put("resolution", if (callers.isEmpty() && dispatchRows.length() == 0 &&
                 snapshot.callees.isEmpty() && sites.isEmpty()) "no_hits" else "ok")
             .put("directCallerCount", callers.size)
-            .put("callSiteCount", sites.size)
+            .put("callSiteCount", totalCallSites)
+            .put("callSitesRetained", sites.size)
+            .put("callSitesRetentionCapped", csRetentionCapped)
             .put("directCallers", materializeCallerRows(snapSlice(callers, safeOffset, safeLimit)))
             .put("dispatchCandidates", dispatchRows)
             .put("callerClue", callerClue)
             .put("callees", materializeCalleeRows(snapshot.callees))
             .put("callSites", materializeCallSiteRows(target, snapSlice(sites, safeCsOffset, safeCsLimit)))
             .put("callSitesTruncated", csTruncated)
-            .put("callSitesNextCursor", if (csTruncated) "${safeCsOffset + safeCsLimit}" else "")
+            .put("callSitesNextCursor", if (csNextReachable) "$csNextOffset" else "")
             .put("truncated", truncated)
             .put("nextCursor", if (truncated) "${safeOffset + safeLimit}" else "")
             .put("summary", snapshot.summary)
-            .put("hint", "directCallers 为精确调用点; dispatchCandidates 为 invoke-virtual 调用点(实际执行可能经子类分派,需结合 class_outline 确认)。target 存在而 callers 为空: 可能确实无直接调用方(回调注册/反射/反射式间接调用对静态扫描不可见),不要当作定位失败反复重试。全部列表都可分页到达: 翻页用 offset/limit,深读 callSites 用 callSiteOffset/callSiteLimit"))
+            .put("hint", "directCallers 为精确调用点; dispatchCandidates 为 invoke-virtual 调用点(实际执行可能经子类分派,需结合 class_outline 确认)。target 存在而 callers 为空: 可能确实无直接调用方(回调注册/反射/反射式间接调用对静态扫描不可见),不要当作定位失败反复重试。翻页用 offset/limit,深读 callSites 用 callSiteOffset/callSiteLimit" +
+                if (csRetentionCapped && !csNextReachable) {
+                    "。注意: callSites 总数 $totalCallSites 超过单次保留上限 $MAX_RETAINED_XREF_ROWS 行," +
+                        "只保留前 ${sites.size} 行且更深的页不可达(callSitesNextCursor 为空不是没有更多);" +
+                        "用 callerPrefix 按调用方包名前缀收窄后再查可到达被截断的部分"
+                } else if (csRetentionCapped) {
+                    "。注意: callSites 本次只保留前 ${sites.size} 行(总数 $totalCallSites)," +
+                        "继续用 callSitesNextCursor 翻页会重扫并保留更深的前缀"
+                } else {
+                    ""
+                }))
         snapshot.flowGraph?.let { response.put("flowGraph", JSONObject(it)) }
         return response
     }
 
-    private fun snapSlice(rows: List<String>, offset: Int, limit: Int): List<String> =
-        rows.subList(offset.coerceAtMost(rows.size), (offset + limit).coerceAtMost(rows.size))
+    private fun snapSlice(rows: List<String>, offset: Int, limit: Int): List<String> {
+        val from = offset.coerceIn(0, rows.size)
+        val to = (offset.toLong() + limit.toLong()).coerceIn(from.toLong(), rows.size.toLong()).toInt()
+        return rows.subList(from, to)
+    }
 
     private fun materializeCallerRows(rows: List<String>): JSONArray {
         val out = JSONArray()
@@ -646,6 +722,16 @@ object DexXrefEngine {
         // 全量扫描，构建完成后后续查询自动切换 SELECT），分析零附加负担。
         val indexStore = FieldRefsIndexStore.of(context)
         val apkSha = runCatching { apkSha256Of(apk) }.getOrNull()
+        // M-20: one retention cap for every serving path (cache is
+        // complete-only, index SELECT is LIMITed, scan retains a
+        // bounded prefix). Full mode (no offset/limit, the gateway
+        // path) retains up to the hard ceiling and reports
+        // truncated honestly instead of materializing every row.
+        val fieldRetentionCap = if (offset == null && limit == null) {
+            MAX_RETAINED_XREF_ROWS
+        } else {
+            xrefRetentionCap(offset ?: 0, (limit ?: 500).coerceIn(1, 5000))
+        }
         synchronized(xrefCache) {
             xrefCache[cacheKey]?.let { cached ->
                 // 缓存快照可能是 scan 期建的；索引建成后命中缓存同样标记
@@ -659,22 +745,28 @@ object DexXrefEngine {
         }
         if (apkSha != null) {
             if (indexStore.isReady(apkSha)) {
-                val rows = indexStore.fieldRows(apkSha, normTarget, targetOwnerAndName)
-                var writes = 0
-                var reads = 0
-                for (row in rows) {
-                    if (row.split('\u0001').getOrElse(2) { "" } == "WRITE_FIELD") writes++ else reads++
-                }
+                // M-20: the index path accumulated every matching row
+                // too. Counts come from an aggregate query and the
+                // row SELECT is LIMITed to the retention cap, so a
+                // hot field cannot materialize millions of rows from
+                // SQLite either. Totals stay counted-true.
+                val counts = indexStore.fieldCounts(apkSha, normTarget, targetOwnerAndName)
+                val rows = indexStore.fieldRows(
+                    apkSha,
+                    normTarget,
+                    targetOwnerAndName,
+                    fieldRetentionCap,
+                )
                 val meta = indexStore.metaOf(apkSha)
                 val summary = JSONObject()
-                    .put("totalRefs", rows.size)
-                    .put("totalWrites", writes)
-                    .put("totalReads", reads)
+                    .put("totalRefs", counts.total)
+                    .put("totalWrites", counts.writes)
+                    .put("totalReads", counts.reads)
                     .put("dexCount", meta?.dexCount ?: 0)
                     .put("scannedMethods", meta?.scannedMethods ?: 0)
                     .put("referenceInstructions", meta?.referenceInstructions ?: 0)
                     .put("fieldReferences", meta?.fieldReferences ?: 0)
-                    .put("ownerNameMatches", rows.size)
+                    .put("ownerNameMatches", counts.total)
                     .put("indexSource", "sqlite")
                 val snapshot = XrefSnapshot(fieldRefs = rows, summary = summary)
                 return fieldPage(snapshot, normTarget, offset, limit).put("index", "sqlite")
@@ -685,8 +777,14 @@ object DexXrefEngine {
         return runCatching {
             // 写入方优先收集：字段权威写入方是定位修改点的关键证据，翻页/截断
             // 都不能把 writers 混进 readers 序（消费端结论依赖 writer 完整在前）。
+            // M-20: writers and readers each retain up to the cap
+            // (writer-first order is only decidable at the end, and
+            // a late writer must not be crowded out by early
+            // readers); totals count every match regardless.
             val writerRows = mutableListOf<String>()
             val readerRows = mutableListOf<String>()
+            var totalWrites = 0
+            var totalReads = 0
             var dexCount = 0
             var scannedMethods = 0
             var referenceInstructions = 0
@@ -711,42 +809,57 @@ object DexXrefEngine {
                             if (fieldQId != normTarget && ownerAndName != targetOwnerAndName) { insnIdx++; continue }
                             val opcode = insn.opcode.name
                             val relation = fieldRelation(opcode)
-                            val accessKind = fieldAccessKind(opcode)
-                            val row = fieldRefRow(
-                                fieldQid = fieldQId,
-                                methodQid = qidOf(m),
-                                relation = relation,
-                                accessKind = accessKind,
-                                opcode = opcode,
-                                insnIndex = insnIdx,
-                                dexId = dexCount - 1,
-                                dexFile = dexName,
-                            )
-                            if (relation == "WRITE_FIELD") writerRows.add(row) else readerRows.add(row)
+                            val isWrite = relation == "WRITE_FIELD"
+                            if (isWrite) totalWrites++ else totalReads++
+                            val retained = if (isWrite) writerRows else readerRows
+                            if (retained.size < fieldRetentionCap) {
+                                retained.add(
+                                    fieldRefRow(
+                                        fieldQid = fieldQId,
+                                        methodQid = qidOf(m),
+                                        relation = relation,
+                                        accessKind = fieldAccessKind(opcode),
+                                        opcode = opcode,
+                                        insnIndex = insnIdx,
+                                        dexId = dexCount - 1,
+                                        dexFile = dexName,
+                                    ),
+                                )
+                            }
                             insnIdx++
                         }
                     }
                 }
             }
-            val fieldRows = writerRows + readerRows
+            val retainedWriters = writerRows.take(fieldRetentionCap)
+            val fieldRows = retainedWriters +
+                readerRows.take(fieldRetentionCap - retainedWriters.size)
             val summary = JSONObject()
-                .put("totalRefs", fieldRows.size)
-                .put("totalWrites", writerRows.size)
-                .put("totalReads", readerRows.size)
+                .put("totalRefs", totalWrites + totalReads)
+                .put("totalWrites", totalWrites)
+                .put("totalReads", totalReads)
                 .put("dexCount", dexCount)
                 .put("scannedMethods", scannedMethods)
                 .put("referenceInstructions", referenceInstructions)
                 .put("fieldReferences", fieldReferences)
                 .put("ownerNameMatches", ownerNameMatches)
             val snapshot = XrefSnapshot(fieldRefs = fieldRows, summary = summary)
-            cachePut(cacheKey, snapshot)
+            // M-20: complete snapshots only in cache, same rule as
+            // call sites; a capped prefix under the pagination-free
+            // key would serve empty deep pages as if they were true.
+            if (totalWrites + totalReads == fieldRows.size) {
+                cachePut(cacheKey, snapshot)
+            }
             fieldPage(snapshot, normTarget, offset, limit).put("index", "scan")
         }.getOrElse { e ->
             err("FIELD_XREF_FAILED", "字段引用构建失败: ${e.message ?: e.javaClass.simpleName}", "apkPath", apkPath)
         }
     }
 
-    /** 快照 → field_xref 响应：offset/limit 缺省 = 全量（网关兼容），传参 = 切片。 */
+    // 快照 → field_xref 响应：offset/limit 缺省 = 保留前缀全量
+    // （网关兼容；M-20 后保留有硬顶，超出时 truncated 如实标记），
+    // 传参 = 切片。totalRefs 是计数真值，fieldRefsRetained 是本
+    // 快照实际持有的行数，两者不等即保留被截。
     internal fun fieldPage(
         snapshot: XrefSnapshot,
         fieldTarget: String,
@@ -754,28 +867,63 @@ object DexXrefEngine {
         limit: Int?,
     ): JSONObject {
         val rows = snapshot.fieldRefs
+        val totalRefs = snapshot.summary.optInt("totalRefs", rows.size)
+            .coerceAtLeast(rows.size)
+        val retentionCapped = totalRefs > rows.size
         val base = ok(JSONObject()
             .put("tool", "field_xref")
             .put("fieldTarget", fieldTarget)
-            .put("summary", snapshot.summary))
+            .put("summary", snapshot.summary)
+            .put("totalRefs", totalRefs)
+            .put("fieldRefsRetained", rows.size)
+            .put("retentionCapped", retentionCapped))
         if (offset == null && limit == null) {
             val fieldRefs = JSONArray()
             for (row in rows) fieldRefs.put(fieldRowJson(row))
-            return base.put("fieldRefs", fieldRefs)
+            return base
+                .put("fieldRefs", fieldRefs)
+                .put("returned", fieldRefs.length())
+                .put("truncated", retentionCapped)
+                .put(
+                    "hint",
+                    if (retentionCapped) {
+                        "写入方(WRITE_FIELD)排在最前,读取方随后。注意: 引用总数 $totalRefs 超过单次保留上限 " +
+                            "$MAX_RETAINED_XREF_ROWS 行,本次只返回保留的前 ${rows.size} 行(写入方优先);" +
+                            "传 offset/limit 分页也只能到达保留前缀内,更深的引用需换更具体的字段目标收窄"
+                    } else {
+                        "写入方(WRITE_FIELD)排在最前,读取方随后"
+                    },
+                )
         }
         val safeOffset = (offset ?: 0).coerceAtLeast(0)
         val safeLimit = (limit ?: 500).coerceIn(1, 5000)
-        val truncated = safeOffset + safeLimit < rows.size
+        val truncated = safeOffset.toLong() + safeLimit < totalRefs
+        val nextOffset = safeOffset.toLong() + safeLimit
+        // Same honest-cursor rule as call sites: only offer a next
+        // page that a retained prefix or a deeper rescan can serve.
+        val nextReachable = truncated &&
+            (nextOffset < rows.size || rows.size < MAX_RETAINED_XREF_ROWS)
         val sliced = JSONArray()
         for (row in snapSlice(rows, safeOffset, safeLimit)) sliced.put(fieldRowJson(row))
         return base
             .put("fieldRefs", sliced)
             .put("offset", safeOffset)
             .put("returned", sliced.length())
-            .put("totalRefs", rows.size)
             .put("truncated", truncated)
-            .put("nextCursor", if (truncated) "${safeOffset + safeLimit}" else "")
-            .put("hint", "写入方(WRITE_FIELD)排在最前,读取方随后;翻页用 nextOffset 继续即可到达全部引用")
+            .put("nextCursor", if (nextReachable) "$nextOffset" else "")
+            .put(
+                "hint",
+                "写入方(WRITE_FIELD)排在最前,读取方随后;翻页用 nextCursor 继续" +
+                    if (retentionCapped && !nextReachable) {
+                        "。注意: 引用总数 $totalRefs 超过单次保留上限 $MAX_RETAINED_XREF_ROWS 行," +
+                            "只保留前 ${rows.size} 行且更深的页不可达(nextCursor 为空不是没有更多);" +
+                            "换更具体的字段目标收窄后可到达被截断的部分"
+                    } else if (retentionCapped) {
+                        "。注意: 本次只保留前 ${rows.size} 行(总数 $totalRefs),继续翻页会重扫/重查并保留更深的前缀"
+                    } else {
+                        ""
+                    },
+            )
     }
 
     private fun fieldRowJson(row: String): JSONObject {

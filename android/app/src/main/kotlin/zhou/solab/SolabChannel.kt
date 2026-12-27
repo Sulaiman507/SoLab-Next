@@ -1499,10 +1499,16 @@ class SolabChannel(
      * "min(当前可用堆 × 0.8, 堆上限 × 0.6) ÷ 4"时拒绝执行；通过则返回 null。
      * 基数按 [inputBasisBytes]（实际进堆数据量），不是输入包大小。
      *
-     * 流式/子进程类工具（apkArchive 条目流复制、so_analyze blutter 子进程、
+     * 流式/子进程类工具（so_analyze blutter 子进程、
      * so_patch/signature_bypass 流式 zip 改写、patchManifest 单条目 AXML）
      * 不整读输入进堆，Java 堆占用与输入体积无关——豁免。native 堆风险由
      * MemPressure 执行预检兜底，不在文件体积层重复设卡。
+     * apkArchive 同样豁免本闸门，但理由不同（M-14 修正旧注释的假流式
+     * 假设）：它的 list/read/strings 非 dex 路径确实分窗/流式，而
+     * resources、withReferences 的逐 dex 串扫描、strings 的 dex 串池
+     * 三处整条目读由 ApkArchiveTool 自己的条目上限（堆/8 封顶 64MiB，
+     * 超限 INPUT_TOO_LARGE）在分配前拒绝，manifest 代理扫描已改流式。
+     * 豁免成立靠的是那道条目闸，不是「从不整读」。
      *
      * 双因子：当前可用 × 0.8 让预算随堆状态伸缩；堆上限 × 0.6 封顶防任务
      * 间隙 free 快照虚高导致放行后半程 OOM。膨胀系数用 jadx 实测校准。

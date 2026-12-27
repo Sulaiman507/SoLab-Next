@@ -3,6 +3,7 @@ package zhou.solab.tools
 import com.android.apksig.ApkVerifier
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
@@ -17,6 +18,109 @@ object ApkArchiveTool {
     private const val TEXT_SAMPLE_LIMIT = 8192
     private const val DEFAULT_STRING_LIMIT = 100
     private const val MAX_STRING_LIMIT = 1000
+
+    // M-14: the three whole-entry reads in this tool (resources.arsc,
+    // every .dex for withReferences, a .dex for strings) used to be
+    // uncapped readBytes() while apkArchive is exempt from
+    // checkInputBudget on a streaming assumption that did not hold
+    // for them. One heap-derived cap now bounds each entry before
+    // allocation: heap/8 clamped to 16..64 MiB (512MB heap -> 64MiB,
+    // the same ceiling as the .so heap budget). Declared zip size is
+    // checked first and the stream itself is capped while reading,
+    // so a lying or unknown size cannot slip past.
+    internal const val ARCHIVE_ENTRY_CAP_MIN_BYTES: Long = 16L * 1024 * 1024
+    internal const val ARCHIVE_ENTRY_CAP_MAX_BYTES: Long = 64L * 1024 * 1024
+
+    internal fun archiveEntryCapBytes(heapLimitMb: Int): Long =
+        (heapLimitMb.toLong() * 1024L * 1024L / 8L)
+            .coerceIn(ARCHIVE_ENTRY_CAP_MIN_BYTES, ARCHIVE_ENTRY_CAP_MAX_BYTES)
+
+    internal class ArchiveEntryTooLargeException(
+        val entryName: String,
+        val entrySize: Long,
+        val capBytes: Long,
+    ) : Exception(
+        "条目 $entryName 体积 ${entrySize} 字节超过 apk_archive 整条目读取上限 " +
+            "$capBytes 字节（堆上限/8，封顶 64MiB），已拒绝整读进堆以免 OOM。" +
+            "替代动作：list 不要带 withReferences；单条目用 action=read 带 offset/limit 分窗读；" +
+            "dex 字符串改用 dex_search/string_scan 逐 dex 查；resources.arsc 过大时先 read 分窗看原始字节。",
+    )
+
+    // Streaming capped read. Exact-size entries allocate once (no
+    // ByteArrayOutputStream doubling copy on top of a 64MiB entry);
+    // unknown or lying sizes fall back to chunked accumulation that
+    // still stops at the cap.
+    internal fun readEntryCapped(
+        input: InputStream,
+        entryName: String,
+        declaredSize: Long,
+        capBytes: Long,
+    ): ByteArray {
+        if (declaredSize > capBytes) {
+            throw ArchiveEntryTooLargeException(entryName, declaredSize, capBytes)
+        }
+        if (declaredSize >= 0) {
+            val buffer = ByteArray(declaredSize.toInt())
+            var read = 0
+            while (read < buffer.size) {
+                val count = input.read(buffer, read, buffer.size - read)
+                if (count <= 0) break
+                read += count
+            }
+            if (read < buffer.size) return buffer.copyOf(read)
+            val extra = input.read()
+            if (extra == -1) return buffer
+            // Declared size lied: keep accumulating under the same cap.
+            val out = ByteArrayOutputStream(buffer.size + 8192)
+            out.write(buffer)
+            out.write(extra)
+            return readRestCapped(input, out, entryName, capBytes)
+        }
+        return readRestCapped(input, ByteArrayOutputStream(32 * 1024), entryName, capBytes)
+    }
+
+    private fun readRestCapped(
+        input: InputStream,
+        out: ByteArrayOutputStream,
+        entryName: String,
+        capBytes: Long,
+    ): ByteArray {
+        val chunk = ByteArray(64 * 1024)
+        while (true) {
+            val count = input.read(chunk)
+            if (count <= 0) break
+            if (out.size().toLong() + count > capBytes) {
+                throw ArchiveEntryTooLargeException(
+                    entryName,
+                    out.size().toLong() + count,
+                    capBytes,
+                )
+            }
+            out.write(chunk, 0, count)
+        }
+        return out.toByteArray()
+    }
+
+    private fun readZipEntryCapped(
+        zip: java.util.zip.ZipFile,
+        entry: java.util.zip.ZipEntry,
+    ): ByteArray = zip.getInputStream(entry).use { input ->
+        readEntryCapped(
+            input,
+            entry.name,
+            entry.size,
+            archiveEntryCapBytes(MemPressure.heapLimitMb()),
+        )
+    }
+
+    private fun archiveError(error: Throwable, fallback: String): JSONObject =
+        if (error is ArchiveEntryTooLargeException) {
+            err("INPUT_TOO_LARGE", error.message ?: fallback, "entry", error.entryName)
+        } else if (error is java.util.concurrent.CancellationException) {
+            throw error
+        } else {
+            err("ARCHIVE_READ_FAILED", error.message ?: fallback)
+        }
 
     fun handle(args: JSONObject): JSONObject {
         val (apk, inputError) = resolveInputFile(args)
@@ -67,6 +171,27 @@ object ApkArchiveTool {
         val utf8 = SIGNATURE_PROXY_CLASS.toByteArray(Charsets.UTF_8)
         val utf16 = SIGNATURE_PROXY_CLASS.toByteArray(Charsets.UTF_16LE)
         return indexOf(bytes, utf8) || indexOf(bytes, utf16)
+    }
+
+    internal fun streamContainsProxy(
+        input: InputStream,
+        chunkSize: Int = 64 * 1024,
+    ): Boolean {
+        val overlap = SIGNATURE_PROXY_CLASS.length * 2 - 1
+        var tail = ByteArray(0)
+        val chunk = ByteArray(chunkSize.coerceAtLeast(1))
+        while (true) {
+            val count = input.read(chunk)
+            if (count <= 0) break
+            val window = tail + chunk.copyOf(count)
+            if (manifestContainsProxy(window)) return true
+            tail = if (window.size > overlap) {
+                window.copyOfRange(window.size - overlap, window.size)
+            } else {
+                window
+            }
+        }
+        return false
     }
 
     private fun list(apk: File, args: JSONObject): JSONObject = runCatching {
@@ -141,7 +266,7 @@ object ApkArchiveTool {
                 .put("nextOffset", if (offset + entries.length() < total) offset + entries.length() else JSONObject.NULL),
         )
     }.getOrElse { error ->
-        err("ARCHIVE_READ_FAILED", error.message ?: "无法读取 APK 条目")
+        archiveError(error, "无法读取 APK 条目")
     }
 
     private fun read(apk: File, args: JSONObject): JSONObject {
@@ -213,8 +338,14 @@ object ApkArchiveTool {
             zip.entries().asSequence().filterNot { it.isDirectory }.forEach { entry ->
                 if (isV1SignatureFile(entry.name)) v1Files.add(entry.name)
                 if (entry.name == "AndroidManifest.xml") {
-                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                    proxyInjected = manifestContainsProxy(bytes)
+                    // Same-shape fourth whole-entry read (not one of
+                    // M-14's three): stream the proxy substring scan
+                    // in bounded windows instead of loading a hostile
+                    // manifest whole. Result is identical, including
+                    // matches crossing a chunk boundary.
+                    proxyInjected = zip.getInputStream(entry).use {
+                        streamContainsProxy(it)
+                    }
                 }
             }
         }
@@ -436,7 +567,7 @@ object ApkArchiveTool {
             ApkZipCache.shared.withZip(apk) { zip ->
                 val entry = zip.getEntry("resources.arsc")
                     ?: return@withZip err("ENTRY_NOT_FOUND", "APK 内没有 resources.arsc", "entry", "resources.arsc")
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                val bytes = readZipEntryCapped(zip, entry)
                 val parsed = ArscResourceReader.read(bytes)
                 var items = parsed.entries
                 if (targetId != null) {
@@ -484,7 +615,7 @@ object ApkArchiveTool {
                         .put("entries", array),
                 )
             }
-        }.getOrElse { error -> err("ARCHIVE_READ_FAILED", error.message ?: "无法读取 resources.arsc") }
+        }.getOrElse { error -> archiveError(error, "无法读取 resources.arsc") }
     }
 
     /**
@@ -505,6 +636,24 @@ object ApkArchiveTool {
     /** APK 内 dex 字符串集（按 mtime+size 指纹缓存）：归档引用标记用。 */
     private val dexStringCache = LinkedHashMap<String, Set<String>>()
 
+    init {
+        // M-14: up to 4 APKs, each a union of per-dex 200k-capped
+        // string sets, sit in this cache. It was the one cache here
+        // with no MemPressure cleanup, so
+        // trim/OOM-recovery could not reclaim it. Same registration
+        // pattern as SolabJadxTool's class cache.
+        MemPressure.registerCleanup("apk-archive-dex-string-cache") {
+            synchronized(dexStringCache) { dexStringCache.clear() }
+        }
+    }
+
+    internal fun dexStringCacheSizeForTest(): Int =
+        synchronized(dexStringCache) { dexStringCache.size }
+
+    internal fun clearDexStringCacheForTest() {
+        synchronized(dexStringCache) { dexStringCache.clear() }
+    }
+
     private fun dexStringsOf(zip: java.util.zip.ZipFile, apk: File): Set<String> {
         val key = apk.canonicalPath + "|" + apk.lastModified() + "|" + apk.length()
         // B12：轻量池 2+ 线程并发调用本工具，LinkedHashMap 非线程安全；
@@ -515,7 +664,7 @@ object ApkArchiveTool {
         while (entries.hasMoreElements()) {
             val entry = entries.nextElement()
             if (entry.isDirectory || !entry.name.endsWith(".dex", ignoreCase = true)) continue
-            val bytes = zip.getInputStream(entry).use { it.readBytes() }
+            val bytes = readZipEntryCapped(zip, entry)
             if (DexStringPool.looksLikeDex(bytes)) {
                 out += DexStringPool.read(bytes, minLen = 3, limit = 200_000)
             }
@@ -549,7 +698,7 @@ object ApkArchiveTool {
                 // DEX 走字符串池直读（2026-09-19 复测 DEF-11）：字节扫串对 dex
                 // 只会命中 id 表噪音（真实字符串在 data 区，顺序扫永远到不了）。
                 if (name.endsWith(".dex", ignoreCase = true)) {
-                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                    val bytes = readZipEntryCapped(zip, entry)
                     if (DexStringPool.looksLikeDex(bytes)) {
                         val pool = DexStringPool.read(bytes, minLen, limit, query)
                         return@withZip ok(
@@ -620,7 +769,7 @@ object ApkArchiveTool {
                 )
             }
         }.getOrElse { error ->
-            err("ARCHIVE_READ_FAILED", error.message ?: "无法读取 APK 条目")
+            archiveError(error, "无法读取 APK 条目")
         }
     }
 
