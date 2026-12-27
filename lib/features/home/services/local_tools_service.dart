@@ -67,7 +67,7 @@ import '../../skills_builtin/solab_builtin_skills.dart';
 /// `core/services/local_tools/local_tool_names.dart`（承重结构，不动），
 /// 这里 re-export 保持上游调用方的写法可用——将来拉取上游时这批文件不用改。
 export '../../../core/services/local_tools/local_tool_names.dart'
-    show LocalToolNames;
+    show LocalToolNames, McpSensitiveCategory;
 
 part 'local_tool_schemas.dart';
 part 'local_tool_handlers.dart';

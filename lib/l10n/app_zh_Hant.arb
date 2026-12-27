@@ -6037,6 +6037,10 @@
   "mcpOperatorConventions": "作業約定",
   "mcpAllowOutsideRead": "允許讀取工作區之外的檔案",
   "mcpAllowOutsideReadNote": "警告：開啟「允許讀取工作區之外的檔案」後，任何已連接的 MCP 用戶端都能用讀取工具讀取工作區之外的任意檔案，例如下載目錄和共享儲存。預設關閉：讀取只限於工作區及其分區。僅在確有需要時開啟，用完請關閉。",
+  "mcpAllowDeviceTools": "允許裝置工具",
+  "mcpAllowCalendarTools": "允許行事曆和提醒",
+  "mcpAllowApkInstall": "允許安裝 APK",
+  "mcpSensitiveToolsNote": "警告：「允許裝置工具」「允許行事曆和提醒」和「允許安裝 APK」會讓任何已連接的 MCP 用戶端使用剪貼簿、位置、螢幕使用時間和健康摘要，寫入行事曆事件和提醒，或在此裝置上安裝 APK。預設關閉。手機控制始終禁止透過 MCP 使用，且沒有開關。僅在確有需要時開啟，用完請關閉。",
   "mcpPortOnly": "端口 {port}",
   "@mcpPortOnly": {
     "placeholders": {

@@ -31,6 +31,14 @@ const String _solabMcpOperatorConventionsKey =
 // off; only an explicit opt-in restores outside reads on the MCP surface.
 const String _solabMcpAllowOutsideReadKey =
     'mcp_server_allow_outside_read_v1';
+// Audit MCP C2: sensitive tools (device data, calendar/reminder writes,
+// APK install) are denied on the MCP surface unless the user opts each
+// category in. All default off; phone_control has no key — it is never
+// allowed over MCP.
+const String _solabMcpAllowDeviceToolsKey = 'mcp_server_allow_device_tools_v1';
+const String _solabMcpAllowCalendarToolsKey =
+    'mcp_server_allow_calendar_tools_v1';
+const String _solabMcpAllowApkInstallKey = 'mcp_server_allow_apk_install_v1';
 
 /// 与 `McpHttpServer.defaultPort` 保持一致（这里不引 import，避免环依赖）。
 const int _solabMcpDefaultPort = 8800;
@@ -90,6 +98,43 @@ extension SolabMcpSettings on SettingsProvider {
   Future<void> setMcpServerAllowOutsideRead(bool v) async {
     if (mcpServerAllowOutsideRead == v) return;
     await _preferences.setBool(_solabMcpAllowOutsideReadKey, v);
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    notifyListeners();
+  }
+
+  /// Whether MCP clients may use device tools (clipboard, location,
+  /// screen time, health summary). Default **off** (audit MCP C2).
+  bool get mcpServerAllowDeviceTools =>
+      _preferences.getBool(_solabMcpAllowDeviceToolsKey) ?? false;
+
+  Future<void> setMcpServerAllowDeviceTools(bool v) async {
+    if (mcpServerAllowDeviceTools == v) return;
+    await _preferences.setBool(_solabMcpAllowDeviceToolsKey, v);
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    notifyListeners();
+  }
+
+  /// Whether MCP clients may write calendar events and reminders.
+  /// Default **off** (audit MCP C2).
+  bool get mcpServerAllowCalendarTools =>
+      _preferences.getBool(_solabMcpAllowCalendarToolsKey) ?? false;
+
+  Future<void> setMcpServerAllowCalendarTools(bool v) async {
+    if (mcpServerAllowCalendarTools == v) return;
+    await _preferences.setBool(_solabMcpAllowCalendarToolsKey, v);
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    notifyListeners();
+  }
+
+  /// Whether MCP clients may install APKs (run_task_command with
+  /// install=true). Default **off** (audit MCP C2); verification without
+  /// install is unaffected.
+  bool get mcpServerAllowApkInstall =>
+      _preferences.getBool(_solabMcpAllowApkInstallKey) ?? false;
+
+  Future<void> setMcpServerAllowApkInstall(bool v) async {
+    if (mcpServerAllowApkInstall == v) return;
+    await _preferences.setBool(_solabMcpAllowApkInstallKey, v);
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     notifyListeners();
   }

@@ -15050,6 +15050,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mcpAllowOutsideReadNote => '警告：打开“允许读取工作区之外的文件”后，任何已连接的 MCP 客户端都能用读取工具读取工作区之外的任意文件，例如下载目录和共享存储。默认关闭：读取只限于工作区及其分区。仅在确有需要时打开，用完请关闭。';
 
   @override
+  String get mcpAllowDeviceTools => '允许设备工具';
+
+  @override
+  String get mcpAllowCalendarTools => '允许日历和提醒';
+
+  @override
+  String get mcpAllowApkInstall => '允许安装 APK';
+
+  @override
+  String get mcpSensitiveToolsNote => '警告：“允许设备工具”“允许日历和提醒”和“允许安装 APK”会让任何已连接的 MCP 客户端使用剪贴板、位置、屏幕使用时间和健康摘要，写入日历事件和提醒，或在此设备上安装 APK。默认关闭。手机控制始终禁止通过 MCP 使用，且没有开关。仅在确有需要时打开，用完请关闭。';
+
+  @override
   String mcpPortOnly(int port) {
     return '端口 $port';
   }
@@ -30699,6 +30711,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mcpAllowOutsideReadNote => '警告：打开“允许读取工作区之外的文件”后，任何已连接的 MCP 客户端都能用读取工具读取工作区之外的任意文件，例如下载目录和共享存储。默认关闭：读取只限于工作区及其分区。仅在确有需要时打开，用完请关闭。';
+
+  @override
+  String get mcpAllowDeviceTools => '允许设备工具';
+
+  @override
+  String get mcpAllowCalendarTools => '允许日历和提醒';
+
+  @override
+  String get mcpAllowApkInstall => '允许安装 APK';
+
+  @override
+  String get mcpSensitiveToolsNote => '警告：“允许设备工具”“允许日历和提醒”和“允许安装 APK”会让任何已连接的 MCP 客户端使用剪贴板、位置、屏幕使用时间和健康摘要，写入日历事件和提醒，或在此设备上安装 APK。默认关闭。手机控制始终禁止通过 MCP 使用，且没有开关。仅在确有需要时打开，用完请关闭。';
 
   @override
   String mcpPortOnly(int port) {
@@ -46429,6 +46453,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get mcpAllowOutsideReadNote => '警告：開啟「允許讀取工作區之外的檔案」後，任何已連接的 MCP 用戶端都能用讀取工具讀取工作區之外的任意檔案，例如下載目錄和共享儲存。預設關閉：讀取只限於工作區及其分區。僅在確有需要時開啟，用完請關閉。';
+
+  @override
+  String get mcpAllowDeviceTools => '允許裝置工具';
+
+  @override
+  String get mcpAllowCalendarTools => '允許行事曆和提醒';
+
+  @override
+  String get mcpAllowApkInstall => '允許安裝 APK';
+
+  @override
+  String get mcpSensitiveToolsNote => '警告：「允許裝置工具」「允許行事曆和提醒」和「允許安裝 APK」會讓任何已連接的 MCP 用戶端使用剪貼簿、位置、螢幕使用時間和健康摘要，寫入行事曆事件和提醒，或在此裝置上安裝 APK。預設關閉。手機控制始終禁止透過 MCP 使用，且沒有開關。僅在確有需要時開啟，用完請關閉。';
 
   @override
   String mcpPortOnly(int port) {

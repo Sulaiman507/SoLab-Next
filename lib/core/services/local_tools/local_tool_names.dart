@@ -1,3 +1,25 @@
+/// Sensitive-tool categories for the MCP (LAN) surface, audit MCP C2.
+///
+/// The in-app dispatcher gates [LocalToolNames.requiresUserApproval] and
+/// phone_control behind per-assistant toggles/approval, but the MCP server
+/// grants every exposed tool, so these tools were callable by any LAN
+/// client with no approval. On MCP they are denied by default and only
+/// run when the user opts the category in (Settings → MCP Server);
+/// [never] has no opt-in at all.
+enum McpSensitiveCategory {
+  /// Clipboard, location, screen time, health summary.
+  device,
+
+  /// Calendar/reminder writes (the approval-gated set).
+  calendar,
+
+  /// run_task_command with install=true (installs an APK on the device).
+  apkInstall,
+
+  /// phone_control: accessibility control is never exposed over LAN.
+  never,
+}
+
 abstract final class LocalToolNames {
   static const timeInfo = 'get_time_info';
   static const clipboard = 'clipboard_tool';
@@ -21,6 +43,43 @@ abstract final class LocalToolNames {
     remindersCreate,
     remindersComplete,
   };
+
+  /// MCP C2 sensitive list — the single source the MCP gate reads.
+  /// Device-data tools: read/write personal device state, no APK value.
+  static const Set<String> mcpSensitiveDeviceTools = <String>{
+    clipboard,
+    currentLocation,
+    screenTime,
+    healthSummary,
+  };
+
+  /// Calendar/reminder writes on MCP: exactly the approval-gated set.
+  static const Set<String> mcpSensitiveCalendarTools = requiresUserApproval;
+
+  /// Tools that must never run over MCP, with no opt-in toggle.
+  static const Set<String> mcpNeverTools = <String>{phoneControl};
+
+  /// The sensitive category of an MCP call, or null when the call is
+  /// ordinary. Argument-sensitive: run_task_command only counts when it
+  /// would install (the handler installs only on boolean `install: true`,
+  /// so the gate matches that exact condition).
+  static McpSensitiveCategory? mcpSensitiveCategoryFor(
+    String name,
+    Map<String, dynamic> args,
+  ) {
+    if (mcpNeverTools.contains(name)) return McpSensitiveCategory.never;
+    if (mcpSensitiveDeviceTools.contains(name)) {
+      return McpSensitiveCategory.device;
+    }
+    if (mcpSensitiveCalendarTools.contains(name)) {
+      return McpSensitiveCategory.calendar;
+    }
+    if (name == runTaskCommand && args['install'] == true) {
+      return McpSensitiveCategory.apkInstall;
+    }
+    return null;
+  }
+
   static const healthSummary = 'get_health_summary';
   static const weather = 'get_weather';
   static const currentLocation = 'get_current_location';

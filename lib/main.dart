@@ -1206,6 +1206,19 @@ class MyApp extends StatelessWidget {
                       // surface are opt-in (default off), read live.
                       McpHttpServer.outsideReadAllowedResolver =
                           () => settings.mcpServerAllowOutsideRead;
+                      // MCP C2: sensitive tools are opt-in per category
+                      // (default off), read live; phone_control (never)
+                      // is denied by the server regardless.
+                      McpHttpServer.sensitiveCategoryAllowedResolver =
+                          (category) => switch (category) {
+                            McpSensitiveCategory.device =>
+                              settings.mcpServerAllowDeviceTools,
+                            McpSensitiveCategory.calendar =>
+                              settings.mcpServerAllowCalendarTools,
+                            McpSensitiveCategory.apkInstall =>
+                              settings.mcpServerAllowApkInstall,
+                            McpSensitiveCategory.never => false,
+                          };
                       if (settings.mcpServerEnabled) {
                         McpHttpServer.instance.configure(
                           port: settings.mcpServerPort,

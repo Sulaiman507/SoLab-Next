@@ -494,6 +494,42 @@ class McpHostModePage extends StatelessWidget {
                             .setMcpServerAllowOutsideRead(v),
                       ),
                     ),
+                    const IosRowDivider(),
+                    // Audit MCP C2: sensitive tools are opt-in per
+                    // category, default off; phone_control has no switch
+                    // (never allowed over MCP). Warning in the footer.
+                    FormSheetSwitchRow(
+                      key: const ValueKey('mcp-allow-device-tools'),
+                      label: l10n.mcpAllowDeviceTools,
+                      value: settings.mcpServerAllowDeviceTools,
+                      onChanged: (v) => unawaited(
+                        context
+                            .read<SettingsProvider>()
+                            .setMcpServerAllowDeviceTools(v),
+                      ),
+                    ),
+                    const IosRowDivider(),
+                    FormSheetSwitchRow(
+                      key: const ValueKey('mcp-allow-calendar-tools'),
+                      label: l10n.mcpAllowCalendarTools,
+                      value: settings.mcpServerAllowCalendarTools,
+                      onChanged: (v) => unawaited(
+                        context
+                            .read<SettingsProvider>()
+                            .setMcpServerAllowCalendarTools(v),
+                      ),
+                    ),
+                    const IosRowDivider(),
+                    FormSheetSwitchRow(
+                      key: const ValueKey('mcp-allow-apk-install'),
+                      label: l10n.mcpAllowApkInstall,
+                      value: settings.mcpServerAllowApkInstall,
+                      onChanged: (v) => unawaited(
+                        context
+                            .read<SettingsProvider>()
+                            .setMcpServerAllowApkInstall(v),
+                      ),
+                    ),
                   ],
                 ),
                 IosSectionFooter(
@@ -501,6 +537,9 @@ class McpHostModePage extends StatelessWidget {
                 ),
                 IosSectionFooter(
                   text: l10n.mcpAllowOutsideReadNote,
+                ),
+                IosSectionFooter(
+                  text: l10n.mcpSensitiveToolsNote,
                 ),
                 // 2026-11-24 审计 M1 修复：mcp-host 边界开关——此前策略恒为默认
                 // modify 且无处可改；现在这里是唯一入口，默认 تعديل（与今天一致）。

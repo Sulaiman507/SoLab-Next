@@ -399,6 +399,32 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   static bool get _outsideReadAllowed =>
       outsideReadAllowedResolver?.call() ?? false;
 
+  /// Reads the per-category sensitive-tool opt-ins (main.dart injects the
+  /// live settings values); unset means fail-closed. Audit MCP C2: the
+  /// MCP surface grants every exposed tool (see _fullToolAssistant), so
+  /// without this gate a LAN client could read the clipboard/location/
+  /// health data, write calendar/reminders, install APKs, and drive
+  /// phone_control with no approval. Sensitive tools stay listed; only
+  /// execution is denied, with an actionable error. The `never` category
+  /// (phone_control) is denied regardless of what this resolver returns.
+  static bool Function(McpSensitiveCategory category)?
+  sensitiveCategoryAllowedResolver;
+
+  static bool _sensitiveCategoryAllowed(McpSensitiveCategory category) {
+    if (category == McpSensitiveCategory.never) return false;
+    return sensitiveCategoryAllowedResolver?.call(category) ?? false;
+  }
+
+  /// English toggle name for the denial message, matching the Settings →
+  /// MCP Server labels so the user can find the switch.
+  static String _sensitiveToggleName(McpSensitiveCategory category) =>
+      switch (category) {
+        McpSensitiveCategory.device => 'Allow device tools',
+        McpSensitiveCategory.calendar => 'Allow calendar and reminders',
+        McpSensitiveCategory.apkInstall => 'Allow APK install',
+        McpSensitiveCategory.never => '',
+      };
+
   /// 工作区/沙盒族在 MCP 出口的静态标注。族的读工具过去没标注，而 MCP 规范里
   /// destructiveHint 缺省就是 true —— 客户端于是把 read_file 也当破坏性工具，
   /// 每次调用都弹确认（用户 2026-10-06 实测「别的工具一直弹授权」）。
@@ -1655,6 +1681,32 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     // m2：审计日志——只记工具名与客户端会话键（不记参数，避免路径/密钥进日志），
     // 落 FlutterLogger（logs/flutter_logs.txt，按天轮转；文件日志开关关着时不写）。
     FlutterLogger.log('tool=$name client=$analyzerContextKey', tag: 'McpAudit');
+    // MCP C2 sensitive gate: before argument checks, lanes, and batch
+    // dispatch (tool_batch re-enters here per inner call, so a batch
+    // cannot smuggle a sensitive tool past it).
+    final sensitiveCategory = LocalToolNames.mcpSensitiveCategoryFor(
+      name,
+      args,
+    );
+    if (sensitiveCategory != null &&
+        !_sensitiveCategoryAllowed(sensitiveCategory)) {
+      final never = sensitiveCategory == McpSensitiveCategory.never;
+      return _toolTextResult(
+        _toolErrorOutput(
+          never ? 'mcp_phone_control_forbidden' : 'mcp_sensitive_tool_disabled',
+          never
+              ? 'MCP does not allow $requestedName here: phone control is '
+                    'never exposed over the network, and there is no '
+                    'setting to enable it. Use it from inside the app.'
+              : 'MCP does not allow $requestedName here: it is a sensitive '
+                    'tool and is off by default on the MCP surface. To '
+                    'allow it, go to Settings → MCP Server → turn on '
+                    '"${_sensitiveToggleName(sensitiveCategory)}" and retry.',
+          tool: name,
+        ),
+        isError: true,
+      );
+    }
     if (name == LocalToolNames.apkToolMap) {
       final requestedTool = args['tool']?.toString();
       final internalTool = _internalToolAliases[requestedTool];

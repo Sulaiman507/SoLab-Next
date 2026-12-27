@@ -27974,6 +27974,30 @@ abstract class AppLocalizations {
   /// **'Warning: with \"Allow reading outside the workspace\" on, any connected MCP client can use the read tools on any file outside the workspace, such as Downloads and shared storage. It is off by default: reads stay inside the workspace and its zones. Turn it on only for a specific need, then turn it off again.'**
   String get mcpAllowOutsideReadNote;
 
+  /// No description provided for @mcpAllowDeviceTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow device tools'**
+  String get mcpAllowDeviceTools;
+
+  /// No description provided for @mcpAllowCalendarTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow calendar and reminders'**
+  String get mcpAllowCalendarTools;
+
+  /// No description provided for @mcpAllowApkInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow APK install'**
+  String get mcpAllowApkInstall;
+
+  /// No description provided for @mcpSensitiveToolsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: "Allow device tools", "Allow calendar and reminders", and "Allow APK install" let any connected MCP client use the clipboard, location, screen time, and health summary, write calendar events and reminders, or install APKs on this device. They are off by default. Phone control is always forbidden over MCP and has no switch. Turn any of them on only for a specific need, then turn it off again.'**
+  String get mcpSensitiveToolsNote;
+
   /// No description provided for @mcpPortOnly.
   ///
   /// In en, this message translates to:
