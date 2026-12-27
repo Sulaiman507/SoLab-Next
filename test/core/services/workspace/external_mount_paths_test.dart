@@ -109,4 +109,37 @@ void main() {
       );
     },
   );
+
+  // E-M02: direct（native）也必须携带外部挂载——runtimeMounts/runtimeView
+  // 带 /mounts，落在挂载里的默认 cwd 不回落，refresh 在 native 上也生效。
+  test('direct/native paths carry external mounts into the runtime', () async {
+    var current = mounts;
+    final native = WorkspacePaths.native(
+      workspaceHostRoot: '${root.path}/ws',
+      sessionHostDir: '${root.path}/chat',
+      skillsHostDir: '${root.path}/skills',
+      externalMounts: current,
+      loadExternalMounts: () async => current,
+    );
+    expect(
+      native.runtimeMounts.map((mount) => mount.guest),
+      containsAll([guest, '/mounts/Output']),
+    );
+    expect(
+      native.runtimeView().resolve('$guest/note.txt', cwd: '/workspace').zone,
+      WorkspaceZone.external,
+    );
+    expect(native.runtimeCwd('${root.path}/external'), guest);
+    expect(native.runtimeCwdInfo('${root.path}/external').fellBack, isFalse);
+    expect(native.isReadOnlyPath('${root.path}/external/note.txt'), isTrue);
+    current = [Mount(host: '${root.path}/output', guest: '/mounts/Output')];
+    await native.refreshExternalMounts();
+    expect(
+      native.runtimeMounts.map((mount) => mount.guest),
+      isNot(contains(guest)),
+    );
+    expect(native.runtimeView().externalMounts.map((mount) => mount.guest), [
+      '/mounts/Output',
+    ]);
+  });
 }

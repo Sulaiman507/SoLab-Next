@@ -104,6 +104,7 @@ void main() {
     Set<String> disabledTools = const {},
     List<Mount> externalMounts = const [],
     Future<List<Mount>> Function()? loadExternalMounts,
+    String bindingCwd = '',
   }) {
     final paths = sandboxed
         ? WorkspacePaths.sandboxed(
@@ -114,6 +115,9 @@ void main() {
             skillsHostDir: skillsDir.path,
           )
         : WorkspacePaths.native(
+            // E-M02: direct 也带外部挂载（与 _buildContext 同口径）。
+            externalMounts: externalMounts,
+            loadExternalMounts: loadExternalMounts,
             workspaceHostRoot: workspaceDir.path,
             sessionHostDir: sessionDir.path,
             skillsHostDir: skillsDir.path,
@@ -124,6 +128,7 @@ void main() {
       ).copyWith(disabledTools: disabledTools),
       binding: WorkspaceBinding(
         workspaceId: 'ws1',
+        cwd: bindingCwd,
         toolsUsed: toolsUsed,
         allowAll: allowAll,
       ),
@@ -326,6 +331,155 @@ void main() {
     );
     expect(prompt, contains('API_KEY, BASE_URL'));
     expect(prompt, contains(r'Use $NAME references'));
+  });
+
+  // E-M01..E-M04（Stage 6 batch 1）：direct 工作区 + PRoot 运行时时，
+  // shell 的 cwd 必须是 guest 词表；区外 cwd 必须结构化 invalid_cwd；
+  // 默认 cwd 回落必须披露。
+  group('shell cwd vocabulary (E-M01..E-M04)', () {
+    WorkspaceToolContext directProot({
+      List<Mount> externalMounts = const [],
+      String bindingCwd = '',
+    }) => ctx(
+      externalMounts: externalMounts,
+      bindingCwd: bindingCwd,
+      status: const RuntimeStatus(
+        ready: true,
+        engine: 'proot',
+        sandboxed: true,
+      ),
+    );
+
+    test(
+      'E-M01: direct + PRoot accepts guest and host cwd, runtime sees guest',
+      () async {
+        Directory(p.join(workspaceDir.path, 'sub')).createSync();
+        final runtime = _SandboxedRuntime();
+        final tools = service(runtime: runtime);
+        for (final requested in [
+          '/workspace/sub',
+          p.join(workspaceDir.path, 'sub'),
+          'sub',
+        ]) {
+          final result = await tools.handle(directProot(), 'shell', {
+            'command': 'pwd',
+            'cwd': requested,
+          }, toolCallId: 'cwd-$requested');
+          expect(jsonOf(result)['cwd'], '/workspace/sub', reason: requested);
+          expect(
+            runtime.requests.last.cwd,
+            '/workspace/sub',
+            reason: requested,
+          );
+          expect(
+            runtime.requests.last.mounts.map((mount) => mount.guest),
+            contains('/workspace'),
+          );
+        }
+      },
+    );
+
+    test(
+      'E-M02: direct + PRoot external mount reaches mounts and cwd',
+      () async {
+        final external = Directory(p.join(tmp.path, 'external'))..createSync();
+        Directory(p.join(external.path, 'notes')).createSync();
+        final mounts = [Mount(host: external.path, guest: '/mounts/Ext')];
+        final runtime = _SandboxedRuntime();
+        final tools = service(runtime: runtime);
+        for (final requested in [
+          '/mounts/Ext/notes',
+          p.join(external.path, 'notes'),
+        ]) {
+          final result = await tools.handle(
+            directProot(externalMounts: mounts),
+            'shell',
+            {'command': 'pwd', 'cwd': requested},
+            toolCallId: 'mount-cwd-$requested',
+          );
+          expect(jsonOf(result)['cwd'], '/mounts/Ext/notes', reason: requested);
+          expect(runtime.requests.last.cwd, '/mounts/Ext/notes');
+          expect(
+            runtime.requests.last.mounts.map((mount) => mount.guest),
+            contains('/mounts/Ext'),
+          );
+        }
+        // prompt 也要告诉模型 direct 下挂载的两种名字。
+        final fragment = WorkspaceToolsService.buildPromptFragment(
+          directProot(externalMounts: mounts),
+        );
+        expect(fragment, contains('/mounts/Ext'));
+        expect(fragment, contains(external.path));
+      },
+    );
+
+    test(
+      'E-M03: outside cwd is invalid_cwd with partitions, never tool_failed',
+      () async {
+        final runtime = _SandboxedRuntime();
+        final tools = service(runtime: runtime);
+        for (final context in [ctx(sandboxed: true), directProot()]) {
+          final result = await tools.handle(context, 'shell', {
+            'command': 'pwd',
+            'cwd': '/etc',
+          }, toolCallId: 'bad-cwd-${context.paths.sandboxed}');
+          expect(jsonOf(result)['error'], 'invalid_cwd');
+          expect(jsonOf(result)['message'], contains('Available partitions'));
+          expect(jsonOf(result)['message'], contains('/workspace'));
+        }
+        expect(runtime.requests, isEmpty);
+      },
+    );
+
+    test(
+      'E-M04: default cwd outside visible roots discloses the fallback',
+      () async {
+        final outside = Directory(p.join(tmp.path, 'outside'))..createSync();
+        final runtime = _SandboxedRuntime();
+        final tools = service(runtime: runtime);
+        final result = await tools.handle(
+          directProot(bindingCwd: outside.path),
+          'shell',
+          {'command': 'pwd'},
+          toolCallId: 'fallback',
+        );
+        expect(runtime.requests.single.cwd, '/workspace');
+        expect(jsonOf(result)['cwd'], '/workspace');
+        expect(jsonOf(result)['cwd_fallback'], isTrue);
+        expect(jsonOf(result)['cwd_requested'], outside.path);
+      },
+    );
+
+    test('E-M04: default cwd inside roots has no fallback flag', () async {
+      Directory(p.join(workspaceDir.path, 'sub')).createSync();
+      final runtime = _SandboxedRuntime();
+      final tools = service(runtime: runtime);
+      final result = await tools.handle(
+        directProot(bindingCwd: 'sub'),
+        'shell',
+        {'command': 'pwd'},
+        toolCallId: 'no-fallback',
+      );
+      expect(runtime.requests.single.cwd, '/workspace/sub');
+      expect(jsonOf(result)['cwd'], '/workspace/sub');
+      expect(jsonOf(result).containsKey('cwd_fallback'), isFalse);
+    });
+
+    test(
+      'host runtime + direct: explicit host cwd reaches the process as-is',
+      () async {
+        Directory(p.join(workspaceDir.path, 'sub')).createSync();
+        final runtime = FakeWorkspaceRuntime();
+        final tools = service(runtime: runtime);
+        final hostCwd = p.join(workspaceDir.path, 'sub');
+        final result = await tools.handle(ctx(), 'shell', {
+          'command': 'pwd',
+          'cwd': hostCwd,
+        }, toolCallId: 'host-cwd');
+        expect(runtime.requests.single.cwd, hostCwd);
+        expect(jsonOf(result)['cwd'], hostCwd);
+      },
+    );
   });
 
   test('post-command refresh runs for every execution outcome', () async {

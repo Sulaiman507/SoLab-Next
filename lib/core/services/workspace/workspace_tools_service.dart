@@ -376,18 +376,23 @@ class WorkspaceToolsService {
 
     final sessionDir = await AppDirectories.sessionDir(conversationId);
     final skillsDir = await AppDirectories.getSkillsDirectory();
+    // E-M02: 外部挂载两种模式都要带——direct 下文件族走宿主词表，但 shell/
+    // 终端仍在 PRoot 里，挂载表（runtimeMounts）缺了 /mounts 就整体不可见。
+    final mounts = await externalMounts?.resolveMounts() ?? const <Mount>[];
     final paths = sandboxed
         ? WorkspacePaths.sandboxed(
             workspaceHostRoot: hostRoot,
             sessionHostDir: sessionDir.path,
             skillsHostDir: skillsDir.path,
-            externalMounts: await externalMounts?.resolveMounts() ?? const [],
+            externalMounts: mounts,
             loadExternalMounts: externalMounts?.resolveMounts,
           )
         : WorkspacePaths.native(
             workspaceHostRoot: hostRoot,
             sessionHostDir: sessionDir.path,
             skillsHostDir: skillsDir.path,
+            externalMounts: mounts,
+            loadExternalMounts: externalMounts?.resolveMounts,
           );
 
     return WorkspaceToolContext(
@@ -722,6 +727,17 @@ class WorkspaceToolsService {
         'File tools reject writes to read-only mounts; respect this in Shell too.'
         '${readOnly.isEmpty ? '' : ' Read-only: $readOnly.'}',
       );
+    } else if (paths.externalMounts.isNotEmpty) {
+      // E-M02: direct 下外部挂载只在 shell（PRoot guest 词表）里叫
+      // /mounts/<name>；文件工具仍走宿主路径。把两套名字都告诉模型，
+      // 否则挂载进了 shell 也没人知道。
+      for (final mount in paths.externalMounts) {
+        buf.writeln(
+          '- ${mount.guest} — user-mounted external folder'
+          '${mount.readOnly ? ' (read-only)' : ''}; shell guest path, '
+          'file tools use the host path ${mount.host}',
+        );
+      }
     }
     buf
       ..writeln('- $tmp — scratch (writable, ephemeral)')
@@ -1011,11 +1027,14 @@ class WorkspaceToolsService {
     }
 
     final sandboxed = status.sandboxed;
-    // shell 始终跑在运行时里（PRoot），而路径词表跟的是工作区模式：direct 模式
-    // 下 ctx.paths 是宿主词表，若把宿主 cwd（/storage/...）直接交给 PRoot，
-    // `-w` 指向 guest 树里不存在的目录，命令从 `/` 起步 = 看不见工作目录。
-    // 用运行时（guest）视图解析 cwd；挂载表两种视图一致（runtimeMounts）。
-    final runtimePaths = sandboxed ? ctx.paths : ctx.paths.runtimeView();
+    // E-M01: cwd 词表跟的是**运行时**，不是工作区模式。运行时在 PRoot 里
+    // （sandboxed）时必须用 guest 视图解析：direct 模式下 ctx.paths 是宿主
+    // 词表，把宿主 cwd（/storage/...）直接交给 PRoot，`-w` 指向 guest 树里
+    // 不存在的目录，命令从 `/` 起步 = 看不见工作目录；反过来 guest 的
+    // /workspace/... 在宿主词表里又会被判区外。runtimeView() 在 sandboxed
+    // 时返回自身。运行时是宿主进程（桌面）时则用 ctx.paths 本身——宿主
+    // 进程只认宿主路径，guest 路径在那里不存在。
+    final runtimePaths = sandboxed ? ctx.paths.runtimeView() : ctx.paths;
     final needsApproval =
         (ctx.workspace.shellNeedsApproval || !sandboxed) &&
         !ctx.binding.allowAll;
@@ -1042,47 +1061,77 @@ class WorkspaceToolsService {
     // 切过去了。现在显式判定：区外 → invalid_cwd（列出可见分区）；分区内但不存在
     // → cwd_not_found。两者都带 requested/resolved，绝不无声换目录。
     final requestedCwd = _stringArg(args, 'cwd');
-    final runtimeDefaultCwd = sandboxed && !ctx.paths.sandboxed
-        ? ctx.paths.runtimeCwd(ctx.cwd)
-        : runtimePaths.normalizeCwd(ctx.cwd);
+    // E-M04: 默认 cwd 的原始值在 binding/workspace 里（ctx.cwd 已被
+    // normalizeCwd 静默回落过一次，从那里看不出回落）。从原始值算运行时
+    // cwd 并记住是否回落，成功载荷里披露 cwd_fallback + cwd_requested。
+    final rawDefaultCwd = ctx.binding.cwd.isNotEmpty
+        ? ctx.binding.cwd
+        : ctx.workspace.defaultCwd;
+    final defaultCwdInfo = sandboxed
+        ? ctx.paths.runtimeCwdInfo(rawDefaultCwd)
+        : ctx.paths.normalizeCwdInfo(rawDefaultCwd);
+    final runtimeDefaultCwd = defaultCwdInfo.cwd;
     final String cwd;
     if (requestedCwd.trim().isEmpty) {
       cwd = runtimeDefaultCwd;
     } else {
-      final resolvedCwd = runtimePaths.resolve(
-        requestedCwd,
-        cwd: runtimePaths.sandboxed
-            ? runtimeDefaultCwd
-            : (ctx.cwd.isEmpty ? '/' : ctx.cwd),
-      );
-      if (resolvedCwd.zone == WorkspaceZone.outside) {
-        return _errorResult(
-          tool: tool,
-          error: 'invalid_cwd',
-          message:
-              'cwd is not inside a sandbox-visible partition: $requestedCwd. Available partitions:'
-              '/workspace (workspace), /chat (conversation directory), /tmp, /skills, '
-              '/mounts/<external mount>.',
-          instruction:
-              'Pass a path inside a partition, or omit cwd to use the default working directory; do not pass system paths from the rootfs (/etc, /usr).',
-          meta: WorkspaceToolMetadata(
-            tool: tool,
-            status: 'error',
-            code: 'invalid_cwd',
+      // E-M03: resolve 对区外路径抛 PathResolutionException——过去它在
+      // try 之外，异常一路冒泡到 catch-all 变成无分区清单的 tool_failed，
+      // invalid_cwd 分支实际不可达。现在解析失败与区外同走 invalid_cwd。
+      ResolvedPath? resolvedCwd;
+      if (sandboxed && !ctx.paths.sandboxed) {
+        // E-M01: direct + PRoot 时模型词表是宿主路径（prompt 里写的就是
+        // 宿主根），但 shell 只认 guest。两种词表都收：先按宿主词表解析，
+        // 落在可见根内就翻成 guest；不在（或解析抛错）再按 guest 词表试
+        // （/workspace/...、/mounts/...）。两边都落空才是 invalid_cwd。
+        try {
+          final hostResolved = ctx.paths.resolve(requestedCwd, cwd: ctx.cwd);
+          if (hostResolved.zone != WorkspaceZone.outside) {
+            resolvedCwd = ResolvedPath(
+              hostPath: hostResolved.hostPath,
+              modelPath: ctx.paths.runtimeCwd(hostResolved.hostPath),
+              zone: hostResolved.zone,
+            );
+          }
+        } on PathResolutionException {
+          // 宿主词表解析不了，继续试 guest 词表。
+        }
+      }
+      if (resolvedCwd == null) {
+        try {
+          resolvedCwd = runtimePaths.resolve(
+            requestedCwd,
+            cwd: runtimeDefaultCwd,
+          );
+        } on PathResolutionException {
+          return _invalidCwdResult(
             command: command,
-          ),
+            requestedCwd: requestedCwd,
+            runtimePaths: runtimePaths,
+          );
+        }
+      }
+      if (resolvedCwd.zone == WorkspaceZone.outside) {
+        return _invalidCwdResult(
+          command: command,
+          requestedCwd: requestedCwd,
+          runtimePaths: runtimePaths,
         );
       }
       cwd = resolvedCwd.modelPath;
       try {
-        final hostCwd = await WorkspacePaths.resolveHostPath(resolvedCwd.hostPath);
+        final hostCwd = await WorkspacePaths.resolveHostPath(
+          resolvedCwd.hostPath,
+        );
         final type = await FileSystemEntity.type(hostCwd);
         if (type == FileSystemEntityType.notFound) {
           return _errorResult(
             tool: tool,
             error: 'cwd_not_found',
-            message: 'cwd directory does not exist: $requestedCwd (resolved to $cwd)',
-            instruction: 'Confirm the directory with list_dir first, or omit cwd to use the default working directory.',
+            message:
+                'cwd directory does not exist: $requestedCwd (resolved to $cwd)',
+            instruction:
+                'Confirm the directory with list_dir first, or omit cwd to use the default working directory.',
             meta: WorkspaceToolMetadata(
               tool: tool,
               status: 'error',
@@ -1107,16 +1156,10 @@ class WorkspaceToolsService {
         }
       } on PathResolutionException {
         // 解析失败按区外处理，避免把异常当成功。
-        return _errorResult(
-          tool: tool,
-          error: 'invalid_cwd',
-          message: 'cwd could not be resolved to a sandbox partition: $requestedCwd',
-          meta: WorkspaceToolMetadata(
-            tool: tool,
-            status: 'error',
-            code: 'invalid_cwd',
-            command: command,
-          ),
+        return _invalidCwdResult(
+          command: command,
+          requestedCwd: requestedCwd,
+          runtimePaths: runtimePaths,
         );
       }
     }
@@ -1335,7 +1378,17 @@ class WorkspaceToolsService {
     final payload = _shellPayload(offload.modelText);
     payload['exit_code'] = exited.exitCode;
     // 入参被改写就如实回显（报告 2-1/2-2 的口径）。
-    if (requestedCwd.trim().isNotEmpty) payload['cwd_requested'] = requestedCwd;
+    if (requestedCwd.trim().isNotEmpty) {
+      payload['cwd_requested'] = requestedCwd;
+    } else if (defaultCwdInfo.fellBack) {
+      // E-M04: 默认 cwd 落在可见根之外、被换回工作区根——执行口径不变，
+      // 但必须披露，调用方不能以为命令跑在它以为的目录里。
+      payload['cwd_requested'] = rawDefaultCwd;
+      payload['cwd_fallback'] = true;
+      payload['cwd_fallback_note'] =
+          'The configured default cwd is not inside a visible partition, '
+          'so the command ran in $cwd instead.';
+    }
     payload['cwd'] = cwd;
     payload['timeout_seconds'] = timeoutSeconds;
     if (timeoutClamped) {
@@ -1998,6 +2051,42 @@ class WorkspaceToolsService {
     } catch (e) {
       debugPrint('Failed to mark workspace tools used: $e');
     }
+  }
+
+  /// E-M03: `invalid_cwd` 的唯一构造口——区外判定与解析抛错共用，
+  /// 保证两条路径都带可见分区清单，而不是一条结构化、一条 tool_failed。
+  static ClientToolResult _invalidCwdResult({
+    required String command,
+    required String requestedCwd,
+    required WorkspacePaths runtimePaths,
+  }) {
+    final guest = runtimePaths.sandboxed;
+    return _errorResult(
+      tool: 'shell',
+      error: 'invalid_cwd',
+      message: guest
+          ? 'cwd is not inside a sandbox-visible partition: $requestedCwd. '
+                'Available partitions: /workspace (workspace), /chat '
+                '(conversation directory), /tmp, /skills, '
+                '/mounts/<external mount>.'
+          : 'cwd is not inside a workspace-visible directory: $requestedCwd. '
+                'Available directories: ${runtimePaths.workspaceHostRoot} '
+                '(workspace), ${runtimePaths.sessionHostDir} (conversation '
+                'directory), ${runtimePaths.tmpHostRoot}, '
+                '${runtimePaths.skillsHostDir}, and any external mount.',
+      instruction: guest
+          ? 'Pass a path inside a partition, or omit cwd to use the default '
+                'working directory; do not pass system paths from the '
+                'rootfs (/etc, /usr).'
+          : 'Pass a path inside one of those directories, or omit cwd to '
+                'use the default working directory.',
+      meta: WorkspaceToolMetadata(
+        tool: 'shell',
+        status: 'error',
+        code: 'invalid_cwd',
+        command: command,
+      ),
+    );
   }
 
   static ClientToolResult _errorResult({

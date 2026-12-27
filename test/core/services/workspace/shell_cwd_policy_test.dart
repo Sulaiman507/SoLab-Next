@@ -88,5 +88,26 @@ void main() {
     test('sandboxed：保持原词表不变', () {
       expect(paths().runtimeCwd('/workspace/SoLab'), '/workspace/SoLab');
     });
+
+    // E-M04: 回落必须可检测，handler 才能在载荷里披露 cwd_fallback。
+    test('E-M04: runtimeCwdInfo 报告回落与否', () {
+      final native = nativePaths();
+      expect(native.runtimeCwdInfo(workspace.path).fellBack, isFalse);
+      expect(
+        native.runtimeCwdInfo(p.join(workspace.path, 'SoLab')).cwd,
+        '/workspace/SoLab',
+      );
+      final outside = native.runtimeCwdInfo('/storage/emulated/0/Other');
+      expect(outside.cwd, '/workspace');
+      expect(outside.fellBack, isTrue);
+      expect(native.runtimeCwdInfo('').fellBack, isFalse);
+      expect(native.runtimeCwdInfo(null).fellBack, isFalse);
+      final sandboxed = paths();
+      expect(sandboxed.runtimeCwdInfo('/etc').fellBack, isTrue);
+      expect(sandboxed.runtimeCwdInfo('/etc').cwd, '/workspace');
+      expect(sandboxed.runtimeCwdInfo('/workspace').fellBack, isFalse);
+      expect(sandboxed.runtimeCwdInfo('sub').cwd, '/workspace/sub');
+      expect(sandboxed.runtimeCwdInfo('sub').fellBack, isFalse);
+    });
   });
 }

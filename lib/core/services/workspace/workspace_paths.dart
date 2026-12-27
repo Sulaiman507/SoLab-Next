@@ -43,12 +43,16 @@ class WorkspacePaths {
        skillsHostDir = _canonHost(skillsHostDir),
        tmpHostRoot = _sessionTmpHostRoot(sessionHostDir);
 
+  // E-M02: direct（native）也必须携带外部挂载——shell/终端仍跑在 PRoot 里，
+  // 挂载表走 runtimeMounts；过去 native 把挂载钉死为空，direct 下 /mounts
+  // 整体消失，落在外部挂载里的默认 cwd 还会静默回落到 /workspace。
   WorkspacePaths.native({
     required String workspaceHostRoot,
     required String sessionHostDir,
     required String skillsHostDir,
-  }) : _externalMounts = const [],
-       loadExternalMounts = null,
+    List<Mount> externalMounts = const [],
+    this.loadExternalMounts,
+  }) : _externalMounts = List.unmodifiable(externalMounts),
        sandboxed = false,
        workspaceHostRoot = _canonHost(workspaceHostRoot),
        sessionHostDir = _canonHost(sessionHostDir),
@@ -113,17 +117,50 @@ class WorkspacePaths {
       workspaceHostRoot: workspaceHostRoot,
       sessionHostDir: sessionHostDir,
       skillsHostDir: skillsHostDir,
+      // E-M02: 视图必须带上同一批外部挂载，否则 guest 词表里没有 /mounts。
+      externalMounts: _externalMounts,
+      loadExternalMounts: loadExternalMounts,
     );
   }
 
   /// 把 native（宿主）cwd 翻成运行时的 guest 词表。
   ///
   /// 落在挂载根之外时回落到 [guestWorkspace]：PRoot 无法 chdir 到未挂载的树，
-  /// 静默换到工作区根总比让命令从 `/` 起步 / 直接失败更可预期。
-  String runtimeCwd(String nativeCwd) {
-    if (sandboxed) return normalizeCwd(nativeCwd);
-    final view = runtimeView();
-    return view.normalizeCwd(view.toModelPath(nativeCwd));
+  /// 换到工作区根总比让命令从 `/` 起步 / 直接失败更可预期。回落本身不再
+  /// 静默——需要向调用方披露时用 [runtimeCwdInfo]（E-M04）。
+  String runtimeCwd(String nativeCwd) => runtimeCwdInfo(nativeCwd).cwd;
+
+  /// [runtimeCwd] + 是否发生了回落（E-M04）。
+  ///
+  /// [cwd] 是本视图词表里的原始默认 cwd（native=宿主路径，sandboxed=guest
+  /// 路径，均可为相对路径）。落在任一可见根之外（或 `..` 穿越）时
+  /// `fellBack=true` 且 cwd 为 guest 工作区根；空输入是「未设置」，
+  /// 不算回落。
+  ({String cwd, bool fellBack}) runtimeCwdInfo(String? cwd) {
+    if (sandboxed) return normalizeCwdInfo(cwd);
+    if (cwd == null || cwd.trim().isEmpty) {
+      return (cwd: guestWorkspace, fellBack: false);
+    }
+    final info = normalizeCwdInfo(cwd);
+    if (info.fellBack) return (cwd: guestWorkspace, fellBack: true);
+    // info.cwd 是宿主规范路径且落在可见根内，翻成 guest 词表不会再回落。
+    return (cwd: runtimeView().toModelPath(info.cwd), fellBack: false);
+  }
+
+  /// [normalizeCwd] + 是否发生了回落（E-M04），口径与 [_normalizeCwd] 一致。
+  ({String cwd, bool fellBack}) normalizeCwdInfo(String? cwd) {
+    if (cwd == null || cwd.trim().isEmpty) {
+      return (cwd: modelRoot, fellBack: false);
+    }
+    try {
+      final resolved = _resolveWithBase(cwd, modelRoot);
+      if (resolved.zone == WorkspaceZone.outside) {
+        return (cwd: modelRoot, fellBack: true);
+      }
+      return (cwd: resolved.modelPath, fellBack: false);
+    } on PathResolutionException {
+      return (cwd: modelRoot, fellBack: true);
+    }
   }
 
   /// 交给**运行时**（PRoot / Linux 环境）的挂载表。
