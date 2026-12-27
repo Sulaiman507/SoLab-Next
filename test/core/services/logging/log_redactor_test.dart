@@ -3,31 +3,31 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('maskSecret', () {
-    test('keeps first 3 and last 4 with length', () {
+    test('keeps no secret characters, only length (B2)', () {
       expect(
         LogRedactor.maskSecret('sk-abcdefghijklmnopqrstuvwxyz1234'),
-        'sk-***1234(len=33)',
+        '***(len=33)',
       );
     });
 
-    test('fully masks values shorter than 16', () {
+    test('fully masks values of every length', () {
       expect(LogRedactor.maskSecret('short'), '***(len=5)');
       expect(LogRedactor.maskSecret('123456789012345'), '***(len=15)');
-      expect(LogRedactor.maskSecret('1234567890123456'), '123***3456(len=16)');
+      expect(LogRedactor.maskSecret('1234567890123456'), '***(len=16)');
     });
 
     test('preserves Bearer, Basic, and Token prefixes', () {
       expect(
         LogRedactor.maskSecret('Bearer sk-abcdefghijklmnopqrstuvwxyz1234'),
-        'Bearer sk-***1234(len=33)',
+        'Bearer ***(len=33)',
       );
       expect(
         LogRedactor.maskSecret('Basic abcdefghijklmnop'),
-        'Basic abc***mnop(len=16)',
+        'Basic ***(len=16)',
       );
       expect(
         LogRedactor.maskSecret('Token abcdefghijklmnop'),
-        'Token abc***mnop(len=16)',
+        'Token ***(len=16)',
       );
     });
   });
@@ -51,16 +51,16 @@ void main() {
         'Accept': '*/*',
       });
 
-      expect(redacted['Authorization'], 'Bearer sk-***1234(len=33)');
-      expect(redacted['proxy-authorization'], 'Basic abc***mnop(len=16)');
-      expect(redacted['x-api-key'], 'sk-***1234(len=33)');
-      expect(redacted['api-key'], 'sk-***1234(len=33)');
-      expect(redacted['x-goog-api-key'], 'AIz***zzzz(len=27)');
-      expect(redacted['X-Subscription-Token'], 'sub***et12(len=16)');
-      expect(redacted['x-auth-token'], 'aut***ret1(len=16)');
-      expect(redacted['x-goog-iam-authorization-token'], 'iam***et12(len=16)');
-      expect(redacted['Cookie'], 'ses***mnop(len=24)');
-      expect(redacted['set-cookie'], 'sid***th=/(len=28)');
+      expect(redacted['Authorization'], 'Bearer ***(len=33)');
+      expect(redacted['proxy-authorization'], 'Basic ***(len=16)');
+      expect(redacted['x-api-key'], '***(len=33)');
+      expect(redacted['api-key'], '***(len=33)');
+      expect(redacted['x-goog-api-key'], '***(len=27)');
+      expect(redacted['X-Subscription-Token'], '***(len=16)');
+      expect(redacted['x-auth-token'], '***(len=16)');
+      expect(redacted['x-goog-iam-authorization-token'], '***(len=16)');
+      expect(redacted['Cookie'], '***(len=24)');
+      expect(redacted['set-cookie'], '***(len=28)');
       expect(redacted['X-My-Secret'], '***(len=15)');
       expect(redacted['X-Session-Id'], '***(len=15)');
       expect(redacted['Content-Type'], 'application/json');
@@ -146,30 +146,33 @@ void main() {
       expect(redacted, isNot(contains('abcdefghijklmnop')));
       expect(redacted, isNot(contains('qrstuvwxyzabcdef')));
       expect(redacted, contains('alice'));
-      expect(redacted, contains('sk-***1234(len=33)'));
+      expect(redacted, contains('***(len=33)'));
       expect(redacted, contains('***(len=13)'));
-      expect(redacted, contains('abc***mnop(len=16)'));
-      expect(redacted, contains('qrs***cdef(len=16)'));
+      expect(redacted, contains('***(len=16)'));
+      expect(redacted, contains('***(len=16)'));
     });
 
-    test('masks token/key fields (T1.4), preserves author/content/keywords', () {
-      // T1.4：token/key 字段不再白名单豁免——即使值像普通文本也脱敏
-      // （保守：API key 常落在这些字段名，无法靠值形态区分）。
-      const body =
-          '{"token":"Hello from the model","key":"plainvalue",'
-          '"author":"bob","content":"ok",'
-          '"keywords":"flutter dart tips","monkey":"banana banana banana",'
-          '"stop_tokens":["<|endoftext|>","</s>"]}';
-      final redacted = LogRedactor.redactBody(body);
-      // token/key 值被掩码，不再出现明文。
-      expect(redacted, isNot(contains('Hello from the model')));
-      expect(redacted, isNot(contains('plainvalue')));
-      // 无害字段保留明文。
-      expect(redacted, contains('bob'));
-      expect(redacted, contains('"ok"'));
-      expect(redacted, contains('flutter dart tips'));
-      expect(redacted, contains('banana banana banana'));
-    });
+    test(
+      'masks token/key fields (T1.4), preserves author/content/keywords',
+      () {
+        // T1.4：token/key 字段不再白名单豁免——即使值像普通文本也脱敏
+        // （保守：API key 常落在这些字段名，无法靠值形态区分）。
+        const body =
+            '{"token":"Hello from the model","key":"plainvalue",'
+            '"author":"bob","content":"ok",'
+            '"keywords":"flutter dart tips","monkey":"banana banana banana",'
+            '"stop_tokens":["<|endoftext|>","</s>"]}';
+        final redacted = LogRedactor.redactBody(body);
+        // token/key 值被掩码，不再出现明文。
+        expect(redacted, isNot(contains('Hello from the model')));
+        expect(redacted, isNot(contains('plainvalue')));
+        // 无害字段保留明文。
+        expect(redacted, contains('bob'));
+        expect(redacted, contains('"ok"'));
+        expect(redacted, contains('flutter dart tips'));
+        expect(redacted, contains('banana banana banana'));
+      },
+    );
 
     test('masks compound auth and key names after word split', () {
       const body =
@@ -178,15 +181,15 @@ void main() {
           '"apikey":"abcdefghijklmnop"}';
       final redacted = LogRedactor.redactBody(body);
       expect(redacted, isNot(contains('abcdefghijklmnop')));
-      expect(redacted, contains('Bearer abc***mnop(len=16)'));
-      expect(redacted, contains('abc***mnop(len=16)'));
+      expect(redacted, contains('Bearer ***(len=16)'));
+      expect(redacted, contains('***(len=16)'));
     });
 
     test('uses regex for non-JSON and oversized JSON bodies', () {
       const plain = 'hello "API_KEY": "abcdefghijklmnop" world';
       expect(
         LogRedactor.redactBody(plain),
-        'hello "API_KEY": "abc***mnop(len=16)" world',
+        'hello "API_KEY": "***(len=16)" world',
       );
 
       const sse =
@@ -198,13 +201,16 @@ void main() {
       final hugeArray =
           '{"access_token":["plainsecretvalue"],"pad":"${'x' * (256 * 1024)}"}';
       expect(hugeArray.length, greaterThanOrEqualTo(256 * 1024));
-      expect(LogRedactor.redactBody(hugeArray), hugeArray);
+      expect(
+        LogRedactor.redactBody(hugeArray),
+        isNot(contains('plainsecretvalue')),
+      );
 
       final hugeWithKey =
           '{"authorization":"plainsecretvalue","pad":"${'x' * (256 * 1024)}"}';
       final hugeRedacted = LogRedactor.redactBody(hugeWithKey);
       expect(hugeRedacted, isNot(contains('plainsecretvalue')));
-      expect(hugeRedacted, contains('pla***alue(len=16)'));
+      expect(hugeRedacted, contains('***(len=16)'));
     });
 
     test('masks known key prefixes in JSON string values', () {
@@ -212,7 +218,7 @@ void main() {
           '{"message":"invalid key sk-abcdefghijklmnopqrstuvwxyz1234"}';
       final redacted = LogRedactor.redactBody(body);
       expect(redacted, isNot(contains('sk-abcdefghijklmnopqrstuvwxyz1234')));
-      expect(redacted, contains('sk-***1234(len=33)'));
+      expect(redacted, contains('***(len=33)'));
     });
 
     test('does not mask known prefixes in the middle of a token', () {
@@ -254,6 +260,88 @@ void main() {
           'error https://alice:s3cretpass@api.example.com/v1?key=secretsecret12 sk-abcdefghijklmnopqrstuvwxyz1234';
       final once = LogRedactor.redactText(text);
       expect(LogRedactor.redactText(once), once);
+    });
+  });
+
+  group('B2 adversarial: mask leaks no secret characters', () {
+    test('mask is constant-shape for 15/16/17/64-char secrets', () {
+      for (final secret in [
+        'Ab3dEf7hJk1mNp5',
+        'Ab3dEf7hJk1mNp5Q',
+        'Ab3dEf7hJk1mNp5Qr',
+        'Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0LzXcVbNmQwErTyUiOpAsDfGhJkLzXcVbNm12',
+      ]) {
+        final masked = LogRedactor.maskSecret(secret);
+        expect(masked, '***(len=${secret.length})');
+        expect(masked, isNot(contains(secret.substring(0, 3))));
+        expect(masked, isNot(contains(secret.substring(secret.length - 4))));
+      }
+    });
+
+    test('old leaky mask format is re-masked, not trusted', () {
+      expect(LogRedactor.maskSecret('abc***wxyz(len=16)'), '***(len=18)');
+      expect(
+        LogRedactor.redactHeaders({
+          'Authorization': 'Bearer abc***wxyz(len=16)',
+        }),
+        {'Authorization': 'Bearer ***(len=18)'},
+      );
+    });
+
+    test('Bearer/Basic token in free text is masked', () {
+      final out = LogRedactor.redactText(
+        'request failed: Authorization: Bearer Ab3dEf7hJk1mNp5QrStUv done',
+      );
+      expect(out, isNot(contains('Ab3dEf7hJk1mNp5QrStUv')));
+      expect(out, contains('Bearer ***(len=21)'));
+    });
+
+    test('camelCase query keys are masked', () {
+      for (final key in [
+        'accessToken',
+        'apiKey',
+        'secretAccessKey',
+        'sessionToken',
+      ]) {
+        final out = LogRedactor.redactText(
+          'GET https://api.example.com/v1?$key=Ab3dEf7hJk1mNp5Qr&ok=1',
+        );
+        expect(out, isNot(contains('Ab3dEf7hJk1mNp5Qr')), reason: key);
+        expect(out, contains('ok=1'), reason: key);
+      }
+    });
+
+    test('oversized body: numeric and escaped-quote secret values masked', () {
+      final pad = 'x' * (256 * 1024);
+      final numeric = '{"apiKey":1234567890123456,"pad":"$pad"}';
+      expect(
+        LogRedactor.redactBody(numeric),
+        isNot(contains('1234567890123456')),
+      );
+      final escaped = r'{"password":"ab\"cdefghijklmnop","pad":"' + pad + '"}';
+      final out = LogRedactor.redactBody(escaped);
+      expect(out, isNot(contains('cdefghijklmnop')));
+    });
+
+    test('small JSON numeric secret value masked; session value masked', () {
+      expect(
+        LogRedactor.redactBody('{"apiKey":1234567890123456}'),
+        isNot(contains('1234567890123456')),
+      );
+      expect(
+        LogRedactor.redactBody('{"session":"sessionsecretvalue1"}'),
+        isNot(contains('sessionsecretvalue1')),
+      );
+    });
+
+    test('github token prefix masked; benign hash preserved', () {
+      const hash =
+          'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+      final out = LogRedactor.redactText(
+        'sha256=$hash tok=ghp_Ab3dEf7hJk1mNp5QrStUvWx',
+      );
+      expect(out, contains(hash));
+      expect(out, isNot(contains('ghp_Ab3dEf7hJk1mNp5QrStUvWx')));
     });
   });
 }

@@ -125,6 +125,13 @@ final class ProviderSecretsStore {
   /// 全局代理密码在 secure storage 里的键。
   static const String globalProxyPasswordKey = 'global_proxy_password';
 
+  /// WebDAV 备份密码在 secure storage 里的键（A-M1：不再明文存 prefs）。
+  static const String webDavPasswordKey = 'webdav_password';
+
+  /// S3 secretAccessKey / sessionToken 在 secure storage 里的键（A-M1）。
+  static const String s3SecretAccessKeyKey = 's3_secret_access_key';
+  static const String s3SessionTokenKey = 's3_session_token';
+
   /// 备份里必须整键删掉的偏好键（设备级密钥，不随备份走）。
   static const Set<String> secretPreferenceKeys = {
     'mcp_server_token_v2',
@@ -141,8 +148,7 @@ final class ProviderSecretsStore {
       _slotKey(providerId, field);
 
   Future<ProviderSecrets> readProviderSecrets(String providerId) async {
-    final apiKey =
-        await _backend.read(_slotKey(providerId, 'apiKey')) ?? '';
+    final apiKey = await _backend.read(_slotKey(providerId, 'apiKey')) ?? '';
     final serviceAccountJson = await _backend.read(
       _slotKey(providerId, 'serviceAccountJson'),
     );
@@ -222,8 +228,7 @@ final class ProviderSecretsStore {
     }
   }
 
-  Future<String> readMcpToken() async =>
-      await _backend.read(mcpTokenKey) ?? '';
+  Future<String> readMcpToken() async => await _backend.read(mcpTokenKey) ?? '';
 
   Future<void> writeMcpToken(String token) async {
     if (token.isEmpty) {
@@ -242,6 +247,39 @@ final class ProviderSecretsStore {
       return;
     }
     await _backend.write(globalProxyPasswordKey, password);
+  }
+
+  Future<String> readWebDavPassword() async =>
+      await _backend.read(webDavPasswordKey) ?? '';
+
+  Future<void> writeWebDavPassword(String password) async {
+    if (password.isEmpty) {
+      await _backend.delete(webDavPasswordKey);
+      return;
+    }
+    await _backend.write(webDavPasswordKey, password);
+  }
+
+  Future<String> readS3SecretAccessKey() async =>
+      await _backend.read(s3SecretAccessKeyKey) ?? '';
+
+  Future<void> writeS3SecretAccessKey(String secret) async {
+    if (secret.isEmpty) {
+      await _backend.delete(s3SecretAccessKeyKey);
+      return;
+    }
+    await _backend.write(s3SecretAccessKeyKey, secret);
+  }
+
+  Future<String> readS3SessionToken() async =>
+      await _backend.read(s3SessionTokenKey) ?? '';
+
+  Future<void> writeS3SessionToken(String token) async {
+    if (token.isEmpty) {
+      await _backend.delete(s3SessionTokenKey);
+      return;
+    }
+    await _backend.write(s3SessionTokenKey, token);
   }
 
   // ===== 备份脱敏（纯函数）=====

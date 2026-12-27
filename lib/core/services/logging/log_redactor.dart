@@ -4,7 +4,6 @@ class LogRedactor {
   LogRedactor._();
 
   static const int _maxJsonBodyChars = 256 * 1024;
-  static const int _shortSecretLimit = 16;
 
   static const Set<String> _exactSensitiveHeaders = {
     'authorization',
@@ -31,9 +30,9 @@ class LogRedactor {
   ];
 
   static const Set<String> _bodyIgnoredNames = {
-    // T1.4：仅保留确无敏感性的字段名（session 会话标识、author 作者）。
+    // T1.4：仅保留确无敏感性的字段名（author 作者）。
     // token/key 已移除——它们此前被精确名白名单豁免、恰好最敏感不脱敏。
-    'session',
+    // B2：session 也不再豁免——会话标识本身就是凭据。
     'author',
     'authors',
   };
@@ -43,38 +42,67 @@ class LogRedactor {
     'password',
     'credential',
     'signature',
+    'session',
   ];
 
+  // Keys are compared lowercased, so camelCase spellings (accessToken,
+  // apiKey, secretAccessKey, sessionToken) are covered by their lowercase
+  // forms below (B2).
   static const Set<String> _sensitiveQueryKeys = {
     'key',
     'api_key',
     'apikey',
     'access_token',
+    'accesstoken',
+    'auth_token',
     'token',
     'sig',
     'signature',
     'password',
+    'secretaccesskey',
+    'sessiontoken',
     'x-amz-signature',
     'x-amz-credential',
+    'x-amz-security-token',
   };
 
   static final RegExp _schemeRe = RegExp(
     r'^(Bearer|Basic|Token)(\s+)(.*)$',
     caseSensitive: false,
   );
-  static final RegExp _alreadyMaskedRe = RegExp(
-    r'^(?:\*\*\*\(len=\d+\)|.{3}\*\*\*.{4}\(len=\d+\))$',
-  );
+  // Only the current constant-shape mask is trusted as final. The old
+  // first3+last4 mask leaked secret characters (B2), so values in that
+  // shape are re-masked instead of passed through.
+  static final RegExp _alreadyMaskedRe = RegExp(r'^\*\*\*\(len=\d+\)$');
   static final RegExp _userInfoRe = RegExp(r'(://)([^/@\s?#&]+)@');
   static final RegExp _urlQueryRe = RegExp(
-    r'([?&](?:x-amz-signature|x-amz-credential|access_token|api_key|apikey|password|signature|token|key|sig)=)([^&\s]*)',
+    r'([?&](?:x-amz-signature|x-amz-credential|x-amz-security-token|access_token|accesstoken|auth_token|api_key|apikey|secretaccesskey|sessiontoken|password|signature|token|key|sig)=)([^&\s]*)',
     caseSensitive: false,
   );
+  // String field values may contain escaped quotes; a naive [^"]* stops at
+  // the first \" and leaves the rest of the secret in the log (B2).
   static final RegExp _bodyStringFieldRe = RegExp(
-    r'("([^"]+)"\s*:\s*")([^"]*)(")',
+    r'("([^"]+)"\s*:\s*")((?:\\.|[^"\\])*)(")',
+  );
+  // Numeric/boolean secret values in the regex fallback path (oversized or
+  // non-JSON bodies) must not pass through either (B2).
+  // Array-of-strings secret values ("apiKeys": ["...", "..."]) in the regex
+  // fallback path: mask every quoted element (B2).
+  static final RegExp _bodyArrayFieldRe = RegExp(
+    r'("([^"]+)"\s*:\s*\[)([^\]]*)(\])',
+  );
+  static final RegExp _quotedStringRe = RegExp(r'"((?:\\.|[^"\\])*)"');
+  static final RegExp _bodyScalarFieldRe = RegExp(
+    r'("([^"]+)"\s*:\s*)(-?\d[\d.eE+-]*|true|false)(?=[,}\]\s])',
   );
   static final RegExp _knownPrefixRe = RegExp(
-    r'(?<![A-Za-z0-9_\-])(?:sk-ant-|sk-|AIza|xai-|gsk_|hf_|AKIA)[A-Za-z0-9_\-]+',
+    r'(?<![A-Za-z0-9_\-])(?:sk-ant-|sk-|AIza|xai-|gsk_|hf_|AKIA|ASIA|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|xox[baprs]-)[A-Za-z0-9_\-]+',
+  );
+  // Authorization scheme + token appearing in free text (exception
+  // messages, echoed headers), not only in a header value (B2).
+  static final RegExp _schemeInTextRe = RegExp(
+    r'\b(Bearer|Basic|Token)(\s+)([A-Za-z0-9\-._~+/=]{8,})',
+    caseSensitive: false,
   );
   static final RegExp _camelCaseRe = RegExp(r'(?<=[a-z0-9])(?=[A-Z])');
   static final RegExp _nameSepRe = RegExp(r'[-_.\s]+');
@@ -114,7 +142,9 @@ class LogRedactor {
   }
 
   static String redactText(String text) {
-    return _redactKnownPrefixes(_redactUrlByRegex(_redactUserInfo(text)));
+    return _redactKnownPrefixes(
+      _redactSchemeInText(_redactUrlByRegex(_redactUserInfo(text))),
+    );
   }
 
   static String maskSecret(String value) {
@@ -127,9 +157,9 @@ class LogRedactor {
 
   static String _maskRaw(String value) {
     if (_alreadyMaskedRe.hasMatch(value)) return value;
-    if (value.length < _shortSecretLimit) return '***(len=${value.length})';
-    return '${value.substring(0, 3)}***${value.substring(value.length - 4)}'
-        '(len=${value.length})';
+    // B2: constant-shape mask. The old first3+last4 form disclosed 7 of 16
+    // characters of a short secret; no secret character is kept now.
+    return '***(len=${value.length})';
   }
 
   static bool _isSensitiveName(String name) {
@@ -173,9 +203,30 @@ class LogRedactor {
   }
 
   static String _redactBodyKeys(String body) {
-    return body.replaceAllMapped(_bodyStringFieldRe, (match) {
+    final stringsMasked = body.replaceAllMapped(_bodyStringFieldRe, (match) {
       if (!_isSensitiveBodyName(match.group(2)!)) return match.group(0)!;
       return '${match.group(1)}${maskSecret(match.group(3)!)}${match.group(4)}';
+    });
+    final arraysMasked = stringsMasked.replaceAllMapped(_bodyArrayFieldRe, (
+      match,
+    ) {
+      if (!_isSensitiveBodyName(match.group(2)!)) return match.group(0)!;
+      final elements = match.group(3)!.replaceAllMapped(_quotedStringRe, (
+        element,
+      ) {
+        return '"${maskSecret(element.group(1)!)}"';
+      });
+      return '${match.group(1)}$elements${match.group(4)}';
+    });
+    return arraysMasked.replaceAllMapped(_bodyScalarFieldRe, (match) {
+      if (!_isSensitiveBodyName(match.group(2)!)) return match.group(0)!;
+      return '${match.group(1)}"${maskSecret(match.group(3)!)}"';
+    });
+  }
+
+  static String _redactSchemeInText(String text) {
+    return text.replaceAllMapped(_schemeInTextRe, (match) {
+      return '${match.group(1)}${match.group(2)}${_maskRaw(match.group(3)!)}';
     });
   }
 
@@ -190,12 +241,17 @@ class _JsonWalker {
   bool changed = false;
 
   Object? walk(Object? value, {String? key}) {
-    if (value is String &&
-        key != null &&
-        LogRedactor._isSensitiveBodyName(key)) {
-      final masked = LogRedactor.maskSecret(value);
-      if (masked != value) changed = true;
-      return masked;
+    if (key != null && LogRedactor._isSensitiveBodyName(key)) {
+      if (value is String) {
+        final masked = LogRedactor.maskSecret(value);
+        if (masked != value) changed = true;
+        return masked;
+      }
+      // A numeric/boolean secret (PIN-style apiKey) is still a secret (B2).
+      if (value is num || value is bool) {
+        changed = true;
+        return LogRedactor.maskSecret(value.toString());
+      }
     }
     if (value is Map) {
       return {

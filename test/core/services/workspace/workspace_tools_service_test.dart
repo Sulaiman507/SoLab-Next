@@ -190,14 +190,15 @@ void main() {
       expect(runtime.requests.single.env['NO_COLOR'], '1');
       expect(client(raw).content, isNot(contains(secret)));
       expect(jsonOf(raw)['exit_code'], 1);
-      expect(metaOf(raw).stdoutPreview, secret);
-      expect(metaOf(raw).stderrPreview, secret);
+      // E-M05: previews travel with the result, so they are masked too.
+      expect(metaOf(raw).stdoutPreview, '[REDACTED]');
+      expect(metaOf(raw).stderrPreview, '[REDACTED]');
       final read = await tools.handle(context, 'read_file', {
         'path': 'secret.txt',
       }, toolCallId: 'env-read');
       expect(client(read).content, contains('[REDACTED]'));
       expect(client(read).content, isNot(contains(secret)));
-      expect(metaOf(read).stdoutPreview, contains(secret));
+      expect(metaOf(read).stdoutPreview, isNot(contains(secret)));
       config = EnvironmentExecutionConfig(
         variables: {'TOKEN': secret},
         privacyMode: false,
@@ -234,7 +235,7 @@ void main() {
         'command': r'printf "%s" "$TOKEN"',
       }, toolCallId: 'snapshot');
       expect(client(output).content, isNot(contains('old-secret')));
-      expect(metaOf(output).stdoutPreview, 'old-secret');
+      expect(metaOf(output).stdoutPreview, '[REDACTED]'); // E-M05
     },
     skip: !canRunReal,
   );
@@ -276,7 +277,7 @@ void main() {
       }, toolCallId: 'read-private-offload');
       expect(client(read).content, contains('[REDACTED]'));
       expect(client(read).content, isNot(contains(secret)));
-      expect(metaOf(read).stdoutPreview, contains(secret));
+      expect(metaOf(read).stdoutPreview, isNot(contains(secret)));
     },
   );
 

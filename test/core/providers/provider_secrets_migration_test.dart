@@ -8,6 +8,7 @@ import 'package:solab/core/database/app_database.dart';
 import 'package:solab/core/database/business_preferences.dart';
 import 'package:solab/core/database/business_repository.dart';
 import 'package:solab/core/database/business_settings_router.dart';
+import 'package:solab/core/models/backup.dart';
 import 'package:solab/core/providers/settings_provider.dart';
 import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
@@ -286,4 +287,73 @@ void main() {
     await settings.setGlobalProxyPassword('');
     expect(await store.readGlobalProxyPassword(), isEmpty);
   });
+
+  test(
+    'A-M1: legacy WebDAV/S3 plaintext secrets migrate to secure storage',
+    () async {
+      await repository.replaceSnapshot(
+        BusinessSettingsRouter.normalizeAndRoute({
+          'webdav_config_v1': jsonEncode({
+            'url': 'https://dav.example.com',
+            'username': 'alice',
+            'password': 'webdav-live-password',
+            'path': 'solab_backups',
+          }),
+          's3_config_v1': jsonEncode({
+            'endpoint': 'https://s3.example.com',
+            'bucket': 'backups',
+            'accessKeyId': 'AKIAEXAMPLE',
+            'secretAccessKey': 's3-live-secret-key',
+            'sessionToken': 's3-live-session-token',
+          }),
+        }),
+      );
+
+      final settings = await loadSettings();
+      // In memory the configs keep working without re-entering secrets.
+      expect(settings.webDavConfig.url, 'https://dav.example.com');
+      expect(settings.webDavConfig.password, 'webdav-live-password');
+      expect(settings.s3Config.bucket, 'backups');
+      expect(settings.s3Config.secretAccessKey, 's3-live-secret-key');
+      expect(settings.s3Config.sessionToken, 's3-live-session-token');
+
+      // Secrets are in secure storage...
+      expect(await store.readWebDavPassword(), 'webdav-live-password');
+      expect(await store.readS3SecretAccessKey(), 's3-live-secret-key');
+      expect(await store.readS3SessionToken(), 's3-live-session-token');
+
+      // ...and scrubbed from the stored prefs configs.
+      final storedWebdav = await storedPreference('webdav_config_v1');
+      expect(storedWebdav, isNot(contains('webdav-live-password')));
+      expect(jsonDecode(storedWebdav!), isNot(contains('password')));
+      final storedS3 = await storedPreference('s3_config_v1');
+      expect(storedS3, isNot(contains('s3-live-secret-key')));
+      expect(storedS3, isNot(contains('s3-live-session-token')));
+
+      // Restart restores from secure storage.
+      final restarted = await loadSettings();
+      expect(restarted.webDavConfig.password, 'webdav-live-password');
+      expect(restarted.s3Config.secretAccessKey, 's3-live-secret-key');
+
+      // Saving a new config never writes the secret back to prefs, and
+      // clearing it deletes the secure-storage slot.
+      await restarted.setWebDavConfig(
+        const WebDavConfig(url: 'https://dav2.example.com', password: 'new-pw'),
+      );
+      expect(await store.readWebDavPassword(), 'new-pw');
+      expect(
+        await storedPreference('webdav_config_v1'),
+        isNot(contains('new-pw')),
+      );
+      await restarted.setS3Config(
+        const S3Config(bucket: 'b2', secretAccessKey: 'new-secret'),
+      );
+      expect(await store.readS3SecretAccessKey(), 'new-secret');
+      expect(await store.readS3SessionToken(), '');
+      expect(
+        await storedPreference('s3_config_v1'),
+        isNot(contains('new-secret')),
+      );
+    },
+  );
 }

@@ -43,7 +43,7 @@ void main() {
     expect(entries.single.requestHeaders, isNotNull);
     expect(
       entries.single.requestHeaders!['Authorization'],
-      'Bearer sk-***1234(len=33)',
+      'Bearer ***(len=33)',
     );
     expect(entries.single.requestHeaders!['Content-Type'], 'application/json');
     expect(entries.single.warnings, isEmpty);

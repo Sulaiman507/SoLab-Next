@@ -59,9 +59,8 @@ final class BackupPortability {
         row.copyWith(
           payload: jsonEncode(
             Map<String, dynamic>.from(
-                  jsonDecode(row.payload) as Map<String, dynamic>,
-                )
-                ..remove('apiKey'),
+              jsonDecode(row.payload) as Map<String, dynamic>,
+            )..remove('apiKey'),
           ),
         ),
     ];
@@ -73,10 +72,10 @@ final class BackupPortability {
         row.copyWith(
           payload: jsonEncode(
             Map<String, dynamic>.from(
-                  jsonDecode(row.payload) as Map<String, dynamic>,
-                )
-                ..remove('apiKey')
-                ..remove('apiKeys'),
+                jsonDecode(row.payload) as Map<String, dynamic>,
+              )
+              ..remove('apiKey')
+              ..remove('apiKeys'),
           ),
         ),
     ];
@@ -89,11 +88,11 @@ final class BackupPortability {
         row.copyWith(
           payload: jsonEncode(
             Map<String, dynamic>.from(
-                  jsonDecode(row.payload) as Map<String, dynamic>,
-                )
-                ..remove('headers')
-                ..remove('oauth')
-                ..remove('oauthClient'),
+                jsonDecode(row.payload) as Map<String, dynamic>,
+              )
+              ..remove('headers')
+              ..remove('oauth')
+              ..remove('oauthClient'),
           ),
         ),
     ];
@@ -133,6 +132,30 @@ final class BackupPortability {
         (key, _) => ProviderSecretsStore.secretPreferenceKeys.contains(key),
       );
     _scrubServiceListPreference(preferences, 'asr_services_v1');
+    // A-M1 remainder: WebDAV password and S3 secretAccessKey/sessionToken
+    // are live credentials; the config travels, the secrets do not (they
+    // live in secure storage on the device, re-entered after restore).
+    _scrubConfigPreference(preferences, 'webdav_config_v1', const {'password'});
+    _scrubConfigPreference(preferences, 's3_config_v1', const {
+      'secretAccessKey',
+      'sessionToken',
+    });
+    // Refusing assertion, same pattern as provider/search/MCP above: if a
+    // secret field somehow survives scrubbing, fail the export loudly
+    // instead of writing the credential into the backup file.
+    for (final (key, fields) in const [
+      ('webdav_config_v1', {'password'}),
+      ('s3_config_v1', {'secretAccessKey', 'sessionToken'}),
+    ]) {
+      final raw = preferences[key];
+      if (raw == null) continue;
+      final decoded = raw is String ? jsonDecode(raw) : null;
+      if (decoded is Map && fields.any(decoded.containsKey)) {
+        throw StateError(
+          'Backup would leak backup-target credentials ($key); refusing to export',
+        );
+      }
+    }
     return BusinessSnapshot(entities: entities, preferences: preferences);
   }
 
@@ -162,6 +185,39 @@ final class BackupPortability {
       }
     } catch (_) {
       // 解不出的旧数据不拦导出；asr_services 本身不是密钥载体主键。
+    }
+  }
+
+  /// Strips secret fields from a JSON-object config preference, keeping the
+  /// rest of the config (URL/bucket/region/...). A value that does not
+  /// decode to a JSON object is dropped entirely: it cannot be proven
+  /// secret-free, and a malformed config must neither leak nor break the
+  /// whole export (A-M1).
+  static void _scrubConfigPreference(
+    Map<String, Object> preferences,
+    String key,
+    Set<String> secretFields,
+  ) {
+    final raw = preferences[key];
+    if (raw == null) return;
+    if (raw is! String || raw.isEmpty) {
+      preferences.remove(key);
+      return;
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) {
+        preferences.remove(key);
+        return;
+      }
+      final config = Map<String, dynamic>.from(decoded);
+      var changed = false;
+      for (final field in secretFields) {
+        if (config.remove(field) != null) changed = true;
+      }
+      if (changed) preferences[key] = jsonEncode(config);
+    } catch (_) {
+      preferences.remove(key);
     }
   }
 

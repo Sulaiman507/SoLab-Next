@@ -1486,7 +1486,9 @@ class SettingsProvider extends ChangeNotifier {
         await prefs.setString(_asrSelectedServiceIdKey, _selectedAsrServiceId!);
       }
     }
-    // webdav config
+    // webdav config (A-M1: password lives in secure storage, not prefs;
+    // a legacy plaintext password migrates on load and is scrubbed from
+    // the stored config, same pattern as the global proxy password).
     final webdavStr = prefs.getString(_webDavConfigKey);
     if (webdavStr != null && webdavStr.isNotEmpty) {
       try {
@@ -1495,7 +1497,26 @@ class SettingsProvider extends ChangeNotifier {
         );
       } catch (_) {}
     }
-    // s3 config
+    try {
+      final storedPassword = await _secretsStore.readWebDavPassword();
+      if (storedPassword.isNotEmpty) {
+        _webDavConfig = _webDavConfig.copyWith(password: storedPassword);
+      } else if (_webDavConfig.password.isNotEmpty) {
+        await _secretsStore.writeWebDavPassword(_webDavConfig.password);
+      }
+      if (webdavStr != null && webdavStr.contains('"password"')) {
+        await prefs.setString(
+          _webDavConfigKey,
+          jsonEncode(_webDavConfig.toJson()..remove('password')),
+        );
+      }
+    } catch (e) {
+      assert(() {
+        debugPrint('[SettingsProvider] webdav password migration failed: $e');
+        return true;
+      }());
+    }
+    // s3 config (A-M1: secretAccessKey/sessionToken in secure storage).
     final s3Str = prefs.getString(_s3ConfigKey);
     if (s3Str != null && s3Str.isNotEmpty) {
       try {
@@ -1503,6 +1524,43 @@ class SettingsProvider extends ChangeNotifier {
           jsonDecode(s3Str) as Map<String, dynamic>,
         );
       } catch (_) {}
+    }
+    try {
+      final storedSecret = await _secretsStore.readS3SecretAccessKey();
+      final storedToken = await _secretsStore.readS3SessionToken();
+      if (storedSecret.isNotEmpty || storedToken.isNotEmpty) {
+        _s3Config = _s3Config.copyWith(
+          secretAccessKey: storedSecret.isNotEmpty
+              ? storedSecret
+              : _s3Config.secretAccessKey,
+          sessionToken: storedToken.isNotEmpty
+              ? storedToken
+              : _s3Config.sessionToken,
+        );
+      }
+      if (_s3Config.secretAccessKey.isNotEmpty && storedSecret.isEmpty) {
+        await _secretsStore.writeS3SecretAccessKey(_s3Config.secretAccessKey);
+      }
+      if (_s3Config.sessionToken.isNotEmpty && storedToken.isEmpty) {
+        await _secretsStore.writeS3SessionToken(_s3Config.sessionToken);
+      }
+      if (s3Str != null &&
+          (s3Str.contains('"secretAccessKey"') ||
+              s3Str.contains('"sessionToken"'))) {
+        await prefs.setString(
+          _s3ConfigKey,
+          jsonEncode(
+            _s3Config.toJson()
+              ..remove('secretAccessKey')
+              ..remove('sessionToken'),
+          ),
+        );
+      }
+    } catch (e) {
+      assert(() {
+        debugPrint('[SettingsProvider] s3 secret migration failed: $e');
+        return true;
+      }());
     }
     if (_providerConfigs.isEmpty) {
       // Seed a couple of sensible defaults on first launch, but do not recreate
@@ -1562,10 +1620,8 @@ class SettingsProvider extends ChangeNotifier {
       );
     }
     final map = _providerConfigs.map(
-      (k, v) => MapEntry(
-        k,
-        ProviderSecretsStore.scrubProviderConfigJson(v.toJson()),
-      ),
+      (k, v) =>
+          MapEntry(k, ProviderSecretsStore.scrubProviderConfigJson(v.toJson())),
     );
     await _preferences.setString(_providerConfigsKey, jsonEncode(map));
   }
@@ -1637,10 +1693,8 @@ class SettingsProvider extends ChangeNotifier {
         migrated = true;
       }
       // secure 已有的值优先；旧明文只补 secure 里空着的槽位。
-      final apiKey =
-          stored.apiKey.isNotEmpty ? stored.apiKey : legacyApiKey;
-      final serviceAccountJson =
-          (stored.serviceAccountJson ?? '').isNotEmpty
+      final apiKey = stored.apiKey.isNotEmpty ? stored.apiKey : legacyApiKey;
+      final serviceAccountJson = (stored.serviceAccountJson ?? '').isNotEmpty
           ? stored.serviceAccountJson!
           : legacyServiceAccountJson;
       final proxyPassword = (stored.proxyPassword ?? '').isNotEmpty
@@ -1657,8 +1711,9 @@ class SettingsProvider extends ChangeNotifier {
         providerKey,
         ProviderSecrets(
           apiKey: apiKey,
-          serviceAccountJson:
-              serviceAccountJson.isEmpty ? null : serviceAccountJson,
+          serviceAccountJson: serviceAccountJson.isEmpty
+              ? null
+              : serviceAccountJson,
           proxyPassword: proxyPassword.isEmpty ? null : proxyPassword,
           apiKeysJson: apiKeyMap.isEmpty ? null : jsonEncode(apiKeyMap),
           oauthJson: oauthJson.isEmpty ? null : oauthJson,
@@ -1684,8 +1739,9 @@ class SettingsProvider extends ChangeNotifier {
       }
       _providerConfigs[providerKey] = cfg.copyWith(
         apiKey: apiKey.isEmpty ? cfg.apiKey : apiKey,
-        serviceAccountJson:
-            serviceAccountJson.isEmpty ? null : serviceAccountJson,
+        serviceAccountJson: serviceAccountJson.isEmpty
+            ? null
+            : serviceAccountJson,
         proxyPassword: proxyPassword.isEmpty ? null : proxyPassword,
         apiKeys: mergedApiKeys,
         oauthCredentials: oauth,
@@ -2385,8 +2441,14 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> setWebDavConfig(WebDavConfig cfg) async {
     _webDavConfig = cfg;
     notifyListeners();
+    // A-M1: password goes to secure storage; prefs keep the scrubbed
+    // config only, so neither disk nor backup carries it in plaintext.
+    await _secretsStore.writeWebDavPassword(cfg.password);
     final prefs = _preferences;
-    await prefs.setString(_webDavConfigKey, jsonEncode(cfg.toJson()));
+    await prefs.setString(
+      _webDavConfigKey,
+      jsonEncode(cfg.toJson()..remove('password')),
+    );
   }
 
   S3Config _s3Config = const S3Config();
@@ -2394,8 +2456,18 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> setS3Config(S3Config cfg) async {
     _s3Config = cfg;
     notifyListeners();
+    // A-M1: secretAccessKey/sessionToken go to secure storage (see above).
+    await _secretsStore.writeS3SecretAccessKey(cfg.secretAccessKey);
+    await _secretsStore.writeS3SessionToken(cfg.sessionToken);
     final prefs = _preferences;
-    await prefs.setString(_s3ConfigKey, jsonEncode(cfg.toJson()));
+    await prefs.setString(
+      _s3ConfigKey,
+      jsonEncode(
+        cfg.toJson()
+          ..remove('secretAccessKey')
+          ..remove('sessionToken'),
+      ),
+    );
   }
 
   Future<void> _initSearchConnectivityTests() async {
@@ -3880,7 +3952,6 @@ Do not interpret or translate—only transcribe and describe what is visually pr
   bool _ocrEnabled = false;
 
   bool get ocrEnabled => _ocrEnabled;
-
 
   /// OCR is enabled and a model is configured, so attached images become text.
   bool get ocrActive =>

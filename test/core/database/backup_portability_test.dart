@@ -155,4 +155,68 @@ void main() {
       }
     },
   );
+
+  group('A-M1 adversarial: WebDAV/S3 secrets never exported', () {
+    test(
+      'export keeps config but strips password/secretAccessKey/sessionToken',
+      () async {
+        final prefs = BusinessPreferences(repository);
+        await prefs.setString(
+          'webdav_config_v1',
+          jsonEncode({
+            'url': 'https://dav.example.com',
+            'username': 'alice',
+            'password': 'webdav-live-password',
+            'path': 'solab_backups',
+          }),
+        );
+        await prefs.setString(
+          's3_config_v1',
+          jsonEncode({
+            'endpoint': 'https://s3.example.com',
+            'region': 'us-east-1',
+            'bucket': 'backups',
+            'accessKeyId': 'AKIAEXAMPLE',
+            'secretAccessKey': 's3-live-secret-key',
+            'sessionToken': 's3-live-session-token',
+          }),
+        );
+        final exported = await DataSync.exportBusinessSettingsFrom(repository);
+        // Scan the whole exported text, not just fields.
+        expect(exported.settingsJson, isNot(contains('webdav-live-password')));
+        expect(exported.settingsJson, isNot(contains('s3-live-secret-key')));
+        expect(exported.settingsJson, isNot(contains('s3-live-session-token')));
+        final settings =
+            jsonDecode(exported.settingsJson) as Map<String, dynamic>;
+        final webdav =
+            jsonDecode(settings['webdav_config_v1'] as String) as Map;
+        expect(webdav['url'], 'https://dav.example.com');
+        expect(webdav['username'], 'alice');
+        expect(webdav, isNot(contains('password')));
+        final s3 = jsonDecode(settings['s3_config_v1'] as String) as Map;
+        expect(s3['bucket'], 'backups');
+        expect(s3, isNot(contains('secretAccessKey')));
+        expect(s3, isNot(contains('sessionToken')));
+      },
+    );
+
+    test(
+      'malformed config JSON drops the key instead of leaking or breaking export',
+      () async {
+        final prefs = BusinessPreferences(repository);
+        await prefs.setString(
+          'webdav_config_v1',
+          '{"password":"webdav-live-password", broken',
+        );
+        await prefs.setString('s3_config_v1', 'not json s3-live-secret-key');
+        final exported = await DataSync.exportBusinessSettingsFrom(repository);
+        expect(exported.settingsJson, isNot(contains('webdav-live-password')));
+        expect(exported.settingsJson, isNot(contains('s3-live-secret-key')));
+        final settings =
+            jsonDecode(exported.settingsJson) as Map<String, dynamic>;
+        expect(settings, isNot(contains('webdav_config_v1')));
+        expect(settings, isNot(contains('s3_config_v1')));
+      },
+    );
+  });
 }
