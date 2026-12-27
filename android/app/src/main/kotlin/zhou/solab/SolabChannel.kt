@@ -1377,7 +1377,7 @@ class SolabChannel(
     /**
      * 输入成本基数：估"本次实际要动的数据量"，不是输入包大小
      * （2026-09-15 用户基线 L5：峰值 ≈ 实际进堆数据 × 膨胀系数）。
-     * 返回 (bytes, basis)。
+     * 返回 (bytes, basis)；bytes 为 null 表示测不出（M-05，fail-closed）。
      *
      * - patchDexMethods/patchDexStrings：引擎已是逐 dex（AC 流式预检 +
      *   单 dex 落盘加载，[ApkDexPatcher.patch] 收 dexFile），实际峰值 =
@@ -1392,7 +1392,16 @@ class SolabChannel(
      *   实现基数算成 0 直接绕过预算（静默漏洞），改为累加目录内容字节；
      *   merge/refactor 只寻表不展开，沿用整包。均配套 allowOversize 放行。
      */
-    private fun inputBasisBytes(call: MethodCall, args: Map<*, *>): Pair<Long, String> {
+    // M-05: bytes is null when the basis could not be measured at all
+    // (missing path, uncountable decode directory, no existing input
+    // file). A measured true zero stays 0: jadx list (no Jadx load),
+    // an empty readable decode directory, an existing empty file.
+    // checkInputBudget rejects null fail-closed with
+    // INPUT_BASIS_UNAVAILABLE; allowOversize remains the explicit escape.
+    // Where a specific measurement fails but the whole input file is
+    // measurable (corrupt zip table), the whole-file basis below is
+    // used instead, as before.
+    private fun inputBasisBytes(call: MethodCall, args: Map<*, *>): Pair<Long?, String> {
         val path = (args["path"] as? String)?.trim().orEmpty()
         val pathFile = if (path.isNotEmpty()) File(path) else null
         when (call.method) {
@@ -1403,7 +1412,8 @@ class SolabChannel(
                 }
                 val apk = pathFile?.takeIf { it.isFile }
                 if (apk != null) {
-                    val maxDex = dexEntrySizes(apk).values.maxOrNull()
+                    val maxDex = zhou.solab.tools.InputBasisMeasurer
+                        .dexEntrySizes(apk)?.values?.maxOrNull()
                     if (maxDex != null && maxDex > 0) {
                         return maxDex to "最大单 dex 条目"
                     }
@@ -1412,6 +1422,9 @@ class SolabChannel(
             "jadxDecompile" -> {
                 val action = (args["action"] as? String)?.trim().orEmpty().ifBlank { "save" }
                 if (action == "list") {
+                    // Measured true zero: reads the dex catalog only,
+                    // never starts Jadx. The one no-payload action in
+                    // dexFullParseMethods (inventoried method x action).
                     return 0L to "DEX 类目录（直接读取，不启动 Jadx）"
                 }
                 val dexName = (args["dexName"] as? String)?.trim().orEmpty()
@@ -1420,7 +1433,11 @@ class SolabChannel(
                     val size = try {
                         java.util.zip.ZipFile(apk).use { zip ->
                             zip.getEntry(dexName)?.let {
-                                if (it.size >= 0) it.size else it.compressedSize
+                                when {
+                                    it.size >= 0 -> it.size
+                                    it.compressedSize >= 0 -> it.compressedSize
+                                    else -> null
+                                }
                             }
                         }
                     } catch (_: Exception) {
@@ -1429,90 +1446,50 @@ class SolabChannel(
                     if (size != null && size > 0) return size to "单 dex（$dexName）"
                 }
                 if (action == "class" && apk != null) {
-                    val maxDex = dexEntrySizes(apk).values.maxOrNull()
+                    val maxDex = zhou.solab.tools.InputBasisMeasurer
+                        .dexEntrySizes(apk)?.values?.maxOrNull()
                     if (maxDex != null && maxDex > 0) {
                         return maxDex to "最大单 dex（逐 dex 查找目标类）"
                     }
                 }
             }
-            // apkRebuild 四个 action 的内存画像完全不同，此前一律走整包兜底，
-            // 实测暴露两个方向的错误：
-            //   - build：path 是 decode 出的**目录**，`File(v).isFile` 为 false
-            //     → 基数 0 → checkInputBudget 直接放过，超大 decode 目录零防护
-            //     （静默漏洞，不是保守误拒）。
-            //   - decode：真正进堆的是解压后的全量条目（资源 + dex + so），
-            //     拿压缩包体量当基数系统性低估。
-            // 分别给基数：build 用目录实际字节（不含 apk 产物），decode 用
-            // 解压后内容量估算，merge/refactor 沿用整包（只寻表、不展开）。
             "apkRebuild" -> {
                 val action = (args["action"] as? String)?.trim().orEmpty().ifBlank { "decode" }
                 val path = pathFile
                 when {
                     action == "build" && path != null && path.isDirectory -> {
-                        val bytes = directoryContentBytes(path)
-                        if (bytes > 0) return bytes to "decode 目录内容（${path.name}）"
+                        // Null (uncountable directory) must not fall
+                        // through to the whole-file basis: the directory
+                        // is the payload, and it just failed to measure.
+                        val bytes = zhou.solab.tools.InputBasisMeasurer
+                            .directoryContentBytes(path)
+                            ?: return null to "decode 目录内容不可测（${path.name}）"
+                        return bytes to "decode 目录内容（${path.name}）"
                     }
                     action == "decode" && path != null && path.isFile -> {
-                        // 解压后膨胀以中央目录的 uncompressed size 为准（只读条目表，
-                        // 不进数据区）；拿不到时退回压缩体积 × 经验系数 2.5。
-                        val inflated = apkUncompressedBytes(path)
-                        if (inflated > 0) return inflated to "APK 解压后内容量"
+                        val inflated = zhou.solab.tools.InputBasisMeasurer
+                            .apkUncompressedBytes(path)
+                        if (inflated != null && inflated > 0) {
+                            return inflated to "APK 解压后内容量"
+                        }
                         if (path.length() > 0) {
                             return (path.length() * 5 / 2) to "APK 整包 × 2.5（解压估算）"
                         }
+                        // Existing empty file: measured zero.
+                        return 0L to "APK 整包（空文件）"
                     }
                 }
             }
         }
-        // 兜底 / apkRebuild(merge,refactor)：整包口径（path/contentFile/locator 取最大）
-        val whole = listOf("path", "contentFile", "locator").maxOfOrNull { key ->
-            (args[key] as? String)?.let { v ->
-                val f = File(v)
-                if (f.isFile) f.length() else 0L
-            } ?: 0L
-        } ?: 0L
-        return whole to "APK 整包"
-    }
-
-    /**
-     * 目录内容总字节（递归）。apkRebuild build 的输入形态，`File.length()`
-     * 对目录恒为 0，必须显式累加，否则体积预算形同虚设。
-     * 用 walkTopDown 但按条目累加而非读内容，只碰元数据，不触发 IO 放大。
-     */
-    private fun directoryContentBytes(dir: File): Long {
-        return try {
-            dir.walkTopDown()
-                .filter { it.isFile }
-                .sumOf { it.length() }
-        } catch (_: Exception) {
-            0L
-        }
-    }
-
-    /** APK 内全部条目解压后体积（只读中央目录，不进数据区）。 */
-    private fun apkUncompressedBytes(apk: File): Long {
-        return try {
-            java.util.zip.ZipFile(apk).use { zip ->
-                zip.entries().asSequence()
-                    .filterNot { it.isDirectory }
-                    .sumOf { if (it.size >= 0) it.size else it.compressedSize }
-            }
-        } catch (_: Exception) {
-            0L
-        }
-    }
-
-    /** APK 内 dex 条目（未压缩）体积：只读中央目录条目表，不进数据区。 */
-    private fun dexEntrySizes(apk: File): Map<String, Long> {
-        return try {
-            java.util.zip.ZipFile(apk).use { zip ->
-                zip.entries().asSequence()
-                    .filterNot { it.isDirectory }
-                    .filter { it.name.matches(DexIo.classesDexRegex) }
-                    .associate { it.name to (if (it.size >= 0) it.size else it.compressedSize) }
-            }
-        } catch (_: Exception) {
-            emptyMap()
+        // 兜底 / apkRebuild(merge,refactor)：整包口径（path/contentFile/locator 取最大）。
+        // M-05: none of them exists as a file means unmeasurable, not zero.
+        val whole = zhou.solab.tools.InputBasisMeasurer.wholeFileBytes(
+            listOf("path", "contentFile", "locator").map { args[it] as? String },
+        )
+        return if (whole != null) {
+            whole to "APK 整包"
+        } else {
+            null to "输入文件不存在或不可测"
         }
     }
 
@@ -1534,7 +1511,17 @@ class SolabChannel(
      */
     private fun checkInputBudget(call: MethodCall): Map<String, Any>? {
         if (call.method !in dexFullParseMethods) return null
-        val args = call.arguments as? Map<*, *> ?: return null
+        // M-05: malformed arguments have no measurable basis either;
+        // returning null here was another silent allow.
+        val args = call.arguments as? Map<*, *> ?: return mapOf(
+            "ok" to false,
+            "error" to "INPUT_BASIS_UNAVAILABLE",
+            "budgetSufficient" to false,
+            "message" to
+                "无法测量本次进堆输入体积（参数不是 Map，推不出输入基数），" +
+                "按 fail-closed 拒绝，不进实际分配。检查 path 参数后重试；" +
+                "确认自担风险时带 allowOversize:true（OOM 风险自担，进程可能被杀）。",
+        )
         // 用户基线 L5：显式 override——模型/用户确认后自担 OOM 风险放行
         if ((args["allowOversize"] as? Boolean) == true) return null
         val multiplier = heapMultiplierFor(call.method)
@@ -1546,20 +1533,21 @@ class SolabChannel(
         val freeMb =
             (rt.maxMemory() - rt.totalMemory() + rt.freeMemory()) / (1024.0 * 1024.0)
         val (inputBytes, basis) = inputBasisBytes(call, args)
-        val inputMb = inputBytes / (1024.0 * 1024.0)
-        // 判定全在纯函数里（可单测）：读数不可信 / 预算为 0 / 峰值装不下，三种都拒绝。
-        // 关键：`availableMb <= 0` 时**无论 multiplier 是多少都拒绝**（fail-closed），
-        // 不再依赖"这次恰好算出了非零预算"——第二轮 budgetMb=0 仍放行就是这么漏的。
+        val inputMb = (inputBytes ?: 0L) / (1024.0 * 1024.0)
+        // 判定全在纯函数里（可单测）：基数测不出（M-05）/ 读数不可信 /
+        // 预算为 0 / 峰值装不下，四种都拒绝。关键：`availableMb <= 0` 时
+        // **无论 multiplier 是多少都拒绝**（fail-closed），不再依赖
+        // "这次恰好算出了非零预算"——第二轮 budgetMb=0 仍放行就是这么漏的。
+        // M-05 前基数测不出会塌成 0 并恒放行（且有一行永不可达的
+        // INPUT_TOO_LARGE+0 放行判断，已删）；测得的真零仍放行。
         val decision = zhou.solab.tools.InputBudgetPolicy.decide(
             inputMb = inputMb,
             availableMb = freeMb,
             heapLimitMb = heapMb,
             multiplier = multiplier,
+            basisAvailable = inputBytes != null,
         )
         if (decision.allow) return null
-        // 基数推不出体积（inputBytes == 0）且预算健康时，维持原语义放行：
-        // 无法估算不等于"装不下"，拒绝它会把小参数调用全部误杀。
-        if (decision.code == zhou.solab.tools.InputBudgetDecision.INPUT_TOO_LARGE && inputBytes == 0L) return null
         val inputMib = "%.1f".format(inputMb)
         val peakMib = "%.0f".format(decision.peakMb)
         val shared = mapOf(
@@ -1570,6 +1558,17 @@ class SolabChannel(
             "readingTrustworthy" to decision.readingTrustworthy,
         )
         return when (decision.code) {
+            zhou.solab.tools.InputBudgetDecision.INPUT_BASIS_UNAVAILABLE -> shared + mapOf(
+                "ok" to false,
+                "error" to "INPUT_BASIS_UNAVAILABLE",
+                "message" to
+                    "无法测量本次进堆输入体积（$basis），预算闸门无从判断装不装得下，" +
+                    "按 fail-closed 拒绝，不进实际分配。测不出的基数不等于零体积。" +
+                    "替代动作：① 确认 path 指向存在且可读的 APK/dex/decode 目录后重试；" +
+                    "② decode 目录不可读时先修复权限或重新 decode；" +
+                    "③ 确认自担风险时带 allowOversize:true（每次携带都会放行，" +
+                    "无一次性限制；进程可能被杀）。",
+            )
             zhou.solab.tools.InputBudgetDecision.UNTRUSTWORTHY_READING -> shared + mapOf(
                 "ok" to false,
                 "error" to "MEMORY_READING_UNTRUSTWORTHY",
@@ -1654,7 +1653,7 @@ class SolabChannel(
             (rt.maxMemory() - rt.totalMemory() + rt.freeMemory()) / (1024.0 * 1024.0)
         val heapMb = zhou.solab.tools.MemPressure.heapLimitMb()
         val (inputBytes, basis) = inputBasisBytes(call, args)
-        val inputMb = inputBytes / (1024.0 * 1024.0)
+        val inputMb = (inputBytes ?: 0L) / (1024.0 * 1024.0)
         // 快照与判定走**同一个纯策略**：展示与生效不允许两套口径（第二轮
         // "budgetMb=0 却仍执行"的可疑点之一就是两者不同源）。
         val d = zhou.solab.tools.InputBudgetPolicy.decide(
@@ -1662,27 +1661,24 @@ class SolabChannel(
             availableMb = availableMb,
             heapLimitMb = heapMb,
             multiplier = heapMultiplierFor(call.method),
+            basisAvailable = inputBytes != null,
         )
         // headroom 重定义为**余量比 = budgetMb ÷ inputMb**（用户第 5 点）：
         // 旧实现是 inputMb ÷ budgetMb，预算趋 0 时会给出 880.51 这种伪正数，被读成
         // "余量充足"。现在无意义时**不给这个键**，并显式带 readingTrustworthy。
         return buildMap<String, Any> {
-            put("basis", if (inputBytes == 0L) "unavailable" else basis)
+            put("basis", if (inputBytes == null) "unavailable" else basis)
             put("budgetMb", d.budgetMb.toInt())
             put("availableMb", availableMb.toInt())
             put("heapLimitMb", heapMb)
             put("multiplier", heapMultiplierFor(call.method))
             put("readingTrustworthy", d.readingTrustworthy)
             // F-45（2026-10-04）：basis=unavailable（推不出进堆体积）时不再回
-            // budgetSufficient:true——那是"没算过却说装得下"（真机 v8 D10：
-            // jadx list 自认 unavailable 却放行 true，读的人无从判断）。此处
-            // 如实回 null（JSON 空值），判定留给调用方。
-            if (inputBytes == 0L) {
-                put("budgetSufficient", org.json.JSONObject.NULL)
-            } else {
-                put("budgetSufficient", d.allow)
-            }
-            if (inputBytes != 0L) {
+            // budgetSufficient:true——那是"没算过却说装得下"。M-05 后
+            // unavailable 只剩真测不出（闸门会以 INPUT_BASIS_UNAVAILABLE
+            // 拒绝），如实回 false；测得的真零（jadx list）回真实判定。
+            put("budgetSufficient", d.allow)
+            if (inputBytes != null) {
                 put("inputMb", inputMb.toInt())
                 put("peakMb", d.peakMb.toInt())
             }
@@ -1693,7 +1689,7 @@ class SolabChannel(
             // 时给路由建议（不拦截——阈值判断留给调用方，避免误杀）。
             val spendableMb = minOf(availableMb * zhou.solab.tools.InputBudgetPolicy.FREE_SHARE,
                                     heapMb * zhou.solab.tools.InputBudgetPolicy.HEAP_SHARE)
-            if (inputBytes != 0L && d.allow && d.peakMb > spendableMb * 0.5) {
+            if (inputBytes != null && inputBytes != 0L && d.allow && d.peakMb > spendableMb * 0.5) {
                 put("routingHint",
                     "本次峰值估算 ${d.peakMb.toInt()} MiB，已吃掉可花上限（${spendableMb.toInt()} MiB）的一半以上。" +
                         "整包 decode/build 的解码器是第三方 ARSCLib（内存行为不可改），大输入建议改走更省内存的路由：" +
@@ -1707,9 +1703,9 @@ class SolabChannel(
                         "不给 headroomRatio（会是无意义的数）。重内存调用会在闸门处按 fail-closed 拒绝。"
                 d.code == zhou.solab.tools.InputBudgetDecision.BUDGET_EXHAUSTED ->
                     "预算不足：可用堆与堆上限取小后为 0，不给 headroomRatio。重内存调用会被拒（MEMORY_BUDGET_EXHAUSTED）。"
-                inputBytes == 0L ->
-                    "本次入参推不出进堆体积（basis=unavailable）：budgetSufficient=null、不给 headroomRatio——" +
-                        "未做任何体积核算，不代表装得下。列出目录等轻量动作不受影响；整包 decode/build 前请先用更小粒度入口。"
+                inputBytes == null ->
+                    "本次入参推不出进堆体积（basis=unavailable）：budgetSufficient=false、不给 headroomRatio——" +
+                        "未做任何体积核算，闸门按 fail-closed 拒绝（INPUT_BASIS_UNAVAILABLE），不代表装得下。"
                 else -> ""
             })
         }

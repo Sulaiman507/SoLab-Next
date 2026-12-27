@@ -1,5 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
+import '../../../core/services/apk_channel_invoke.dart'
+    show ApkToolTimeouts, formatToolTimeout;
 
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,6 +55,9 @@ class ApkAnalysisService {
     String classPrefix = '',
     int offset = 0,
     int limit = 500,
+    // Test-only short-timeout injection; production uses the heavy tier
+    // from ApkToolTimeouts (M-04).
+    Duration? timeout,
   }) async {
     final normalized = module.trim().toLowerCase();
     if (!supportedModules.contains(normalized)) {
@@ -77,14 +84,19 @@ class ApkAnalysisService {
       if (cached != null) return cached;
     }
 
+    final effectiveTimeout = timeout ??
+        ApkToolTimeouts.forMethod('analyzeModule', const <String, Object?>{});
     try {
+      // M-04: bounded wait. The timeout only frees Dart; native analysis
+      // has no cancellation checkpoint, so it may keep running and its
+      // late result is discarded (not cached).
       final raw = await _channel.invokeMethod<Object?>('analyzeModule', {
         'path': path,
         'module': normalized,
         if (classPrefix.isNotEmpty) 'classPrefix': classPrefix,
         'offset': offset,
         'limit': limit,
-      });
+      }).timeout(effectiveTimeout);
       final data = raw is Map
           ? Map<String, dynamic>.from(
               raw.map((key, value) => MapEntry(key.toString(), value)),
@@ -95,6 +107,8 @@ class ApkAnalysisService {
         await _writeCache(cacheKey, data);
       }
       return data;
+    } on TimeoutException {
+      return _timeoutResult('analyzeModule', effectiveTimeout);
     } on PlatformException catch (error) {
       return {
         'ok': false,
@@ -110,13 +124,22 @@ class ApkAnalysisService {
 
   /// 全量分析 APK（调用原生 analyzeApk），返回完整报告。
   /// 供 AI 工具直接使用，无需用户在 UI 点「分析」按钮。
-  static Future<Map<Object?, Object?>?> analyzeFull(String path) async {
+  static Future<Map<Object?, Object?>?> analyzeFull(
+    String path, {
+    // Test-only short-timeout injection; production uses the heavy tier.
+    Duration? timeout,
+  }) async {
+    final effectiveTimeout = timeout ??
+        ApkToolTimeouts.forMethod('analyzeApk', const <String, Object?>{});
     try {
+      // M-04: bounded wait (native work may continue; see analyzeModule).
       final raw = await _channel.invokeMethod<Object?>('analyzeApk', {
         'path': path,
-      });
+      }).timeout(effectiveTimeout);
       if (raw is Map) return Map<Object?, Object?>.from(raw);
       return null;
+    } on TimeoutException {
+      return _timeoutResult('analyzeApk', effectiveTimeout);
     } on PlatformException catch (error) {
       return {'error': error.code, 'message': error.message ?? 'Analysis failed'};
     } on MissingPluginException {
@@ -125,6 +148,21 @@ class ApkAnalysisService {
       return {'error': 'exception', 'message': error.toString()};
     }
   }
+
+  static Map<String, dynamic> _timeoutResult(
+    String method,
+    Duration timeout,
+  ) =>
+      {
+        'ok': false,
+        'error': 'tool_timeout',
+        'message':
+            'Tool $method timed out after ${formatToolTimeout(timeout)} '
+            'with no response from the native side. Native analysis has no '
+            'cancellation checkpoint and may still be running; its late '
+            'result is discarded. Retry with a narrower scope (a single '
+            'module) instead of repeating the same call.',
+      };
 
   static Map<String, dynamic> _missingPluginResult() => {
     'error': 'apk_channel_unavailable',

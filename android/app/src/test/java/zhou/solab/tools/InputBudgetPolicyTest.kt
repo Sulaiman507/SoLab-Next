@@ -162,4 +162,45 @@ class InputBudgetPolicyTest {
         assertFalse(safe.allow)
         assertTrue("12.0 的峰值估算应明显超过可花上限", safe.peakMb > 307.0)
     }
+
+    // M-05: an unmeasurable basis used to collapse to inputMb=0, and zero
+    // always allowed whenever the heap reading was trustworthy. A huge
+    // decode directory that could not be counted walked straight through
+    // the gate built for it. Unmeasurable must fail closed; a measured
+    // true zero (jadx list, empty readable input) must still allow.
+    @Test
+    fun unmeasurableBasisRejectsInsteadOfAllowingAsZero() {
+        val d = InputBudgetPolicy.decide(
+            inputMb = 0.0,
+            availableMb = 400.0,
+            heapMb = 512,
+            multiplier = 12.0,
+            basisAvailable = false,
+        )
+        assertFalse(d.allow)
+        assertEquals(InputBudgetDecision.INPUT_BASIS_UNAVAILABLE, d.code)
+    }
+
+    @Test
+    fun measuredTrueZeroStillAllows() {
+        // jadx list / empty readable input: basis measured, payload zero.
+        val d = InputBudgetPolicy.decide(
+            inputMb = 0.0,
+            availableMb = 400.0,
+            heapMb = 512,
+            multiplier = 4.0,
+            basisAvailable = true,
+        )
+        assertTrue(d.allow)
+        assertEquals(InputBudgetDecision.OK, d.code)
+    }
+
+    @Test
+    fun invalidInputValueIsUnmeasurableNotZero() {
+        for (bad in listOf(-1.0, Double.NaN, Double.POSITIVE_INFINITY)) {
+            val d = decide(inputMb = bad)
+            assertFalse("input=$bad must reject, not coerce to zero-allow", d.allow)
+            assertEquals(InputBudgetDecision.INPUT_BASIS_UNAVAILABLE, d.code)
+        }
+    }
 }

@@ -36,6 +36,10 @@ internal data class InputBudgetDecision(
         const val UNTRUSTWORTHY_READING = "MEMORY_READING_UNTRUSTWORTHY"
         const val BUDGET_EXHAUSTED = "MEMORY_BUDGET_EXHAUSTED"
         const val INPUT_TOO_LARGE = "INPUT_TOO_LARGE"
+        // M-05: the input size could not be measured at all. Distinct from
+        // a measured true zero (jadx list, empty readable input), which
+        // still allows. New code only; no existing code is renamed.
+        const val INPUT_BASIS_UNAVAILABLE = "INPUT_BASIS_UNAVAILABLE"
     }
 }
 
@@ -60,6 +64,11 @@ internal object InputBudgetPolicy {
         availableMb: Double,
         heapLimitMb: Int,
         multiplier: Double,
+        // M-05: false when the caller could not measure the input basis
+        // (missing path, uncountable directory, unreadable zip table).
+        // That used to collapse to inputMb = 0, and zero always allowed
+        // whenever the heap reading was trustworthy.
+        basisAvailable: Boolean = true,
     ): InputBudgetDecision {
         // 系数异常（0/负/NaN/Inf）一律按"最保守"处理：预算趋 0 → 拒绝。
         // 别让一个坏参数把门禁变成放行开关。
@@ -67,7 +76,10 @@ internal object InputBudgetPolicy {
             if (multiplier.isFinite() && multiplier > 0.0) multiplier else Double.MAX_VALUE
         val safeAvailable = if (availableMb.isFinite()) availableMb else 0.0
         val safeHeap = if (heapLimitMb > 0) heapLimitMb.toDouble() else 0.0
-        val safeInput = if (inputMb.isFinite() && inputMb > 0) inputMb else 0.0
+        // A negative / NaN / infinite input is not a measured zero; it is
+        // an unmeasurable basis and must fail closed like one (M-05).
+        val inputMeasurable = basisAvailable && inputMb.isFinite() && inputMb >= 0.0
+        val safeInput = if (inputMeasurable) inputMb else 0.0
 
         val spendable = minOf(safeAvailable * FREE_SHARE, safeHeap * HEAP_SHARE)
         val budgetMb = if (spendable > 0.0) spendable / safeMultiplier else 0.0
@@ -87,7 +99,10 @@ internal object InputBudgetPolicy {
             readingTrustworthy = trustworthy,
         )
 
-        // 顺序刻意：先判"读数可不可信"，再判"预算够不够"，最后判"峰值装不装得下"。
+        // 顺序刻意：先判基数测没测出来（M-05），再判"读数可不可信"，
+        // 再判"预算够不够"，最后判"峰值装不装得下"。测得的真零
+        // （jadx list、空的可读输入）走正常放行，不受此条影响。
+        if (!inputMeasurable) return decision(false, InputBudgetDecision.INPUT_BASIS_UNAVAILABLE)
         if (!trustworthy) return decision(false, InputBudgetDecision.UNTRUSTWORTHY_READING)
         if (budgetMb <= 0.0) return decision(false, InputBudgetDecision.BUDGET_EXHAUSTED)
         if (safeInput > budgetMb) return decision(false, InputBudgetDecision.INPUT_TOO_LARGE)

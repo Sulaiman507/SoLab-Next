@@ -13,9 +13,26 @@ void main() {
         'patchDexMethods',
         'patchDexStrings',
         'buildApk',
+        // M-04: full/module analysis were raw invokeMethod with no timeout
+        // and unknown to the table (would have fallen to 45s).
+        'analyzeApk',
+        'analyzeModule',
       ]) {
         expect(ApkToolTimeouts.forMethod(m, const {}),
             const Duration(minutes: 15),
+            reason: m);
+      }
+    });
+
+    test('M-04 structural siblings keep the 45s default tier', () {
+      for (final m in [
+        'setUserRules',
+        'restoreSourceApk',
+        'checkStoragePermission',
+        'requestStoragePermission',
+      ]) {
+        expect(ApkToolTimeouts.forMethod(m, const {}),
+            const Duration(seconds: 45),
             reason: m);
       }
     });

@@ -43,6 +43,11 @@ abstract final class ApkToolTimeouts {
       case 'patchDexMethods':
       case 'patchDexStrings':
       case 'buildApk':
+      // M-04: full/module analysis parse the whole APK natively and can
+      // legitimately run for minutes; they were unknown to this table
+      // (45s fallback) and their call sites had no timeout at all.
+      case 'analyzeApk':
+      case 'analyzeModule':
         return heavyTimeout;
       case 'fridaGadget':
         return arguments['action'] == 'install_gadget'

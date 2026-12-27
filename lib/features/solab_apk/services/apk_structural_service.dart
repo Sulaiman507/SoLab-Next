@@ -242,9 +242,11 @@ class ApkStructuralService {
     Map<String, List<String>> rules,
   ) async {
     try {
+      // M-04: bounded wait via the shared table (45s default tier).
       final raw = await _channel.invokeMethod<Object?>('setUserRules', {
         'rules': rules,
-      });
+      }).timeout(ApkToolTimeouts.forMethod(
+          'setUserRules', const <String, Object?>{}));
       final data = raw is Map
           ? Map<Object?, Object?>.from(raw)
           : <Object?, Object?>{};
@@ -270,7 +272,8 @@ class ApkStructuralService {
       final raw = await _channel.invokeMethod<Object?>('restoreSourceApk', {
         'path': path,
         if (outputDir != null && outputDir.isNotEmpty) 'outputDir': outputDir,
-      });
+      }).timeout(ApkToolTimeouts.forMethod(
+          'restoreSourceApk', const <String, Object?>{}));
       final data = raw is Map
           ? Map<Object?, Object?>.from(raw)
           : <Object?, Object?>{};
@@ -298,9 +301,10 @@ class ApkStructuralService {
   /// 检查是否有写公共存储的权限（Android 11+ 需「所有文件访问」）。
   static Future<bool> checkStoragePermission() async {
     try {
-      final raw = await _channel.invokeMethod<Object?>(
-        'checkStoragePermission',
-      );
+      final raw = await _channel
+          .invokeMethod<Object?>('checkStoragePermission')
+          .timeout(ApkToolTimeouts.forMethod(
+              'checkStoragePermission', const <String, Object?>{}));
       final data = raw is Map
           ? Map<Object?, Object?>.from(raw)
           : <Object?, Object?>{};
@@ -313,9 +317,10 @@ class ApkStructuralService {
   /// 跳转系统设置页，引导用户授予「所有文件访问」权限。
   static Future<bool> requestStoragePermission() async {
     try {
-      final raw = await _channel.invokeMethod<Object?>(
-        'requestStoragePermission',
-      );
+      final raw = await _channel
+          .invokeMethod<Object?>('requestStoragePermission')
+          .timeout(ApkToolTimeouts.forMethod(
+              'requestStoragePermission', const <String, Object?>{}));
       final data = raw is Map
           ? Map<Object?, Object?>.from(raw)
           : <Object?, Object?>{};
