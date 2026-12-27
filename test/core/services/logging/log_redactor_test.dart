@@ -318,7 +318,7 @@ void main() {
         LogRedactor.redactBody(numeric),
         isNot(contains('1234567890123456')),
       );
-      final escaped = r'{"password":"ab\"cdefghijklmnop","pad":"' + pad + '"}';
+      final escaped = '{"password":"ab\\"cdefghijklmnop","pad":"$pad"}';
       final out = LogRedactor.redactBody(escaped);
       expect(out, isNot(contains('cdefghijklmnop')));
     });
