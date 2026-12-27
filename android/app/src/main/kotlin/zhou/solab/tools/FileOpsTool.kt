@@ -5,6 +5,8 @@ import org.json.JSONObject
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.StandardCopyOption
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -24,7 +26,14 @@ import java.util.zip.ZipOutputStream
  *  - diff:    比对两个文件（unified diff 风格变更块）
  *  - mkdir:   创建目录（含父目录，幂等）
  *
- * 安全：拒绝 `..` 路径穿越；读窗口预算 200KB/4096B、写上限 16MB、解压 5000 条目/256MB。
+ * 安全（M-11）：调用方必须传 allowedRoots（Dart 包装层按工作区注入，隔离
+ * 工作区只给隔离根）；无根/根非法一律 fail-closed。每个目标 canonical 化后
+ * 必须落在某个根内（符号链接指向根外与绝对路径越界同等拒绝）；递归行走
+ * （delete/copy/zip/grep/replace）不跟随符号链接，跳过并在回执里报告；
+ * 删除/重命名/查看链接本身仍允许。拒绝 `..` 路径穿越；读窗口预算
+ * 200KB/4096B、写上限 16MB、解压 5000 条目/256MB。
+ * 残余：canonical 校验与实际打开之间仍有 TOCTOU 窗口（Java 无 openat2
+ * 等价物），同进程攻击者换链不在本工具的威胁模型内。
  */
 object FileOpsTool {
 
@@ -44,35 +53,160 @@ object FileOpsTool {
 
     fun handle(args: JSONObject): JSONObject {
         val action = args.optString("action", "read")
+        // M-11 fail-closed：没有合法 allowedRoots 就不执行任何动作。渠道直达
+        // 调用方（绕过 Dart 工具层）也必须自带根，旧的「任意绝对路径」不再成立。
+        val roots = parseAllowedRoots(args)
+        if (roots.isEmpty()) {
+            return err(
+                "PATH_OUTSIDE_WORKSPACE",
+                "fileOps 需要 allowedRoots（允许的工作根目录数组，由 Dart 包装层按当前工作区注入）；缺失或非法时拒绝执行",
+                "allowedRoots",
+                args.optJSONArray("allowedRoots")?.toString() ?: "",
+            )
+        }
         return when (action) {
-            "read" -> read(args)
-            "write" -> write(args)
-            "list" -> list(args)
-            "delete" -> delete(args)
-            "info" -> info(args)
-            "zip" -> zip(args)
-            "unzip" -> unzip(args)
-            "copy" -> copy(args)
-            "rename" -> rename(args)
-            "diff" -> diff(args)
-            "mkdir" -> mkdir(args)
-            "grep" -> grep(args)
-            "replace" -> replace(args)
-            "strings" -> strings(args)
+            "read" -> read(args, roots)
+            "write" -> write(args, roots)
+            "list" -> list(args, roots)
+            "delete" -> delete(args, roots)
+            "info" -> info(args, roots)
+            "zip" -> zip(args, roots)
+            "unzip" -> unzip(args, roots)
+            "copy" -> copy(args, roots)
+            "rename" -> rename(args, roots)
+            "diff" -> diff(args, roots)
+            "mkdir" -> mkdir(args, roots)
+            "grep" -> grep(args, roots)
+            "replace" -> replace(args, roots)
+            "strings" -> strings(args, roots)
             else -> err("UNKNOWN_ACTION", "未知 action: $action（支持 read/write/list/delete/info/zip/unzip/copy/rename/diff/mkdir/grep/replace/strings）", "action", action)
         }
     }
 
-    /** 路径防护：绝对路径，原始段与 normalize 后均不含 .. 段。 */
-    private fun safeFile(raw: String): File? {
+    // M-11 允许根解析：必须是绝对路径数组；任一根非法（相对/含 ../文件系统
+    // 根）整批拒绝（返回空表由 handle fail-closed），不做「挑合法的用」。
+    // 根自身可以是符号链接（如 /sdcard），canonical 化后比对。
+    private fun parseAllowedRoots(args: JSONObject): List<File> {
+        val array = args.optJSONArray("allowedRoots") ?: return emptyList()
+        if (array.length() == 0) return emptyList()
+        val roots = LinkedHashSet<File>()
+        for (i in 0 until array.length()) {
+            val raw = array.optString(i).trim()
+            if (raw.isBlank() || raw.split('/', '\\').any { it == ".." }) return emptyList()
+            val file = File(raw)
+            if (!file.isAbsolute) return emptyList()
+            val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return emptyList()
+            // 文件系统根作工作根等于没有围栏；合法工作目录不可能是它。
+            if (canonical.parentFile == null) return emptyList()
+            roots.add(canonical)
+        }
+        return roots.toList()
+    }
+
+    private fun isInsideRoots(canonical: File, roots: List<File>): Boolean =
+        roots.any { root -> canonical.toPath().startsWith(root.toPath()) }
+
+    private fun isRootItself(file: File, roots: List<File>): Boolean {
+        val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return false
+        return roots.any { it.path == canonical.path }
+    }
+
+    // 路径防护（M-11）：绝对路径、不含 .. 段，且 canonical 化（解析全部已存在
+    // 祖先与最终组件的符号链接）后落在某个允许根内。allowLinkItself 仅供
+    // delete/rename/info：最终组件是符号链接且其父目录 canonical 在根内时，
+    // 允许操作链接本身（不跟随到根外目标）；中间组件链接出界仍拒绝，因为
+    // 父目录 canonical 已在根外。
+    private fun safeFile(raw: String, roots: List<File>, allowLinkItself: Boolean = false): File? {
         val path = raw.trim()
         if (path.isBlank()) return null
         if (path.split('/', '\\').any { it == ".." }) return null
         val f = File(path)
         if (!f.isAbsolute) return null
-        val segments = f.toPath().normalize().toString().split('/', '\\')
-        if (segments.contains("..")) return null
-        return f
+        val normalized = f.toPath().normalize().toFile()
+        val canonical = runCatching { normalized.canonicalFile }.getOrNull() ?: return null
+        if (isInsideRoots(canonical, roots)) return normalized
+        if (allowLinkItself && Files.isSymbolicLink(normalized.toPath())) {
+            val parentCanonical = normalized.parentFile?.let {
+                runCatching { it.canonicalFile }.getOrNull()
+            }
+            if (parentCanonical != null && isInsideRoots(parentCanonical, roots)) return normalized
+        }
+        return null
+    }
+
+    // safeFile 拒绝时的错误信封：词法非法给 INVALID_PATH，合法但越界（含符号
+    // 链接指向根外）给 PATH_OUTSIDE_WORKSPACE，与 Dart 侧同码，调用方能分流。
+    private fun invalidPathErr(raw: String, argument: String, roots: List<File>): JSONObject {
+        val path = raw.trim()
+        val lexicalBad = path.isBlank() ||
+            path.split('/', '\\').any { it == ".." } ||
+            !File(path).isAbsolute
+        return if (lexicalBad) {
+            err("INVALID_PATH", "$argument 必须是合法的绝对路径（不含 ..）", argument, raw)
+        } else {
+            err(
+                "PATH_OUTSIDE_WORKSPACE",
+                "$argument 超出允许的工作根目录（${roots.joinToString { it.path }}）：$path。" +
+                    "符号链接指向根外同样拒绝；请先把文件复制进工作目录再操作。",
+                argument,
+                raw,
+            )
+        }
+    }
+
+    private fun existsNoFollow(file: File): Boolean =
+        Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+
+    private class WalkResult(val entries: List<File>, val skippedSymlinks: List<String>)
+
+    // 不跟随符号链接的递归行走（M-11）：链接条目（无论指向根内还是根外）一律
+    // 跳过并记录，不静默跟随、不静默丢弃。root 须为已校验的 canonical 目录；
+    // 直接点名的链接目录由调用方先 canonical 化（目标在根内才放行到这里）。
+    private fun walkNoFollow(root: File): WalkResult {
+        val entries = ArrayList<File>()
+        val skipped = ArrayList<String>()
+        val stack = ArrayDeque<File>()
+        stack.addLast(root)
+        while (stack.isNotEmpty()) {
+            val dir = stack.removeLast()
+            val children = dir.listFiles()?.sortedBy { it.name } ?: continue
+            for (child in children) {
+                if (Files.isSymbolicLink(child.toPath())) {
+                    skipped.add(child.absolutePath)
+                } else {
+                    entries.add(child)
+                    if (child.isDirectory) stack.addLast(child)
+                }
+            }
+        }
+        return WalkResult(entries, skipped)
+    }
+
+    // 不跟随链接的递归删除：删链接本身，永不删链接目标。返回 (是否删净,
+    // 被删掉的链接路径)。root 本身是链接时只删链接。
+    private fun deleteTreeNoFollow(root: File): Pair<Boolean, List<String>> {
+        if (Files.isSymbolicLink(root.toPath()) || !root.isDirectory) {
+            val wasLink = Files.isSymbolicLink(root.toPath())
+            val deleted = root.delete()
+            return deleted to if (wasLink && deleted) listOf(root.absolutePath) else emptyList()
+        }
+        val walk = walkNoFollow(root.canonicalFile)
+        val removedLinks = ArrayList<String>()
+        for (link in walk.skippedSymlinks) {
+            if (File(link).delete()) removedLinks.add(link)
+        }
+        walk.entries.filter { !it.isDirectory }.forEach { it.delete() }
+        walk.entries.filter { it.isDirectory }
+            .sortedByDescending { it.absolutePath.count { c -> c == '/' } }
+            .forEach { it.delete() }
+        root.delete()
+        return !existsNoFollow(root) to removedLinks
+    }
+
+    private fun symlinkPathsJson(paths: List<String>): JSONArray {
+        val array = JSONArray()
+        paths.take(20).forEach { array.put(it) }
+        return array
     }
 
     /**
@@ -123,8 +257,8 @@ object FileOpsTool {
         return payload
     }
 
-    private fun read(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
+    private fun read(args: JSONObject, roots: List<File>): JSONObject {
+        val f = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
         // 报告 2-4：目录过去走 FILE_NOT_FOUND（「文件不存在」），把「类型不符」
             // 说成「不存在」，排查方向直接跑偏。现在单独给 NOT_A_FILE + 替代路径。
         if (f.isDirectory) {
@@ -206,8 +340,8 @@ object FileOpsTool {
             .put("hint", "二进制窗口 [${offset}, ${offset + window.size})；文件过大时用 offset/limit 分窗读取"), f))
     }
 
-    private fun write(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
+    private fun write(args: JSONObject, roots: List<File>): JSONObject {
+        val f = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
         // C12（阶段 0）：支持二进制写入（contentEncoding=base64/hex，缺省 utf8）——
         // 此前能读二进制 hex 窗口却只能写文本，读写不对称。
         val encoding = args.optString("contentEncoding", "utf8").lowercase()
@@ -227,7 +361,7 @@ object FileOpsTool {
         }
         if (bytes.size > MAX_WRITE_BYTES) return err("FILE_TOO_LARGE", "写入内容超过 ${MAX_WRITE_BYTES / 1024 / 1024}MiB 上限", "path", f.absolutePath)
         val dryRun = args.optBoolean("dryRun", true)
-        val existed = f.exists()
+        val existed = existsNoFollow(f)
         if (dryRun) {
             return ok(JSONObject()
                 .put("tool", "file_ops")
@@ -262,8 +396,8 @@ object FileOpsTool {
             .put("hint", "文件已写入工作目录（tmp+原子替换）"))
     }
 
-    private fun list(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
+    private fun list(args: JSONObject, roots: List<File>): JSONObject {
+        val f = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
         // APK/ZIP 包内条目列表：包体差异排查/改点核对需要按条目对比，
         // 以前这里只会报 DIR_NOT_FOUND，Agent 没有包内清单入口。
         if (f.isFile && f.name.lowercase().let { it.endsWith(".apk") || it.endsWith(".zip") }) {
@@ -295,12 +429,18 @@ object FileOpsTool {
         Files.newDirectoryStream(f.toPath()).use { entries ->
             for (entry in entries) {
                 val c = entry.toFile()
+                // M-11：条目元数据按 NOFOLLOW 读——链接条目标 isSymlink 且不
+                // 冒充目录/文件（跟随它读根外目标会被 safeFile 拒绝）。
+                val attrs = runCatching {
+                    Files.readAttributes(entry, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                }.getOrNull() ?: continue
                 all.add(JSONObject()
                     .put("name", c.name)
                     .put("path", c.absolutePath)
-                    .put("isDirectory", c.isDirectory)
-                    .put("size", if (c.isFile) c.length() else 0L)
-                    .put("modified", c.lastModified()))
+                    .put("isDirectory", attrs.isDirectory)
+                    .put("isSymlink", attrs.isSymbolicLink)
+                    .put("size", if (attrs.isRegularFile) attrs.size() else 0L)
+                    .put("modified", attrs.lastModifiedTime().toMillis()))
             }
         }
         // 稳定序：目录在前按名称，文件在后按名称——跨页不重排。
@@ -383,52 +523,86 @@ object FileOpsTool {
         }
     }
 
-    private fun delete(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
-        if (!f.exists()) return err("FILE_NOT_FOUND", "不存在: ${f.absolutePath}", "path", f.absolutePath)
+    private fun delete(args: JSONObject, roots: List<File>): JSONObject {
+        // 链接本身可删（不跟随目标）；断链也算存在。
+        val f = safeFile(args.optString("path"), roots, allowLinkItself = true)
+            ?: return invalidPathErr(args.optString("path"), "path", roots)
+        if (!existsNoFollow(f)) return err("FILE_NOT_FOUND", "不存在: ${f.absolutePath}", "path", f.absolutePath)
+        val isLink = Files.isSymbolicLink(f.toPath())
+        if (!isLink && isRootItself(f, roots)) {
+            return err("INVALID_ARGUMENT", "拒绝删除工作根目录本身: ${f.absolutePath}（删根内内容请逐项或删子目录）", "path", f.absolutePath)
+        }
         if (args.optBoolean("dryRun", true)) {
             return ok(JSONObject()
                 .put("tool", "file_ops")
                 .put("action", "delete")
                 .put("dryRun", true)
                 .put("path", f.absolutePath)
-                .put("isDirectory", f.isDirectory)
-                .put("size", if (f.isFile) f.length() else 0L)
-                .put("hint", "确认后再次调用并传 dryRun=false 删除（目录需 recursive=true）"))
+                .put("isDirectory", !isLink && f.isDirectory)
+                .put("isSymlink", isLink)
+                .put("size", if (!isLink && f.isFile) f.length() else 0L)
+                .put("hint", "确认后再次调用并传 dryRun=false 删除（目录需 recursive=true；符号链接只删链接本身）"))
         }
         val recursive = args.optBoolean("recursive", false)
-        val deleted = if (f.isDirectory) {
-            if (!recursive) return err("INVALID_ARGUMENT", "删除目录需 recursive=true", "path", f.absolutePath)
-            f.deleteRecursively()
-        } else {
-            f.delete()
+        if (!isLink && f.isDirectory && !recursive) {
+            return err("INVALID_ARGUMENT", "删除目录需 recursive=true", "path", f.absolutePath)
         }
+        // M-11：递归删除不跟随符号链接（旧 deleteRecursively 会顺链接删根外）。
+        val (deleted, removedLinks) = deleteTreeNoFollow(f)
         if (!deleted) return err("DELETE_FAILED", "删除失败（权限或占用）", "path", f.absolutePath)
-        return ok(JSONObject().put("tool", "file_ops").put("action", "delete").put("path", f.absolutePath).put("deleted", true))
+        return ok(JSONObject()
+            .put("tool", "file_ops")
+            .put("action", "delete")
+            .put("path", f.absolutePath)
+            .put("deleted", true)
+            .put("removedSymlinks", removedLinks.size)
+            .put("removedSymlinkPaths", symlinkPathsJson(removedLinks)))
     }
 
-    private fun info(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
-        if (!f.exists()) return err("FILE_NOT_FOUND", "不存在: ${f.absolutePath}", "path", f.absolutePath)
-        return ok(JSONObject()
+    private fun info(args: JSONObject, roots: List<File>): JSONObject {
+        // 链接本身可查（回 isSymlink/linkTarget）；目标在根外时不跟随读元数据。
+        val f = safeFile(args.optString("path"), roots, allowLinkItself = true)
+            ?: return invalidPathErr(args.optString("path"), "path", roots)
+        if (!existsNoFollow(f)) return err("FILE_NOT_FOUND", "不存在: ${f.absolutePath}", "path", f.absolutePath)
+        val isLink = Files.isSymbolicLink(f.toPath())
+        val targetInside = isInsideRoots(
+            runCatching { f.canonicalFile }.getOrElse { f }, roots,
+        )
+        val attrs = runCatching {
+            Files.readAttributes(f.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+        }.getOrNull()
+        val payload = JSONObject()
             .put("tool", "file_ops")
             .put("action", "info")
             .put("path", f.absolutePath)
             .put("name", f.name)
-            .put("isDirectory", f.isDirectory)
-            .put("isFile", f.isFile)
-            .put("size", if (f.isFile) f.length() else 0L)
-            .put("modified", f.lastModified())
-            .put("extension", f.extension.ifBlank { JSONObject.NULL }))
+            .put("isSymlink", isLink)
+            .put("isDirectory", if (isLink && !targetInside) false else f.isDirectory)
+            .put("isFile", if (isLink && !targetInside) false else f.isFile)
+            .put("size", if (targetInside && f.isFile) f.length() else (attrs?.size() ?: 0L))
+            .put("modified", attrs?.lastModifiedTime()?.toMillis() ?: f.lastModified())
+            .put("extension", f.extension.ifBlank { JSONObject.NULL })
+        if (isLink) {
+            payload.put(
+                "linkTarget",
+                runCatching { Files.readSymbolicLink(f.toPath()).toString() }.getOrDefault(""),
+            )
+            payload.put("linkTargetInsideRoots", targetInside)
+        }
+        return ok(payload)
     }
 
-    private fun copy(args: JSONObject): JSONObject {
-        val source = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
-        val target = safeFile(args.optString("target")) ?: return err("INVALID_PATH", "target 必须是合法的绝对路径（不含 ..）", "target", args.optString("target"))
+    private fun copy(args: JSONObject, roots: List<File>): JSONObject {
+        val source = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
+        val target = safeFile(args.optString("target"), roots) ?: return invalidPathErr(args.optString("target"), "target", roots)
         if (!source.exists()) return err("FILE_NOT_FOUND", "源文件或目录不存在: ${source.absolutePath}", "path", source.absolutePath)
         if (source.canonicalPath == target.canonicalPath) return err("INVALID_ARGUMENT", "源路径与目标路径相同", "target", target.absolutePath)
+        // 复制进自身子目录会边读边长（旧实现无此闸）；canonical 比对防链接绕过。
+        if (source.isDirectory && target.canonicalFile.toPath().startsWith(source.canonicalFile.toPath())) {
+            return err("INVALID_ARGUMENT", "目标在源目录内部，拒绝复制进自身: ${target.absolutePath}", "target", target.absolutePath)
+        }
         val overwrite = args.optBoolean("overwrite", false)
-        val targetExisted = target.exists()
+        val targetExisted = existsNoFollow(target)
         if (targetExisted && !overwrite) return err("TARGET_EXISTS", "目标已存在；如需替换请传 overwrite=true", "target", target.absolutePath)
         val stats = treeStats(source)
         val dryRun = args.optBoolean("dryRun", true)
@@ -440,16 +614,19 @@ object FileOpsTool {
                 .put("path", source.absolutePath)
                 .put("target", target.absolutePath)
                 .put("isDirectory", source.isDirectory)
-                .put("files", stats.first)
-                .put("size", stats.second)
+                .put("files", stats.files)
+                .put("size", stats.bytes)
+                .put("skippedSymlinks", stats.skippedSymlinks.size)
+                .put("skippedSymlinkPaths", symlinkPathsJson(stats.skippedSymlinks))
                 .put("wouldOverwrite", targetExisted)
-                .put("hint", "确认后再次调用并传 dryRun=false 复制文件"))
+                .put("hint", "确认后再次调用并传 dryRun=false 复制文件（符号链接不跟随、不复制）"))
         }
         return runCatching {
             target.parentFile?.mkdirs()
+            var skippedLinks: List<String> = stats.skippedSymlinks
             if (source.isDirectory) {
-                if (target.exists() && overwrite) target.deleteRecursively()
-                copyDirectory(source, target)
+                if (existsNoFollow(target) && overwrite) deleteTreeNoFollow(target)
+                skippedLinks = copyDirectory(source, target)
             } else {
                 val tmp = File(target.parentFile, ".${target.name}.${System.nanoTime()}.copying")
                 try {
@@ -465,20 +642,33 @@ object FileOpsTool {
                 .put("path", source.absolutePath)
                 .put("target", target.absolutePath)
                 .put("isDirectory", source.isDirectory)
-                .put("files", stats.first)
-                .put("size", stats.second)
+                .put("files", stats.files)
+                .put("size", stats.bytes)
+                .put("skippedSymlinks", skippedLinks.size)
+                .put("skippedSymlinkPaths", symlinkPathsJson(skippedLinks))
                 .put("overwritten", targetExisted)
-                .put("hint", "文件已原样复制"))
+                .put("hint", "文件已原样复制（符号链接不跟随、不复制）"))
         }.getOrElse { e -> err("COPY_FAILED", "复制失败: ${e.message}", "target", target.absolutePath) }
     }
 
-    private fun rename(args: JSONObject): JSONObject {
-        val source = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
-        val target = safeFile(args.optString("target")) ?: return err("INVALID_PATH", "target 必须是合法的绝对路径（不含 ..）", "target", args.optString("target"))
-        if (!source.exists()) return err("FILE_NOT_FOUND", "源文件或目录不存在: ${source.absolutePath}", "path", source.absolutePath)
-        if (source.canonicalPath == target.canonicalPath) return err("INVALID_ARGUMENT", "源路径与目标路径相同", "target", target.absolutePath)
+    private fun rename(args: JSONObject, roots: List<File>): JSONObject {
+        // 链接本身可移动（不跟随目标）；断链也算存在。
+        val source = safeFile(args.optString("path"), roots, allowLinkItself = true)
+            ?: return invalidPathErr(args.optString("path"), "path", roots)
+        val target = safeFile(args.optString("target"), roots) ?: return invalidPathErr(args.optString("target"), "target", roots)
+        if (!existsNoFollow(source)) return err("FILE_NOT_FOUND", "源文件或目录不存在: ${source.absolutePath}", "path", source.absolutePath)
+        val sourceIsLink = Files.isSymbolicLink(source.toPath())
+        if (!sourceIsLink && isRootItself(source, roots)) {
+            return err("INVALID_ARGUMENT", "拒绝重命名工作根目录本身: ${source.absolutePath}", "path", source.absolutePath)
+        }
+        if (!sourceIsLink && source.canonicalPath == target.canonicalPath) return err("INVALID_ARGUMENT", "源路径与目标路径相同", "target", target.absolutePath)
+        if (!sourceIsLink && source.isDirectory &&
+            target.canonicalFile.toPath().startsWith(source.canonicalFile.toPath())
+        ) {
+            return err("INVALID_ARGUMENT", "目标在源目录内部，拒绝移动进自身: ${target.absolutePath}", "target", target.absolutePath)
+        }
         val overwrite = args.optBoolean("overwrite", false)
-        val targetExisted = target.exists()
+        val targetExisted = existsNoFollow(target)
         if (targetExisted && !overwrite) return err("TARGET_EXISTS", "目标已存在；如需替换请传 overwrite=true", "target", target.absolutePath)
         val dryRun = args.optBoolean("dryRun", true)
         if (dryRun) {
@@ -488,23 +678,27 @@ object FileOpsTool {
                 .put("dryRun", true)
                 .put("path", source.absolutePath)
                 .put("target", target.absolutePath)
-                .put("isDirectory", source.isDirectory)
-                .put("files", treeStats(source).first)
-                .put("size", treeStats(source).second)
+                .put("isDirectory", !sourceIsLink && source.isDirectory)
+                .put("isSymlink", sourceIsLink)
+                .put("files", if (sourceIsLink) 0 else treeStats(source).files)
+                .put("size", if (sourceIsLink) 0L else treeStats(source).bytes)
                 .put("wouldOverwrite", targetExisted)
                 .put("hint", "确认后再次调用并传 dryRun=false 重命名文件"))
         }
         return runCatching {
             target.parentFile?.mkdirs()
-            if (source.isDirectory && target.exists() && overwrite) target.deleteRecursively()
+            if (!sourceIsLink && source.isDirectory && existsNoFollow(target) && overwrite) {
+                deleteTreeNoFollow(target)
+            }
             moveReplace(source, target, overwrite)
             ok(JSONObject()
                 .put("tool", "file_ops")
                 .put("action", "rename")
                 .put("path", source.absolutePath)
                 .put("target", target.absolutePath)
-                .put("isDirectory", target.isDirectory)
-                .put("size", if (target.isFile) target.length() else 0L)
+                .put("isDirectory", !sourceIsLink && target.isDirectory)
+                .put("isSymlink", sourceIsLink)
+                .put("size", if (!sourceIsLink && target.isFile) target.length() else 0L)
                 .put("overwritten", targetExisted)
                 .put("hint", "文件已重命名"))
         }.getOrElse { e -> err("RENAME_FAILED", "重命名失败: ${e.message}", "target", target.absolutePath) }
@@ -512,9 +706,9 @@ object FileOpsTool {
 
     /** diff：比对两个文本文件，输出 unified diff 风格变更块（上下文 3 行）。
      *  公共前后缀剥离后，中间段做受预算约束的 LCS；超预算退化为整段替换。 */
-    private fun diff(args: JSONObject): JSONObject {
-        val source = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
-        val target = safeFile(args.optString("target")) ?: return err("INVALID_PATH", "target 必须是合法的绝对路径（不含 ..）", "target", args.optString("target"))
+    private fun diff(args: JSONObject, roots: List<File>): JSONObject {
+        val source = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
+        val target = safeFile(args.optString("target"), roots) ?: return invalidPathErr(args.optString("target"), "target", roots)
         if (!source.isFile) return err("FILE_NOT_FOUND", "源文件不存在: ${source.absolutePath}", "path", source.absolutePath)
         if (!target.isFile) return err("FILE_NOT_FOUND", "目标文件不存在: ${target.absolutePath}", "target", target.absolutePath)
         if (source.canonicalPath == target.canonicalPath) return ok(JSONObject()
@@ -559,10 +753,10 @@ object FileOpsTool {
      * replace 同款契约。此前 mkdir 没有 dryRun 分支，调用方传 dryRun=true 也会
      * 真的落盘——预览契约说一套做一套。预览时只回报"将要创建"的路径。
      */
-    private fun mkdir(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
+    private fun mkdir(args: JSONObject, roots: List<File>): JSONObject {
+        val f = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
         val dryRun = args.optBoolean("dryRun", true)
-        if (f.exists()) {
+        if (existsNoFollow(f)) {
             if (f.isDirectory) return ok(JSONObject()
                 .put("tool", "file_ops")
                 .put("action", "mkdir")
@@ -722,39 +916,58 @@ object FileOpsTool {
         }
     }
 
-    private fun treeStats(root: File): Pair<Int, Long> {
-        if (root.isFile) return 1 to root.length()
+    private class TreeStats(val files: Int, val bytes: Long, val skippedSymlinks: List<String>)
+
+    private fun treeStats(root: File): TreeStats {
+        // 直接点名的链接（目标已校验在根内）按目标统计；树内链接在行走时跳过。
+        if (root.isFile) return TreeStats(1, root.length(), emptyList())
+        if (!root.isDirectory) return TreeStats(0, 0L, emptyList())
+        val walk = walkNoFollow(root.canonicalFile)
         var files = 0
         var bytes = 0L
-        root.walkTopDown().forEach { item ->
+        for (item in walk.entries) {
             if (item.isFile) {
                 files++
                 bytes += item.length()
             }
         }
-        return files to bytes
+        return TreeStats(files, bytes, walk.skippedSymlinks)
     }
 
-    private fun copyDirectory(source: File, target: File) {
-        source.walkTopDown().forEach { item ->
-            val relative = source.toPath().relativize(item.toPath()).toString()
-            val destination = if (relative.isEmpty()) target else File(target, relative)
-            if (item.isDirectory) destination.mkdirs()
-            else {
+    // 返回被跳过的符号链接路径（不跟随、不复制链接本身）。
+    private fun copyDirectory(source: File, target: File): List<String> {
+        val canonicalSource = source.canonicalFile
+        val walk = walkNoFollow(canonicalSource)
+        target.mkdirs()
+        for (item in walk.entries) {
+            val relative = canonicalSource.toPath().relativize(item.toPath()).toString()
+            val destination = File(target, relative)
+            if (item.isDirectory) {
+                destination.mkdirs()
+            } else {
                 destination.parentFile?.mkdirs()
                 item.inputStream().use { input -> destination.outputStream().use { input.copyTo(it) } }
             }
         }
+        return walk.skippedSymlinks
     }
 
-    private fun zip(args: JSONObject): JSONObject {
-        val src = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
+    private fun zip(args: JSONObject, roots: List<File>): JSONObject {
+        val src = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
         if (!src.exists()) return err("FILE_NOT_FOUND", "不存在: ${src.absolutePath}", "path", src.absolutePath)
         val outputRaw = args.optString("output")
         val output = if (outputRaw.isNotBlank()) {
-            safeFile(outputRaw) ?: return err("INVALID_PATH", "output 必须是合法的绝对路径", "output", outputRaw)
+            safeFile(outputRaw, roots) ?: return invalidPathErr(outputRaw, "output", roots)
         } else {
-            File(src.parentFile, "${src.nameWithoutExtension}.zip")
+            // 缺省输出是源的同级文件；源就是工作根时同级在根外，必须显式给 output。
+            val sibling = File(src.parentFile, "${src.nameWithoutExtension}.zip")
+            safeFile(sibling.absolutePath, roots)
+                ?: return err(
+                    "PATH_OUTSIDE_WORKSPACE",
+                    "缺省 zip 输出 ${sibling.absolutePath} 在允许根外（源是工作根或靠近根边界）；请显式传 output 到根内路径",
+                    "output",
+                    sibling.absolutePath,
+                )
         }
         if (args.optBoolean("dryRun", true)) {
             return ok(JSONObject()
@@ -768,6 +981,8 @@ object FileOpsTool {
         return runCatching {
             var entryCount = 0
             var totalBytes = 0L
+            var skippedLinks: List<String> = emptyList()
+            output.parentFile?.mkdirs()
             ZipOutputStream(output.outputStream()).use { zos ->
                 if (src.isFile) {
                     entryCount = 1
@@ -777,12 +992,17 @@ object FileOpsTool {
                     src.inputStream().use { it.copyTo(zos) }
                     zos.closeEntry()
                 } else {
-                    val base = src.parentFile ?: src
+                    // M-11：行走不跟随符号链接（旧 walkTopDown 会把根外链接
+                    // 目标打包进来）；跳过的链接在回执 skippedSymlinks 报告。
+                    val canonicalSrc = src.canonicalFile
+                    val base = canonicalSrc.parentFile ?: canonicalSrc
                     val outputPath = runCatching { output.canonicalPath }
                         .getOrDefault(output.absolutePath)
+                    val walk = walkNoFollow(canonicalSrc)
+                    skippedLinks = walk.skippedSymlinks
                     // 排除输出包自身（2026-10-03 报告 F-22：输出落在 src 树内时
                     // 会把自己的写入快照收进归档，产生截断的自包含条目）。
-                    src.walkTopDown().filter { it.isFile }.forEach { f ->
+                    walk.entries.filter { it.isFile }.forEach { f ->
                         val candidate = runCatching { f.canonicalPath }
                             .getOrDefault(f.absolutePath)
                         if (candidate == outputPath) return@forEach
@@ -802,7 +1022,9 @@ object FileOpsTool {
                 .put("output", output.absolutePath)
                 .put("entries", entryCount)
                 .put("size", output.length())
-                .put("hint", "压缩完成，产物在输出路径"))
+                .put("skippedSymlinks", skippedLinks.size)
+                .put("skippedSymlinkPaths", symlinkPathsJson(skippedLinks))
+                .put("hint", "压缩完成，产物在输出路径（符号链接不跟随、未打包）"))
         }.getOrElse { e -> err("ZIP_FAILED", "压缩失败: ${e.message}", "path", src.absolutePath) }
     }
 
@@ -824,14 +1046,16 @@ object FileOpsTool {
         if (totalBytes > MAX_UNZIP_TOTAL) throw IllegalStateException("压缩总量超过 ${MAX_UNZIP_TOTAL / 1024 / 1024}MiB 上限")
     }
 
-    private fun unzip(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
+    private fun unzip(args: JSONObject, roots: List<File>): JSONObject {
+        val f = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
         if (!f.isFile) return err("FILE_NOT_FOUND", "zip 不存在: ${f.absolutePath}", "path", f.absolutePath)
         val destRaw = args.optString("outputDir")
         val dest = if (destRaw.isNotBlank()) {
-            safeFile(destRaw) ?: return err("INVALID_PATH", "outputDir 必须是合法的绝对路径", "outputDir", destRaw)
+            safeFile(destRaw, roots) ?: return invalidPathErr(destRaw, "outputDir", roots)
         } else {
-            File(f.parentFile, f.nameWithoutExtension)
+            val sibling = File(f.parentFile, f.nameWithoutExtension)
+            safeFile(sibling.absolutePath, roots)
+                ?: return invalidPathErr(sibling.absolutePath, "outputDir", roots)
         }
         if (args.optBoolean("dryRun", true)) {
             return ok(JSONObject()
@@ -866,6 +1090,41 @@ object FileOpsTool {
         // 先整体预检、有冲突就一个都不写，避免解到一半留下半新半旧的目录。
         val overwrite = args.optBoolean("overwrite", false)
         return runCatching {
+            // M-11 预检（写任何文件之前）：条目词法合法之外，落点 canonical
+            // 必须仍在 dest 内，且 dest 之下任一已存在组件不得是符号链接——
+            // 否则预置链接（dest/link -> 根外）能把条目写出围栏（zip-slip
+            // 的链接变体，词法检查看不见）。
+            val destCanonical = dest.canonicalFile
+            fun entryEscape(name: String): Boolean {
+                var cumulative = dest
+                for (part in name.split('/')) {
+                    if (part.isEmpty()) continue
+                    cumulative = File(cumulative, part)
+                    if (Files.isSymbolicLink(cumulative.toPath())) return true
+                }
+                val outCanonical = runCatching { File(dest, name).canonicalFile }.getOrNull()
+                    ?: return true
+                return !outCanonical.toPath().startsWith(destCanonical.toPath())
+            }
+            val escapes = mutableListOf<String>()
+            ApkZipCache.shared.withZip(f) { zip ->
+                val names = zip.entries()
+                while (names.hasMoreElements()) {
+                    val entry = names.nextElement()
+                    if (entry.isDirectory) continue
+                    val name = entry.name.replace('\\', '/')
+                    if (name.startsWith("/") || name.split('/').contains("..")) continue
+                    if (entryEscape(name)) escapes += name
+                }
+            }
+            if (escapes.isNotEmpty()) {
+                return@runCatching err(
+                    "PATH_OUTSIDE_WORKSPACE",
+                    "zip 条目落点经符号链接逃出输出目录（如 ${escapes.take(5).joinToString()}）；未解压任何文件。" +
+                        "请先删除输出目录内的符号链接，或换一个干净的 outputDir。",
+                    "outputDir", dest.absolutePath,
+                )
+            }
             if (!overwrite) {
                 val conflicts = mutableListOf<String>()
                 ApkZipCache.shared.withZip(f) { zip ->
@@ -875,7 +1134,7 @@ object FileOpsTool {
                         if (entry.isDirectory) continue
                         val name = entry.name.replace('\\', '/')
                         if (name.startsWith("/") || name.split('/').contains("..")) continue
-                        if (File(dest, name).exists()) conflicts += name
+                        if (existsNoFollow(File(dest, name))) conflicts += name
                     }
                 }
                 if (conflicts.isNotEmpty()) {
@@ -898,9 +1157,10 @@ object FileOpsTool {
                     if (count > MAX_UNZIP_ENTRIES) throw IllegalStateException("解压条目超过 $MAX_UNZIP_ENTRIES 上限")
                     total += entry.size
                     if (total > MAX_UNZIP_TOTAL) throw IllegalStateException("解压总量超过 ${MAX_UNZIP_TOTAL / 1024 / 1024}MiB 上限")
-                    // zip-slip 防护
+                    // zip-slip 防护（词法 + 链接落点复检，防预检后被换链）
                     val name = entry.name.replace('\\', '/')
                     if (name.startsWith("/") || name.split('/').contains("..")) throw IllegalStateException("zip 包含非法路径: $name")
+                    if (entryEscape(name)) throw IllegalStateException("zip 条目经符号链接逃出输出目录: $name")
                     val outFile = File(dest, name)
                     outFile.parentFile?.mkdirs()
                     zip.getInputStream(entry).use { input -> outFile.outputStream().use { input.copyTo(it) } }
@@ -920,8 +1180,8 @@ object FileOpsTool {
     }
 
     /** grep：在文件或目录（递归文本文件）中按正则搜内容，返回 文件:行号:命中行。 */
-    private fun grep(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
+    private fun grep(args: JSONObject, roots: List<File>): JSONObject {
+        val f = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
         if (!f.exists()) return err("FILE_NOT_FOUND", "路径不存在: ${f.absolutePath}", "path", f.absolutePath)
         val pattern = args.optString("pattern").trim()
         if (pattern.isEmpty()) return err("PATTERN_REQUIRED", "pattern 是必填的正则表达式", "pattern", "")
@@ -994,6 +1254,7 @@ object FileOpsTool {
             .put("skippedBySize", collected.skippedBySize)
             .put("skippedNonText", collected.skippedNonText)
             .put("skippedByInclude", collected.skippedByInclude)
+            .put("skippedBySymlink", collected.skippedSymlinks)
             // 报告 2-3：skippedTotal 过去等于**账本长度**（还会被 200 截断），
             // 而 skippedByInclude 只计数不入账，于是 skippedTotal < 各分项之和，
             // 调用方按 skippedTotal 判断覆盖率会漏判。现在：
@@ -1001,7 +1262,8 @@ object FileOpsTool {
             //   skippedListed = 本次真正返回的账本条目数（≤200 截断）
             .put(
                 "skippedTotal",
-                collected.skippedBySize + collected.skippedNonText + collected.skippedByInclude,
+                collected.skippedBySize + collected.skippedNonText + collected.skippedByInclude +
+                    collected.skippedSymlinks,
             )
             .put("skippedListed", skipped.length())
             .put("skippedTruncated", collected.skipped.size > skipped.length())
@@ -1021,8 +1283,8 @@ object FileOpsTool {
     }
 
     /** replace：文件或目录（递归）内按正则替换文本内容；dryRun=false 直接执行（工作目录内文件级操作）。 */
-    private fun replace(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
+    private fun replace(args: JSONObject, roots: List<File>): JSONObject {
+        val f = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
         if (!f.exists()) return err("FILE_NOT_FOUND", "路径不存在: ${f.absolutePath}", "path", f.absolutePath)
         val find = args.optString("find").trim()
         if (find.isEmpty()) return err("FIND_REQUIRED", "find 是必填的正则表达式", "find", "")
@@ -1030,7 +1292,9 @@ object FileOpsTool {
         val replacement = args.optString("replacement")
         val dryRun = args.optBoolean("dryRun", false)
         val includes = extensionFilter(args)
-        val targets = collectTextFiles(f, includes, MAX_REPLACE_FILE_BYTES)?.files ?: return err("TOO_MANY_FILES", "目录文本文件超过 $MAX_GREP_FILES 上限，请缩小范围", "path", f.absolutePath)
+        val collected = collectTextFiles(f, includes, MAX_REPLACE_FILE_BYTES)
+            ?: return err("TOO_MANY_FILES", "目录文本文件超过 $MAX_GREP_FILES 上限，请缩小范围", "path", f.absolutePath)
+        val targets = collected.files
         val changed = JSONArray()
         var totalReplacements = 0
         for (file in targets) {
@@ -1052,6 +1316,7 @@ object FileOpsTool {
             .put("path", f.absolutePath)
             .put("find", find)
             .put("filesScanned", targets.size)
+            .put("skippedSymlinks", collected.skippedSymlinks)
             .put("filesChanged", changed.length())
             .put("totalReplacements", totalReplacements)
             .put("changed", changed)
@@ -1059,8 +1324,8 @@ object FileOpsTool {
     }
 
     /** 从二进制文件提取 UTF-8/UTF-16 字符串，适用于 AndroidManifest.xml 与 resources.arsc 字符串池。 */
-    private fun strings(args: JSONObject): JSONObject {
-        val f = safeFile(args.optString("path")) ?: return err("INVALID_PATH", "path 必须是合法的绝对路径（不含 ..）", "path", args.optString("path"))
+    private fun strings(args: JSONObject, roots: List<File>): JSONObject {
+        val f = safeFile(args.optString("path"), roots) ?: return invalidPathErr(args.optString("path"), "path", roots)
         if (!f.isFile) return err("FILE_NOT_FOUND", "文件不存在: ${f.absolutePath}", "path", f.absolutePath)
         if (f.length() > MAX_STRINGS_FILE_BYTES) return err("FILE_TOO_LARGE", "strings 支持的文件上限为 ${MAX_STRINGS_FILE_BYTES / 1024 / 1024}MiB", "path", f.absolutePath)
         val encoding = args.optString("encoding", "auto").lowercase()
@@ -1195,6 +1460,7 @@ object FileOpsTool {
         val skippedBySize: Int,
         val skippedNonText: Int,
         val skippedByInclude: Int,
+        val skippedSymlinks: Int,
     )
 
     /**
@@ -1217,10 +1483,17 @@ object FileOpsTool {
         }
         if (root.isFile) {
             val files = if (accept(root)) listOf(root) else emptyList()
-            return CollectedFiles(files, skipped, bySize, nonText, byInclude)
+            return CollectedFiles(files, skipped, bySize, nonText, byInclude, 0)
         }
         val found = ArrayList<File>()
-        root.walkTopDown().forEach { file ->
+        // M-11：行走不跟随符号链接——grep 不读根外链接目标，replace 更不能
+        // 顺链接改根外文件。跳过的链接记账（reason=symlink_not_followed）。
+        // 直接点名的链接目录先 canonical 化（目标已校验在根内）。
+        val walk = walkNoFollow(root.canonicalFile)
+        for (link in walk.skippedSymlinks) {
+            if (skipped.size < 200) skipped += SkippedFile(link, "symlink_not_followed", 0L)
+        }
+        walk.entries.forEach { file ->
             if (!file.isFile) return@forEach
             if (file.length() > maxFileBytes) { bySize++; if (skipped.size < 200) skipped += SkippedFile(file.absolutePath, "size_exceeds_limit", file.length()); return@forEach }
             if (includes != null && !includes.contains(file.extension.lowercase())) {
@@ -1233,7 +1506,7 @@ object FileOpsTool {
             if (found.size >= MAX_GREP_FILES) return null
             found.add(file)
         }
-        return CollectedFiles(found, skipped, bySize, nonText, byInclude)
+        return CollectedFiles(found, skipped, bySize, nonText, byInclude, walk.skippedSymlinks.size)
     }
 
     private fun isTextFile(file: File): Boolean {

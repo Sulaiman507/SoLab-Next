@@ -3,6 +3,7 @@ import '../../../core/services/apk_channel_invoke.dart';
 import '../../../core/services/logging/flutter_logger.dart';
 import '../../../core/services/workspace/project_scope.dart';
 import 'apk_structural_service.dart';
+import 'apk_workspace_binding_service.dart';
 
 /// 静态分析/SO 引擎工具链的 MethodChannel 封装。
 ///
@@ -379,8 +380,19 @@ class ApkToolchainService {
   /// 文件管理：读写工作目录任意格式文件 / 增删改查 / 压缩解压。
   /// action ∈ {read, write, list, delete, info, zip, unzip, copy, rename, grep, replace, strings}；
   /// write/delete/zip/unzip 写操作需 dryRun→confirm（previewToken 由调用方管理）。
-  static Future<ApkStructuralResult> fileOps(Map<String, Object?> args) {
-    return _invoke('fileOps', args);
+  ///
+  /// M-11：allowedRoots 由这里按当前工作区注入并覆盖调用方同名键——原生
+  /// FileOpsTool 对每个目标做 canonical 围栏校验（符号链接出界同等拒绝），
+  /// 无根 fail-closed。隔离工作区只给隔离根（全局工作台目录在隔离外，与
+  /// IsolatedWorkspaceGate 同口径）；非隔离给 resolutionRoots 多根。
+  static Future<ApkStructuralResult> fileOps(Map<String, Object?> args) async {
+    final roots = ProjectScope.currentIsolated
+        ? <String>[?ProjectScope.currentRoot]
+        : await ApkWorkspaceBindingService.resolutionRoots();
+    return _invoke('fileOps', <String, Object?>{
+      ...args,
+      'allowedRoots': roots,
+    });
   }
 
   /// 工具耗时统计快照（C 批逐域体检与 D4 三指标读数出口）。
