@@ -12,7 +12,6 @@ abstract class JsonBlobStore<T> {
   JsonBlobStore(this._preferences);
 
   final BusinessPreferences _preferences;
-  Future<void> _writeTail = Future<void>.value();
 
   /// Exposed for subclasses that manage additional keys beyond the blob.
   BusinessPreferences get preferences => _preferences;
@@ -52,13 +51,11 @@ abstract class JsonBlobStore<T> {
     );
   }
 
-  /// Runs [operation] after all previously accepted operations drained.
-  Future<R> runExclusive<R>(Future<R> Function() operation) {
-    final result = _writeTail.then((_) => operation());
-    _writeTail = result.then<void>(
-      (_) {},
-      onError: (Object _, StackTrace _) {},
-    );
-    return result;
-  }
+  /// Runs [operation] after all previously accepted operations for this
+  /// storage key drained. The queue lives on [BusinessPreferences] keyed
+  /// by [storageKey], so separate store instances over the same
+  /// preferences serialize against each other (B5); nested calls for the
+  /// same key are reentrant.
+  Future<R> runExclusive<R>(Future<R> Function() operation) =>
+      _preferences.runExclusiveForKey(storageKey, operation);
 }

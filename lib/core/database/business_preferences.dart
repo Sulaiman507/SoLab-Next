@@ -27,6 +27,22 @@ final class BusinessPreferences {
   _syntheticIdentities = {};
   Future<void>? _loadFuture;
   Future<void> _writeTail = Future<void>.value();
+
+  /// Per-key read-modify-write queues (B5). Two store instances over the
+  /// same preferences (e.g. the two MemoryRepository instances in main)
+  /// must serialize against each other, not just within one instance:
+  /// [_serialize] only orders the final writes, so a stale snapshot read
+  /// before another writer committed would still overwrite its rows.
+  final Map<String, Future<void>> _exclusiveTails = {};
+  final Map<String, Object> _exclusiveZoneKeys = {};
+
+  /// Decoded entity payloads for row-level memory writes, plus the kinds
+  /// whose runtime blob string is stale until next read. Re-encoding the
+  /// whole blob on every single-row upsert made the row path O(table
+  /// bytes); the blob is now materialized lazily by [getString]/[get].
+  final Map<BusinessEntityKind, List<Map<String, dynamic>>>
+  _entityPayloadCache = {};
+  final Set<BusinessEntityKind> _dirtyEntityBlobs = {};
   bool _isLoaded = false;
   bool _writesBlockedForRestore = false;
 
@@ -73,7 +89,53 @@ final class BusinessPreferences {
   /// so the serialized queue reaches SQLite before the process exits.
   Future<void> flushPendingWrites() => _writeTail;
 
-  Object? get(String key) => _copyForRead(_values[key]);
+  Object? get(String key) {
+    _materializeEntityBlob(key);
+    return _copyForRead(_values[key]);
+  }
+
+  /// Runs [operation] serialized against every other exclusive operation
+  /// for [key] on this preferences instance, across store instances.
+  /// Reentrant for the same key: nested calls from inside [operation]
+  /// (bulk writers calling row writers) run directly instead of
+  /// deadlocking on their own queue slot.
+  Future<R> runExclusiveForKey<R>(String key, Future<R> Function() operation) {
+    final zoneKey = _exclusiveZoneKeys.putIfAbsent(key, Object.new);
+    final inherited = Zone.current[zoneKey];
+    // Reentrant only while the enclosing operation is still running: a
+    // mutation spawned unawaited inside the lock but starting after it
+    // released must queue like any other writer, not inherit the slot.
+    if (inherited is _ExclusiveToken && inherited.active) {
+      return operation();
+    }
+    final tail = _exclusiveTails[key] ?? Future<void>.value();
+    final result = tail.then((_) {
+      final token = _ExclusiveToken();
+      return runZoned(
+        operation,
+        zoneValues: {zoneKey: token},
+      ).whenComplete(() => token.active = false);
+    });
+    _exclusiveTails[key] = result.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return result;
+  }
+
+  void _materializeEntityBlob(String key) {
+    final kind = _entityKindForKey(key);
+    if (kind == null || kind.sourceKey != key) return;
+    if (!_dirtyEntityBlobs.remove(kind)) return;
+    final items = _entityPayloadCache[kind];
+    if (items != null) _values[key] = jsonEncode(items);
+  }
+
+  void _materializeAllEntityBlobs() {
+    for (final kind in _dirtyEntityBlobs.toList()) {
+      _materializeEntityBlob(kind.sourceKey);
+    }
+  }
 
   bool containsKey(String key) => _values.containsKey(key);
 
@@ -85,7 +147,10 @@ final class BusinessPreferences {
 
   double? getDouble(String key) => _values[key] as double?;
 
-  String? getString(String key) => _values[key] as String?;
+  String? getString(String key) {
+    _materializeEntityBlob(key);
+    return _values[key] as String?;
+  }
 
   List<String>? getStringList(String key) {
     final value = _values[key];
@@ -98,18 +163,55 @@ final class BusinessPreferences {
     return _repository.readMemoryEntriesByType(type);
   }
 
+  Future<BusinessEntityValue?> readMemoryEntryById(String id) async {
+    await load();
+    return _repository.readMemoryEntryById(id);
+  }
+
+  Future<List<BusinessEntityValue>> readMemoryEntriesByIds(
+    List<String> ids,
+  ) async {
+    await load();
+    return _repository.readMemoryEntriesByIds(ids);
+  }
+
+  /// Rows whose payload mentions [id] (reverse relatedIds candidates;
+  /// callers confirm the reference after decoding).
+  Future<List<BusinessEntityValue>> readMemoryEntriesReferencing(
+    String id,
+  ) async {
+    await load();
+    return _repository.readMemoryEntriesReferencing(id);
+  }
+
+  List<Map<String, dynamic>> _memoryPayloadItems() {
+    const kind = BusinessEntityKind.memoryEntry;
+    final cached = _entityPayloadCache[kind];
+    if (cached != null) return cached;
+    final items = _decodeEntityPayloads(_values[kind.sourceKey]);
+    _entityPayloadCache[kind] = items;
+    return items;
+  }
+
+  /// Row-level upsert (B5): one SQLite row, position and sort_order of an
+  /// existing entry preserved, new entries appended. The runtime blob is
+  /// decoded before the DB write so a corrupt blob fails closed instead
+  /// of committing the row and then throwing over a stale view.
   Future<void> upsertMemoryEntry(BusinessEntityValue row) async {
     await load();
     await _serialize(() async {
-      await _repository.upsertEntity(BusinessEntityKind.memoryEntry, row);
-      final key = BusinessEntityKind.memoryEntry.sourceKey;
-      final items = _decodeEntityPayloads(_values[key]);
-      items.removeWhere((item) => item['id'] == row.id);
-      items.insert(
-        0,
-        Map<String, dynamic>.from(jsonDecode(row.payload) as Map),
-      );
-      _values[key] = jsonEncode(items);
+      const kind = BusinessEntityKind.memoryEntry;
+      final next = List<Map<String, dynamic>>.of(_memoryPayloadItems());
+      final decoded = Map<String, dynamic>.from(jsonDecode(row.payload) as Map);
+      final index = next.indexWhere((item) => item['id'] == row.id);
+      if (index == -1) {
+        next.add(decoded);
+      } else {
+        next[index] = decoded;
+      }
+      await _repository.upsertMemoryEntryRow(row);
+      _entityPayloadCache[kind] = next;
+      _dirtyEntityBlobs.add(kind);
     });
   }
 
@@ -117,11 +219,12 @@ final class BusinessPreferences {
     if (id.isEmpty) return;
     await load();
     await _serialize(() async {
-      await _repository.deleteEntity(BusinessEntityKind.memoryEntry, id);
-      final key = BusinessEntityKind.memoryEntry.sourceKey;
-      final items = _decodeEntityPayloads(_values[key])
+      const kind = BusinessEntityKind.memoryEntry;
+      final next = List<Map<String, dynamic>>.of(_memoryPayloadItems())
         ..removeWhere((item) => item['id'] == id);
-      _values[key] = jsonEncode(items);
+      await _repository.deleteEntity(kind, id);
+      _entityPayloadCache[kind] = next;
+      _dirtyEntityBlobs.add(kind);
     });
   }
 
@@ -149,6 +252,7 @@ final class BusinessPreferences {
   Future<bool> remove(String key) async {
     await load();
     return _serialize(() async {
+      _materializeAllEntityBlobs();
       final kind = _entityKindForKey(key);
       if (kind != null) {
         final next = Map<String, Object>.from(_values)..remove(key);
@@ -167,6 +271,7 @@ final class BusinessPreferences {
   Future<bool> _setValue(String key, Object value) async {
     await load();
     return _serialize(() async {
+      _materializeAllEntityBlobs();
       final kind = _entityKindForKey(key);
       if (kind != null) {
         final next = Map<String, Object>.from(_values)..[key] = value;
@@ -219,6 +324,8 @@ final class BusinessPreferences {
   void _applyRuntimeSnapshot(BusinessSnapshot snapshot) {
     final runtime = BusinessSettingsRouter.exportRuntimeSnapshot(snapshot);
     _values = Map<String, Object>.from(runtime);
+    _entityPayloadCache.clear();
+    _dirtyEntityBlobs.clear();
     _syntheticIdentities.clear();
     for (final kind in BusinessEntityKind.values) {
       _rememberSyntheticIdentities(kind, snapshot, runtime[kind.sourceKey]);
@@ -228,6 +335,8 @@ final class BusinessPreferences {
   void _applyRuntimeEntity(BusinessEntityKind kind, BusinessSnapshot routed) {
     final runtime = BusinessSettingsRouter.exportRuntimeSnapshot(routed);
     _values[kind.sourceKey] = runtime[kind.sourceKey]!;
+    _entityPayloadCache.remove(kind);
+    _dirtyEntityBlobs.remove(kind);
     if (kind == BusinessEntityKind.provider) {
       _values[_providersOrderKey] = runtime[_providersOrderKey]!;
     }
@@ -332,4 +441,8 @@ final class BusinessPreferences {
     if (value is List) return List<String>.of(value.cast<String>());
     return value;
   }
+}
+
+class _ExclusiveToken {
+  bool active = true;
 }

@@ -89,6 +89,125 @@ final class BusinessRepository {
     });
   }
 
+  Future<BusinessEntityValue?> readMemoryEntryById(String id) async {
+    if (id.isEmpty) return null;
+    final row = await _database
+        .customSelect(
+          'SELECT id AS entity_id, sort_order, payload '
+          'FROM memory_entry_rows WHERE id = ?;',
+          variables: <Variable<Object>>[Variable<String>(id)],
+          readsFrom: {_database.memoryEntryRows},
+        )
+        .getSingleOrNull();
+    if (row == null) return null;
+    return BusinessEntityValue(
+      id: row.read<String>('entity_id'),
+      sortOrder: row.read<int>('sort_order'),
+      payload: row.read<String>('payload'),
+    );
+  }
+
+  Future<List<BusinessEntityValue>> readMemoryEntriesByIds(
+    List<String> ids,
+  ) async {
+    final unique = ids.where((id) => id.isNotEmpty).toSet().toList();
+    final out = <BusinessEntityValue>[];
+    // Stay well under SQLite's bound-variable limit on old builds.
+    for (var start = 0; start < unique.length; start += 400) {
+      final chunk = unique.sublist(
+        start,
+        start + 400 > unique.length ? unique.length : start + 400,
+      );
+      final placeholders = List.filled(chunk.length, '?').join(',');
+      final rows = await _database
+          .customSelect(
+            'SELECT id AS entity_id, sort_order, payload '
+            'FROM memory_entry_rows WHERE id IN ($placeholders);',
+            variables: [for (final id in chunk) Variable<String>(id)],
+            readsFrom: {_database.memoryEntryRows},
+          )
+          .get();
+      out.addAll(
+        rows.map(
+          (row) => BusinessEntityValue(
+            id: row.read<String>('entity_id'),
+            sortOrder: row.read<int>('sort_order'),
+            payload: row.read<String>('payload'),
+          ),
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// Candidate reverse-reference rows: payload mentions the quoted [id].
+  /// LIKE over payloads runs in SQLite and returns only matches; callers
+  /// decode and confirm relatedIds actually contains [id].
+  Future<List<BusinessEntityValue>> readMemoryEntriesReferencing(
+    String id,
+  ) async {
+    if (id.isEmpty) return const <BusinessEntityValue>[];
+    final escaped = id
+        .replaceAll(r'\', r'\\')
+        .replaceAll('%', r'\%')
+        .replaceAll('_', r'\_');
+    final rows = await _database
+        .customSelect(
+          'SELECT id AS entity_id, sort_order, payload '
+          "FROM memory_entry_rows WHERE payload LIKE ? ESCAPE '\\';",
+          variables: <Variable<Object>>[Variable<String>('%"$escaped"%')],
+          readsFrom: {_database.memoryEntryRows},
+        )
+        .get();
+    return rows
+        .map(
+          (row) => BusinessEntityValue(
+            id: row.read<String>('entity_id'),
+            sortOrder: row.read<int>('sort_order'),
+            payload: row.read<String>('payload'),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  /// Single-row memory upsert preserving the existing sort_order (new
+  /// rows append after the current maximum), so a row-level update does
+  /// not reshuffle readByType/blob ordering the way sort_order=0 did.
+  Future<void> upsertMemoryEntryRow(BusinessEntityValue row) async {
+    _validateRows(BusinessEntityKind.memoryEntry, <BusinessEntityValue>[row]);
+    await _database.transaction(() async {
+      final existing = await _database
+          .customSelect(
+            'SELECT sort_order FROM memory_entry_rows WHERE id = ?;',
+            variables: <Variable<Object>>[Variable<String>(row.id)],
+            readsFrom: {_database.memoryEntryRows},
+          )
+          .getSingleOrNull();
+      final int sortOrder;
+      if (existing != null) {
+        sortOrder = existing.read<int>('sort_order');
+      } else {
+        final maxRow = await _database
+            .customSelect(
+              'SELECT COALESCE(MAX(sort_order), -1) AS max_sort '
+              'FROM memory_entry_rows;',
+              readsFrom: {_database.memoryEntryRows},
+            )
+            .getSingle();
+        sortOrder = maxRow.read<int>('max_sort') + 1;
+      }
+      await _upsertEntity(
+        BusinessEntityKind.memoryEntry,
+        BusinessEntityValue(
+          id: row.id,
+          sortOrder: sortOrder,
+          payload: row.payload,
+        ),
+        updatedAt: DateTime.now().toUtc().microsecondsSinceEpoch,
+      );
+    });
+  }
+
   Future<void> upsertEntity(
     BusinessEntityKind kind,
     BusinessEntityValue row,

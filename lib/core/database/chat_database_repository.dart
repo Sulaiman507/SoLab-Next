@@ -158,6 +158,34 @@ class ChatDatabaseRepository {
   final ChatDatabaseObserver _observer;
   bool _messageSearchFtsReady = false;
 
+  /// B8: malformed tool payloads already logged (site + length + hash),
+  /// so a corrupt row is reported once per process instead of silently
+  /// treated as empty on every read, or spammed on every hydration.
+  final Set<String> _loggedMalformedToolPayloads = <String>{};
+  int _malformedToolPayloadLogCount = 0;
+
+  @visibleForTesting
+  int get malformedToolPayloadLogCount => _malformedToolPayloadLogCount;
+
+  void _logMalformedToolPayload(
+    String site,
+    String payload,
+    String parseError,
+  ) {
+    if (_loggedMalformedToolPayloads.length >= 512) {
+      _loggedMalformedToolPayloads.clear();
+    }
+    final key = '$site:${payload.length}:${payload.hashCode}';
+    if (!_loggedMalformedToolPayloads.add(key)) return;
+    _malformedToolPayloadLogCount++;
+    // Length + category only, never raw content (may carry secrets),
+    // mirroring _hydratePart's MalformedPart logging.
+    debugPrint(
+      'Malformed tool payload: site=$site '
+      'payloadChars=${payload.length} parseError=$parseError',
+    );
+  }
+
   static ChatDatabaseRepository open({
     File? file,
     ChatDatabaseObserver? observer,
@@ -1974,17 +2002,13 @@ class ChatDatabaseRepository {
   });
 
   Future<Conversation?> getConversation(String id) async {
-    return _observer.measure(
-      ChatDatabaseOperation.queryConversation,
-      () async {
-        final row = await (_db.select(
-          _db.conversationRows,
-        )..where((t) => t.id.equals(id))).getSingleOrNull();
-        if (row == null) return null;
-        return _conversationFromRow(row);
-      },
-      resultCount: (conversation) => conversation == null ? 0 : 1,
-    );
+    return _observer.measure(ChatDatabaseOperation.queryConversation, () async {
+      final row = await (_db.select(
+        _db.conversationRows,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (row == null) return null;
+      return _conversationFromRow(row);
+    }, resultCount: (conversation) => conversation == null ? 0 : 1);
   }
 
   Future<int> getMessageCount(String conversationId) async {
@@ -7415,8 +7439,20 @@ class ChatDatabaseRepository {
       final decoded = jsonDecode(part.payloadJson);
       if (decoded is Map) {
         base = Map<String, dynamic>.from(decoded);
+      } else {
+        _logMalformedToolPayload(
+          'merge_tool_payload',
+          part.payloadJson,
+          'not_a_map',
+        );
       }
-    } catch (_) {}
+    } on FormatException catch (error) {
+      _logMalformedToolPayload(
+        'merge_tool_payload',
+        part.payloadJson,
+        messagePartParseErrorCategory(error),
+      );
+    }
     final merged = Map<String, dynamic>.from(base);
     for (final entry in event.entries) {
       if (_isEmptyToolOverlay(entry.value) &&
@@ -7469,9 +7505,27 @@ class ChatDatabaseRepository {
       try {
         final decoded = jsonDecode(raw);
         if (decoded is Map) return Map<String, dynamic>.from(decoded);
-      } catch (_) {}
+        if (_looksLikeJson(raw)) {
+          _logMalformedToolPayload('string_keyed_map', raw, 'not_a_map');
+        }
+      } on FormatException catch (error) {
+        // Plain-text content legitimately is not JSON; only JSON-looking
+        // strings that fail to parse are malformed payloads worth logging.
+        if (_looksLikeJson(raw)) {
+          _logMalformedToolPayload(
+            'string_keyed_map',
+            raw,
+            messagePartParseErrorCategory(error),
+          );
+        }
+      }
     }
     return null;
+  }
+
+  static bool _looksLikeJson(String raw) {
+    final trimmed = raw.trimLeft();
+    return trimmed.startsWith('{') || trimmed.startsWith('[');
   }
 
   String? _toolCallPartId(ToolCallPart part) {
@@ -7481,7 +7535,18 @@ class ChatDatabaseRepository {
         final id = (decoded['id'] ?? '').toString();
         return id.isEmpty ? null : id;
       }
-    } catch (_) {}
+      _logMalformedToolPayload(
+        'tool_call_part_id',
+        part.payloadJson,
+        'not_a_map',
+      );
+    } on FormatException catch (error) {
+      _logMalformedToolPayload(
+        'tool_call_part_id',
+        part.payloadJson,
+        messagePartParseErrorCategory(error),
+      );
+    }
     return null;
   }
 
@@ -7638,24 +7703,125 @@ class ChatDatabaseRepository {
 
   // —— Memory system V1 read path (§13.3) ——
 
-  /// Read one consistent set of inputs for prompt injection and usage caching.
+  /// Generous safety cap for the per-generation memory snapshot (B6):
+  /// bounds payload decode + relevance scoring when a memory table grows
+  /// without limit, while staying far above the per-type injection
+  /// maxItems so normal tables are unaffected.
+  static const int memorySnapshotSafetyCap = 3000;
+
+  /// Read one consistent set of inputs for prompt injection and usage
+  /// caching.
   ///
-  /// [applyProjectScope] false = 不在这里按环境态项目过滤，交给调用方按**显式
-  /// 项目**过滤（[readMemorySnapshot] 走这条：否则环境态已经先把别的项目的条目
-  /// 丢掉，显式项目再也拿不回来——用量锚定的 hash 会因此漂）。
-  Future<({List<UserProfileField> profile, List<MemoryEntry> memories})>
+  /// [projectVisibility] is the caller's explicitly resolved workspace
+  /// (project id + isolated flag): visibility is enforced in SQL, so
+  /// other projects' rows never leave SQLite, and [safetyCap] then keeps
+  /// the newest-updated visible rows instead of letting older rows from
+  /// other projects crowd out the current one. [totalsByType] is counted
+  /// in SQL over the full visible set, so summary totals stay truthful
+  /// even when the cap trims the returned entries.
+  Future<
+    ({
+      List<UserProfileField> profile,
+      List<MemoryEntry> memories,
+      Map<MemoryType, int> totalsByType,
+    })
+  >
   readMemorySnapshotData({
     required String assistantId,
-    bool applyProjectScope = true,
+    required ({String? projectId, bool? isolated}) projectVisibility,
+    int safetyCap = memorySnapshotSafetyCap,
   }) => _db.transaction(
     () async => (
       profile: await readProfileFields(),
       memories: await queryVisibleMemories(
         assistantId: assistantId,
-        applyProjectScope: applyProjectScope,
+        applyProjectScope: false,
+        projectVisibility: projectVisibility,
+        safetyCap: safetyCap,
+      ),
+      totalsByType: await _countVisibleMemoriesByType(
+        assistantId: assistantId,
+        projectVisibility: projectVisibility,
       ),
     ),
   );
+
+  Future<Map<MemoryType, int>> _countVisibleMemoriesByType({
+    required String? assistantId,
+    required ({String? projectId, bool? isolated}) projectVisibility,
+  }) async {
+    final project = _memoryProjectVisibilitySql(
+      projectVisibility.projectId,
+      isolated: projectVisibility.isolated ?? false,
+    );
+    final rows = await _db
+        .customSelect(
+          'SELECT type, COUNT(*) AS count FROM memory_entry_rows '
+          "WHERE status = 'active' AND ${_memoryVisibilitySql(assistantId)} "
+          'AND ${project.sql} '
+          'GROUP BY type;',
+          variables: [
+            ..._memoryVisibilityVariables(assistantId),
+            ...project.variables,
+          ],
+          readsFrom: {_db.memoryEntryRows},
+        )
+        .get();
+    final result = <MemoryType, int>{
+      for (final type in MemoryType.values) type: 0,
+    };
+    for (final row in rows) {
+      final type = MemoryEntry.typeFromString(row.read<String>('type'));
+      result[type] = row.read<int>('count');
+    }
+    return result;
+  }
+
+  /// SQL mirror of [MemoryEntry.visibleInProject] over the payload's
+  /// extraJson tags. Non-text tag values pass through to the Dart filter
+  /// (which remains the authority) instead of being decided in SQL.
+  ({String sql, List<Variable<Object>> variables}) _memoryProjectVisibilitySql(
+    String? projectId, {
+    required bool isolated,
+  }) {
+    const scopedTypes = "'identity','workflow','voice','instruction'";
+    const apkTypes = "'apk_patch','apk_note','apk_failure'";
+    const projectTag = "json_extract(payload, '\$.extraJson.projectId')";
+    const workspaceTag = "json_extract(payload, '\$.extraJson.workspaceId')";
+    final current = projectId?.trim() ?? '';
+    if (isolated) {
+      if (current.isEmpty) {
+        return (sql: '1 = 0', variables: const <Variable<Object>>[]);
+      }
+      return (
+        sql:
+            '((type IN ($scopedTypes) AND '
+            "(typeof($projectTag) NOT IN ('text','null') OR "
+            'trim(CAST($projectTag AS TEXT)) = ?)) OR '
+            '(type IN ($apkTypes) AND '
+            "(typeof($workspaceTag) NOT IN ('text','null') OR "
+            'trim(CAST($workspaceTag AS TEXT)) = ?)))',
+        variables: [Variable<String>(current), Variable<String>(current)],
+      );
+    }
+    if (current.isEmpty) {
+      return (
+        sql:
+            '(type IN ($apkTypes) OR '
+            "(typeof($projectTag) NOT IN ('text','null') OR "
+            "$projectTag IS NULL OR trim(CAST($projectTag AS TEXT)) = ''))",
+        variables: const <Variable<Object>>[],
+      );
+    }
+    return (
+      sql:
+          '(type IN ($apkTypes) OR '
+          "(typeof($projectTag) NOT IN ('text','null') OR "
+          "$projectTag IS NULL OR trim(CAST($projectTag AS TEXT)) = '' OR "
+          'trim(CAST($projectTag AS TEXT)) = ?))',
+      variables: [Variable<String>(current)],
+    );
+  }
 
   /// Visible memories for [assistantId]: `status='active'` (unless
   /// [includeArchived]) and `(scope='global' OR (scope='assistant' AND
@@ -7663,14 +7829,23 @@ class ChatDatabaseRepository {
   /// are visible. Ordered for in-block injection (§7.2):
   /// `scope_rank ASC, entry_created_at ASC, id ASC` (global before assistant).
   ///
-  /// [applyProjectScope] false = 不做项目（工作区）过滤，由调用方用显式项目
-  /// 过滤（见 [readMemorySnapshotData]）。
+  /// Project visibility: [projectVisibility] (explicit workspace) wins;
+  /// otherwise [applyProjectScope] uses the ambient project. Either way
+  /// the filter runs in SQL and again in Dart as the authority, so other
+  /// projects' rows are not decoded just to be dropped.
+  ///
+  /// [limit] keeps its legacy oldest-first semantics. [safetyCap] is the
+  /// bounded-snapshot path: it selects the newest-updated [safetyCap]
+  /// visible rows first, then returns them in canonical order, so a cap
+  /// can never keep only the oldest entries or another project's rows.
   Future<List<MemoryEntry>> queryVisibleMemories({
     required String? assistantId,
     MemoryType? type,
     bool includeArchived = false,
     int? limit,
+    int? safetyCap,
     bool applyProjectScope = true,
+    ({String? projectId, bool? isolated})? projectVisibility,
   }) async {
     final clauses = <String>[_memoryVisibilitySql(assistantId)];
     final variables = <Variable<Object>>[
@@ -7683,17 +7858,47 @@ class ChatDatabaseRepository {
       clauses.add('type = ?');
       variables.add(Variable<String>(MemoryEntry.typeToString(type)));
     }
-    final limitSql = limit == null ? '' : ' LIMIT ?';
-    if (limit != null) {
-      variables.add(Variable<int>(limit));
+    final effectiveVisibility =
+        projectVisibility ??
+        (applyProjectScope
+            ? (
+                projectId: ProjectScope.currentId,
+                isolated: ProjectScope.currentIsolated,
+              )
+            : null);
+    if (effectiveVisibility != null) {
+      final project = _memoryProjectVisibilitySql(
+        effectiveVisibility.projectId,
+        isolated: effectiveVisibility.isolated ?? false,
+      );
+      clauses.add(project.sql);
+      variables.addAll(project.variables);
+    }
+    const scopeRank = "CASE WHEN scope = 'global' THEN 0 ELSE 1 END";
+    final String sql;
+    if (safetyCap != null && limit == null) {
+      sql =
+          'SELECT payload FROM ('
+          'SELECT payload, scope, entry_created_at, id, entry_updated_at '
+          'FROM memory_entry_rows WHERE ${clauses.join(' AND ')} '
+          'ORDER BY entry_updated_at DESC, entry_created_at DESC, id ASC '
+          'LIMIT ?'
+          ') ORDER BY $scopeRank ASC, entry_created_at ASC, id ASC;';
+      variables.add(Variable<int>(safetyCap));
+    } else {
+      final limitSql = limit == null ? '' : ' LIMIT ?';
+      if (limit != null) {
+        variables.add(Variable<int>(limit));
+      }
+      sql =
+          'SELECT payload FROM memory_entry_rows '
+          'WHERE ${clauses.join(' AND ')} '
+          'ORDER BY $scopeRank ASC, entry_created_at ASC, id ASC'
+          '$limitSql;';
     }
     final rows = await _db
         .customSelect(
-          'SELECT payload FROM memory_entry_rows '
-          'WHERE ${clauses.join(' AND ')} '
-          'ORDER BY CASE WHEN scope = \'global\' THEN 0 ELSE 1 END ASC, '
-          'entry_created_at ASC, id ASC'
-          '$limitSql;',
+          sql,
           variables: variables,
           readsFrom: {_db.memoryEntryRows},
         )
@@ -7703,7 +7908,15 @@ class ChatDatabaseRepository {
       assistantId: assistantId,
       dropInvisibleRelated: true,
     );
-    return applyProjectScope ? _applyProjectScope(entries) : entries;
+    if (effectiveVisibility == null) return entries;
+    return <MemoryEntry>[
+      for (final entry in entries)
+        if (entry.visibleInProject(
+          effectiveVisibility.projectId,
+          isolated: effectiveVisibility.isolated,
+        ))
+          entry,
+    ];
   }
 
   /// 项目（工作区）隔离（用户 2026-10-03）：只保留在当前项目可见的记忆。
@@ -7959,9 +8172,14 @@ class ChatDatabaseRepository {
   }
 
   /// All memory entries across every assistant (global management UI §14.4).
+  /// Unbounded by default: the management UI must not silently hide
+  /// entries. Callers that only need a page pass [limit]/[offset]
+  /// (ordered entry_updated_at DESC, id ASC).
   Future<List<MemoryEntry>> queryAllMemories({
     bool includeArchived = false,
     MemoryType? type,
+    int? limit,
+    int offset = 0,
   }) async {
     final clauses = <String>[];
     final variables = <Variable<Object>>[];
@@ -7973,11 +8191,16 @@ class ChatDatabaseRepository {
       variables.add(Variable<String>(MemoryEntry.typeToString(type)));
     }
     final where = clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')} ';
+    final pageSql = limit == null ? '' : ' LIMIT ? OFFSET ?';
+    if (limit != null) {
+      variables.add(Variable<int>(limit));
+      variables.add(Variable<int>(offset));
+    }
     final rows = await _db
         .customSelect(
           'SELECT payload FROM memory_entry_rows '
           '$where'
-          'ORDER BY entry_updated_at DESC, id ASC;',
+          'ORDER BY entry_updated_at DESC, id ASC$pageSql;',
           variables: variables,
           readsFrom: {_db.memoryEntryRows},
         )
