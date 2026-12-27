@@ -192,38 +192,224 @@ object ApkArchiveTool {
         }
     }
 
+    // M-01 (Stage 4 batch 3): certificates must never silently report []
+    // for an APK that carries v1 signature files. The META-INF v1 files
+    // are enumerated in the same zip pass as the manifest proxy scan and
+    // always returned; when v1 did not verify, v1Conflict plus the
+    // apksig issues say why, and certificatesUnreliable marks the empty
+    // or unverified certificate list as "not evidence of unsigned".
+    // Deliberately NOT done (step 2, needs on-device proof first):
+    // extracting unverified certificates from the PKCS#7 block in
+    // META-INF/*.RSA. CertificateFactory PKCS#7 support differs between
+    // the JVM test runtime and Android Conscrypt, and a planted
+    // META-INF file could claim any identity, so no unverified
+    // certificate may ever feed selfSignedByToolchain or
+    // processedArtifact. Identity below uses signerCertificates only
+    // when apksig verified the APK overall.
     private fun certificates(apk: File): JSONObject = runCatching {
-        val result = ApkVerifier.Builder(apk).build().verify()
+        var proxyInjected = false
+        val v1Files = mutableListOf<String>()
+        ApkZipCache.shared.withZip(apk) { zip ->
+            zip.entries().asSequence().filterNot { it.isDirectory }.forEach { entry ->
+                if (isV1SignatureFile(entry.name)) v1Files.add(entry.name)
+                if (entry.name == "AndroidManifest.xml") {
+                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                    proxyInjected = manifestContainsProxy(bytes)
+                }
+            }
+        }
+        v1Files.sort()
+        // verify() throws on a missing/malformed binary manifest instead
+        // of returning a failed Result. That must not discard the zip
+        // evidence above, so the failure is reported in-band
+        // (verificationError) with verified=false, not as a tool error.
+        var verificationError: String? = null
+        val result = runCatching {
+            ApkVerifier.Builder(apk).build().verify()
+        }.getOrElse { error ->
+            if (error is java.util.concurrent.CancellationException) throw error
+            verificationError = "${error.javaClass.simpleName}: ${error.message ?: "验签未能完成"}"
+            null
+        }
         val certificates = JSONArray()
-        result.signerCertificates.forEach { certificates.put(certificateJson(it)) }
+        result?.signerCertificates?.forEach { certificates.put(certificateJson(it)) }
+        val verified = result?.isVerified == true
+        val verifiedUsingV1 = result?.isVerifiedUsingV1Scheme == true
         // 已处理产物身份检测：内置证书指纹命中 = 本工具链 apk_sign 的产物，
         // 不是第三方原包；manifest 含签名代理类 = 已做过 signature_bypass 注入。
-        val selfSigned = result.signerCertificates.any {
+        // 指纹只认验签通过的证书：未验证证书（v1 文件在场但验签失败、或
+        // 验签根本没跑成）绝不参与身份判定。
+        val selfSigned = result?.takeIf { verified }?.signerCertificates?.any {
             isBuiltinCert(fingerprint(it, "SHA-256"))
-        }
-        val proxyInjected = ApkZipCache.shared.withZip(apk) { zip ->
-            val entry = zip.entries().asSequence()
-                .firstOrNull { it.name == "AndroidManifest.xml" }
-            entry ?: return@withZip false
-            val bytes = zip.getInputStream(entry).use { it.readBytes() }
-            manifestContainsProxy(bytes)
-        }
-        ok(
-            JSONObject()
-                .put("tool", "apk_archive")
-                .put("action", "certificates")
-                .put("path", apk.absolutePath)
-                .put("verified", result.isVerified)
-                .put("verifiedUsingV1", result.isVerifiedUsingV1Scheme)
-                .put("verifiedUsingV2", result.isVerifiedUsingV2Scheme)
-                .put("verifiedUsingV3", result.isVerifiedUsingV3Scheme)
-                .put("selfSignedByToolchain", selfSigned)
-                .put("signatureProxyInjected", proxyInjected)
-                .put("processedArtifact", selfSigned || proxyInjected)
-                .put("certificates", certificates),
+        } == true
+        val unreliable = certificatesUnreliable(
+            certificateCount = certificates.length(),
+            v1SignatureFileCount = v1Files.size,
+            verified = verified,
         )
+        val issues = if (result != null) {
+            verificationIssues(result)
+        } else {
+            listOfNotNull(verificationError)
+        }
+        val payload = JSONObject()
+            .put("tool", "apk_archive")
+            .put("action", "certificates")
+            .put("path", apk.absolutePath)
+            .put("verified", verified)
+            .put("verifiedUsingV1", verifiedUsingV1)
+            .put("verifiedUsingV2", result?.isVerifiedUsingV2Scheme == true)
+            .put("verifiedUsingV3", result?.isVerifiedUsingV3Scheme == true)
+            .put("selfSignedByToolchain", selfSigned)
+            .put("signatureProxyInjected", proxyInjected)
+            .put("processedArtifact", selfSigned || proxyInjected)
+            .put("certificates", certificates)
+            .put("v1SignatureFiles", JSONArray(v1Files.take(MAX_V1_SIGNATURE_FILES_LISTED)))
+            .put("v1SignatureFilesTotal", v1Files.size)
+            .put("verificationIssues", JSONArray(issues))
+            .put("certificatesUnreliable", unreliable)
+        if (verificationError != null) {
+            payload.put("verificationError", verificationError)
+        }
+        if (result == null && v1Files.isNotEmpty() ||
+            result != null && hasV1Conflict(result, v1Files.size)
+        ) {
+            payload.put(
+                "v1Conflict",
+                v1ConflictMessage(
+                    listedFiles = v1Files.take(MAX_V1_SIGNATURE_FILES_LISTED),
+                    totalFiles = v1Files.size,
+                    v1Issues = result?.let { v1IssueDetails(it) } ?: emptyList(),
+                    verificationError = verificationError,
+                ),
+            )
+        }
+        if (unreliable) {
+            payload.put(
+                "certificatesNote",
+                "certificates 为空或未经验证不等于未签名：META-INF 存在 v1 签名文件" +
+                    "但 apksig 未能验证其证书（见 v1Conflict/verificationIssues）。" +
+                    "未验证证书不参与 selfSignedByToolchain/processedArtifact 身份判定，" +
+                    "本工具也不提取 PKCS#7 未验证证书冒充签名者。",
+            )
+        }
+        ok(payload)
     }.getOrElse { error ->
+        if (error is java.util.concurrent.CancellationException) throw error
         err("CERTIFICATE_READ_FAILED", error.message ?: "无法读取 APK 签名证书")
+    }
+
+    private const val MAX_V1_SIGNATURE_FILES_LISTED = 32
+
+    // Same META-INF rule as ApkAnalyzer: JAR signature files plus the
+    // manifest. Extension match is case-insensitive, the manifest name
+    // is exact, matching what apksig itself looks for.
+    internal fun isV1SignatureFile(name: String): Boolean {
+        if (name == "META-INF/MANIFEST.MF") return true
+        if (!name.startsWith("META-INF/")) return false
+        return name.endsWith(".RSA", ignoreCase = true) ||
+            name.endsWith(".DSA", ignoreCase = true) ||
+            name.endsWith(".EC", ignoreCase = true) ||
+            name.endsWith(".SF", ignoreCase = true)
+    }
+
+    // Empty certificates with v1 files present, or certificates from a
+    // failed verification, must not be read as "unsigned / original".
+    internal fun certificatesUnreliable(
+        certificateCount: Int,
+        v1SignatureFileCount: Int,
+        verified: Boolean,
+    ): Boolean =
+        (certificateCount == 0 && v1SignatureFileCount > 0) ||
+            (certificateCount > 0 && !verified)
+
+    internal fun v1ConflictMessage(
+        listedFiles: List<String>,
+        totalFiles: Int,
+        v1Issues: List<String>,
+        verificationError: String?,
+    ): String {
+        val filesText = listedFiles.joinToString() +
+            if (totalFiles > listedFiles.size) " 等共 $totalFiles 个" else ""
+        val base = if (verificationError != null) {
+            "META-INF 存在 v1 签名文件（$filesText）但 apksig 验签未能完成" +
+                "（$verificationError），v1 证书未经验证；文件在场不等于 v1 可信，" +
+                "certificates 为空也不等于未签名。需要第三方交叉验证时用 MT 验签。"
+        } else {
+            "META-INF 存在 v1 签名文件（$filesText）但 apksig 判定 " +
+                "v1 未通过（常见于 v1 摘要未覆盖全部条目/后续增改文件）。以 apksig 的 v1=false 为准判断" +
+                "「v1 是否可信」；需要第三方交叉验证时用 MT 验签。"
+        }
+        return base + if (v1Issues.isNotEmpty()) {
+            " 同次验签给出的 v1 具体判定：${v1Issues.joinToString("；")}"
+        } else {
+            ""
+        }
+    }
+
+    // A v1 conflict is v1 files present while v1 did not verify AND
+    // that is actually a failure: overall verification failed, or the
+    // v1 signers (including ignored ones) carry errors. When minSdk
+    // >= 24 apksig ignores v1 by design and reports v1=false with no
+    // errors on a fully verified APK; that is not a conflict and must
+    // not be reported as one on every modern signed APK.
+    internal fun hasV1Conflict(
+        result: ApkVerifier.Result,
+        v1SignatureFileCount: Int,
+    ): Boolean =
+        v1SignatureFileCount > 0 &&
+            !result.isVerifiedUsingV1Scheme &&
+            (!result.isVerified || v1IssueDetails(result).isNotEmpty())
+
+    // v1 failure specifics from the same verification Result (moved here
+    // from SolabChannel so analyze() and certificates share one copy):
+    // v1 signer errors, else overall JAR_SIG errors, deduped, max 5.
+    internal fun v1IssueDetails(
+        result: ApkVerifier.Result,
+    ): List<String> = runCatching {
+        val issues = buildList {
+            addAll(result.v1SchemeSigners.flatMap { it.errors })
+            addAll(result.v1SchemeIgnoredSigners.flatMap { it.errors })
+            if (isEmpty()) {
+                addAll(result.errors.filter { it.issue.name.startsWith("JAR_SIG") })
+            }
+        }
+        issues
+            .map { issue -> formatIssue(issue) }
+            .distinct()
+            .take(5)
+    }.getOrDefault(emptyList())
+
+    // All apksig errors and warnings (overall plus v1 signers, including
+    // ignored v1 signers when v2/v3 passed), prefixed by severity,
+    // deduped, capped so a hostile APK cannot flood the result.
+    internal fun verificationIssues(
+        result: ApkVerifier.Result,
+    ): List<String> = runCatching {
+        val formatted = buildList {
+            result.errors.forEach { add("ERROR: ${formatIssue(it)}") }
+            result.v1SchemeSigners.forEach { signer ->
+                signer.errors.forEach { add("ERROR: ${formatIssue(it)}") }
+            }
+            result.v1SchemeIgnoredSigners.forEach { signer ->
+                signer.errors.forEach { add("ERROR: ${formatIssue(it)}") }
+            }
+            result.warnings.forEach { add("WARNING: ${formatIssue(it)}") }
+            result.v1SchemeSigners.forEach { signer ->
+                signer.warnings.forEach { add("WARNING: ${formatIssue(it)}") }
+            }
+            result.v1SchemeIgnoredSigners.forEach { signer ->
+                signer.warnings.forEach { add("WARNING: ${formatIssue(it)}") }
+            }
+        }
+        formatted.distinct().take(10)
+    }.getOrDefault(emptyList())
+
+    private fun formatIssue(issue: ApkVerifier.IssueWithParams): String {
+        val params = issue.params.joinToString(", ") {
+            it?.toString().orEmpty()
+        }
+        return if (params.isBlank()) issue.issue.name else "${issue.issue.name}[$params]"
     }
 
     /**

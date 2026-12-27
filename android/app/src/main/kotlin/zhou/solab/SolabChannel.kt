@@ -1035,13 +1035,15 @@ class SolabChannel(
                 // 的 apksig（关掉 v2/v3），把条目级失败原因落进 v1ConflictDetail。
                 *listOfNotNull(
                     if (signatureVerification != null &&
-                        !signatureVerification.isVerifiedUsingV1Scheme &&
-                        v1SignatureFiles.isNotEmpty())
+                        ApkArchiveTool.hasV1Conflict(
+                            signatureVerification,
+                            v1SignatureFiles.size,
+                        ))
                         "v1Conflict" to
                             ("META-INF 存在 v1 签名文件（${v1SignatureFiles.joinToString()}）但 apksig 判定 " +
                                 "v1 未通过（常见于 v1 摘要未覆盖全部条目/后续增改文件）。以 apksig 的 v1=false 为准判断" +
                                 "「v1 是否可信」；需要第三方交叉验证时用 MT 验签。" +
-                                (v1IssueDetails(signatureVerification).takeIf { it.isNotEmpty() }?.let { issues ->
+                                (ApkArchiveTool.v1IssueDetails(signatureVerification).takeIf { it.isNotEmpty() }?.let { issues ->
                                     " 同次验签给出的 v1 具体判定：${issues.joinToString("；")}"
                                 } ?: ""))
                     else null,
@@ -2384,36 +2386,6 @@ class SolabChannel(
         val ids = signingBlockIds(apk)
         return listOf(ids.contains(0x7109871aL), ids.contains(0xf05368c0L))
     }
-
-    /**
-     * v1 失败的具体条目/原因（v12 复测 F-19）。
-     *
-     * 场景：META-INF 有 v1 签名文件、但 apksig 整体验签判定 v1 未通过。
-     * 完整验签以 v2/v3 为准通过，v1 的失败原因被「已验证」结论盖住——报告里
-     * 只剩「常见于 v1 摘要未覆盖全部条目/后续增改文件」的推测。这里从**同一次
-     * 验签结果**里取 v1 签名器与整体错误的 Issue（枚举名 + 参数），去重后至多
-     * 5 条，让「为什么 v1=false」有本次包的实际证据（不额外跑第二遍验签）。
-     */
-    private fun v1IssueDetails(
-        result: com.android.apksig.ApkVerifier.Result,
-    ): List<String> = runCatching {
-        val issues = buildList {
-            addAll(result.v1SchemeSigners.flatMap { it.errors })
-            addAll(result.v1SchemeIgnoredSigners.flatMap { it.errors })
-            if (isEmpty()) {
-                addAll(result.errors.filter { it.issue.name.startsWith("JAR_SIG") })
-            }
-        }
-        issues
-            .map { issue ->
-                val params = issue.params.joinToString(", ") {
-                    it?.toString().orEmpty()
-                }
-                if (params.isBlank()) issue.issue.name else "${issue.issue.name}[$params]"
-            }
-            .distinct()
-            .take(5)
-    }.getOrDefault(emptyList())
 
     /**
      * 解析 APK Signing Block 中全部签名块 id。
