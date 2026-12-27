@@ -417,7 +417,13 @@ object SolabJadxTool {
             jadx.load()
             TaskCancel.check()
             val cls = jadx.classes.firstOrNull { it.fullName == className || it.name == className }
-                ?: return err("CLASS_NOT_FOUND", "未找到类: $className", "className", className)
+                ?: return err(
+                    "CLASS_NOT_FOUND", "未找到类: $className", "className", className,
+                    // M-15 证据：jadx 对损坏 dex 可能不抛异常、只加载出
+                    // 0 个类；加载类数随 diagnostics 返回，供逐 dex
+                    // 降级分辨“搜过确无”与“静默加载失败”。码不变。
+                    "loadedClasses" to jadx.classes.size,
+                )
             TaskCancel.check()
             return ok(JSONObject()
                 .put("action", "class")
@@ -576,6 +582,45 @@ object SolabJadxTool {
             ?.forEach { runCatching { it.deleteRecursively() } }
     }
 
+    // M-15：jadx 对截断/垃圾 dex 不抛异常（实测：load 后 0 类、
+    // 照常返回 CLASS_NOT_FOUND），只靠异常计数会把损坏 dex 算成
+    // “已搜索”。提取后先验 dex 头：magic、声明文件大小与实际
+    // 大小一致；头里声明的类数供事后核对 jadx 实际加载数。
+    internal data class DexHeaderInfo(
+        val problem: String?,
+        val classDefs: Int,
+    )
+
+    internal fun dexHeaderInfo(file: File): DexHeaderInfo {
+        val bytes = runCatching {
+            file.inputStream().use { it.readNBytes(112) }
+        }.getOrElse { e ->
+            return DexHeaderInfo("读取失败: ${loadErrorText(e)}", 0)
+        }
+        if (bytes.size < 112) {
+            return DexHeaderInfo("文件过小（${file.length()} 字节）", 0)
+        }
+        val magicOk = bytes[0] == 'd'.code.toByte() &&
+            bytes[1] == 'e'.code.toByte() &&
+            bytes[2] == 'x'.code.toByte() &&
+            bytes[3] == '\n'.code.toByte()
+        if (!magicOk) return DexHeaderInfo("magic 不是 dex", 0)
+        fun u32(offset: Int): Long =
+            (bytes[offset].toLong() and 0xFF) or
+                ((bytes[offset + 1].toLong() and 0xFF) shl 8) or
+                ((bytes[offset + 2].toLong() and 0xFF) shl 16) or
+                ((bytes[offset + 3].toLong() and 0xFF) shl 24)
+        val declaredSize = u32(32)
+        if (declaredSize != file.length()) {
+            return DexHeaderInfo(
+                "声明大小 $declaredSize 与实际 ${file.length()} 不一致" +
+                    "（截断或损坏）",
+                0,
+            )
+        }
+        return DexHeaderInfo(null, u32(96).toInt())
+    }
+
     // 整包 load 失败后的降级路径：逐个提取 classesN.dex 到临时文件，
     // 对每个 dex 单独 load 找目标类（单 dex 负载小，可绕过整包
     // OOM/初始化失败）。M-15：返回三态结果并保留每个 dex 的成败
@@ -608,10 +653,19 @@ object SolabJadxTool {
                     // 每个 dex 前查一次：取消时立即停，不继续下一个 dex。
                     TaskCancel.check()
                     val dexFile = File(dexDir, entry.name)
+                    var declaredClasses = 0
                     val result = runCatching {
                         zip.getInputStream(entry).use { ins ->
                             dexFile.outputStream().use { ins.copyTo(it) }
                         }
+                        val header = dexHeaderInfo(dexFile)
+                        if (header.problem != null) {
+                            throw IllegalStateException(
+                                "dex 头校验失败（${entry.name}）: " +
+                                    header.problem,
+                            )
+                        }
+                        declaredClasses = header.classDefs
                         decompileClass(
                             buildArgs(dexFile, dexDir, appCache),
                             className,
@@ -635,7 +689,22 @@ object SolabJadxTool {
                                     ),
                             )
                         result.optJSONObject("error")?.optString("code") ==
-                            "CLASS_NOT_FOUND" -> searched++
+                            "CLASS_NOT_FOUND" -> {
+                            val loaded = result.optJSONObject("error")
+                                ?.optJSONObject("diagnostics")
+                                ?.optInt("loadedClasses", -1) ?: -1
+                            if (declaredClasses > 0 && loaded == 0) {
+                                noteFailure(
+                                    IllegalStateException(
+                                        "jadx 静默加载失败（${entry.name}）: " +
+                                            "dex 声明 $declaredClasses 个类，" +
+                                            "实际加载 0 个",
+                                    ),
+                                )
+                            } else {
+                                searched++
+                            }
+                        }
                         else -> noteFailure(
                             IllegalStateException(
                                 result.optString("message", "未知 jadx 错误"),

@@ -95,9 +95,11 @@ class JadxStage4Batch2Test {
         return apk
     }
 
-    // A stored entry whose recorded CRC is wrong: extraction must fail
-    // deterministically, whichever layer (zip CRC check or jadx parse
-    // of the truncated dex) reports it first.
+    // A truncated second dex with a corrupted recorded CRC. Measured
+    // in CI: neither ZipFile (stored entry) nor jadx load throws for
+    // this - jadx silently loads 0 classes - so the fallback's dex
+    // header check (declared size vs actual) is what must count it
+    // as failed instead of searched.
     private fun apkWithCorruptSecondDex(): File {
         val valid = validDexBytes()
         val truncated = valid.copyOf(valid.size / 2)
