@@ -85,7 +85,7 @@ class InputBudgetPolicyTest {
     @Test
     fun heapShareCapsBudgetWhenAvailableLooksHuge() {
         // 可用堆看起来很大也不能超 60% 堆上限（防任务间隙快照虚高）。
-        val d = decide(inputMb = 200.0, availableMb = 100000.0, heapMb = 512, multiplier = 1.0)
+        val d = decide(inputMb = 200.0, availableMb = 100000.0, heapLimitMb = 512, multiplier = 1.0)
         assertEquals(512 * InputBudgetPolicy.HEAP_SHARE, d.budgetMb, 0.01)
         assertFalse("200 > 307.2×? 这里 200 ≤ 307.2 应放行", !d.allow)
     }
@@ -96,7 +96,7 @@ class InputBudgetPolicyTest {
         assertNull(decide(inputMb = 0.0).headroomRatio)
         assertNull(decide(inputMb = 10.0, availableMb = 0.0).headroomRatio)
         // 正常情况给得出比例
-        val d = decide(inputMb = 10.0, availableMb = 400.0, heapMb = 512, multiplier = 4.0)
+        val d = decide(inputMb = 10.0, availableMb = 400.0, heapLimitMb = 512, multiplier = 4.0)
         assertTrue(d.headroomRatio != null && d.headroomRatio!! > 0)
     }
 
@@ -173,7 +173,7 @@ class InputBudgetPolicyTest {
         val d = InputBudgetPolicy.decide(
             inputMb = 0.0,
             availableMb = 400.0,
-            heapMb = 512,
+            heapLimitMb = 512,
             multiplier = 12.0,
             basisAvailable = false,
         )
@@ -187,7 +187,7 @@ class InputBudgetPolicyTest {
         val d = InputBudgetPolicy.decide(
             inputMb = 0.0,
             availableMb = 400.0,
-            heapMb = 512,
+            heapLimitMb = 512,
             multiplier = 4.0,
             basisAvailable = true,
         )
