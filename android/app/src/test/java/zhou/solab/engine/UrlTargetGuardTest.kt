@@ -112,6 +112,32 @@ class UrlTargetGuardTest {
     }
 
     @Test
+    fun `https redirect downgrade to http is rejected`() {
+        // M-13：绝对 http Location、换主机、换端口、大写 scheme 都拦。
+        val from = URL("https://93.184.216.34/a.bin")
+        assertNotNull(UrlTargetGuard.redirectDowngradeReason(from, URL(from, "http://93.184.216.34/a.bin")))
+        assertNotNull(UrlTargetGuard.redirectDowngradeReason(from, URL(from, "http://8.8.8.8/a.bin")))
+        assertNotNull(UrlTargetGuard.redirectDowngradeReason(from, URL(from, "HTTP://93.184.216.34:8080/a.bin")))
+        assertNotNull(UrlTargetGuard.redirectDowngradeReason(URL("HTTPS://93.184.216.34/a"), URL("http://93.184.216.34/a")))
+        val reason = UrlTargetGuard.redirectDowngradeReason(from, URL("http://8.8.8.8/x"))
+        assertTrue(reason!!.contains("降级"))
+    }
+
+    @Test
+    fun `non-downgrade redirects pass the downgrade check`() {
+        val https = URL("https://93.184.216.34/a.bin")
+        // https->https、协议相对 Location（继承 https）、相对路径都放行。
+        assertNull(UrlTargetGuard.redirectDowngradeReason(https, URL(https, "https://8.8.8.8/b.bin")))
+        assertNull(UrlTargetGuard.redirectDowngradeReason(https, URL(https, "//8.8.8.8/b.bin")))
+        assertNull(UrlTargetGuard.redirectDowngradeReason(https, URL(https, "/b.bin")))
+        // 初始 http 是调用方显式选择：http->https 升级与 http->http
+        // 不由本判定拒绝（目标网段仍由 rejectReason 逐跳把关）。
+        val http = URL("http://93.184.216.34/a.bin")
+        assertNull(UrlTargetGuard.redirectDowngradeReason(http, URL(http, "https://93.184.216.34/a.bin")))
+        assertNull(UrlTargetGuard.redirectDowngradeReason(http, URL(http, "http://8.8.8.8/b.bin")))
+    }
+
+    @Test
     fun `message names the offending host for diagnostics`() {
         val reason = UrlTargetGuard.rejectReason("127.0.0.1")
         assertNotNull(reason)

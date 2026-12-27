@@ -511,7 +511,15 @@ class WorkflowEngine {
       if (hop >= _maxHttpRedirects) {
         throw StateError('HTTP 重定向超过 $_maxHttpRedirects 次');
       }
-      currentUri = currentUri.resolve(location);
+      final nextUri = currentUri.resolve(location);
+      // M-13：https->http 降级拒绝（在下一跳 DNS 校验之前判定）；
+      // 节点 body/headers 不应在降级后明文发出。
+      final downgrade = UrlTargetGuard.redirectDowngradeReason(
+        currentUri,
+        nextUri,
+      );
+      if (downgrade != null) throw StateError(downgrade);
+      currentUri = nextUri;
       if (status != 307 && status != 308 && currentMethod != 'HEAD') {
         currentMethod = 'GET';
         currentBody = '';

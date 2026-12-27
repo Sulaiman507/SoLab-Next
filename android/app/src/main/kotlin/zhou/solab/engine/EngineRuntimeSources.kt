@@ -165,8 +165,14 @@ internal fun EngineRuntime.openUrl(url: String, outputName: String = "", tempora
         conn.disconnect()
         if (location.isNullOrBlank()) return@guarded err("DOWNLOAD_FAILED", "HTTP $status redirect without a Location header", "url", target.toString())
         if (++redirects > 3) return@guarded err("TOO_MANY_REDIRECTS", "Download redirected more than 3 times", "url", url)
-        target = runCatching { URL(target, location) }.getOrNull()
+        val nextTarget = runCatching { URL(target, location) }.getOrNull()
             ?: return@guarded err("INVALID_ARGUMENT", "redirect target is not a valid URL", "url", location)
+        // M-13 同形：open_url 无 SHA 兜底，https->http 降级后内容可被
+        // 中间人直接替换。降级判定在下一跳 DNS 校验之前。
+        UrlTargetGuard.redirectDowngradeReason(target, nextTarget)?.let { reason ->
+            return@guarded err("HTTPS_DOWNGRADE_BLOCKED", reason, "url", nextTarget.toString(), "redirectFrom" to target.toString())
+        }
+        target = nextTarget
     }
     val status = conn.responseCode
     if (status !in 200..299) return@guarded err("DOWNLOAD_FAILED", "HTTP download failed with status $status", "url", target.toString())

@@ -201,4 +201,62 @@ void main() {
       );
     });
   });
+
+  group('UrlTargetGuard.redirectDowngradeReason (M-13)', () {
+    test('rejects https -> http in every spelling', () {
+      final from = Uri.parse('https://93.184.216.34/a');
+      for (final location in <String>[
+        'http://93.184.216.34/a',
+        'http://8.8.8.8/a',
+        'HTTP://93.184.216.34:8080/a',
+      ]) {
+        final reason = UrlTargetGuard.redirectDowngradeReason(
+          from,
+          from.resolve(location),
+        );
+        expect(reason, isNotNull, reason: location);
+        expect(reason, contains('降级'), reason: location);
+      }
+      expect(
+        UrlTargetGuard.redirectDowngradeReason(
+          Uri.parse('HTTPS://93.184.216.34/a'),
+          Uri.parse('http://93.184.216.34/a'),
+        ),
+        isNotNull,
+      );
+    });
+
+    test('allows https->https, scheme-relative, relative, and upgrades', () {
+      final https = Uri.parse('https://93.184.216.34/a');
+      for (final location in <String>[
+        'https://8.8.8.8/b',
+        '//8.8.8.8/b',
+        '/b',
+        'b',
+      ]) {
+        expect(
+          UrlTargetGuard.redirectDowngradeReason(https, https.resolve(location)),
+          isNull,
+          reason: location,
+        );
+      }
+      final http = Uri.parse('http://93.184.216.34/a');
+      expect(
+        UrlTargetGuard.redirectDowngradeReason(
+          http,
+          http.resolve('https://93.184.216.34/a'),
+        ),
+        isNull,
+      );
+      // Initial http is the caller's explicit choice; target range is
+      // still judged per hop by assertPublicHttpTarget.
+      expect(
+        UrlTargetGuard.redirectDowngradeReason(
+          http,
+          http.resolve('http://8.8.8.8/b'),
+        ),
+        isNull,
+      );
+    });
+  });
 }

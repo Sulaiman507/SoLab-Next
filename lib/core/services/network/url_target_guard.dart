@@ -6,7 +6,20 @@ import 'dart:io';
 /// `UrlTargetGuard`: only http/https, blocked hostnames/suffixes, and every
 /// resolved address must be public — including IPv4 embedded in IPv6
 /// (mapped / 6to4 / NAT64) and IPv4-compatible forms. Redirects must
-/// re-validate each hop through [assertPublicHttpTarget].
+/// re-validate each hop through [assertPublicHttpTarget] and must not
+/// downgrade https to http ([redirectDowngradeReason]).
+///
+/// M-12 residual risk (DNS rebinding TOCTOU, NOT closed): this guard
+/// resolves the host and checks every address, then the HTTP client
+/// resolves the same name again when connecting. An attacker-controlled
+/// name with TTL=0 can answer public for the check and private for the
+/// connection, and the request still reaches the internal service. IP
+/// pinning (connect to the validated address with manual SNI and
+/// hostname verification) is the only full fix; it bypasses system
+/// proxies and connection handling and is too easy to break HTTPS with
+/// untested, so the risk is documented instead of papered over. A
+/// post-connect re-check would not close the window either: the request
+/// has already been sent. IP-literal URLs have no such window.
 class UrlTargetGuard {
   UrlTargetGuard._();
 
@@ -66,6 +79,21 @@ class UrlTargetGuard {
         );
       }
     }
+  }
+
+  /// M-13: reason to refuse following a redirect from [from] to [to], or
+  /// null to allow it. Only https -> http is refused: after that hop the
+  /// transport encryption and server identity check are gone, and any
+  /// headers/body the caller attached would travel in cleartext. An
+  /// initial http URL is the caller's explicit choice and is not judged
+  /// here. Callers must check this before resolving [to] so a downgrade
+  /// target is not even DNS-queried.
+  static String? redirectDowngradeReason(Uri from, Uri to) {
+    // Uri.parse normalizes the scheme to lowercase, so HTTPS cannot slip by.
+    if (from.scheme == 'https' && to.scheme == 'http') {
+      return '禁止 https 重定向降级到 http：$from -> $to';
+    }
+    return null;
   }
 
   /// Public-reachability check (same rules as Kotlin UrlTargetGuard):

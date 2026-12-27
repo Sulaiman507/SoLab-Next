@@ -18,6 +18,21 @@ import java.net.URL
  *
  * 重定向必须逐跳复用本守卫：302 跳到内网是这类接口最常见的绕过手法。
  */
+// M-12 残余风险（DNS rebinding TOCTOU，未关闭，如实记录）：
+// 本守卫用 InetAddress.getAllByName 解析并判定，之后 HttpURLConnection
+// 连接时**再次独立解析**同一主机名。攻击者控制的域名可用 TTL=0 让两次
+// 解析给出不同答案：校验时全是公网地址，连接时变成内网地址，请求仍会
+// 打到内网服务。本守卫**不**声称防住这种重绑定。
+// 为什么不做 IP 固定（pinning）：把连接钉到已校验 IP 需要自备
+// SSLSocketFactory（按 IP 建连 + 手工 SNI + 按主机名验证书），并绕过
+// 系统代理、Happy Eyeballs 与连接复用；Android/Conscrypt 下无设备实测
+// 极易把正常 HTTPS 下载打坏。连接后复查 DNS 也关不掉窗口：请求已经
+// 发出，复查只能决定是否消费响应，挡不住 SSRF 请求本身。故当前取舍是
+// 文档化残余风险，而非假装已修复。缓解边界要说清：asset_download 的
+// 强制 SHA-256 只能限制内容替换（下到的东西换不掉），限制不了请求打到
+// 内网这一 SSRF 本身；open_url 连 SHA 都没有。IP 字面量 URL 无此窗口
+// （无 DNS 可重绑定）。若将来 asset_download 开始接受不可信来源的 URL，
+// 应重新评估 IP 固定并在真机上验证 HTTPS 全链路。
 internal object UrlTargetGuard {
     private val blockedHosts = setOf(
         "localhost",
@@ -29,6 +44,22 @@ internal object UrlTargetGuard {
         "instance-data",
     )
     private val blockedSuffixes = listOf(".localhost", ".local", ".internal", ".home.arpa")
+
+    // M-13：https 重定向到 http 是降级——传输加密与服务端身份校验在
+    // 这一跳之后全部消失，中间人可读可改后续内容（asset_download 有
+    // SHA 兜底内容替换，但下载本身已暴露且可被劫持/阻断；open_url 无
+    // SHA，内容可直接替换）。逐跳跟随重定向的调用方必须在跟随前过
+    // 本判定，且要在目标 DNS 校验之前（降级目标连解析都不该发生）。
+    // 初始 URL 本身是 http 不在此列：那是调用方显式选择，由各工具
+    // 自己的约束决定（asset_download 靠强制 SHA）。
+    // 返回 null 表示放行；否则返回拒绝原因。
+    fun redirectDowngradeReason(from: URL, to: URL): String? {
+        // java.net.URL 已把 protocol 归一为小写，大写 HTTPS 绕不过。
+        if (from.protocol == "https" && to.protocol == "http") {
+            return "禁止 https 重定向降级到 http：$from -> $to"
+        }
+        return null
+    }
 
     /** 返回 null 表示放行；否则返回拒绝原因（中文，直接进工具错误消息）。 */
     fun rejectReason(url: URL): String? = rejectReason(url.host)

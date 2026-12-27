@@ -19,6 +19,11 @@ import java.security.MessageDigest
  *  - 下载必须提供非空 SHA-256 并校验通过（期望值不匹配即删除并报错），
  *    原子落盘；空 SHA 直接拒绝，不再跳过校验。
  */
+// M-13/M-12（阶段 5 批次 4）：重定向 https->http 降级直接拒绝
+// （UrlTargetGuard.redirectDowngradeReason，在目标 DNS 校验之前判定）。
+// DNS rebinding TOCTOU 仍是残余风险，见 UrlTargetGuard 头部说明：
+// 强制 SHA-256 限制的是内容替换，不是 SSRF 请求本身——不要把
+// “有 SHA”读成“重绑定无害”。
 object AssetDownloader {
 
     private const val MAX_DOWNLOAD_BYTES = 128L * 1024 * 1024
@@ -132,6 +137,21 @@ object AssetDownloader {
                             currentUrl,
                             "location" to loc,
                         )
+                    // M-13：先判降级再做 DNS 校验——降级目标连解析都不该
+                    // 发生（解析本身就是对攻击者域名的请求）。
+                    val downgradeErr = zhou.solab.engine.UrlTargetGuard
+                        .redirectDowngradeReason(URL(currentUrl), URL(next))
+                    if (downgradeErr != null) {
+                        return err(
+                            "HTTPS_DOWNGRADE_BLOCKED",
+                            downgradeErr,
+                            "url",
+                            next,
+                            "redirectFrom" to currentUrl,
+                            "hint" to "服务器把 https 重定向到了 http，已拒绝跟随。" +
+                                "请改用 https 直链；确需 http 时由调用方显式以 http URL 发起（SHA 校验仍强制）。",
+                        )
+                    }
                     val revalidateErr = validateUrl(next)
                     if (revalidateErr != null) {
                         return err(
