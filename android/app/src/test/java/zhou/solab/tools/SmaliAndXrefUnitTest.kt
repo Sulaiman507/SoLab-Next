@@ -7,6 +7,9 @@ import zhou.solab.engine.blutterMembershipGoal
 import zhou.solab.engine.blutterPrimaryKeywords
 import zhou.solab.engine.blutterIntentDomain
 import android.content.ContextWrapper
+import com.android.tools.smali.dexlib2.Opcode as SmaliOpcode
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c as SmaliInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference as SmaliMethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,6 +45,48 @@ class SmaliAndXrefUnitTest {
     @Test
     fun accessModifiers_emptyForZero() {
         assertEquals("", SmaliReadTool.accessModifiers(0))
+    }
+
+    // M-19: FiveRegister (35c) registers print in argument order
+    // C, D, E, F, G. The old formatter built the array G-first, so a
+    // 3-register invoke read v3, v2, v1 instead of v1, v2, v3.
+    @Test
+    fun formatInsn_fiveRegisterOrderIsArgumentOrder() {
+        val ref = SmaliMethodReference(
+            "Landroid/view/Window;",
+            "setFlags",
+            listOf("I", "I"),
+            "V",
+        )
+        val three = SmaliInstruction35c(
+            SmaliOpcode.INVOKE_VIRTUAL,
+            3, 1, 2, 3, 0, 0,
+            ref,
+        )
+        val threeText = SmaliReadTool.formatInsn(three, 0)
+        assertTrue(threeText, threeText.contains("v1, v2, v3"))
+        assertFalse(threeText, threeText.contains("v3, v2, v1"))
+
+        val five = SmaliInstruction35c(
+            SmaliOpcode.INVOKE_VIRTUAL,
+            5, 1, 2, 3, 4, 5,
+            SmaliMethodReference("Lx/A;", "go", listOf("I", "I", "I", "I"), "V"),
+        )
+        val fiveText = SmaliReadTool.formatInsn(five, 0)
+        assertTrue(fiveText, fiveText.contains("v1, v2, v3, v4, v5"))
+
+        val one = SmaliInstruction35c(
+            SmaliOpcode.INVOKE_STATIC,
+            1, 7, 0, 0, 0, 0,
+            SmaliMethodReference(
+                "Ljava/lang/System;",
+                "loadLibrary",
+                listOf("Ljava/lang/String;"),
+                "V",
+            ),
+        )
+        val oneText = SmaliReadTool.formatInsn(one, 0)
+        assertTrue(oneText, oneText.contains(" v7 "))
     }
 
     @Test

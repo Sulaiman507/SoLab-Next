@@ -29,6 +29,7 @@ import org.jf.dexlib2.immutable.instruction.ImmutableInstruction11n
 import org.jf.dexlib2.immutable.instruction.ImmutableInstruction11x
 import org.jf.dexlib2.immutable.instruction.ImmutableInstruction21c
 import org.jf.dexlib2.immutable.instruction.ImmutableInstruction21ih
+import org.jf.dexlib2.immutable.instruction.ImmutableInstruction21lh
 import org.jf.dexlib2.immutable.instruction.ImmutableInstruction21s
 import org.jf.dexlib2.immutable.instruction.ImmutableInstruction31c
 import org.jf.dexlib2.immutable.instruction.ImmutableInstruction31i
@@ -1050,7 +1051,8 @@ internal object ApkDexPatcher {
             Opcode.CONST_WIDE_16 -> ImmutableInstruction21s(Opcode.CONST_WIDE_16, reg, 0)
             Opcode.CONST_WIDE_32 -> ImmutableInstruction31i(Opcode.CONST_WIDE_32, reg, 0)
             Opcode.CONST_WIDE -> ImmutableInstruction51l(Opcode.CONST_WIDE, reg, 0)
-            Opcode.CONST_WIDE_HIGH16 -> ImmutableInstruction21ih(Opcode.CONST_WIDE_HIGH16, reg, 0)
+            // M-18: wide/high16 is format 21lh; 21ih rejects this opcode outright.
+            Opcode.CONST_WIDE_HIGH16 -> ImmutableInstruction21lh(Opcode.CONST_WIDE_HIGH16, reg, 0L)
             else -> ImmutableInstruction.of(ins)
         }
     }
@@ -1197,8 +1199,11 @@ internal object ApkDexPatcher {
         }
     }
 
-    /** 清除常量中的 FLAG_SECURE 位并按原操作码重新编码（保留其他 flag 位）。 */
-    private fun makeMaskedConst(
+    // 清除常量中的 FLAG_SECURE 位并按原操作码重新编码（保留其他 flag 位）。
+    // internal so the HIGH16 round-trip can be unit-tested directly: the
+    // FLAG_SECURE path itself can never reach the HIGH16 branches (a real
+    // high16 value is a multiple of 65536, so it never carries bit 0x2000).
+    internal fun makeMaskedConst(
         ins: org.jf.dexlib2.iface.instruction.Instruction,
         clearMask: Long,
     ): ImmutableInstruction {
@@ -1208,12 +1213,17 @@ internal object ApkDexPatcher {
             Opcode.CONST_4 -> ImmutableInstruction11n(Opcode.CONST_4, reg, masked.toInt())
             Opcode.CONST_16 -> ImmutableInstruction21s(Opcode.CONST_16, reg, masked.toInt())
             Opcode.CONST -> ImmutableInstruction31i(Opcode.CONST, reg, masked.toInt())
-            // HIGH16 编码的是 value >> 12 的立即数，需先移位
-            Opcode.CONST_HIGH16 -> ImmutableInstruction21ih(Opcode.CONST_HIGH16, reg, (masked ushr 12).toInt())
+            // M-18 semantics pinned by DEX write/read-back test: dexlib2
+            // 21ih/21lh constructors and narrowLiteral/wideLiteral all use
+            // the REAL value (low bits must already be zero; a raw hat
+            // literal is rejected). Pass masked through unshifted. The old
+            // ushr 12 corrupted the value (0x20000000 became 0x20000) or
+            // threw for most inputs.
+            Opcode.CONST_HIGH16 -> ImmutableInstruction21ih(Opcode.CONST_HIGH16, reg, masked.toInt())
             Opcode.CONST_WIDE_16 -> ImmutableInstruction21s(Opcode.CONST_WIDE_16, reg, masked.toInt())
             Opcode.CONST_WIDE_32 -> ImmutableInstruction31i(Opcode.CONST_WIDE_32, reg, masked.toInt())
             Opcode.CONST_WIDE -> ImmutableInstruction51l(Opcode.CONST_WIDE, reg, masked)
-            Opcode.CONST_WIDE_HIGH16 -> ImmutableInstruction21ih(Opcode.CONST_WIDE_HIGH16, reg, (masked ushr 48).toInt())
+            Opcode.CONST_WIDE_HIGH16 -> ImmutableInstruction21lh(Opcode.CONST_WIDE_HIGH16, reg, masked)
             else -> ImmutableInstruction.of(ins)
         }
     }
@@ -1348,9 +1358,15 @@ internal object ApkDexPatcher {
     private fun isLoadLibraryInvoke(ins: Instruction): Boolean {
         if (ins !is Instruction35c && ins !is Instruction3rc) return false
         val opcode = ins.opcode
+        // M-17: include the invoke-xxx/range opcodes. A 3rc instruction
+        // only ever carries a range opcode, so without them a range-form
+        // loadLibrary was never matched at all.
         if (opcode != Opcode.INVOKE_STATIC && opcode != Opcode.INVOKE_VIRTUAL &&
             opcode != Opcode.INVOKE_DIRECT && opcode != Opcode.INVOKE_SUPER &&
-            opcode != Opcode.INVOKE_INTERFACE
+            opcode != Opcode.INVOKE_INTERFACE &&
+            opcode != Opcode.INVOKE_STATIC_RANGE && opcode != Opcode.INVOKE_VIRTUAL_RANGE &&
+            opcode != Opcode.INVOKE_DIRECT_RANGE && opcode != Opcode.INVOKE_SUPER_RANGE &&
+            opcode != Opcode.INVOKE_INTERFACE_RANGE
         ) {
             return false
         }
@@ -1370,7 +1386,8 @@ internal object ApkDexPatcher {
         val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
             ?: return -1
         return if (ref.definingClass == "Ljava/lang/Runtime;" &&
-            ins.opcode != Opcode.INVOKE_STATIC
+            ins.opcode != Opcode.INVOKE_STATIC &&
+            ins.opcode != Opcode.INVOKE_STATIC_RANGE
         ) {
             first + 1
         } else {
@@ -1378,10 +1395,14 @@ internal object ApkDexPatcher {
         }
     }
 
-    // 保持指令数不变：invoke-xxx/range 占 5 字节，普通 invoke 占 3 字节
+    // M-17: keep total code units unchanged so tryBlocks/debugItems
+    // offsets stay valid. Both invoke formats (35c and 3rc) are 3 code
+    // units and one NOP is 1 code unit; the old count of 5 for range
+    // confused bytes with code units and shifted everything after the
+    // call by 2 units. Use codeUnits directly so the formats cannot
+    // drift apart again.
     private fun nopPaddingFor(ins: Instruction): List<ImmutableInstruction10x> {
-        val count = if (ins is Instruction3rc) 5 else 3
-        return List(count) { ImmutableInstruction10x(Opcode.NOP) }
+        return List(ins.codeUnits) { ImmutableInstruction10x(Opcode.NOP) }
     }
 
     private fun isAdLibName(libName: String, libKeywords: Set<String>): Boolean {

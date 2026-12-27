@@ -48,18 +48,22 @@ object SmaliReadTool {
     /// - range 指令输出 {vA .. vB}
     /// - OffsetInstruction 输出目标偏移 + 换算后的绝对 codeOffset
     /// 输出格式贴近 smali/baksmali 惯用形态，便于 AI 直接对照真实反编译。
-    private fun formatInsn(insn: Instruction, codeOffset: Int): String {
+    // internal so the register-order formatting can be unit-tested directly.
+    internal fun formatInsn(insn: Instruction, codeOffset: Int): String {
         val sb = StringBuilder(insn.opcode.name)
         val regs = StringBuilder()
         when (insn) {
             // 35c 格式（invoke-*）：寄存器编号 C~G，数量由 registerCount 定。
             is FiveRegisterInstruction -> {
+                // M-19: argument order is C, D, E, F, G. The old array
+                // was built G-first, printing every invoke's registers
+                // reversed (vD, vC instead of vC, vD).
                 val all = intArrayOf(
-                    insn.registerCount.takeIf { it > 4 }?.let { insn.getRegisterG() } ?: -1,
-                    insn.registerCount.takeIf { it > 3 }?.let { insn.getRegisterF() } ?: -1,
-                    insn.registerCount.takeIf { it > 2 }?.let { insn.getRegisterE() } ?: -1,
-                    insn.registerCount.takeIf { it > 1 }?.let { insn.getRegisterD() } ?: -1,
                     insn.registerCount.takeIf { it > 0 }?.let { insn.getRegisterC() } ?: -1,
+                    insn.registerCount.takeIf { it > 1 }?.let { insn.getRegisterD() } ?: -1,
+                    insn.registerCount.takeIf { it > 2 }?.let { insn.getRegisterE() } ?: -1,
+                    insn.registerCount.takeIf { it > 3 }?.let { insn.getRegisterF() } ?: -1,
+                    insn.registerCount.takeIf { it > 4 }?.let { insn.getRegisterG() } ?: -1,
                 )
                 val used = all.filter { it >= 0 }
                 regs.append(used.joinToString(", ") { "v$it" })
