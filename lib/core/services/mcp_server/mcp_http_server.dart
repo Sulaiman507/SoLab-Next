@@ -17,6 +17,7 @@ import '../../providers/agent_skill_provider.dart';
 import '../../providers/instruction_injection_provider.dart';
 import '../../providers/world_book_provider.dart';
 import '../../services/chat/chat_service.dart';
+import '../../services/apk_channel_invoke.dart' show ApkToolTimeouts;
 import '../../services/local_tools/local_tool_registry.dart';
 import '../../services/local_tools/loop_reminder.dart';
 import '../../services/local_tools/tool_call_loop_guard.dart';
@@ -213,8 +214,8 @@ class McpHttpServer extends ChangeNotifier {
     return created;
   }
 
-  static const Duration _defaultToolTimeout = Duration(seconds: 45);
-  static const Duration _fileToolTimeout = Duration(seconds: 15);
+  static const Duration _defaultToolTimeout = ApkToolTimeouts.defaultTimeout;
+  static const Duration _fileToolTimeout = ApkToolTimeouts.fileReadTimeout;
   static const Duration _heavyToolTimeout = Duration(minutes: 5);
 
   /// Perf M7 (2026-11-25): APK-toolchain timeout — 15 min.
@@ -239,7 +240,7 @@ class McpHttpServer extends ChangeNotifier {
   /// apktool — so wiring it on timeout would risk killing an unrelated
   /// in-app task while not stopping the zombie. It stays unwired until a
   /// per-task cancel token exists (Kotlin-side work, see _timeoutDetails).
-  static const Duration _apkToolTimeout = Duration(minutes: 15);
+  static const Duration _apkToolTimeout = ApkToolTimeouts.heavyTimeout;
 
   /// Tools whose execution runs the native APK toolchain (jadx / apktool /
   /// dex / SO engines) and can legitimately take minutes under TCG.

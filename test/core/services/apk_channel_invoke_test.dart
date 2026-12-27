@@ -28,26 +28,26 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('超时分档：重工具 5min / 安装 6min / 文件读 15s / 默认 45s', () {
+  test('超时分档：重工具 15min / 安装 6min / 文件读 15s / 默认 45s', () {
     expect(
       ApkToolTimeouts.forMethod('jadxDecompile', <String, Object?>{}),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       ApkToolTimeouts.forMethod('apkRebuild', <String, Object?>{}),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       ApkToolTimeouts.forMethod('soAnalyze', <String, Object?>{}),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       ApkToolTimeouts.forMethod('patchDexMethods', <String, Object?>{}),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       ApkToolTimeouts.forMethod('buildApk', <String, Object?>{}),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     // installApk 单独一档：原生侧等用户确认最长 5 分钟，Dart 必须比它长。
     expect(
@@ -73,7 +73,7 @@ void main() {
         'fridaGadget',
         <String, Object?>{'action': 'install_gadget'},
       ),
-      const Duration(minutes: 5),
+      const Duration(minutes: 15),
     );
     expect(
       ApkToolTimeouts.forMethod('dexSearch', <String, Object?>{}),

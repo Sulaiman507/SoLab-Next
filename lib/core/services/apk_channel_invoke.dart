@@ -13,10 +13,11 @@ import '../../features/solab_apk/services/apk_structural_service.dart'
 /// 挂住的原生调用会无限吃掉调用方的预算）。
 ///
 ///  - [defaultTimeout] 45s：一般结构操作（dex 查询、签名、归档、zip 改写…）。
-///  - [heavyTimeout] 5min：TCG 仿真下合法地跑数分钟的重工具
-///    （jadx / apkRebuild / soAnalyze / DEX 补丁 / 整包重建）。必须短于
-///    旧的子代理默认预算 600s，这样一次超时还能留出恢复预算，而不是
-///    吃掉整轮（2026-12-04 起子代理循环无上限，但单工具分档不变）。
+///  - [heavyTimeout] 15min：TCG 仿真下合法地跑数分钟的重工具
+///    （jadx / apkRebuild / soAnalyze / DEX 补丁 / 整包重建）。C-4
+///    （2026-12-27，选项 أ）：与 MCP 侧 Perf M7 的 15min 统一为同一
+///    مصدر（本类）——旧的 5min 理由（短于子代理 600s 预算）已随
+///    2026-12-04 循环无上限失效。
 ///  - [installTimeout] 6min：installApk 单独一档——原生侧要等用户在系统安装
 ///    确认页上点确认，最长 5 分钟才回 TIMEOUT；Dart 超时必须比它长，否则会
 ///    在用户正常确认的过程中误杀调用。6min = 原生 5min 界 + 1min 余量，只在
@@ -26,7 +27,7 @@ abstract final class ApkToolTimeouts {
   const ApkToolTimeouts._();
 
   static const Duration defaultTimeout = Duration(seconds: 45);
-  static const Duration heavyTimeout = Duration(minutes: 5);
+  static const Duration heavyTimeout = Duration(minutes: 15);
   static const Duration installTimeout = Duration(minutes: 6);
   static const Duration fileReadTimeout = Duration(seconds: 15);
 
