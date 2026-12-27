@@ -1,16 +1,23 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import '../../../utils/app_directories.dart';
+import '../logging/bounded_log_writer.dart';
 import '../logging/log_payload_elider.dart';
 
 class RequestLogger {
   RequestLogger._();
 
+  static const String activeFileName = 'logs.txt';
+  static const String rotatedFilePrefix = 'logs_';
+
+  /// B3 retention defaults: applied only when the user has never set
+  /// the preference; an explicit 0 (disabled/unlimited) is preserved.
+  static const int defaultAutoDeleteDays = 30;
+  static const int defaultMaxSizeMB = 50;
+
   static bool _enabled = false;
   static bool get enabled => _enabled;
-  static bool _writeErrorReported = false;
 
   static bool saveOutput = false;
 
@@ -24,79 +31,28 @@ class RequestLogger {
   static int _nextRequestId = 0;
   static int nextRequestId() => ++_nextRequestId;
 
+  static final BoundedLogWriter _writer = BoundedLogWriter(
+    label: 'RequestLogger',
+    activeFileName: activeFileName,
+    rotatedFilePrefix: rotatedFilePrefix,
+  );
+
+  static int get droppedCount => _writer.droppedCount;
+  static bool get writerHealthy => _writer.isHealthy;
+
   static Future<void> setEnabled(bool v) async {
     if (_enabled == v) return;
-    _enabled = v;
     if (!v) {
-      try {
-        await _sink?.flush();
-      } catch (_) {}
-      try {
-        await _sink?.close();
-      } catch (_) {}
-      _sink = null;
-      _sinkDate = null;
-    } else {
-      _writeErrorReported = false;
+      await _writer.close();
     }
+    _enabled = v;
   }
-
-  static IOSink? _sink;
-  static DateTime? _sinkDate;
-  static Future<void> _writeQueue = Future<void>.value();
 
   static String _two(int v) => v.toString().padLeft(2, '0');
-  static DateTime _dayOf(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
-  static String _formatDate(DateTime dt) =>
-      '${dt.year}-${_two(dt.month)}-${_two(dt.day)}';
   static String _formatTs(DateTime dt) {
-    return '${_formatDate(dt)} ${_two(dt.hour)}:${_two(dt.minute)}:${_two(dt.second)}.${dt.millisecond.toString().padLeft(3, '0')}';
-  }
-
-  static Future<IOSink> _ensureSink() async {
-    final now = DateTime.now();
-    final today = _dayOf(now);
-    if (_sink != null && _sinkDate == today) return _sink!;
-
-    try {
-      await _sink?.flush();
-    } catch (_) {}
-    try {
-      await _sink?.close();
-    } catch (_) {}
-    _sink = null;
-    _sinkDate = today;
-
-    final dir = await AppDirectories.getAppDataDirectory();
-    final logsDir = Directory('${dir.path}/logs');
-    if (!await logsDir.exists()) {
-      await logsDir.create(recursive: true);
-    }
-
-    final active = File('${logsDir.path}/logs.txt');
-    if (await active.exists()) {
-      try {
-        final stat = await active.stat();
-        final fileDay = _dayOf(stat.modified.toLocal());
-        if (fileDay != today) {
-          final suffix = _formatDate(fileDay);
-          var rotated = File('${logsDir.path}/logs_$suffix.txt');
-          if (await rotated.exists()) {
-            int i = 1;
-            while (await File(
-              '${logsDir.path}/logs_${suffix}_$i.txt',
-            ).exists()) {
-              i++;
-            }
-            rotated = File('${logsDir.path}/logs_${suffix}_$i.txt');
-          }
-          await active.rename(rotated.path);
-        }
-      } catch (_) {}
-    }
-
-    _sink = active.openWrite(mode: FileMode.append);
-    return _sink!;
+    return '${dt.year}-${_two(dt.month)}-${_two(dt.day)} '
+        '${_two(dt.hour)}:${_two(dt.minute)}:${_two(dt.second)}.'
+        '${dt.millisecond.toString().padLeft(3, '0')}';
   }
 
   /// Strips inline base64 payloads when [elideLargePayloads] is on.
@@ -113,33 +69,7 @@ class RequestLogger {
 
   static void logLine(String line) {
     if (!_enabled) return;
-    final now = DateTime.now();
-    final text = '[${_formatTs(now)}] ${capLine(line)}\n';
-    _writeQueue = _writeQueue.then((_) async {
-      if (!_enabled) return;
-      try {
-        final sink = await _ensureSink();
-        sink.write(text);
-        await sink.flush();
-      } catch (_) {
-        try {
-          await _sink?.flush();
-        } catch (_) {}
-        try {
-          await _sink?.close();
-        } catch (_) {}
-        _sink = null;
-        _sinkDate = null;
-        if (!_writeErrorReported) {
-          _writeErrorReported = true;
-          try {
-            stderr.writeln(
-              '[RequestLogger] write failed; further write errors will be suppressed.',
-            );
-          } catch (_) {}
-        }
-      }
-    });
+    _writer.enqueue('[${_formatTs(DateTime.now())}] ${capLine(line)}\n');
   }
 
   static String encodeObject(Object? obj) {
@@ -166,8 +96,12 @@ class RequestLogger {
         .replaceAll('\t', r'\t');
   }
 
-  /// Files currently held open by RequestLogger / FlutterLogger / ContextLogger.
-  /// Deleting them unlinks the inode on Unix (writes vanish) or fails on Windows.
+  /// Active files of RequestLogger / FlutterLogger / ContextLogger.
+  /// Cleanup never deletes them: each is size-capped by its writer's
+  /// rotation (B3), and deleting an open file unlinks the inode on
+  /// Unix (writes vanish) or fails on Windows. The uncaught-error
+  /// ring (uncaught_errors.txt) is deliberately absent so retention
+  /// applies to it.
   static const Set<String> activeLogFileNames = {
     'logs.txt',
     'flutter_logs.txt',

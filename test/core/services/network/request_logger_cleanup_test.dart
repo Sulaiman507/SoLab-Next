@@ -91,4 +91,23 @@ void main() {
     expect(await olderRotated.exists(), isFalse);
     expect(await newerRotated.exists(), isTrue);
   });
+
+  test('retention defaults are sane and non-zero (B3)', () {
+    expect(RequestLogger.defaultAutoDeleteDays, 30);
+    expect(RequestLogger.defaultMaxSizeMB, 50);
+  });
+
+  test('cleanup applies retention to rotated and error-ring files', () async {
+    final old = DateTime.now().subtract(const Duration(days: 40));
+    final ring = await writeLog('uncaught_errors.txt', bytes: [1, 2, 3]);
+    await ring.setLastModified(old);
+    final rotated = await writeLog('flutter_logs_2020-01-01.txt', bytes: [4]);
+    await rotated.setLastModified(old);
+    await RequestLogger.cleanupLogs(
+      autoDeleteDays: RequestLogger.defaultAutoDeleteDays,
+      maxSizeMB: RequestLogger.defaultMaxSizeMB,
+    );
+    expect(await ring.exists(), isFalse);
+    expect(await rotated.exists(), isFalse);
+  });
 }

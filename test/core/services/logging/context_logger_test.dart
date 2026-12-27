@@ -109,4 +109,80 @@ void main() {
     );
     expect(snapshot.totalTokens, greaterThan(0));
   });
+
+  test('snapshot is redacted and capped before writing (B1)', () async {
+    await ContextLogger.setEnabled(true);
+    const skSecret = 'sk-liveSECRETvalue1234567890';
+    const bareSecret = 'bareToolSecretValue987654321';
+    final huge = 'A' * (2 * 1024 * 1024);
+    ContextLogger.logPrepared(
+      apiMessages: [
+        {'role': 'user', 'content': 'my key is $skSecret please'},
+        {'role': 'tool', 'content': '{"apiKey": "$bareSecret", "note": "ok"}'},
+        {'role': 'assistant', 'content': huge},
+        {
+          'role': 'user',
+          'content': 'Authorization: Bearer bearerSECRETtoken123456',
+        },
+      ],
+      conversationId: 'c-secret',
+      assistantName: 'A',
+      provider: 'p',
+      model: 'm',
+    );
+    await ContextLogger.setEnabled(false);
+
+    final logFile = File(
+      '${tempDir.path}/logs/${ContextLogger.activeFileName}',
+    );
+    final content = await logFile.readAsString();
+    expect(content, isNot(contains(skSecret)));
+    expect(content, isNot(contains(bareSecret)));
+    expect(content, isNot(contains('bearerSECRETtoken123456')));
+    expect(content.length, lessThan(1024 * 1024));
+    final line = content.split('\n').firstWhere((l) => l.trim().isNotEmpty);
+    // Still valid JSONL the tail reader can parse.
+    final snapshot = ContextLogSnapshot.fromJson(
+      jsonDecode(line) as Map<String, dynamic>,
+    );
+    expect(snapshot.messages, hasLength(4));
+    expect(snapshot.messages[2].segments.first.text, contains('truncated'));
+  });
+
+  test('many large messages stay under the snapshot cap (B1)', () {
+    final snapshot = ContextLogger.buildSnapshot(
+      apiMessages: [
+        for (var i = 0; i < 300; i++)
+          {'role': 'user', 'content': 'msg-$i ${'B' * 20000}'},
+      ],
+      conversationId: 'c-many',
+      assistantName: 'A',
+      provider: 'p',
+      model: 'm',
+    );
+    final line = ContextLogger.encodeSnapshotForLog(snapshot);
+    expect(line.length, lessThanOrEqualTo(ContextLogger.maxLineChars));
+    final decoded = ContextLogSnapshot.fromJson(
+      jsonDecode(line) as Map<String, dynamic>,
+    );
+    expect(decoded.messages, isNotEmpty);
+  });
+
+  test('secret straddling the segment cap does not leak its head', () {
+    final filler = 'x' * (ContextLogger.maxSegmentChars - 10);
+    final snapshot = ContextLogger.buildSnapshot(
+      apiMessages: [
+        {
+          'role': 'tool',
+          'content': '$filler {"apiKey": "straddleSECRETvalue123456789"}',
+        },
+      ],
+      conversationId: 'c-straddle',
+      assistantName: 'A',
+      provider: 'p',
+      model: 'm',
+    );
+    final line = ContextLogger.encodeSnapshotForLog(snapshot);
+    expect(line, isNot(contains('straddleSECRET')));
+  });
 }

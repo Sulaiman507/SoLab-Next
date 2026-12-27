@@ -63,6 +63,65 @@ void main() {
       expect(forwarded, [withStack, withoutStack]);
     },
   );
+  test(
+    'uncaught error leaves a redacted ring trace with logger disabled (B7)',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'kelivo_uncaught_',
+      );
+      final previousPaths = PathProviderPlatform.instance;
+      final previousPlatformHandler = ui.PlatformDispatcher.instance.onError;
+      PathProviderPlatform.instance = _FakePathProviderPlatform(directory.path);
+      await FlutterLogger.setEnabled(false);
+      await FlutterLogger.debugResetUncaughtErrorLog();
+      addTearDown(() async {
+        ui.PlatformDispatcher.instance.onError = previousPlatformHandler;
+        await FlutterLogger.debugResetUncaughtErrorLog();
+        await FlutterLogger.setEnabled(false);
+        PathProviderPlatform.instance = previousPaths;
+        await directory.delete(recursive: true);
+      });
+      FlutterLogger.installGlobalHandlers();
+      final handled = ui.PlatformDispatcher.instance.onError!(
+        StateError('boom sk-liveSECRETvalue1234567890'),
+        StackTrace.fromString('ring_stack_marker'),
+      );
+      expect(handled, isTrue);
+      // Repeated identical errors are suppressed, not written each time.
+      for (var i = 0; i < 50; i++) {
+        FlutterLogger.recordUncaughtError(
+          StateError('boom sk-liveSECRETvalue1234567890'),
+          StackTrace.fromString('ring_stack_marker'),
+          source: 'Uncaught',
+        );
+      }
+      FlutterLogger.recordUncaughtError(
+        StateError('different failure'),
+        StackTrace.fromString('other_stack'),
+        source: 'UncaughtZone',
+      );
+      await FlutterLogger.debugFlushUncaughtErrorLog();
+
+      final ring = File(
+        '${directory.path}/logs/${FlutterLogger.uncaughtErrorFileName}',
+      );
+      expect(await ring.exists(), isTrue);
+      final content = await ring.readAsString();
+      expect(content, contains('boom'));
+      expect(content, isNot(contains('sk-liveSECRETvalue1234567890')));
+      expect(content, contains('ring_stack_marker'));
+      expect(content, contains('different failure'));
+      expect(content, contains('suppressed'));
+      // One entry for the repeated error, not 51.
+      expect('ring_stack_marker'.allMatches(content).length, 1);
+      expect(FlutterLogger.uncaughtErrorCount, greaterThanOrEqualTo(52));
+      // The regular flutter log stays off: no flutter_logs.txt.
+      expect(
+        await File('${directory.path}/logs/flutter_logs.txt').exists(),
+        isFalse,
+      );
+    },
+  );
 }
 
 // Flutter's release build removes framework toString overrides.

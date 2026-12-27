@@ -1091,8 +1091,11 @@ class SettingsProvider extends ChangeNotifier {
     RequestLogger.saveOutput = _logSaveOutput;
     _logElideLargePayloads = prefs.getBool(_logElideLargePayloadsKey) ?? true;
     RequestLogger.elideLargePayloads = _logElideLargePayloads;
-    _logAutoDeleteDays = prefs.getInt(_logAutoDeleteDaysKey) ?? 0;
-    _logMaxSizeMB = prefs.getInt(_logMaxSizeMBKey) ?? 50;
+    _logAutoDeleteDays =
+        prefs.getInt(_logAutoDeleteDaysKey) ??
+        RequestLogger.defaultAutoDeleteDays;
+    _logMaxSizeMB =
+        prefs.getInt(_logMaxSizeMBKey) ?? RequestLogger.defaultMaxSizeMB;
     _appLaunchCount = prefs.getInt(_appLaunchCountKey) ?? 0;
     // Run log cleanup based on current settings
     RequestLogger.cleanupLogs(
@@ -5843,7 +5846,7 @@ Requirements:
   }
 
   // Log settings: auto-delete (days)
-  int _logAutoDeleteDays = 0;
+  int _logAutoDeleteDays = RequestLogger.defaultAutoDeleteDays;
   int get logAutoDeleteDays => _logAutoDeleteDays;
   Future<void> setLogAutoDeleteDays(int v) async {
     if (_logAutoDeleteDays == v) return;
@@ -5855,7 +5858,7 @@ Requirements:
   }
 
   // Log settings: max log size (MB)
-  int _logMaxSizeMB = 50;
+  int _logMaxSizeMB = RequestLogger.defaultMaxSizeMB;
   int get logMaxSizeMB => _logMaxSizeMB;
   Future<void> setLogMaxSizeMB(int v) async {
     if (_logMaxSizeMB == v) return;

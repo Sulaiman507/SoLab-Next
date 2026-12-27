@@ -12,6 +12,7 @@ import '../backup/local_snapshot_schedule.dart';
 import '../backup/restore_trace_service.dart';
 import '../../../utils/app_directories.dart';
 import '../../../utils/avatar_cache.dart';
+import '../logging/context_logger.dart';
 import '../logging/flutter_logger.dart';
 import '../network/request_logger.dart';
 import '../sandbox/rootfs_disk_usage.dart';
@@ -743,12 +744,16 @@ abstract final class StorageUsageService {
   static Future<void> clearLogs() async {
     final flutterOn = FlutterLogger.enabled;
     final requestOn = RequestLogger.enabled;
+    final contextOn = ContextLogger.enabled;
 
     try {
       if (flutterOn) await FlutterLogger.setEnabled(false);
     } catch (_) {}
     try {
       if (requestOn) await RequestLogger.setEnabled(false);
+    } catch (_) {}
+    try {
+      if (contextOn) await ContextLogger.setEnabled(false);
     } catch (_) {}
 
     try {
@@ -767,6 +772,9 @@ abstract final class StorageUsageService {
       } catch (_) {}
       try {
         if (requestOn) await RequestLogger.setEnabled(true);
+      } catch (_) {}
+      try {
+        if (contextOn) await ContextLogger.setEnabled(true);
       } catch (_) {}
     }
   }

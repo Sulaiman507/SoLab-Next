@@ -502,8 +502,18 @@ Future<void> main() async {
         parent.print(zone, line);
       },
       handleUncaughtError: (self, parent, zone, error, stackTrace) {
-        // 兜底：未捕获异步异常只记录不静默，配合 PlatformDispatcher.onError
-        // 返回 true 保证进程不因漏网异常直接闪退（stderr 在 logcat 可见）。
+        // B7: record to the forced uncaught-error ring file (even
+        // when the file logger is off), not only stderr; together
+        // with PlatformDispatcher.onError returning true this keeps
+        // the process alive without swallowing the error silently.
+        try {
+          FlutterLogger.log('$error\n$stackTrace', tag: 'UncaughtZone');
+          FlutterLogger.recordUncaughtError(
+            error,
+            stackTrace,
+            source: 'UncaughtZone',
+          );
+        } catch (_) {}
         try {
           stderr.writeln('[UncaughtZone] $error\n$stackTrace');
         } catch (_) {}
