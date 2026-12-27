@@ -5410,18 +5410,17 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
       data['autoCleanCount'] = allCleaned.length;
     }
     data.addAll(overwriteNote);
-    // F-19（v6 D18）口径对齐：签名方案以回执为准。
-    // 普通路径 = v1+v2+v3；数据复用（multiplexed）路径 =
-    // v1 落盘后补 V2/V3（不经 setV2/3SigningEnabled）。回执直接说清，
-    // 不再让描述层的“v1/v2/v3”与重新分析的探测口径打架。
+    // M-08（Stage 5 batch 2）：签名方案只报实测，不再硬编码 v1+v2+v3。
+    // 原生侧签名后用 ApkVerifier 测产物并回 verifiedUsingV1/V2/V3；
+    // 这里的清单与说明都由同一组实测字段派生，测不到就说 unknown。
+    // 数据复用路径的 verifiedUsingV1 即 M-09 的证据（v1 是否穿过
+    // DataMultiplexing.optimize 存活），由真机产物回答，不在此断言。
     final multiplexed = data['dataMultiplexing'] == true;
-    data['signingSchemes'] = <String>['v1', 'v2', 'v3'];
-    data['signingSchemeNote'] = multiplexed
-        ? 'Data-reuse package: after the v1 signature, V2V3SchemeSigner adds v2/v3 (its implementation path differs from a normal package;'
-            'the final artifact contains v1+v2+v3); when re-analyzing, signingScheme is marked unknown when it is locally unreliable,'
-            'use a third-party check such as MT as the authority.'
-        : 'The artifact has full v1+v2+v3 signing; when re-analyzing, v2/v3 are parsed from the APK Signing Block,'
-            'and v1 is enumerated from META-INF — the two sides describe different dimensions, which is not an inconsistency.';
+    data['signingSchemes'] = measuredSigningSchemes(data);
+    data['signingSchemeNote'] = measuredSigningSchemeNote(
+      data,
+      multiplexed: multiplexed,
+    );
     // 签名与安装验证解耦：默认 apk_sign 只回纯签名语义（产物+签名状态），
     // 不再默认携带 ask_user 安装等待点字段（completionBlockedUntilUserAnswer 等）。
     // 仅当调用方显式传安装验证相关参数（install / requestInstallVerification /

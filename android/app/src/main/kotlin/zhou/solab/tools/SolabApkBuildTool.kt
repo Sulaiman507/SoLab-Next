@@ -103,13 +103,29 @@ object SolabApkBuildTool {
             } else {
                 signApkWithKey(input, File(output), key, cert, args.intValue("minSdk", 26))
             }
-            ok(JSONObject()
+            // M-08: measure the finished artifact instead of asserting
+            // v1+v2+v3. A signed output that does not verify is a
+            // signing failure, not a success with a warning: the
+            // failure path below deletes it like any partial output.
+            // On the multiplexed path verifiedUsingV1 in this result
+            // is the M-09 measurement (did v1 survive optimize?).
+            val measurement = ApkSignatureMeasurement.measure(File(output))
+            check(measurement.verified) {
+                "签名产物验签未通过: " +
+                    (measurement.issues.joinToString("; ").ifBlank {
+                        measurement.verificationError ?: "apksig isVerified=false"
+                    })
+            }
+            val payload = JSONObject()
                 .put("tool", "apk_sign")
                 .put("success", true)
                 .put("outputApk", output)
                 .put("signer", "CN=NieHe (内置自签名密钥 EC P-256)")
                 .put("dataMultiplexing", multiplexed)
-                .put("hint", "已签名,可直接安装。用内置密钥,与官方签名不同,覆盖安装原 App 需先卸载。"))
+                .put("hint", "已签名并通过 apksig 验签,可直接安装。用内置密钥,与官方签名不同,覆盖安装原 App 需先卸载。")
+            val measured = measurement.toJson()
+            measured.keys().forEach { key -> payload.put(key, measured.get(key)) }
+            ok(payload)
         }.getOrElse { e ->
             // 失败时 apksig 可能已写出部分字节（Malformed APK 残留），必须清除，
             // 否则工作目录会积累损坏的 *-signed.apk 干扰后续 list/验签。

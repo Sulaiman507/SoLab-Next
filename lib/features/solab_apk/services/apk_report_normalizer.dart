@@ -7,6 +7,50 @@
 /// 不改数值。布尔值 = apksig 验签真值；只有 v2/v3 确为 'unknown' 时才保留
 /// unknown 文案；v1=false 但 META-INF 有 v1 文件时补 v1Conflict 说明两口径
 /// 为何不同。
+/// M-08 (Stage 5 batch 2): signing schemes measured by the native
+/// side with ApkVerifier after apk_sign (verifiedUsingV1/V2/V3 in the
+/// result), never asserted. An absent measurement yields ['unknown']
+/// rather than the old hardcoded v1+v2+v3 claim. Note apksig
+/// semantics: at minSdk >= 24 v1 is ignored by design, so a measured
+/// list without v1 does not prove JAR signature files are absent,
+/// only that v1 was not a scheme verification relied on.
+List<String> measuredSigningSchemes(Map<String, dynamic> data) {
+  final schemes = <String>[
+    if (data['verifiedUsingV1'] == true) 'v1',
+    if (data['verifiedUsingV2'] == true) 'v2',
+    if (data['verifiedUsingV3'] == true) 'v3',
+  ];
+  return schemes.isEmpty ? const <String>['unknown'] : schemes;
+}
+
+/// Companion note for [measuredSigningSchemes], worded from the same
+/// measured fields so the note can never contradict the list.
+String measuredSigningSchemeNote(
+  Map<String, dynamic> data, {
+  required bool multiplexed,
+}) {
+  final schemes = measuredSigningSchemes(data);
+  if (schemes.first == 'unknown') {
+    return 'The native signer did not report measured signing schemes '
+        '(verifiedUsingV1/V2/V3 absent), so signingSchemes is unknown; '
+        'do not assume v1/v2/v3. Re-analyze the artifact or use a '
+        'third-party check such as MT as the authority.';
+  }
+  final measured = schemes.join('+');
+  final base =
+      'Measured with ApkVerifier on the signed output: verified using '
+      '$measured (signingVerified=${data['signingVerified'] == true}). '
+      'A scheme missing from this list was not relied on by '
+      'verification; at minSdk >= 24 apksig ignores v1 by design, so '
+      'no v1 here does not prove JAR signature files are absent.';
+  if (!multiplexed) return base;
+  return 'Data-reuse package: v1 was signed first, then '
+      'DataMultiplexing.optimize ran, then V2V3SchemeSigner added '
+      'v2/v3. $base verifiedUsingV1=${data['verifiedUsingV1'] == true} '
+      'on this output is the evidence for whether the v1 signature '
+      'survived the multiplexing step.';
+}
+
 Map<String, Object?>? normalizeSigningSchemeView(Object? raw) {
   if (raw is! Map) return null;
   final map = Map<String, Object?>.from(raw);

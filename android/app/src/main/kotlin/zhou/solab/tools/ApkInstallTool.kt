@@ -30,8 +30,15 @@ object ApkInstallTool {
     /** 用户确认页可能停留很久：默认 5 分钟超时（结构化 TIMEOUT，可重试）。 */
     const val DEFAULT_TIMEOUT_MS = 5L * 60 * 1000
 
-    private val pending =
-        ConcurrentHashMap<Int, (Map<String, Any?>) -> Unit>()
+    // Pending terminal callback plus the pre-install measurement, so
+    // the terminal status carries the schemes measured before the
+    // session opened (M-10 evidence, and M-09 data on real installs).
+    private class PendingInstall(
+        val onStatus: (Map<String, Any?>) -> Unit,
+        val measurement: ApkSignatureMeasurement.Measurement,
+    )
+
+    private val pending = ConcurrentHashMap<Int, PendingInstall>()
 
     // lazy：单测只测纯映射函数时不触发 Looper 桩（unit test android.jar 无实现）。
     private val mainHandler: Handler by lazy { Handler(Looper.getMainLooper()) }
@@ -69,6 +76,74 @@ object ApkInstallTool {
             else -> "INSTALL_FAILED"
         }
 
+    // M-10 (Stage 5 batch 2): pre-install validation verdict. Pure
+    // apart from reading the file, so unit tests can drive it with
+    // disguised and unsigned fixtures without a PackageInstaller.
+    data class PreInstallCheck(
+        val ok: Boolean,
+        val installStatus: String,
+        val failureReason: String,
+        val message: String,
+        val measurement: ApkSignatureMeasurement.Measurement?,
+    ) {
+        fun toStatusMap(): Map<String, Any?> = buildMap {
+            put("installStatus", installStatus)
+            if (failureReason.isNotEmpty()) put("failureReason", failureReason)
+            put("message", message)
+            measurement?.let { putAll(it.toStatusFields()) }
+        }
+    }
+
+    // Validate before any session exists: the file must exist, carry
+    // an .apk name, and pass apksig verification. The system would
+    // reject an invalid APK at commit time anyway (with a generic
+    // INVALID after the user-facing flow started); refusing here
+    // keeps a session from opening for a text file in disguise or an
+    // unsigned artifact, and reports the apksig issues. Containment
+    // inside the work root is deliberately NOT enforced: installing
+    // an APK from Downloads is a legitimate flow, and the signature
+    // check closes the audit item without that behavior change.
+    fun preInstallCheck(apk: File): PreInstallCheck {
+        if (!apk.isFile) {
+            return PreInstallCheck(
+                ok = false,
+                installStatus = "APK_NOT_FOUND",
+                failureReason = "ARTIFACT_MISSING",
+                message = "APK 不存在: ${apk.path}",
+                measurement = null,
+            )
+        }
+        if (!apk.name.endsWith(".apk", ignoreCase = true)) {
+            return PreInstallCheck(
+                ok = false,
+                installStatus = "INVALID",
+                failureReason = failureReason("INVALID"),
+                message = "不是 .apk 文件，拒绝打开安装会话: ${apk.path}",
+                measurement = null,
+            )
+        }
+        val measurement = ApkSignatureMeasurement.measure(apk)
+        if (!measurement.verified) {
+            val detail = measurement.issues.joinToString("; ").ifBlank {
+                measurement.verificationError ?: "apksig isVerified=false"
+            }
+            return PreInstallCheck(
+                ok = false,
+                installStatus = "INVALID",
+                failureReason = failureReason("INVALID"),
+                message = "APK 验签未通过，拒绝打开安装会话: $detail",
+                measurement = measurement,
+            )
+        }
+        return PreInstallCheck(
+            ok = true,
+            installStatus = "",
+            failureReason = "",
+            message = "",
+            measurement = measurement,
+        )
+    }
+
     /**
      * 安装 APK：commit 后挂起等待广播终端状态（或超时）。
      * [onStatus] 恰好被调用一次；调用方可安全地在 MethodChannel 上回复。
@@ -80,16 +155,13 @@ object ApkInstallTool {
         onStatus: (Map<String, Any?>) -> Unit,
     ) {
         val apk = File(apkPath)
-        if (!apk.isFile) {
-            onStatus(
-                mapOf(
-                    "installStatus" to "APK_NOT_FOUND",
-                    "failureReason" to "ARTIFACT_MISSING",
-                    "message" to "APK 不存在: $apkPath",
-                ),
-            )
+        val check = preInstallCheck(apk)
+        if (!check.ok) {
+            onStatus(check.toStatusMap())
             return
         }
+        val measurement = check.measurement
+            ?: error("preInstallCheck ok without a measurement")
         ensureReceiver(context)
         val sessionParams =
             PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
@@ -111,7 +183,7 @@ object ApkInstallTool {
                     intent,
                     PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
-            pending[sessionId] = onStatus
+            pending[sessionId] = PendingInstall(onStatus, measurement)
             scheduleTimeout(context, sessionId, timeoutMs)
             session.commit(pi.intentSender)
             session = null
@@ -139,13 +211,17 @@ object ApkInstallTool {
                     runCatching {
                         context.packageManager.packageInstaller.abandonSession(sessionId)
                     }
-                    waiting(
-                        mapOf(
-                            "installStatus" to "TIMEOUT",
-                            "failureReason" to failureReason("TIMEOUT"),
-                            "sessionId" to sessionId,
-                            "message" to "用户确认超时（${timeoutMs / 1000}s）：会话已放弃，如需安装请重新发起（可重试）",
-                        ),
+                    waiting.onStatus(
+                        buildMap {
+                            put("installStatus", "TIMEOUT")
+                            put("failureReason", failureReason("TIMEOUT"))
+                            put("sessionId", sessionId)
+                            put(
+                                "message",
+                                "用户确认超时（${timeoutMs / 1000}s）：会话已放弃，如需安装请重新发起（可重试）",
+                            )
+                            putAll(waiting.measurement.toStatusFields())
+                        },
                     )
                 }
             },
@@ -162,7 +238,7 @@ object ApkInstallTool {
                     override fun onReceive(ctx: Context, intent: Intent) {
                         val sessionId =
                             intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
-                        val callback = pending.remove(sessionId) ?: return
+                        val holder = pending.remove(sessionId) ?: return
                         val status =
                             intent.getIntExtra(
                                 PackageInstaller.EXTRA_STATUS,
@@ -171,7 +247,7 @@ object ApkInstallTool {
                         val label = statusLabel(status)
                         if (label == "PENDING_USER_ACTION") {
                             // 系统确认页：拉起后继续等待终端状态（不完成回调）。
-                            pending[sessionId] = callback
+                            pending[sessionId] = holder
                             @Suppress("DEPRECATION")
                             val confirm =
                                 intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
@@ -183,7 +259,7 @@ object ApkInstallTool {
                         }
                         val message =
                             intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                        callback(
+                        holder.onStatus(
                             buildMap {
                                 put("installStatus", label)
                                 put("sessionId", sessionId)
@@ -191,6 +267,7 @@ object ApkInstallTool {
                                 if (label != "SUCCESS") {
                                     put("failureReason", failureReason(label))
                                 }
+                                putAll(holder.measurement.toStatusFields())
                             },
                         )
                     }

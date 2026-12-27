@@ -79,6 +79,9 @@ class ApkToolchainService {
   /// 超时才返回。data['installStatus'] ∈ SUCCESS / BLOCKED / CONFLICT /
   /// INVALID / STORAGE / INCOMPATIBLE / ABORTED / TIMEOUT / SESSION_ERROR /
   /// APK_NOT_FOUND；失败带 data['failureReason']（机器可读，蓝图 §5.4）。
+  /// M-10：打开会话前原生侧先验 .apk 后缀 + apksig 验签，未通过直接
+  /// INVALID/INSTALL_INVALID_APK（带 signingVerificationIssues），
+  /// 不开会话；终端状态带实测 verifiedUsingV1/V2/V3 + signingSchemes。
   /// install SUCCESS = 系统验签通过 = Verified 的设备侧证据。
   static Future<ApkStructuralResult> installApk({required String path}) {
     return _invoke('installApk', {'path': path});
