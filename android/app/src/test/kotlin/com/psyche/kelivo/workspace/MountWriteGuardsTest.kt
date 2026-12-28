@@ -58,7 +58,7 @@ class MountWriteGuardsTest {
         assertEquals(1, run(File(temporary.root, "cp"), original.path, "--target-dir=" + locked.path).first)
         assertEquals(1, run(File(temporary.root, "cp"), original.path, "-t" + locked.path).first)
         assertEquals(1, run(File(temporary.root, "cp"), original.path, "-rt" + locked.path).first)
-        assertEquals(0, run(File(temporary.root, "mv"), original.path, File(writable, "moved-out").path).first)
+        assertEquals(0, run(File(temporary.root, "mv"), copied.path, File(writable, "moved-out").path).first)
         // dd's input may be readonly; only of= is a write target.
         val copy = File(writable, "dd-copy")
         assertEquals(0, run(File(temporary.root, "dd"), "if=${original.path}", "of=${copy.path}").first)

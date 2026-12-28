@@ -145,7 +145,7 @@ internal object MountWriteGuards {
             |            -t|--target-directory|--target-director|--target-directo|--target-direct|--target-direc|--target-dire|--target-dir|--target-di|--target-d|--target-|--target|--targe|--targ|--tar|--ta|--t) cp_has_t=1; cp_next_t=1; continue;;
             |            --target-directory=*|--target-director=*|--target-directo=*|--target-direct=*|--target-direc=*|--target-dire=*|--target-dir=*|--target-di=*|--target-d=*|--target-=*|--target=*|--targe=*|--targ=*|--tar=*|--ta=*|--t=*) cp_has_t=1; check_target "${'$'}{arg#*=}"; continue;;
             |            -t?*) cp_has_t=1; check_target "${'$'}{arg#-t}"; continue;;
-            |            -[!-]*t?*) cp_has_t=1; check_target "${'$'}{arg#*t}"; continue;;
+            |            -[!-]*t/*) cp_has_t=1; check_target "/${'$'}{arg#*t/}"; continue;;
             |            -*) continue;;
             |        esac
             |        cp_operands=${'$'}((cp_operands + 1))
