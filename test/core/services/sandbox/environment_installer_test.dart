@@ -64,6 +64,13 @@ void main() {
     );
   }
 
+  Future<void> waitFor(bool Function() condition) async {
+    for (var i = 0; i < 2000 && !condition(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    expect(condition(), isTrue);
+  }
+
   http.Client servingTarball({
     List<int>? bytes,
     bool ignoreRange = false,
@@ -1045,6 +1052,156 @@ void main() {
       expect(env.state.errorDetails, contains('patch boom'));
     },
   );
+
+  // E-M11: install/repair/reset share one busy guard.
+  test(
+    'concurrent repair, reset and install are rejected during repair',
+    () async {
+      final installer = buildInstaller(servingTarball());
+      await installer.rootfsDir.create();
+      final marker = await File(
+        p.join(installer.rootfsDir.path, kKelivoVersionFile),
+      ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
+      await env.setState(
+        const EnvironmentState(
+          phase: EnvironmentPhase.ready,
+          distro: 'ubuntu',
+          arch: 'arm64',
+        ),
+      );
+      workspace.patchGate = Completer<void>();
+      final first = installer.repair();
+      await waitFor(() => workspace.patchCalls == 1);
+
+      expect(await installer.repair(), isFalse);
+      await installer.reset();
+      expect(await installer.rootfsDir.exists(), isTrue);
+      expect(await marker.exists(), isTrue);
+      expect(await installer.install(), isFalse);
+      expect(workspace.patchCalls, 1);
+
+      workspace.patchGate!.complete();
+      expect(await first, isTrue);
+      expect(env.state.phase, EnvironmentPhase.ready);
+
+      // The guard is released afterwards.
+      expect(await installer.repair(), isTrue);
+      expect(workspace.patchCalls, 2);
+    },
+  );
+
+  test('repair and install are rejected during reset', () async {
+    final installer = buildInstaller(servingTarball());
+    await installer.rootfsDir.create();
+    await File(
+      p.join(installer.rootfsDir.path, kKelivoVersionFile),
+    ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
+    await env.setState(
+      const EnvironmentState(
+        phase: EnvironmentPhase.ready,
+        distro: 'ubuntu',
+        arch: 'arm64',
+      ),
+    );
+    workspace.busyGate = Completer<void>();
+    final resetting = installer.reset();
+    await waitFor(() => workspace.busyAttempts >= 1);
+
+    expect(await installer.repair(), isFalse);
+    expect(await installer.install(), isFalse);
+    expect(await installer.rootfsDir.exists(), isTrue);
+    expect(workspace.patchCalls, 0);
+
+    workspace.busyGate!.complete();
+    await resetting;
+    expect(await installer.rootfsDir.exists(), isFalse);
+    expect(env.state.phase, EnvironmentPhase.notInstalled);
+
+    // The guard is released afterwards.
+    expect(await installer.install(), isTrue);
+    expect(env.state.phase, EnvironmentPhase.ready);
+  });
+
+  test('rejected repair does not un-cancel a running install', () async {
+    workspace.freeBytes = 8 * 1024 * 1024 * 1024;
+    final started = Completer<void>();
+    final client = _SlowTarballClient(
+      tarball: List<int>.filled(32, 7),
+      digest: digest,
+      onDownload: started,
+    );
+    final installer = buildInstaller(client);
+    final done = installer.install();
+    await started.future;
+    await installer.cancel();
+    expect(await installer.repair(), isFalse);
+    await installer.reset();
+    await done;
+    expect(env.state.phase, EnvironmentPhase.error);
+    expect(env.state.errorMessage, EnvironmentError.cancelled);
+    expect(workspace.patchCalls, 0);
+  });
+
+  // E-M13: startup recovery never throws.
+  test(
+    'recovery with a throwing probe and corrupt version file records '
+    'an error instead of throwing',
+    () async {
+      final installer = buildInstaller(servingTarball());
+      await installer.rootfsDir.create();
+      await File(
+        p.join(installer.rootfsDir.path, kKelivoVersionFile),
+      ).writeAsBytes(const [0xff, 0xfe, 0x00, 0x9c, 0x80]);
+      await env.setState(
+        const EnvironmentState(phase: EnvironmentPhase.patching),
+      );
+      workspace.rejectProbe = true;
+      await installer.recoverInterruptedInstall();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.recoveryFailed);
+      expect(env.state.errorDetails, contains('probe boom'));
+    },
+  );
+
+  test('recovery with only a corrupt version file does not throw', () async {
+    final installer = buildInstaller(servingTarball());
+    await installer.rootfsDir.create();
+    await File(
+      p.join(installer.rootfsDir.path, kKelivoVersionFile),
+    ).writeAsBytes(const [0xff, 0xfe, 0x00, 0x9c, 0x80]);
+    await env.setState(
+      const EnvironmentState(phase: EnvironmentPhase.patching),
+    );
+    await installer.recoverInterruptedInstall();
+    expect(env.state.phase, EnvironmentPhase.notInstalled);
+    expect(await installer.checkForUpdate(), isFalse);
+  });
+
+  test(
+    'recovery keeps recorded identity when the probe throws on a '
+    'ready install',
+    () async {
+      final installer = buildInstaller(servingTarball());
+      await installer.rootfsDir.create();
+      await File(
+        p.join(installer.rootfsDir.path, kKelivoVersionFile),
+      ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
+      await env.setState(
+        const EnvironmentState(
+          phase: EnvironmentPhase.ready,
+          distro: 'ubuntu',
+          version: '24.04.3',
+          arch: 'arm64',
+        ),
+      );
+      workspace.rejectProbe = true;
+      await installer.recoverInterruptedInstall();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.recoveryFailed);
+      expect(env.state.distro, 'ubuntu');
+      expect(env.state.arch, 'arm64');
+    },
+  );
 }
 
 class _WorkspaceHarness {
@@ -1064,6 +1221,11 @@ class _WorkspaceHarness {
   bool rejectExtract = false;
   bool rejectBusy = false;
   bool rejectPatch = false;
+  bool rejectProbe = false;
+  Completer<void>? patchGate;
+  int patchCalls = 0;
+  Completer<void>? busyGate;
+  int busyAttempts = 0;
   List<int>? extractedBytes;
   String? extractedFormat;
   String? versionLinkTarget;
@@ -1095,6 +1257,12 @@ class _WorkspaceHarness {
     messenger.setMockMethodCallHandler(methodChannel, (call) async {
       switch (call.method) {
         case 'probe':
+          if (rejectProbe) {
+            throw PlatformException(
+              code: 'probe_failed',
+              message: 'probe boom',
+            );
+          }
           return <String, Object?>{
             'supported': probeSupported,
             'abi': probeAbi,
@@ -1113,6 +1281,10 @@ class _WorkspaceHarness {
           if (sha256Override != null) return sha256Override!(path);
           return sha256.convert(await File(path).readAsBytes()).toString();
         case 'setEnvironmentBusy':
+          busyAttempts++;
+          if ((call.arguments as Map)['busy'] == true && busyGate != null) {
+            await busyGate!.future;
+          }
           if (rejectBusy) {
             throw PlatformException(
               code: 'busy_failed',
@@ -1146,6 +1318,8 @@ class _WorkspaceHarness {
           if (rejectImage) throw PlatformException(code: 'invalid_rootfs');
           return rootfsInfo;
         case 'patchRootfs':
+          patchCalls++;
+          if (patchGate != null) await patchGate!.future;
           if (rejectPatch) {
             throw PlatformException(
               code: 'patch_failed',

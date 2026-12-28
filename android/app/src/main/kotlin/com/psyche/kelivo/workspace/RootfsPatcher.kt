@@ -29,6 +29,7 @@ object RootfsPatcher {
         etc.mkdirs()
         writeResolvConf(etc, dnsServers)
         writeHosts(etc, hostname)
+        seedPacmanDisableSandbox(etc)
         File(etc, "hostname").writeText("${hostname.ifBlank { "localhost" }}\n")
         writeLocale(etc)
         ensureDirs(rootfsDir)
@@ -97,6 +98,32 @@ object RootfsPatcher {
                 }
             },
         )
+    }
+
+    // E-M12: seed DisableSandbox into /etc/pacman.conf at patch time
+    // (install and repair both land here), so the first manual pacman run
+    // in a fresh Arch guest works. Pacman 7 sandboxes downloads with
+    // Landlock + seccomp and drops to the alpm user; the Android kernel
+    // under PRoot supports neither, so without this line every pacman run
+    // fails with "Landlock is not supported by the kernel!". Previously
+    // only the dependency install/update scripts seeded it, so a terminal
+    // pacman before any in-app update still failed. Idempotent; a no-op
+    // when pacman.conf is absent (non-Arch guests). A symlinked
+    // pacman.conf is left alone: following a guest-absolute link from the
+    // host could write outside the rootfs, and the guest resolves the
+    // link itself at pacman time.
+    internal fun seedPacmanDisableSandbox(etc: File) {
+        val conf = File(etc, "pacman.conf")
+        if (Files.isSymbolicLink(conf.toPath()) || !conf.isFile) return
+        val lines = conf.readLines()
+        if (lines.any { it.trim() == "DisableSandbox" }) return
+        val optionsIndex = lines.indexOfFirst { it.trim() == "[options]" }
+        val updated = if (optionsIndex >= 0) {
+            lines.toMutableList().apply { add(optionsIndex + 1, "DisableSandbox") }
+        } else {
+            lines + listOf("", "[options]", "DisableSandbox")
+        }
+        conf.writeText(updated.joinToString(separator = "\n", postfix = "\n"))
     }
 
     internal fun writeLocale(etc: File) {

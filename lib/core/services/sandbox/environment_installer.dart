@@ -26,6 +26,7 @@ abstract final class EnvironmentError {
   static const patchFailed = 'patch_failed';
   static const cancelled = 'cancelled';
   static const invalidRootfs = 'invalid_rootfs';
+  static const recoveryFailed = 'recovery_failed';
 }
 
 /// Android grants the app network via GID 3003 (inet) and 9997 (everybody).
@@ -53,9 +54,14 @@ Future<bool> validateInstalledRootfsArchitecture({
 }) async {
   var installedArch = env.state.arch;
   final marker = File(p.join(rootfsDir.path, kKelivoVersionFile));
-  if (await marker.exists()) {
-    final parts = (await marker.readAsString()).trim().split(RegExp(r'\s+'));
-    if (parts.length >= 3) installedArch = parts[2];
+  try {
+    if (await marker.exists()) {
+      final parts = (await marker.readAsString()).trim().split(RegExp(r'\s+'));
+      if (parts.length >= 3) installedArch = parts[2];
+    }
+  } catch (_) {
+    // E-M13: a corrupt/unreadable marker must not throw out of startup
+    // recovery (or install/repair); fall back to the recorded arch.
   }
   if (installedArch == null) return true;
   final arch = RootfsSource.archForAbi(abi);
@@ -196,74 +202,96 @@ class EnvironmentInstaller implements EnvironmentManager {
   /// كان تثبيت/إصلاح آخر يعمل أصلًا أو عندما رفض فحص المعمارية الإصلاح.
   @override
   Future<bool> repair() async {
+    // E-M11: claim the shared busy guard synchronously, exactly like
+    // install(), before any await — checking _installing without setting
+    // it let repair+repair, install-during-repair and reset-during-repair
+    // all run concurrently over the live rootfs, and the unconditional
+    // _cancelled reset could un-cancel an install already in flight.
     if (_installing) return false;
-    await env.loaded;
-    await _resolveEnvDir();
+    _installing = true;
     _cancelled = false;
-    // Patching writes /etc/hosts, /etc/group, resolv.conf and the apt sources of
-    // the *installed* rootfs; without the busy flag a concurrent exec or pty open
-    // could read a half-patched guest.
-    await channel.setEnvironmentBusy(true);
     try {
-      if (!await _validateInstalledArchitecture()) return false;
-      await _setPhase(
-        env.state.copyWith(
-          phase: EnvironmentPhase.patching,
-          clearErrorMessage: true,
-        ),
-      );
-      await channel.patchRootfs(
-        rootfsDir: rootfsDir.path,
-        aptMirrorBaseUrl: _aptMirrorBaseUrlFor(env.state.distro ?? ''),
-        arch: env.state.arch ?? 'arm64',
-        gids: patchGids,
-        ubuntuCodename: env.state.codename ?? '',
-      );
-      await _setPhase(
-        env.state.copyWith(
-          phase: EnvironmentPhase.ready,
-          installedAt: DateTime.now().toUtc(),
+      await env.loaded;
+      await _resolveEnvDir();
+      // Patching writes /etc/hosts, /etc/group, resolv.conf and the apt sources of
+      // the *installed* rootfs; without the busy flag a concurrent exec or pty open
+      // could read a half-patched guest.
+      await channel.setEnvironmentBusy(true);
+      try {
+        if (!await _validateInstalledArchitecture()) return false;
+        await _setPhase(
+          env.state.copyWith(
+            phase: EnvironmentPhase.patching,
+            clearErrorMessage: true,
+          ),
+        );
+        await channel.patchRootfs(
           rootfsDir: rootfsDir.path,
-          clearErrorMessage: true,
-          clearProgress: true,
-        ),
-      );
-    } on WorkspaceChannelException catch (e) {
-      // M8: 附上通道错误原文，而不是光秃的 patchFailed。
-      await _fail(
-        EnvironmentError.patchFailed,
-        details: 'الخطأ: ${_channelMessage(e)}',
-      );
-    } catch (e) {
-      await _fail(
-        EnvironmentError.patchFailed,
-        details: 'الخطأ: $e',
-      );
+          aptMirrorBaseUrl: _aptMirrorBaseUrlFor(env.state.distro ?? ''),
+          arch: env.state.arch ?? 'arm64',
+          gids: patchGids,
+          ubuntuCodename: env.state.codename ?? '',
+        );
+        await _setPhase(
+          env.state.copyWith(
+            phase: EnvironmentPhase.ready,
+            installedAt: DateTime.now().toUtc(),
+            rootfsDir: rootfsDir.path,
+            clearErrorMessage: true,
+            clearProgress: true,
+          ),
+        );
+      } on WorkspaceChannelException catch (e) {
+        // M8: 附上通道错误原文，而不是光秃的 patchFailed。
+        await _fail(
+          EnvironmentError.patchFailed,
+          details: 'الخطأ: ${_channelMessage(e)}',
+        );
+      } catch (e) {
+        await _fail(
+          EnvironmentError.patchFailed,
+          details: 'الخطأ: $e',
+        );
+      }
     } finally {
-      await channel.setEnvironmentBusy(false);
+      try {
+        await channel.setEnvironmentBusy(false);
+      } catch (_) {}
+      _installing = false;
     }
     return true;
   }
 
   @override
   Future<void> reset() async {
-    await _resolveEnvDir();
+    // E-M11: same shared guard as install/repair, claimed synchronously
+    // before any await. Checking after _resolveEnvDir without setting it
+    // let reset delete the rootfs under a running repair (and let a
+    // repair/install start over a running reset).
     if (_installing) return;
-    await channel.setEnvironmentBusy(true);
+    _installing = true;
     try {
-      // Remove recovery data first so a later startup cannot resurrect it
-      // after the current rootfs has been deleted.
-      await _deleteIfExists(
-        Directory(p.join(_requireEnvDir().path, 'previous-rootfs')),
-      );
-      await _deleteIfExists(rootfsDir);
-      await _deleteIfExists(
-        Directory(p.join(_requireEnvDir().path, 'staging')),
-      );
-      await _deleteIfExists(downloadsDir);
-      await _setPhase(const EnvironmentState());
+      await _resolveEnvDir();
+      await channel.setEnvironmentBusy(true);
+      try {
+        // Remove recovery data first so a later startup cannot resurrect it
+        // after the current rootfs has been deleted.
+        await _deleteIfExists(
+          Directory(p.join(_requireEnvDir().path, 'previous-rootfs')),
+        );
+        await _deleteIfExists(rootfsDir);
+        await _deleteIfExists(
+          Directory(p.join(_requireEnvDir().path, 'staging')),
+        );
+        await _deleteIfExists(downloadsDir);
+        await _setPhase(const EnvironmentState());
+      } finally {
+        try {
+          await channel.setEnvironmentBusy(false);
+        } catch (_) {}
+      }
     } finally {
-      await channel.setEnvironmentBusy(false);
+      _installing = false;
     }
   }
 
@@ -1026,35 +1054,58 @@ class EnvironmentInstaller implements EnvironmentManager {
   }
 
   /// Recover a process exit between the two directory renames on replacement.
+  ///
+  /// E-M13: this runs on the startup path before the workspace stack is
+  /// built, so it must never throw — a corrupt version file or a failing
+  /// channel probe used to propagate up and silently leave the whole
+  /// stack (runtime/manager/mirrors/dependencies) null for the session.
+  /// Any failure degrades to a recorded error state instead, which the
+  /// environment UI already surfaces and repair/reinstall can recover.
   Future<void> recoverInterruptedInstall() async {
-    await env.loaded;
-    await _resolveEnvDir();
-    if ({
-      EnvironmentPhase.downloading,
-      EnvironmentPhase.verifying,
-      EnvironmentPhase.extracting,
-      EnvironmentPhase.patching,
-    }.contains(env.state.phase)) {
-      final installed = await _readVersionFile();
-      await env.setState(
-        installed == null
-            ? const EnvironmentState()
-            : EnvironmentState(
-                phase: EnvironmentPhase.ready,
-                distro: installed.distro,
-                version: installed.version,
-                arch: installed.arch,
-                codename: installed.codename,
-                rootfsDir: rootfsDir.path,
-              ),
-      );
-      // M4: 只有这个阶段才说明上一次安装是被杀掉的（不是用户主动取消
-      // 或已失败的安装）——此时 install() 的 finally 清理没机会运行，
-      // 删掉它留下的 staging 和过期 .part；其他阶段的 .part 是特意
-      // 保留下来供断点续传/复用的（见 M7），不动。
-      await _deleteInterruptedInstallLeftovers();
+    try {
+      await env.loaded;
+      await _resolveEnvDir();
+      if ({
+        EnvironmentPhase.downloading,
+        EnvironmentPhase.verifying,
+        EnvironmentPhase.extracting,
+        EnvironmentPhase.patching,
+      }.contains(env.state.phase)) {
+        final installed = await _readVersionFile();
+        await env.setState(
+          installed == null
+              ? const EnvironmentState()
+              : EnvironmentState(
+                  phase: EnvironmentPhase.ready,
+                  distro: installed.distro,
+                  version: installed.version,
+                  arch: installed.arch,
+                  codename: installed.codename,
+                  rootfsDir: rootfsDir.path,
+                ),
+        );
+        // M4: 只有这个阶段才说明上一次安装是被杀掉的（不是用户主动取消
+        // 或已失败的安装）——此时 install() 的 finally 清理没机会运行，
+        // 删掉它留下的 staging 和过期 .part；其他阶段的 .part 是特意
+        // 保留下来供断点续传/复用的（见 M7），不动。
+        await _deleteInterruptedInstallLeftovers();
+      }
+      await _validateInstalledArchitecture();
+    } catch (e) {
+      try {
+        await env.setState(
+          env.state.copyWith(
+            phase: EnvironmentPhase.error,
+            errorMessage: EnvironmentError.recoveryFailed,
+            errorDetails: 'الخطأ: ${_channelMessage(e)}',
+            clearProgress: true,
+          ),
+        );
+      } catch (_) {
+        // Even recording the failure failed (e.g. prefs write); startup
+        // still continues and builds the stack.
+      }
     }
-    await _validateInstalledArchitecture();
   }
 
   /// M4: install() 的 finally 清理只在进程活着时运行；进程被杀时
@@ -1112,16 +1163,23 @@ class EnvironmentInstaller implements EnvironmentManager {
 
   Future<({String distro, String version, String arch, String? codename})?>
   _readVersionFile() async {
-    final file = File(p.join(rootfsDir.path, kKelivoVersionFile));
-    if (!await file.exists()) return null;
-    final parts = (await file.readAsString()).trim().split(RegExp(r'\s+'));
-    if (parts.length < 3) return null;
-    return (
-      distro: parts[0],
-      version: parts[1],
-      arch: parts[2],
-      codename: parts.length > 3 ? parts[3] : null,
-    );
+    // E-M13: any read failure (corrupt UTF-8, unreadable, deleted between
+    // the exists check and the read) reads as "no version recorded"
+    // instead of throwing into startup recovery / update checks.
+    try {
+      final file = File(p.join(rootfsDir.path, kKelivoVersionFile));
+      if (!await file.exists()) return null;
+      final parts = (await file.readAsString()).trim().split(RegExp(r'\s+'));
+      if (parts.length < 3) return null;
+      return (
+        distro: parts[0],
+        version: parts[1],
+        arch: parts[2],
+        codename: parts.length > 3 ? parts[3] : null,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _deleteIfExists(FileSystemEntity entity) async {

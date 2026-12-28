@@ -226,8 +226,10 @@ class EnvironmentDependencies extends ChangeNotifier {
   ///   run fails at "Synchronizing package databases..." with
   ///   "Landlock is not supported by the kernel!". `DisableSandbox`
   ///   (under [options] in /etc/pacman.conf) turns the whole sandbox
-  ///   off; it persists in the guest, so manual pacman runs in the
-  ///   terminal are fixed too. Idempotent: only added once.
+  ///   off. RootfsPatcher seeds it at install/repair time (E-M12), so
+  ///   manual pacman runs in the terminal work from the start; this
+  ///   preamble stays as defense for guests patched before that.
+  ///   Idempotent: only added once.
   /// - Initializes the keyring: the Arch rootfs ships without
   ///   /etc/pacman.d/gnupg, so signatures cannot be verified until the
   ///   keyring is created and the archlinuxarm keys are imported. Both
