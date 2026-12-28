@@ -10920,8 +10920,20 @@ abstract class AppLocalizations {
   /// No description provided for @themeSettingsPageUseDynamicColorSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Match system palette (Android 12+)'**
+  /// **'Match system palette (Android 12+) — overrides the selected color palette'**
   String get themeSettingsPageUseDynamicColorSubtitle;
+
+  /// No description provided for @themeSettingsPageImmersiveModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full-screen mode'**
+  String get themeSettingsPageImmersiveModeTitle;
+
+  /// No description provided for @themeSettingsPageImmersiveModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the status and navigation bars; swipe from an edge to reveal them briefly'**
+  String get themeSettingsPageImmersiveModeSubtitle;
 
   /// No description provided for @themeSettingsPageUsePureBackgroundTitle.
   ///
@@ -19987,6 +19999,72 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get commonClose;
 
+  /// No description provided for @commonBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get commonBack;
+
+  /// No description provided for @commonAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get commonAdd;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDelete;
+
+  /// No description provided for @commonEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get commonEdit;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// No description provided for @commonSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get commonSettings;
+
+  /// No description provided for @commonCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get commonCopy;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @messageExportSheetExportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled'**
+  String get messageExportSheetExportCancelled;
+
+  /// No description provided for @messageExportSheetExportCancelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can cancel now; the result will be discarded when it finishes'**
+  String get messageExportSheetExportCancelNote;
+
+  /// No description provided for @apkDistillCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge draft cancelled'**
+  String get apkDistillCancelled;
+
   /// No description provided for @terminalCopyAllOutput.
   ///
   /// In en, this message translates to:
@@ -27812,6 +27890,12 @@ abstract class AppLocalizations {
   /// **'Battery optimization is not exempted: the system may freeze the app in the background, disabling MCP tools'**
   String get mcpBatteryOptimizationWarning;
 
+  /// No description provided for @mcpHostIdleLockNote.
+  ///
+  /// In en, this message translates to:
+  /// **'While the server runs, Wi-Fi and wake locks stay held even with no clients connected so it remains reachable on the LAN; this uses extra battery. Stop the server when you do not need it.'**
+  String get mcpHostIdleLockNote;
+
   /// No description provided for @mcpClientsAndPort.
   ///
   /// In en, this message translates to:
@@ -28929,7 +29013,7 @@ abstract class AppLocalizations {
   /// No description provided for @themePaletteDefault.
   ///
   /// In en, this message translates to:
-  /// **'Default'**
+  /// **'Deep Green & Gold'**
   String get themePaletteDefault;
 
   /// No description provided for @themePaletteDocTheme.
@@ -29231,6 +29315,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Working directory'**
   String get workspacesPageWorkDirLabel;
+
+  /// No description provided for @urlGuardUnsupportedScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Only http/https URLs are allowed'**
+  String get urlGuardUnsupportedScheme;
+
+  /// No description provided for @urlGuardMissingHost.
+  ///
+  /// In en, this message translates to:
+  /// **'The URL has no host name'**
+  String get urlGuardMissingHost;
+
+  /// No description provided for @urlGuardBlockedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to local/internal host is blocked: {host}'**
+  String urlGuardBlockedHost(String host);
+
+  /// No description provided for @urlGuardUnresolvableHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not resolve host: {host}'**
+  String urlGuardUnresolvableHost(String host);
+
+  /// No description provided for @urlGuardNonPublicAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to a non-public address is blocked: {address}'**
+  String urlGuardNonPublicAddress(String address);
+
+  /// No description provided for @urlGuardRedirectDowngrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect downgrade from https to http is blocked'**
+  String get urlGuardRedirectDowngrade;
+
+  /// No description provided for @workflowHttpTooManyRedirects.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP redirects exceeded the limit of {count}'**
+  String workflowHttpTooManyRedirects(int count);
+
+  /// No description provided for @userErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected error occurred'**
+  String get userErrorUnexpected;
+
+  /// No description provided for @userErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network connection failed'**
+  String get userErrorNetwork;
+
+  /// No description provided for @userErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The operation timed out'**
+  String get userErrorTimeout;
+
+  /// No description provided for @userErrorFileAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not access the file'**
+  String get userErrorFileAccess;
+
+  /// No description provided for @userErrorInvalidData.
+  ///
+  /// In en, this message translates to:
+  /// **'The data is invalid or corrupted'**
+  String get userErrorInvalidData;
+
+  /// No description provided for @userErrorDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get userErrorDetails;
+
+  /// No description provided for @toolDisplayDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'You denied this tool call'**
+  String get toolDisplayDenied;
+
+  /// No description provided for @toolDisplayApprovalUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No approval channel is available for this request'**
+  String get toolDisplayApprovalUnavailable;
+
+  /// No description provided for @toolDisplayAskCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The question request was cancelled'**
+  String get toolDisplayAskCancelled;
+
+  /// No description provided for @toolDisplaySubagentAborted.
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped the subagent run'**
+  String get toolDisplaySubagentAborted;
+
+  /// No description provided for @toolDisplayMemoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory content must not be empty'**
+  String get toolDisplayMemoryEmpty;
+
+  /// No description provided for @toolDisplayCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The operation was cancelled'**
+  String get toolDisplayCancelled;
+
+  /// No description provided for @toolDisplayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The tool failed'**
+  String get toolDisplayFailed;
 }
 
 class _AppLocalizationsDelegate

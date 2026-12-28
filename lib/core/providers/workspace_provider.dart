@@ -20,6 +20,11 @@ class WorkspaceProvider extends ChangeNotifier {
   final List<Workspace> _workspaces = <Workspace>[];
 
   late final Future<void> loaded;
+  Object? _loadError;
+
+  /// A-m10: store-read failure during initial load, if any. Callers can
+  /// now tell "no workspaces" from "store unreadable".
+  Object? get loadError => _loadError;
 
   List<Workspace> get workspaces => List.unmodifiable(_workspaces);
 
@@ -42,6 +47,7 @@ class WorkspaceProvider extends ChangeNotifier {
         ]);
     } catch (e) {
       debugPrint('Failed to load workspaces: $e');
+      _loadError = e;
       _workspaces.clear();
     }
     await _ensureDefaultWorkspace();
@@ -77,8 +83,7 @@ class WorkspaceProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(_defaultEnvModeMigratedKey) ?? false) return;
       final index = _workspaces.indexWhere((w) => w.isDefault);
-      if (index >= 0 &&
-          _workspaces[index].envMode == WorkspaceEnvMode.direct) {
+      if (index >= 0 && _workspaces[index].envMode == WorkspaceEnvMode.direct) {
         final updated = _workspaces[index].copyWith(
           envMode: WorkspaceEnvMode.sandbox,
         );

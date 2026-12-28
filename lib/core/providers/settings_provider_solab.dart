@@ -29,8 +29,7 @@ const String _solabMcpOperatorConventionsKey =
 // Audit MCP C1: a LAN MCP client must not read shared storage outside the
 // workspace zones just because the default workspace is direct. Default
 // off; only an explicit opt-in restores outside reads on the MCP surface.
-const String _solabMcpAllowOutsideReadKey =
-    'mcp_server_allow_outside_read_v1';
+const String _solabMcpAllowOutsideReadKey = 'mcp_server_allow_outside_read_v1';
 // Audit MCP C2: sensitive tools (device data, calendar/reminder writes,
 // APK install) are denied on the MCP surface unless the user opts each
 // category in. All default off; phone_control has no key — it is never
@@ -184,21 +183,23 @@ extension SolabMcpSettings on SettingsProvider {
   /// 之后再开服务不会自动补 token。
   Future<void> setMcpServerEnabled(bool v) async {
     if (mcpServerEnabled == v) return;
-    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-    notifyListeners();
+    // A-m2: persist first, then notify (getter reads prefs, so notifying
+    // first showed the old value; a failed write also diverged UI/storage).
     await _preferences.setBool(_solabMcpEnabledKey, v);
     if (v && mcpServerToken.isEmpty && !_solabMcpAuthExplicitlyDisabled) {
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-      notifyListeners();
       // M4：新 token 只进 secure storage（+ 内存缓存），不再写 prefs。
       await _persistMcpToken(_solabGenerateMcpToken());
     }
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    notifyListeners();
   }
 
   /// 访问保护开关：关闭时清空 token 并标记「显式关闭」。
   Future<void> setMcpServerAuthEnabled(bool v) async {
     final current = mcpServerToken;
-    final next = v ? (current.isEmpty ? _solabGenerateMcpToken() : current) : '';
+    final next = v
+        ? (current.isEmpty ? _solabGenerateMcpToken() : current)
+        : '';
     await _preferences.setBool(_solabMcpAuthExplicitDisabledKey, !v);
     if (current == next) return;
     // M4：token 只进 secure storage；关闭鉴权即删掉它。
@@ -233,8 +234,7 @@ const String _solabIosBgNotificationsKey =
     'ios_background_notifications_enabled_v1';
 const String _solabIosBgTaskRefreshKey =
     'ios_background_task_refresh_enabled_v1';
-const String _solabIosBgGenerationKey =
-    'ios_background_generation_enabled_v1';
+const String _solabIosBgGenerationKey = 'ios_background_generation_enabled_v1';
 const String _solabIosLiveActivityKey = 'ios_live_activity_enabled_v1';
 
 extension SolabBackgroundSettings on SettingsProvider {
@@ -319,7 +319,10 @@ extension SolabSuggestionSettings on SettingsProvider {
     _suggestionGenerationEnabled = value;
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     notifyListeners();
-    await _preferences.setBool(SettingsProvider._suggestionGenerationEnabledKey, value);
+    await _preferences.setBool(
+      SettingsProvider._suggestionGenerationEnabledKey,
+      value,
+    );
   }
 }
 
@@ -333,8 +336,7 @@ const String _solabDeletedBuiltInsKey = 'deleted_builtin_providers_v1';
 
 extension SolabProviderTombstone on SettingsProvider {
   Set<String> get _solabTombstones =>
-      (_preferences.getStringList(_solabDeletedBuiltInsKey) ??
-              const <String>[])
+      (_preferences.getStringList(_solabDeletedBuiltInsKey) ?? const <String>[])
           .toSet();
 
   bool isProviderDeleted(String key) => _solabTombstones.contains(key);

@@ -19,6 +19,7 @@ class S3BackupProvider extends ChangeNotifier {
   final S3BackupClient _client;
 
   S3Config _cfg;
+  final S3Config Function()? _configResolver;
   bool _busy = false;
   String? _message;
 
@@ -27,15 +28,20 @@ class S3BackupProvider extends ChangeNotifier {
     required BusinessRepository businessRepository,
     required BusinessPreferences businessPreferences,
     S3Config? initialConfig,
+    S3Config Function()? configResolver,
   }) : _dataSync = DataSync(
          chatService: chatService,
          businessRepository: businessRepository,
          businessPreferences: businessPreferences,
        ),
        _client = const S3BackupClient(),
+       // ignore: prefer_initializing_formals
+       _configResolver = configResolver,
        _cfg = initialConfig ?? const S3Config();
 
-  S3Config get config => _cfg;
+  // A-m9: read live settings config on demand; the creation-time
+  // snapshot went stale if first read before SettingsProvider loaded.
+  S3Config get config => _configResolver?.call() ?? _cfg;
   bool get busy => _busy;
   String? get message => _message;
   int get skippedConversations =>
@@ -78,8 +84,8 @@ class S3BackupProvider extends ChangeNotifier {
   WebDavConfig _scopeAsWebdavConfig() {
     // DataSync currently uses WebDavConfig for include flags; other fields are ignored.
     return WebDavConfig(
-      includeChats: _cfg.includeChats,
-      includeFiles: _cfg.includeFiles,
+      includeChats: config.includeChats,
+      includeFiles: config.includeFiles,
     );
   }
 
@@ -88,7 +94,7 @@ class S3BackupProvider extends ChangeNotifier {
     _message = null;
     notifyListeners();
     try {
-      await _client.test(_cfg);
+      await _client.test(config);
       _message = 'OK';
     } catch (e) {
       _message = e.toString();
@@ -112,11 +118,11 @@ class S3BackupProvider extends ChangeNotifier {
         onProgress: onProgress,
         cancelToken: cancelToken,
       );
-      final prefix = _normalizePrefix(_cfg.prefix);
+      final prefix = _normalizePrefix(config.prefix);
       final key = '$prefix${p.basename(file.path)}';
       // Use file-stream upload to avoid loading entire ZIP into memory.
       await _client.uploadFile(
-        _cfg,
+        config,
         key: key,
         file: file,
         onProgress: onProgress,
@@ -140,7 +146,7 @@ class S3BackupProvider extends ChangeNotifier {
     BackupCancelToken? cancelToken,
   }) async {
     return _client.listObjects(
-      _cfg,
+      config,
       onProgress: onProgress,
       cancelToken: cancelToken,
     );
@@ -163,7 +169,7 @@ class S3BackupProvider extends ChangeNotifier {
       file = await createTemporaryRestoreFile(tmp);
       // Download directly to file to avoid holding entire object in memory.
       await _client.downloadToFile(
-        _cfg,
+        config,
         key: key,
         destination: file,
         onProgress: onProgress,
@@ -196,7 +202,7 @@ class S3BackupProvider extends ChangeNotifier {
 
   Future<List<BackupFileItem>> deleteAndReload(BackupFileItem item) async {
     final key = _keyFromItem(item);
-    await _client.deleteObject(_cfg, key: key);
-    return _client.listObjects(_cfg);
+    await _client.deleteObject(config, key: key);
+    return _client.listObjects(config);
   }
 }

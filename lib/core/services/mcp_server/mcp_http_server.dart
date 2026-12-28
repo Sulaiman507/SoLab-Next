@@ -170,6 +170,14 @@ class McpHttpServer extends ChangeNotifier {
   /// 会话多久没动静就不再算"已连接"。
   static const Duration clientIdleWindow = Duration(minutes: 5);
   final Map<String, _McpToolTask> _toolTasks = <String, _McpToolTask>{};
+
+  /// c-m1: bumped by [stop]. Queued tool calls captured under an older
+  /// generation are cancelled unexecuted when their turn arrives;
+  /// already-running native work cannot be interrupted from Dart, so it
+  /// is marked cancelled in the registry (completion no longer
+  /// overwrites) while lane/heavy gates keep serializing successors
+  /// until it actually settles.
+  int _runGeneration = 0;
   final Random _random = Random.secure();
   Future<String>? _serverVersion;
 
@@ -760,6 +768,10 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
 
   Future<void> stop() async {
     debugPrintSafely('[McpHttpServer] stop() called');
+    _runGeneration++;
+    for (final task in _toolTasks.values) {
+      task.cancel();
+    }
     _netHeartbeatTimer?.cancel();
     _netHeartbeatTimer = null;
     _lanRefreshTimer?.cancel();
@@ -849,7 +861,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
             if (!_authorized(req)) {
               return await _respondJson(
                 req,
-                _authError(),
+                _authError(req),
                 status: HttpStatus.unauthorized,
               );
             }
@@ -862,7 +874,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
             if (!_authorized(req)) {
               return await _respondJson(
                 req,
-                _authError(),
+                _authError(req),
                 status: HttpStatus.unauthorized,
               );
             }
@@ -954,7 +966,11 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
 
   Future<void> _handleStreamablePost(HttpRequest req) async {
     if (!_authorized(req)) {
-      return _respondJson(req, _authError(), status: HttpStatus.unauthorized);
+      return _respondJson(
+        req,
+        _authError(req),
+        status: HttpStatus.unauthorized,
+      );
     }
     if (!await _requireJsonContentType(req)) return;
     final String body;
@@ -1065,7 +1081,11 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       }, status: HttpStatus.forbidden);
     }
     if (!_authorized(req)) {
-      return _respondJson(req, _authError(), status: HttpStatus.unauthorized);
+      return _respondJson(
+        req,
+        _authError(req),
+        status: HttpStatus.unauthorized,
+      );
     }
     // m2：SSE 会话上限——满 8 个时拒绝新建，等旧会话断开再连。
     if (_sseSessions.length >= maxSseSessions) {
@@ -1112,7 +1132,11 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
 
   Future<void> _handleLegacyMessagesPost(HttpRequest req) async {
     if (!_authorized(req)) {
-      return _respondJson(req, _authError(), status: HttpStatus.unauthorized);
+      return _respondJson(
+        req,
+        _authError(req),
+        status: HttpStatus.unauthorized,
+      );
     }
     if (!await _requireJsonContentType(req)) return;
     final sessionId = req.uri.queryParameters['sessionId'] ?? '';
@@ -2823,6 +2847,7 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       laneFreeTask.then((_) {}, onError: (Object _, StackTrace _) {});
       return laneFreeTask.timeout(_toolTimeoutFor(name, args));
     }
+    final generation = _runGeneration;
     final gateIndex = isReadOnly ? readGateIndex! : -1;
     final gate = isReadOnly ? _readToolGates[gateIndex] : _writeToolGate;
     final timeout = _toolTimeoutFor(name, args);
@@ -2931,6 +2956,9 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     }
     gate.then((_) => gateDone = true);
     final guarded = gate.then((_) {
+      if (generation != _runGeneration) {
+        throw StateError('mcp_server_stopped: queued tool call cancelled');
+      }
       if (expired) {
         throw McpQueueWaitExpiredException(name, queueWait ?? Duration.zero);
       }
@@ -2945,6 +2973,10 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       final heavyPrev = _heavyOpsGate;
       _heavyOpsGate = heavyPrev.then((_) => hold.future);
       return heavyPrev.then((_) {
+        if (generation != _runGeneration) {
+          _releaseHeavyHold(hold);
+          throw StateError('mcp_server_stopped: queued tool call cancelled');
+        }
         if (expired) {
           _releaseHeavyHold(hold);
           throw McpQueueWaitExpiredException(name, queueWait ?? Duration.zero);
@@ -3636,13 +3668,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     // 令牌一旦进日志就等于长期有效泄露。这里显式拒绝而非静默忽略：静默
     // 忽略会表现为"带了 token 仍 401"，调用方无从判断是 token 错还是
     // 通道错；显式报错 + 引导改用 Header 才能自解释。
-    final queryToken = req.uri.queryParameters['token'] ?? '';
-    _lastAuthRejectedQueryToken = queryToken.isNotEmpty;
     return false;
   }
-
-  /// 上一次鉴权失败是否因使用了已停用的 query token——用于给出针对性引导。
-  bool _lastAuthRejectedQueryToken = false;
 
   /// 恒定时间字符串比较：全程遍历、不因首字符不同短路，且不因长度不同
   /// 提前返回——原实现开头就 'if (a.length != b.length) return false;'，
@@ -3660,10 +3687,12 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     return diff == 0;
   }
 
-  Map<String, dynamic> _authError() => _rpcError(
+  // c-m4: hint computed from THIS request, not a shared mutable field
+  // concurrent requests could race.
+  Map<String, dynamic> _authError(HttpRequest req) => _rpcError(
     null,
     -32001,
-    _lastAuthRejectedQueryToken
+    (req.uri.queryParameters['token'] ?? '').isNotEmpty
         ? 'Unauthorized: the ?token= query parameter is no longer supported '
               '(URLs leak into client history, proxy logs and browser address '
               'bars). Send the token in the Authorization header instead: '
@@ -3889,7 +3918,7 @@ class _SseSession {
   }
 }
 
-enum _McpTaskStatus { queued, running, completed, failed }
+enum _McpTaskStatus { queued, running, completed, failed, cancelled }
 
 class _McpToolTask {
   _McpToolTask(this.id, this.tool, this.arguments)
@@ -3916,13 +3945,26 @@ class _McpToolTask {
     startedAt = DateTime.now();
   }
 
+  void cancel() {
+    if (status == _McpTaskStatus.completed ||
+        status == _McpTaskStatus.failed ||
+        status == _McpTaskStatus.cancelled) {
+      return;
+    }
+    status = _McpTaskStatus.cancelled;
+    error = 'cancelled: MCP server stopped';
+    finishedAt = DateTime.now();
+  }
+
   void complete(String value) {
+    if (status == _McpTaskStatus.cancelled) return;
     result = value;
     status = _McpTaskStatus.completed;
     finishedAt = DateTime.now();
   }
 
   void fail(String value) {
+    if (status == _McpTaskStatus.cancelled) return;
     error = value;
     status = _McpTaskStatus.failed;
     finishedAt = DateTime.now();
@@ -3933,15 +3975,20 @@ class _McpToolTask {
     final phase = switch (status) {
       _McpTaskStatus.queued => 'queued',
       _McpTaskStatus.running => 'executing',
-      _McpTaskStatus.completed || _McpTaskStatus.failed => 'finished',
+      _McpTaskStatus.completed ||
+      _McpTaskStatus.failed ||
+      _McpTaskStatus.cancelled => 'finished',
     };
     final progressPercent = switch (status) {
       _McpTaskStatus.queued => 0,
       _McpTaskStatus.running => null,
-      _McpTaskStatus.completed || _McpTaskStatus.failed => 100,
+      _McpTaskStatus.completed ||
+      _McpTaskStatus.failed ||
+      _McpTaskStatus.cancelled => 100,
     };
     return <String, dynamic>{
-      'ok': status != _McpTaskStatus.failed,
+      'ok':
+          status != _McpTaskStatus.failed && status != _McpTaskStatus.cancelled,
       'taskId': id,
       'tool': tool,
       'status': status.name,

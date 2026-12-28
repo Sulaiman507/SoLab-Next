@@ -296,9 +296,10 @@ class EnvironmentProvider extends ChangeNotifier {
   }
 
   Future<void> setState(EnvironmentState state) async {
+    // A-m2: persist first; on failure in-memory state stays truthful.
+    await preferences.setString(stateKey, jsonEncode(state.toJson()));
     _state = state;
     notifyListeners();
-    await preferences.setString(stateKey, jsonEncode(state.toJson()));
   }
 
   Future<void> setCachedDiskUsage({required int bytes, String? root}) async {

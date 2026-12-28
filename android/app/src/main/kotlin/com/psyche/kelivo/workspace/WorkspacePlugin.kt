@@ -14,7 +14,10 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Executors
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 class WorkspacePlugin(private val context: Context) {
     private var attachedActivity: Activity? = null
@@ -42,7 +45,16 @@ class WorkspacePlugin(private val context: Context) {
         }
     }
 
-    private val executor = Executors.newCachedThreadPool()
+    // c-m10: bounded pool (was unbounded cached pool minting a thread per
+    // concurrent workspace op). Excess work queues briefly, then rejects
+    // with an error result instead of growing threads without limit.
+    private val executor = ThreadPoolExecutor(
+        4,
+        8,
+        60L,
+        TimeUnit.SECONDS,
+        ArrayBlockingQueue(64),
+    )
 
     // B14：PTY 写/调整大小不能在主线程跑——PTY 缓冲满时 Os.write 会阻塞，主线程 ANR。
     // 单线程保证按键字节顺序不乱（cachedThreadPool 不保序），且一次卡住只影响 PTY 输入。
@@ -339,13 +351,17 @@ class WorkspacePlugin(private val context: Context) {
     }
 
     private fun runAsync(result: MethodChannel.Result, errorCode: String = "workspace", block: () -> Any?) {
-        executor.execute {
-            try {
-                val value = block()
-                mainHandler.post { result.success(value) }
-            } catch (error: Exception) {
-                mainHandler.post { result.error(errorCode, error.message, null) }
+        try {
+            executor.execute {
+                try {
+                    val value = block()
+                    mainHandler.post { result.success(value) }
+                } catch (error: Exception) {
+                    mainHandler.post { result.error(errorCode, error.message, null) }
+                }
             }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            result.error(errorCode, "workspace executor busy: too many concurrent operations", null)
         }
     }
 

@@ -7228,6 +7228,7 @@
     }
   },
   "mcpBatteryOptimizationWarning": "Battery optimization is not exempted: the system may freeze the app in the background, disabling MCP tools",
+  "mcpHostIdleLockNote": "While the server runs, Wi-Fi and wake locks stay held even with no clients connected so it remains reachable on the LAN; this uses extra battery. Stop the server when you do not need it.",
   "mcpClientsAndPort": "{sessions} clients · port {port}",
   "@mcpClientsAndPort": {
     "placeholders": {

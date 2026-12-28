@@ -100,7 +100,8 @@ class EnvironmentInstaller implements EnvironmentManager {
     http.Client? client,
     this.environmentDir,
     this.patchGids = kAndroidNetworkGids,
-  }) : _client = client ?? http.Client();
+  }) : _ownsClient = client == null,
+       _client = client ?? http.Client();
 
   final WorkspaceChannel channel;
 
@@ -125,6 +126,17 @@ class EnvironmentInstaller implements EnvironmentManager {
   int _minFreeBytes = kMinFreeBytes;
   final MirrorSpeedTest speedTest;
   final http.Client _client;
+  final bool _ownsClient;
+  bool _disposed = false;
+
+  /// A-m13: close the owned HTTP client (injected clients stay the
+  /// caller's responsibility). Safe to call more than once.
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    if (_ownsClient) _client.close();
+  }
+
   final List<int> patchGids;
   final Directory? environmentDir;
   Directory? _resolvedEnvDir;

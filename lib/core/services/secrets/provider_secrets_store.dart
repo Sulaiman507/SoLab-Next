@@ -6,6 +6,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// 密钥后端抽象：生产用 flutter_secure_storage，测试用内存实现。
 /// 抽象出来是因为 secure storage 是平台通道，单元测试里无法直接用。
 abstract class SecretsBackend {
+  /// A-m12: false when values live only in process memory. Callers must
+  /// not scrub plaintext copies believing secrets are durably stored.
+  bool get isDurable => true;
+
   Future<String?> read(String key);
   Future<void> write(String key, String value);
   Future<void> delete(String key);
@@ -32,13 +36,31 @@ final class FlutterSecureStorageSecretsBackend implements SecretsBackend {
   final Map<String, String> _memoryFallback = <String, String>{};
   bool _fallbackActive = false;
 
+  @override
+  bool get isDurable => !_fallbackActive;
+
+  // A-m12: no permanent latch. Every operation re-tries the plugin, so a
+  // transient registration delay recovers; values written to memory
+  // during the outage are migrated to secure storage on first success,
+  // and reads check memory first until migrated.
+  Future<void> _migrateMemoryFallback() async {
+    if (_memoryFallback.isEmpty) return;
+    for (final entry in _memoryFallback.entries.toList()) {
+      await _storage.write(key: entry.key, value: entry.value);
+      _memoryFallback.remove(entry.key);
+    }
+  }
+
   Future<T> _withFallback<T>(
     Future<T> Function() run,
-    T Function() fallback,
-  ) async {
-    if (_fallbackActive) return fallback();
+    T Function() fallback, {
+    String? memoryKey,
+  }) async {
     try {
-      return await run();
+      await _migrateMemoryFallback();
+      final result = await run();
+      _fallbackActive = false;
+      return result;
     } on MissingPluginException {
       _fallbackActive = true;
       return fallback();
@@ -46,8 +68,10 @@ final class FlutterSecureStorageSecretsBackend implements SecretsBackend {
   }
 
   @override
-  Future<String?> read(String key) =>
-      _withFallback(() => _storage.read(key: key), () => _memoryFallback[key]);
+  Future<String?> read(String key) => _withFallback(
+    () async => _memoryFallback[key] ?? await _storage.read(key: key),
+    () => _memoryFallback[key],
+  );
 
   @override
   Future<void> write(String key, String value) => _withFallback(
@@ -65,6 +89,12 @@ final class FlutterSecureStorageSecretsBackend implements SecretsBackend {
 /// 仅测试用：内存后端，与平台通道无关。
 final class InMemorySecretsBackend implements SecretsBackend {
   final Map<String, String> values = <String, String>{};
+
+  // Explicitly injected backend (tests): scrubbing against it is the
+  // caller's intent. Only the unrequested production fallback above is
+  // non-durable.
+  @override
+  bool get isDurable => true;
 
   @override
   Future<String?> read(String key) async => values[key];
@@ -118,6 +148,9 @@ final class ProviderSecretsStore {
     : _backend = backend ?? FlutterSecureStorageSecretsBackend();
 
   final SecretsBackend _backend;
+
+  /// A-m12: see [SecretsBackend.isDurable].
+  bool get isDurable => _backend.isDurable;
 
   /// MCP 服务端 token 在 secure storage 里的键。
   static const String mcpTokenKey = 'mcp_server_token';

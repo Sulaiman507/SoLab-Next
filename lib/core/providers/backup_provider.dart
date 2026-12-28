@@ -14,6 +14,7 @@ import '../services/backup/data_sync.dart';
 class BackupProvider extends ChangeNotifier {
   final DataSync _dataSync;
   WebDavConfig _cfg;
+  final WebDavConfig Function()? _configResolver;
   bool _busy = false;
   String? _message;
 
@@ -22,14 +23,19 @@ class BackupProvider extends ChangeNotifier {
     required BusinessRepository businessRepository,
     required BusinessPreferences businessPreferences,
     WebDavConfig? initialConfig,
+    WebDavConfig Function()? configResolver,
   }) : _dataSync = DataSync(
          chatService: chatService,
          businessRepository: businessRepository,
          businessPreferences: businessPreferences,
        ),
+       // ignore: prefer_initializing_formals
+       _configResolver = configResolver,
        _cfg = initialConfig ?? const WebDavConfig();
 
-  WebDavConfig get config => _cfg;
+  // A-m9: read live settings config on demand; the creation-time
+  // snapshot went stale if first read before SettingsProvider loaded.
+  WebDavConfig get config => _configResolver?.call() ?? _cfg;
   bool get busy => _busy;
   String? get message => _message;
   int get skippedConversations =>
@@ -45,7 +51,7 @@ class BackupProvider extends ChangeNotifier {
     _message = null;
     notifyListeners();
     try {
-      await _dataSync.testWebdav(_cfg);
+      await _dataSync.testWebdav(config);
       _message = 'OK';
     } catch (e) {
       _message = e.toString();
@@ -64,7 +70,7 @@ class BackupProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _dataSync.backupToWebDav(
-        _cfg,
+        config,
         onProgress: onProgress,
         cancelToken: cancelToken,
       );
@@ -93,7 +99,7 @@ class BackupProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _dataSync.restoreFromWebDav(
-        _cfg,
+        config,
         item,
         mode: mode,
         onProgress: onProgress,
@@ -116,22 +122,22 @@ class BackupProvider extends ChangeNotifier {
     BackupCancelToken? cancelToken,
   }) async {
     return _dataSync.listBackupFiles(
-      _cfg,
+      config,
       onProgress: onProgress,
       cancelToken: cancelToken,
     );
   }
 
   Future<List<BackupFileItem>> deleteAndReload(BackupFileItem item) async {
-    await _dataSync.deleteWebDavBackupFile(_cfg, item);
-    return _dataSync.listBackupFiles(_cfg);
+    await _dataSync.deleteWebDavBackupFile(config, item);
+    return _dataSync.listBackupFiles(config);
   }
 
   Future<File> exportToFile({
     BackupProgressSink? onProgress,
     BackupCancelToken? cancelToken,
   }) => _dataSync.exportToFile(
-    _cfg,
+    config,
     onProgress: onProgress,
     cancelToken: cancelToken,
   );
@@ -145,7 +151,7 @@ class BackupProvider extends ChangeNotifier {
     ForwardCompatibilityPrompt? onForwardCompatibility,
   }) => _dataSync.restoreFromLocalFile(
     file,
-    _cfg,
+    config,
     mode: mode,
     onProgress: onProgress,
     cancelToken: cancelToken,

@@ -7,6 +7,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, kIsWeb;
 import 'dart:async';
+import 'dart:convert' show jsonEncode;
 import 'dart:ui' show AppExitResponse;
 import 'l10n/app_localizations.dart';
 import 'features/home/pages/home_page.dart';
@@ -119,9 +120,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 final RouteObserver<ModalRoute<dynamic>> routeObserver =
     RouteObserver<ModalRoute<dynamic>>();
 // 更新检查已停用（SoLab APK 不依赖上游更新源），相关字段/Provider 一并移除。
-bool _didEnsureAssistants = false; // ensure defaults after l10n ready
-bool _didEnsureKeepAlive = false; // FGS/MCP server 启动只做一次（build 会重复注册回调）
-bool _didWireWorkspace = false;
+// A-m1/A-m8: one-shot build side effects are keyed by provider identity,
+// not process-global bools: a second provider tree (hot restart, future
+// multi-runApp) re-runs wiring against ITS providers instead of leaving
+// static resolvers pointing at the stale first tree. Static resolvers
+// themselves are process-lifetime by design (background/MCP paths have
+// no BuildContext) and are overwritten by each tree's wiring.
+Object? _ensuredAssistantsFor;
+Object? _keepAliveEnsuredFor; // FGS/MCP server 启动只做一次（build 会重复注册回调）
+Object? _wiredWorkspaceFor;
+SettingsProvider? _sideEffectSettings;
+VoidCallback? _settingsSideEffectListener;
+String? _fontLoadSignature;
+bool? _dynamicColorApplied;
+String? _coordinatorSignature;
+
 /// 按 provider 树构建一次的工作区工具服务（MCP 面共享；见 _wireWorkspaceServices）。
 WorkspaceToolsService? _wiredWorkspaceTools;
 
@@ -230,9 +243,7 @@ Future<void> main() async {
         // 重试窗口：Android 前台服务保活下旧引擎/isolate 的销毁是异步的，
         // 退出后立即重开可能撞上尚未释放的 flock/探针。短暂重试（约 3 秒）
         // 覆盖该窗口，避免用户看到「已在运行」失败屏后被迫手动重启。
-        businessLease = await _acquireBusinessLeaseWithRetry(
-          appDataDirectory,
-        );
+        businessLease = await _acquireBusinessLeaseWithRetry(appDataDirectory);
         restoreOutcome =
             await RestoreStartupGate.recoverAndRequireBusinessReady(
               appDataDirectory: appDataDirectory,
@@ -349,11 +360,11 @@ Future<void> main() async {
           runApp(
             _RestoreFailureApp(
               report: StartupFailureReport.capture(
-              stage: StartupFailureStage.databaseAdmission,
-              error: error,
-              step: 'database_admission',
-              stackTrace: StackTrace.current,
-            ),
+                stage: StartupFailureStage.databaseAdmission,
+                error: error,
+                step: 'database_admission',
+                stackTrace: StackTrace.current,
+              ),
               appDataDirectory: appDataDirectory,
               businessLease: businessLease,
             ),
@@ -390,8 +401,8 @@ Future<void> main() async {
       // 会话级工具（任务清单等）的作用域兜底（2026-10-02 用户实测
       // todo_read/todo_write 全返回 conversation_required）：让端内、MCP、子代理
       // 三条链路都能解析到「当前打开的会话」。放在进程级创建点，随 App 启动注入。
-      LocalToolsService.conversationFallbackResolver =
-          () => chatService.currentConversationId;
+      LocalToolsService.conversationFallbackResolver = () =>
+          chatService.currentConversationId;
       // 同一个进程级实例也作为工具面的兜底：子代理/工作台链路不传 chatService 时，
       // get_apk_patch_memory 等按会话读库的工具不必再回 chat_service_unavailable。
       LocalToolsService.chatServiceResolver = () => chatService;
@@ -440,15 +451,16 @@ Future<void> main() async {
       // 默认工作区的根（用户 2026-10-04）：就是 APK 工作台原来那个「统一工作目录」。
       // 它现在是**常驻、不可删除**的工作区（不挂环境、直接可用），未绑定会话的根
       // 就是它。core 不能反向依赖 features，所以注入。
-      WorkspaceProvider.defaultRootResolver =
-          () => ApkWorkspaceBindingService.workbenchDir();
+      WorkspaceProvider.defaultRootResolver = () =>
+          ApkWorkspaceBindingService.workbenchDir();
       // 经验自动浮现（2026-09-05）：resume state 带「本 APP 已验证经验存在」
       // 信号——apk_patch 类记忆不在通用记忆注入白名单，没有这个钩子 Agent
       // 上下文零信号，库里有经验也不看（实测事故）。浮现失败静默跳过。
       // 指纹口径与 get_apk_patch_memory 完全一致：报告 + 规则库厂商信号。
       // peekVerifiedExperienceCached 内按（指纹|经验数|最新 timestamp）
       // 记忆化——taskResumeState 每条消息调用 2~3 次，无变化零重复计算。
-      ApkWorkspaceBindingService.verifiedExperiencePeek = () async {        final report = await ApkWorkspaceService.readReport();
+      ApkWorkspaceBindingService.verifiedExperiencePeek = () async {
+        final report = await ApkWorkspaceService.readReport();
         if (report == null) return null;
         final vendors = await ApkRuleService(
           chatRepository,
@@ -475,11 +487,11 @@ Future<void> main() async {
           final session = TaskSession.shared;
           final bound = await session.taskFor(conversationId);
           await session.unbind(conversationId);
-          await ApkWorkspaceService.clearReport(
-            conversationId: conversationId,
-          );
+          await ApkWorkspaceService.clearReport(conversationId: conversationId);
           if (bound != null) {
-            final stillBound = (await session.boundTaskIds()).contains(bound.id);
+            final stillBound = (await session.boundTaskIds()).contains(
+              bound.id,
+            );
             if (!stillBound) {
               final deleted = await session.deleteTask(bound.id);
               // 连带删除也要通知界面：状态条/弹层监听 revision，
@@ -655,7 +667,11 @@ class _RestoreFailureApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'SoLab',
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.localizationsDelegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       home: report.diagnosticCode == 'database_schema_too_new'
@@ -735,11 +751,24 @@ class _UpdateRequiredScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: SelectableText(
-                          l10n.backupRestoreFailureDiagnostic(report.diagnosticCode),
+                          l10n.backupRestoreFailureDiagnostic(
+                            report.diagnosticCode,
+                          ),
                           style: textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                             fontFamily: 'monospace',
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // A-m6: not a dead end — at least an exit action
+                      // (updating itself happens outside the app).
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: FilledButton.icon(
+                          onPressed: () => SystemNavigator.pop(),
+                          icon: const Icon(Icons.exit_to_app_rounded),
+                          label: Text(l10n.desktopTrayMenuExit),
                         ),
                       ),
                     ],
@@ -781,7 +810,11 @@ class MigrationApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'SoLab',
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.localizationsDelegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       builder: (context, child) =>
@@ -875,7 +908,9 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) {
-            final provider = WorldBookProvider(preferences: businessPreferences);
+            final provider = WorldBookProvider(
+              preferences: businessPreferences,
+            );
             // get_apk_knowledge 过去恒回 world_book_unavailable：兜底见上。
             LocalToolsService.worldBookResolver = () => provider;
             return provider;
@@ -885,6 +920,16 @@ class MyApp extends StatelessWidget {
           create: (_) => MemoryProviderV2(
             repository: MemoryRepository(businessPreferences),
             chatRepository: databaseLease.chatRepository,
+          ),
+        ),
+        // A-m7: dependencies registered before dependents (WorkspaceProvider
+        // before ContextUsageService/McpProvider; ExtensionEntityStore and
+        // AssistantProvider above) — creation order is explicit, not
+        // load-bearing on lazy first-read.
+        ChangeNotifierProvider(
+          create: (ctx) => WorkspaceProvider(
+            store: ctx.read<ExtensionEntityStore>(),
+            assistants: ctx.read<AssistantProvider>(),
           ),
         ),
         ChangeNotifierProvider(
@@ -932,22 +977,15 @@ class MyApp extends StatelessWidget {
         if (WorkspaceChannel.isSupportedPlatform)
           ChangeNotifierProvider(
             lazy: false,
-            create: (ctx) =>
-                ExternalMountsProvider(
-                  store: ctx.read<ExtensionEntityStore>(),
-                  // E-M07: mounts may never alias app data (skills,
-                  // workspaces, sessions and the environment live under it).
-                  protectedRootsResolver: () async => [
-                    (await AppDirectories.getAppDataDirectory()).path,
-                  ],
-                ),
+            create: (ctx) => ExternalMountsProvider(
+              store: ctx.read<ExtensionEntityStore>(),
+              // E-M07: mounts may never alias app data (skills,
+              // workspaces, sessions and the environment live under it).
+              protectedRootsResolver: () async => [
+                (await AppDirectories.getAppDataDirectory()).path,
+              ],
+            ),
           ),
-        ChangeNotifierProvider(
-          create: (ctx) => WorkspaceProvider(
-            store: ctx.read<ExtensionEntityStore>(),
-            assistants: ctx.read<AssistantProvider>(),
-          ),
-        ),
         ChangeNotifierProvider(
           create: (ctx) => SkillsService(
             store: ctx.read<ExtensionEntityStore>(),
@@ -1038,6 +1076,7 @@ class MyApp extends StatelessWidget {
             businessRepository: databaseLease.businessRepository,
             businessPreferences: businessPreferences,
             initialConfig: ctx.read<SettingsProvider>().webDavConfig,
+            configResolver: () => ctx.read<SettingsProvider>().webDavConfig,
           ),
         ),
         ChangeNotifierProvider(
@@ -1046,6 +1085,7 @@ class MyApp extends StatelessWidget {
             businessRepository: databaseLease.businessRepository,
             businessPreferences: businessPreferences,
             initialConfig: ctx.read<SettingsProvider>().s3Config,
+            configResolver: () => ctx.read<SettingsProvider>().s3Config,
           ),
         ),
         // 本地快照（上游 1.3.0 的 main.dart 一直有这一段；本 fork 在此前的
@@ -1076,52 +1116,75 @@ class MyApp extends StatelessWidget {
       child: Builder(
         builder: (context) {
           final settings = context.watch<SettingsProvider>();
-          // Apply global proxy overrides when settings change
-          settings.applyGlobalProxyOverridesIfNeeded();
-          // 模型目录自动刷新（三天一次，只增不减）：内置厂家与配了 key 的厂家
-          // 上新模型后自动进列表，不用人手去"获取模型列表"。到点才跑，
-          // 不阻塞启动；失败只记账不打扰。
-          unawaited(
-            ModelCatalogAutoRefresh.maybeRefresh(settings).catchError(
-              (Object error) => <String, Object?>{'error': error.toString()},
-            ),
-          );
+          // A-m1: proxy/catalog side effects run from a settings listener
+          // (once per SettingsProvider instance), not on every build.
+          if (!identical(_sideEffectSettings, settings)) {
+            if (_sideEffectSettings != null &&
+                _settingsSideEffectListener != null) {
+              _sideEffectSettings!.removeListener(_settingsSideEffectListener!);
+            }
+            _sideEffectSettings = settings;
+            void onSettingsChanged() {
+              settings.applyGlobalProxyOverridesIfNeeded();
+              // 模型目录自动刷新（三天一次，只增不减）：到点才跑，不阻塞
+              // 启动；失败只记账不打扰。
+              unawaited(
+                ModelCatalogAutoRefresh.maybeRefresh(settings).catchError(
+                  (Object error) => <String, Object?>{
+                    'error': error.toString(),
+                  },
+                ),
+              );
+            }
+
+            _settingsSideEffectListener = onSettingsChanged;
+            settings.addListener(onSettingsChanged);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              onSettingsChanged();
+            });
+          }
           // Lazily ensure system fonts only if user selected a system family (desktop only)
           // Load ONLY selected families to avoid huge memory from loading all system fonts.
-          WidgetsBinding.instance.addPostFrameCallback((_) async {
-            try {
-              final isDesktop =
-                  !kIsWeb &&
-                  (defaultTargetPlatform == TargetPlatform.windows ||
-                      defaultTargetPlatform == TargetPlatform.macOS ||
-                      defaultTargetPlatform == TargetPlatform.linux);
-              if (!isDesktop) return;
-              // Selected system app/code fonts (not local alias)
-              final wantsAppSystem =
-                  (settings.appFontFamily?.isNotEmpty == true) &&
-                  (settings.appFontLocalAlias == null ||
-                      settings.appFontLocalAlias!.isEmpty);
-              final wantsCodeSystem =
-                  (settings.codeFontFamily?.isNotEmpty == true) &&
-                  (settings.codeFontLocalAlias == null ||
-                      settings.codeFontLocalAlias!.isEmpty);
-              if (wantsAppSystem || wantsCodeSystem) {
-                final sf = SystemFonts();
-                if (wantsAppSystem) {
-                  final fam = settings.appFontFamily!;
-                  try {
-                    await sf.loadFont(fam);
-                  } catch (_) {}
+          final fontSignature =
+              '${settings.appFontFamily}|${settings.appFontLocalAlias}|'
+              '${settings.codeFontFamily}|${settings.codeFontLocalAlias}';
+          if (_fontLoadSignature != fontSignature) {
+            _fontLoadSignature = fontSignature;
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              try {
+                final isDesktop =
+                    !kIsWeb &&
+                    (defaultTargetPlatform == TargetPlatform.windows ||
+                        defaultTargetPlatform == TargetPlatform.macOS ||
+                        defaultTargetPlatform == TargetPlatform.linux);
+                if (!isDesktop) return;
+                // Selected system app/code fonts (not local alias)
+                final wantsAppSystem =
+                    (settings.appFontFamily?.isNotEmpty == true) &&
+                    (settings.appFontLocalAlias == null ||
+                        settings.appFontLocalAlias!.isEmpty);
+                final wantsCodeSystem =
+                    (settings.codeFontFamily?.isNotEmpty == true) &&
+                    (settings.codeFontLocalAlias == null ||
+                        settings.codeFontLocalAlias!.isEmpty);
+                if (wantsAppSystem || wantsCodeSystem) {
+                  final sf = SystemFonts();
+                  if (wantsAppSystem) {
+                    final fam = settings.appFontFamily!;
+                    try {
+                      await sf.loadFont(fam);
+                    } catch (_) {}
+                  }
+                  if (wantsCodeSystem) {
+                    final fam = settings.codeFontFamily!;
+                    try {
+                      if (fam != settings.appFontFamily) await sf.loadFont(fam);
+                    } catch (_) {}
+                  }
                 }
-                if (wantsCodeSystem) {
-                  final fam = settings.codeFontFamily!;
-                  try {
-                    if (fam != settings.appFontFamily) await sf.loadFont(fam);
-                  } catch (_) {}
-                }
-              }
-            } catch (_) {}
-          });
+              } catch (_) {}
+            });
+          }
           return DynamicColorBuilder(
             builder: (lightDynamic, darkDynamic) {
               // if (lightDynamic != null) {
@@ -1139,15 +1202,18 @@ class MyApp extends StatelessWidget {
               // Update dynamic color capability for settings UI (avoid notify during build)
               final dynSupported =
                   isAndroid && (lightDynamic != null || darkDynamic != null);
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                try {
-                  settings.setDynamicColorSupported(dynSupported);
-                } catch (_) {}
-              });
+              if (_dynamicColorApplied != dynSupported) {
+                _dynamicColorApplied = dynSupported;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  try {
+                    settings.setDynamicColorSupported(dynSupported);
+                  } catch (_) {}
+                });
+              }
 
               // Android-only: ensure background execution matches setting and prepare notifications if needed
-              if (!_didEnsureKeepAlive) {
-                _didEnsureKeepAlive = true;
+              if (!identical(_keepAliveEnsuredFor, settings)) {
+                _keepAliveEnsuredFor = settings;
                 final l10nKeepAlive = AppLocalizations.of(context);
                 // 必须等 settings 加载完成：首轮 build 时 mcpServerEnabled 等
                 // 异步配置还是默认值，守卫若先烧掉会导致 MCP server / FGS
@@ -1156,12 +1222,13 @@ class MyApp extends StatelessWidget {
                   // 常驻通知上的「关闭」按钮（用户点它 = 想退出 MCP 模式）：
                   // 原生已停掉 FGS，这里同步业务状态，避免下次打开 App 还显示
                   // 服务在跑（2026-09-21 用户要求带关闭的通知）。
-                  AndroidBackgroundManager.onUserStoppedFromNotification = () async {
-                    try {
-                      await McpHttpServer.instance.stop();
-                      await settings.setMcpServerEnabled(false);
-                    } catch (_) {}
-                  };
+                  AndroidBackgroundManager.onUserStoppedFromNotification =
+                      () async {
+                        try {
+                          await McpHttpServer.instance.stop();
+                          await settings.setMcpServerEnabled(false);
+                        } catch (_) {}
+                      };
                   WidgetsBinding.instance.addPostFrameCallback((_) async {
                     try {
                       if (Platform.isAndroid) {
@@ -1214,24 +1281,24 @@ class MyApp extends StatelessWidget {
                       // 额度闸门：子代理/AI 工作流花本机模型额度，读设置实时值
                       // （用户 2026-10-06：MCP 可能是别的工具在调）。这里只注入
                       // 一次解析器，开关改动无需重启服务即可生效。
-                      McpHttpServer.quotaToolsAllowedResolver =
-                          () => settings.mcpServerAllowQuotaTools;
+                      McpHttpServer.quotaToolsAllowedResolver = () =>
+                          settings.mcpServerAllowQuotaTools;
                       // 「作业约定」：打开后 initialize 下发的 instructions 追加
                       // 同一份工作台约定（端内助手与 MCP 面共用一段文本）。
-                      McpHttpServer.operatorConventionsResolver =
-                          () => settings.mcpServerOperatorConventions;
+                      McpHttpServer.operatorConventionsResolver = () =>
+                          settings.mcpServerOperatorConventions;
                       // MCP C1: outside-workspace reads on the MCP
                       // surface are opt-in (default off), read live.
-                      McpHttpServer.outsideReadAllowedResolver =
-                          () => settings.mcpServerAllowOutsideRead;
+                      McpHttpServer.outsideReadAllowedResolver = () =>
+                          settings.mcpServerAllowOutsideRead;
                       // MCP C2: sensitive tools are opt-in per category
                       // (default off), read live; phone_control (never)
                       // is denied by the server regardless.
                       // MCP B-M2: server-side workspace selection
                       // (default workspace until the user picks another
                       // on the MCP page), read live per call.
-                      McpHttpServer.workspaceIdResolver =
-                          () => settings.mcpServerWorkspaceId;
+                      McpHttpServer.workspaceIdResolver = () =>
+                          settings.mcpServerWorkspaceId;
                       McpHttpServer.sensitiveCategoryAllowedResolver =
                           (category) => switch (category) {
                             McpSensitiveCategory.device =>
@@ -1343,7 +1410,11 @@ class MyApp extends StatelessWidget {
                 // App UI language; null = follow system (respects iOS per-app language)
                 locale: settings.appLocaleForMaterialApp,
                 supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+                localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+                  ...AppLocalizations.localizationsDelegates,
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
                 theme: themedLight,
                 darkTheme: themedDark,
                 themeMode: settings.themeMode,
@@ -1374,8 +1445,9 @@ class MyApp extends StatelessWidget {
                           systemNavigationBarContrastEnforced: false,
                         );
                   // Ensure localized defaults (assistants and chat default title) after first frame
-                  if (!_didEnsureAssistants) {
-                    _didEnsureAssistants = true;
+                  final assistantProvider = ctx.read<AssistantProvider>();
+                  if (!identical(_ensuredAssistantsFor, assistantProvider)) {
+                    _ensuredAssistantsFor = assistantProvider;
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       try {
                         ctx.read<AssistantProvider>().ensureDefaults(ctx);
@@ -1394,8 +1466,10 @@ class MyApp extends StatelessWidget {
                       } catch (_) {}
                     });
                   }
-                  if (!_didWireWorkspace) {
-                    _didWireWorkspace = true;
+                  final workspaceProvider = ctx.read<WorkspaceProvider>();
+                  if (!identical(_wiredWorkspaceFor, workspaceProvider)) {
+                    _wiredWorkspaceFor = workspaceProvider;
+                    _wiredWorkspaceTools = null;
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       _wireWorkspaceServices(ctx);
                     });
@@ -1405,27 +1479,30 @@ class MyApp extends StatelessWidget {
                   final l10n = AppLocalizations.of(ctx);
                   if (l10n != null) {
                     final backgroundSettings = ctx.watch<SettingsProvider>();
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (!ctx.mounted) return;
-                      final coordinator = MobileBackgroundCoordinator.instance;
-                      coordinator.pauseSpeech = () async {
-                        final tts = ctx.read<TtsProvider>();
-                        if (tts.playbackState.isActive || tts.isSpeaking) {
-                          await tts.pause();
-                        }
-                      };
-                      unawaited(
-                        coordinator.configureFromSettings(
-                          backgroundSettings,
-                          l10n,
-                        ),
-                      );
-                    });
-                    WidgetsBinding.instance.addPostFrameCallback((_) async {
-                      // 桌面托盘同步（DesktopTrayController）随桌面依赖
-                      // （tray_manager）一并裁剪：Android 无托盘概念，
-                      // 这里的桌面分支在移动端恒不执行。
-                    });
+                    final coordinatorSignature =
+                        '${identityHashCode(backgroundSettings)}|'
+                        '${jsonEncode(backgroundSettings.mobileBackground.toJson())}|'
+                        '${l10n.localeName}';
+                    if (_coordinatorSignature != coordinatorSignature) {
+                      _coordinatorSignature = coordinatorSignature;
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!ctx.mounted) return;
+                        final coordinator =
+                            MobileBackgroundCoordinator.instance;
+                        coordinator.pauseSpeech = () async {
+                          final tts = ctx.read<TtsProvider>();
+                          if (tts.playbackState.isActive || tts.isSpeaking) {
+                            await tts.pause();
+                          }
+                        };
+                        unawaited(
+                          coordinator.configureFromSettings(
+                            backgroundSettings,
+                            l10n,
+                          ),
+                        );
+                      });
+                    }
                   }
 
                   final mq = MediaQuery.of(ctx);
@@ -1448,7 +1525,9 @@ class MyApp extends StatelessWidget {
                           )
                         : mq,
                     child: LocalSnapshotScheduler(
-                      child: AppOverlays(child: child ?? const SizedBox.shrink()),
+                      child: AppOverlays(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   );
                   final gated = McpHostModeGate(child: appWithOverlays);
@@ -1505,7 +1584,11 @@ class _RestoreProgressApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Kelivo',
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...AppLocalizations.localizationsDelegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       home: RestoreProgressScreen(stage: stage),
@@ -1516,15 +1599,23 @@ class _RestoreProgressApp extends StatelessWidget {
 AppLifecycleListener? _exitFlushListener;
 
 void _installExitFlush(BusinessPreferences businessPreferences) {
-  if (kIsWeb) return;
-  final isDesktop =
-      defaultTargetPlatform == TargetPlatform.windows ||
-      defaultTargetPlatform == TargetPlatform.macOS ||
-      defaultTargetPlatform == TargetPlatform.linux;
-  if (!isDesktop || _exitFlushListener != null) return;
+  if (kIsWeb || _exitFlushListener != null) return;
   AppExitFlush.register(businessPreferences.flushPendingWrites);
   AppExitFlush.register(ChatActions.flushActiveGenerationProgress);
+  // A-m5: Android/iOS never fire onExitRequested; flush best-effort on
+  // paused/detached/hidden so a process kill loses less of the write tail.
   _exitFlushListener = AppLifecycleListener(
+    onStateChange: (state) {
+      if (state == AppLifecycleState.paused ||
+          state == AppLifecycleState.detached ||
+          state == AppLifecycleState.hidden) {
+        unawaited(
+          AppExitFlush.flushAll()
+              .timeout(const Duration(seconds: 2), onTimeout: () {})
+              .catchError((Object _) {}),
+        );
+      }
+    },
     onExitRequested: () async {
       try {
         // Bound the wait: a stuck write transaction must not leave the

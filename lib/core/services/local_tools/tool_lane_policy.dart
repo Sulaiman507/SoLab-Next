@@ -30,7 +30,11 @@ abstract final class ToolLanePolicy {
     'so_analyze',
     'dex_search',
     'dex_xref',
-    'dex_class_outline',
+    // c-m9: real published names (was stale 'dex_class_outline', and
+    // string_scan / apk_analyze_workspace were missing entirely).
+    'class_outline',
+    'string_scan',
+    'apk_analyze_workspace',
     'smali_read',
     'apk_archive',
     'jadx_decompile',
@@ -66,8 +70,17 @@ abstract final class ToolLanePolicy {
   /// 刻意**不含** `analyze`（起 runner + 建索引）、`search`/`values`/`trace`
   /// （可能触发语义索引构建）——那几个仍是重内存，别为了省排队把堆保护拆了。
   static const Set<String> lightBlutterActions = <String>{
-    'pool', 'status', 'result', 'report', 'packages',
-    'xref', 'callers', 'disasm', 'raw_strings', 'inspect', 'locate',
+    'pool',
+    'status',
+    'result',
+    'report',
+    'packages',
+    'xref',
+    'callers',
+    'disasm',
+    'raw_strings',
+    'inspect',
+    'locate',
   };
 
   /// blutter 子动作里归**读 lane** 的集合（lane 维度，与 heavy 维度分开）。
@@ -100,7 +113,9 @@ abstract final class ToolLanePolicy {
         // N2 的既有结论保留：blutter 读类子动作归读 lane——放写 lane 一旦超时会
         // 连坐所有写工具（历史全局可用性故障）。注意 `analyze` 也在这里（它重，
         // 但归读 lane），"重"由 isHeavyCall 单独表达。
-        return readLaneBlutterActions.contains(args['blutterAction']?.toString());
+        return readLaneBlutterActions.contains(
+          args['blutterAction']?.toString(),
+        );
       }
       return lightSoAnalyzeActions.contains(action);
     }

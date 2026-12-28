@@ -1639,10 +1639,17 @@ class SettingsProvider extends ChangeNotifier {
         clearEmpty: clearSecrets,
       );
     }
-    final map = _providerConfigs.map(
-      (k, v) =>
-          MapEntry(k, ProviderSecretsStore.scrubProviderConfigJson(v.toJson())),
-    );
+    // A-m12: if secure storage fell back to process memory, scrubbing
+    // prefs would lose the only durable copy. Keep plaintext until a
+    // later persist succeeds durably (migration then scrubs).
+    final map = _secretsStore.isDurable
+        ? _providerConfigs.map(
+            (k, v) => MapEntry(
+              k,
+              ProviderSecretsStore.scrubProviderConfigJson(v.toJson()),
+            ),
+          )
+        : _providerConfigs.map((k, v) => MapEntry(k, v.toJson()));
     await _preferences.setString(_providerConfigsKey, jsonEncode(map));
   }
 

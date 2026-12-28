@@ -96,8 +96,12 @@ class DioHttpClient extends http.BaseClient {
         IOHttpClientAdapter(
           createHttpClient: () {
             final client = HttpClient();
-            client.connectionTimeout = null;
-            client.idleTimeout = const Duration(days: 3650);
+            // c-m8: bounded adapter defaults (was null connect timeout +
+            // 10-year idle). Connect is capped at 30s regardless of the
+            // (possibly long) receive timeout; idle is keep-alive only,
+            // not a read deadline, so 120s does not cut streaming.
+            client.connectionTimeout = const Duration(seconds: 30);
+            client.idleTimeout = const Duration(seconds: 120);
             if (_proxy?.isValid == true) {
               final p = _proxy!;
               if (p.type == 'socks5') {
@@ -280,6 +284,17 @@ class DioHttpClient extends http.BaseClient {
       }
 
       final logChunks = logging && RequestLogger.saveOutput;
+      // B9: redact across chunk boundaries, not per chunk.
+      final chunkRedactor = logChunks ? StreamingBodyRedactor() : null;
+      void flushChunkLog() {
+        final tail = chunkRedactor?.flush() ?? '';
+        if (tail.isNotEmpty) {
+          RequestLogger.logLine(
+            '[RES $reqId] chunk=${RequestLogger.escape(RequestLogger.elidePayloads(tail))}',
+          );
+        }
+      }
+
       final controller = StreamController<List<int>>(sync: true);
       final responseState = _ResponseStreamState(body.stream, controller);
       controller.onListen = () {
@@ -307,13 +322,17 @@ class DioHttpClient extends http.BaseClient {
             if (logChunks) {
               final s = RequestLogger.safeDecodeUtf8(chunk);
               if (s.isNotEmpty) {
-                RequestLogger.logLine(
-                  '[RES $reqId] chunk=${RequestLogger.escape(LogRedactor.redactBody(RequestLogger.elidePayloads(s)))}',
-                );
+                final emitted = chunkRedactor!.add(s);
+                if (emitted.isNotEmpty) {
+                  RequestLogger.logLine(
+                    '[RES $reqId] chunk=${RequestLogger.escape(RequestLogger.elidePayloads(emitted))}',
+                  );
+                }
               }
             }
           },
           onError: (Object error, StackTrace stack) {
+            flushChunkLog();
             responseState.finished = true;
             if (logRequests && RequestLogger.enabled) {
               RequestLogger.logLine(
@@ -324,6 +343,7 @@ class DioHttpClient extends http.BaseClient {
             unawaited(controller.close());
           },
           onDone: () {
+            flushChunkLog();
             responseState.finished = true;
             if (logRequests && RequestLogger.enabled) {
               RequestLogger.logLine('[RES $reqId] done');
@@ -336,6 +356,7 @@ class DioHttpClient extends http.BaseClient {
       controller.onPause = () => responseState.subscription?.pause();
       controller.onResume = () => responseState.subscription?.resume();
       controller.onCancel = () async {
+        flushChunkLog();
         responseState.finished = true;
         final subscription = responseState.subscription;
         responseState.subscription = null;

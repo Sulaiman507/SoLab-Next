@@ -5771,7 +5771,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeSettingsPageUseDynamicColorTitle => '系统动态配色';
 
   @override
-  String get themeSettingsPageUseDynamicColorSubtitle => '跟随系统取色（Android 12+）';
+  String get themeSettingsPageUseDynamicColorSubtitle =>
+      '跟随系统取色（Android 12+）——会覆盖所选配色方案';
+
+  @override
+  String get themeSettingsPageImmersiveModeTitle => '全屏模式';
+
+  @override
+  String get themeSettingsPageImmersiveModeSubtitle => '隐藏状态栏与导航栏；从边缘滑动可临时显示';
 
   @override
   String get themeSettingsPageUsePureBackgroundTitle => '纯色背景';
@@ -10693,6 +10700,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonClose => '关闭';
 
   @override
+  String get commonBack => '返回';
+
+  @override
+  String get commonAdd => '添加';
+
+  @override
+  String get commonDelete => '删除';
+
+  @override
+  String get commonEdit => '编辑';
+
+  @override
+  String get commonSave => '保存';
+
+  @override
+  String get commonSettings => '设置';
+
+  @override
+  String get commonCopy => '复制';
+
+  @override
+  String get commonCancel => '取消';
+
+  @override
+  String get messageExportSheetExportCancelled => '已取消导出';
+
+  @override
+  String get messageExportSheetExportCancelNote => '现在可以取消；完成后结果将被丢弃';
+
+  @override
+  String get apkDistillCancelled => '已取消生成合并草稿';
+
+  @override
   String get terminalCopyAllOutput => '复制全部输出';
 
   @override
@@ -14964,6 +15004,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '未豁免电池优化：部分系统后台可能冻结应用，导致 MCP 工具失效';
 
   @override
+  String get mcpHostIdleLockNote =>
+      '服务运行期间，即使没有客户端连接，Wi-Fi 锁和唤醒锁也会保持，以保证局域网可达；这会额外耗电。不需要时请停止服务。';
+
+  @override
   String mcpClientsAndPort(int sessions, int port) {
     return '$sessions 个客户端 · 端口 $port';
   }
@@ -15594,7 +15638,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themePaletteCustom => '自定义';
 
   @override
-  String get themePaletteDefault => '默认';
+  String get themePaletteDefault => '墨绿鎏金';
 
   @override
   String get themePaletteDocTheme => '樱桃绿';
@@ -15786,6 +15830,74 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspacesPageWorkDirLabel => '工作目录';
+
+  @override
+  String get urlGuardUnsupportedScheme => '只支持 http/https';
+
+  @override
+  String get urlGuardMissingHost => 'URL 缺少主机名';
+
+  @override
+  String urlGuardBlockedHost(String host) {
+    return '禁止访问本机/内网主机：$host';
+  }
+
+  @override
+  String urlGuardUnresolvableHost(String host) {
+    return '无法解析主机：$host';
+  }
+
+  @override
+  String urlGuardNonPublicAddress(String address) {
+    return '禁止访问非公网地址：$address';
+  }
+
+  @override
+  String get urlGuardRedirectDowngrade => '禁止 https 重定向降级到 http';
+
+  @override
+  String workflowHttpTooManyRedirects(int count) {
+    return 'HTTP 重定向超过 $count 次';
+  }
+
+  @override
+  String get userErrorUnexpected => '发生了意外错误';
+
+  @override
+  String get userErrorNetwork => '网络连接失败';
+
+  @override
+  String get userErrorTimeout => '操作超时';
+
+  @override
+  String get userErrorFileAccess => '无法访问文件';
+
+  @override
+  String get userErrorInvalidData => '数据无效或已损坏';
+
+  @override
+  String get userErrorDetails => '详情';
+
+  @override
+  String get toolDisplayDenied => '你已拒绝此工具调用';
+
+  @override
+  String get toolDisplayApprovalUnavailable => '此请求没有可用的批准通道';
+
+  @override
+  String get toolDisplayAskCancelled => '提问请求已取消';
+
+  @override
+  String get toolDisplaySubagentAborted => '你已停止子代理运行';
+
+  @override
+  String get toolDisplayMemoryEmpty => '记忆内容不能为空';
+
+  @override
+  String get toolDisplayCancelled => '操作已取消';
+
+  @override
+  String get toolDisplayFailed => '工具执行失败';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -21555,7 +21667,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get themeSettingsPageUseDynamicColorTitle => '系统动态配色';
 
   @override
-  String get themeSettingsPageUseDynamicColorSubtitle => '跟随系统取色（Android 12+）';
+  String get themeSettingsPageUseDynamicColorSubtitle =>
+      '跟随系统取色（Android 12+）——会覆盖所选配色方案';
+
+  @override
+  String get themeSettingsPageImmersiveModeTitle => '全屏模式';
+
+  @override
+  String get themeSettingsPageImmersiveModeSubtitle => '隐藏状态栏与导航栏；从边缘滑动可临时显示';
 
   @override
   String get themeSettingsPageUsePureBackgroundTitle => '纯色背景';
@@ -26403,6 +26522,39 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get commonClose => '关闭';
 
   @override
+  String get commonBack => '返回';
+
+  @override
+  String get commonAdd => '添加';
+
+  @override
+  String get commonDelete => '删除';
+
+  @override
+  String get commonEdit => '编辑';
+
+  @override
+  String get commonSave => '保存';
+
+  @override
+  String get commonSettings => '设置';
+
+  @override
+  String get commonCopy => '复制';
+
+  @override
+  String get commonCancel => '取消';
+
+  @override
+  String get messageExportSheetExportCancelled => '已取消导出';
+
+  @override
+  String get messageExportSheetExportCancelNote => '现在可以取消；完成后结果将被丢弃';
+
+  @override
+  String get apkDistillCancelled => '已取消生成合并草稿';
+
+  @override
   String get terminalCopyAllOutput => '复制全部输出';
 
   @override
@@ -30674,6 +30826,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '未豁免电池优化：部分系统后台可能冻结应用，导致 MCP 工具失效';
 
   @override
+  String get mcpHostIdleLockNote =>
+      '服务运行期间，即使没有客户端连接，Wi-Fi 锁和唤醒锁也会保持，以保证局域网可达；这会额外耗电。不需要时请停止服务。';
+
+  @override
   String mcpClientsAndPort(int sessions, int port) {
     return '$sessions 个客户端 · 端口 $port';
   }
@@ -31304,7 +31460,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get themePaletteCustom => '自定义';
 
   @override
-  String get themePaletteDefault => '默认';
+  String get themePaletteDefault => '墨绿鎏金';
 
   @override
   String get themePaletteDocTheme => '樱桃绿';
@@ -31496,6 +31652,74 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspacesPageWorkDirLabel => '工作目录';
+
+  @override
+  String get urlGuardUnsupportedScheme => '只支持 http/https';
+
+  @override
+  String get urlGuardMissingHost => 'URL 缺少主机名';
+
+  @override
+  String urlGuardBlockedHost(String host) {
+    return '禁止访问本机/内网主机：$host';
+  }
+
+  @override
+  String urlGuardUnresolvableHost(String host) {
+    return '无法解析主机：$host';
+  }
+
+  @override
+  String urlGuardNonPublicAddress(String address) {
+    return '禁止访问非公网地址：$address';
+  }
+
+  @override
+  String get urlGuardRedirectDowngrade => '禁止 https 重定向降级到 http';
+
+  @override
+  String workflowHttpTooManyRedirects(int count) {
+    return 'HTTP 重定向超过 $count 次';
+  }
+
+  @override
+  String get userErrorUnexpected => '发生了意外错误';
+
+  @override
+  String get userErrorNetwork => '网络连接失败';
+
+  @override
+  String get userErrorTimeout => '操作超时';
+
+  @override
+  String get userErrorFileAccess => '无法访问文件';
+
+  @override
+  String get userErrorInvalidData => '数据无效或已损坏';
+
+  @override
+  String get userErrorDetails => '详情';
+
+  @override
+  String get toolDisplayDenied => '你已拒绝此工具调用';
+
+  @override
+  String get toolDisplayApprovalUnavailable => '此请求没有可用的批准通道';
+
+  @override
+  String get toolDisplayAskCancelled => '提问请求已取消';
+
+  @override
+  String get toolDisplaySubagentAborted => '你已停止子代理运行';
+
+  @override
+  String get toolDisplayMemoryEmpty => '记忆内容不能为空';
+
+  @override
+  String get toolDisplayCancelled => '操作已取消';
+
+  @override
+  String get toolDisplayFailed => '工具执行失败';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -37263,7 +37487,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get themeSettingsPageUseDynamicColorTitle => '系統動態配色';
 
   @override
-  String get themeSettingsPageUseDynamicColorSubtitle => '基於系統配色（Android 12+）';
+  String get themeSettingsPageUseDynamicColorSubtitle =>
+      '基於系統配色（Android 12+）——會覆蓋所選配色方案';
+
+  @override
+  String get themeSettingsPageImmersiveModeTitle => '全螢幕模式';
+
+  @override
+  String get themeSettingsPageImmersiveModeSubtitle => '隱藏狀態列與導覽列；從邊緣滑動可暫時顯示';
 
   @override
   String get themeSettingsPageUsePureBackgroundTitle => '純色背景';
@@ -42189,6 +42420,39 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get commonClose => '關閉';
 
   @override
+  String get commonBack => '返回';
+
+  @override
+  String get commonAdd => '新增';
+
+  @override
+  String get commonDelete => '刪除';
+
+  @override
+  String get commonEdit => '編輯';
+
+  @override
+  String get commonSave => '儲存';
+
+  @override
+  String get commonSettings => '設定';
+
+  @override
+  String get commonCopy => '複製';
+
+  @override
+  String get commonCancel => '取消';
+
+  @override
+  String get messageExportSheetExportCancelled => '已取消匯出';
+
+  @override
+  String get messageExportSheetExportCancelNote => '現在可以取消；完成後結果將被捨棄';
+
+  @override
+  String get apkDistillCancelled => '已取消產生合併草稿';
+
+  @override
   String get terminalCopyAllOutput => '複製全部輸出';
 
   @override
@@ -46463,6 +46727,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '未豁免電池優化：部分系統後台可能凍結應用，導致 MCP 工具失效';
 
   @override
+  String get mcpHostIdleLockNote =>
+      '服務運行期間，即使沒有用戶端連線，Wi-Fi 鎖和喚醒鎖也會保持，以保證區域網路可達；這會額外耗電。不需要時請停止服務。';
+
+  @override
   String mcpClientsAndPort(int sessions, int port) {
     return '$sessions 個客戶端 · 端口 $port';
   }
@@ -47093,7 +47361,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get themePaletteCustom => '自訂';
 
   @override
-  String get themePaletteDefault => '預設';
+  String get themePaletteDefault => '墨綠鎏金';
 
   @override
   String get themePaletteDocTheme => '櫻桃綠';
@@ -47285,4 +47553,72 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspacesPageWorkDirLabel => '工作目錄';
+
+  @override
+  String get urlGuardUnsupportedScheme => '只支援 http/https';
+
+  @override
+  String get urlGuardMissingHost => 'URL 缺少主機名';
+
+  @override
+  String urlGuardBlockedHost(String host) {
+    return '禁止存取本機/內網主機：$host';
+  }
+
+  @override
+  String urlGuardUnresolvableHost(String host) {
+    return '無法解析主機：$host';
+  }
+
+  @override
+  String urlGuardNonPublicAddress(String address) {
+    return '禁止存取非公網位址：$address';
+  }
+
+  @override
+  String get urlGuardRedirectDowngrade => '禁止 https 重新導向降級到 http';
+
+  @override
+  String workflowHttpTooManyRedirects(int count) {
+    return 'HTTP 重新導向超過 $count 次';
+  }
+
+  @override
+  String get userErrorUnexpected => '發生了意外錯誤';
+
+  @override
+  String get userErrorNetwork => '網路連線失敗';
+
+  @override
+  String get userErrorTimeout => '操作逾時';
+
+  @override
+  String get userErrorFileAccess => '無法存取檔案';
+
+  @override
+  String get userErrorInvalidData => '資料無效或已損壞';
+
+  @override
+  String get userErrorDetails => '詳情';
+
+  @override
+  String get toolDisplayDenied => '你已拒絕此工具呼叫';
+
+  @override
+  String get toolDisplayApprovalUnavailable => '此請求沒有可用的批准通道';
+
+  @override
+  String get toolDisplayAskCancelled => '提問請求已取消';
+
+  @override
+  String get toolDisplaySubagentAborted => '你已停止子代理執行';
+
+  @override
+  String get toolDisplayMemoryEmpty => '記憶內容不能為空';
+
+  @override
+  String get toolDisplayCancelled => '操作已取消';
+
+  @override
+  String get toolDisplayFailed => '工具執行失敗';
 }

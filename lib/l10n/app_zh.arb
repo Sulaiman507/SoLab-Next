@@ -5992,6 +5992,7 @@
     }
   },
   "mcpBatteryOptimizationWarning": "未豁免电池优化：部分系统后台可能冻结应用，导致 MCP 工具失效",
+  "mcpHostIdleLockNote": "服务运行期间，即使没有客户端连接，Wi-Fi 锁和唤醒锁也会保持，以保证局域网可达；这会额外耗电。不需要时请停止服务。",
   "mcpClientsAndPort": "{sessions} 个客户端 · 端口 {port}",
   "@mcpClientsAndPort": {
     "placeholders": {

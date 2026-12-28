@@ -23,6 +23,11 @@ class MemoryProviderV2 extends ChangeNotifier {
   bool _loadAll = false;
   bool _initialized = false;
   Future<void>? _initializationFuture;
+  (String?, bool)? _initializationScope;
+  Object? _lastRefreshError;
+
+  /// A-m4: last refresh failure, if any. Entries keep last-good data.
+  Object? get lastRefreshError => _lastRefreshError;
 
   /// Full cached entry list from the last [refresh] / [refreshAll].
   List<MemoryEntry> get entries => List<MemoryEntry>.unmodifiable(_entries);
@@ -85,7 +90,17 @@ class MemoryProviderV2 extends ChangeNotifier {
         loadAll == _loadAll) {
       return Future<void>.value();
     }
-    return _initializationFuture ??= _initialize(
+    final inFlight = _initializationFuture;
+    if (inFlight != null) {
+      if (_initializationScope == (assistantId, loadAll)) return inFlight;
+      // A-m4: a different scope requested mid-flight must not silently
+      // observe the first scope; wait, then initialize for this scope.
+      return inFlight.then(
+        (_) => initialize(assistantId: assistantId, loadAll: loadAll),
+      );
+    }
+    _initializationScope = (assistantId, loadAll);
+    return _initializationFuture = _initialize(
       assistantId: assistantId,
       loadAll: loadAll,
     );
@@ -97,6 +112,7 @@ class MemoryProviderV2 extends ChangeNotifier {
       _initialized = true;
     } finally {
       _initializationFuture = null;
+      _initializationScope = null;
     }
   }
 
@@ -122,12 +138,13 @@ class MemoryProviderV2 extends ChangeNotifier {
       _entries = entries;
       _profileFields = profile;
       _orphanCount = orphans;
+      _lastRefreshError = null;
       notifyListeners();
     } catch (e) {
+      // A-m4: keep last-good data; a transient DB error must not visibly
+      // empty the memory list. Surface via lastRefreshError.
       debugPrint('MemoryProviderV2.refresh failed: $e');
-      _entries = const <MemoryEntry>[];
-      _profileFields = const <UserProfileField>[];
-      _orphanCount = 0;
+      _lastRefreshError = e;
       notifyListeners();
     }
   }

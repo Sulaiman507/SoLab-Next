@@ -56,7 +56,10 @@ abstract class SearchService<T extends SearchServiceOptions> {
     Future<R> Function(http.Client client) request,
   ) async {
     final ownsClient = client == null;
-    final effectiveClient = client ?? DioHttpClient();
+    // c-m8: explicit default timeout (matches SearchCommonOptions 30s);
+    // callers may still wrap with a shorter .timeout(...).
+    final effectiveClient =
+        client ?? DioHttpClient(timeout: const Duration(seconds: 30));
     try {
       return await request(effectiveClient);
     } finally {
@@ -217,7 +220,8 @@ class SearchDegradation {
     if (error is SocketException) {
       return SearchDegradation(
         code: 'network_unreachable',
-        message: 'Web search network unreachable (${error.message}): this web search was skipped.',
+        message:
+            'Web search network unreachable (${error.message}): this web search was skipped.',
         provider: provider,
       );
     }
@@ -225,7 +229,8 @@ class SearchDegradation {
     if (text.contains('Failed to fetch results:')) {
       return SearchDegradation(
         code: 'http_status',
-        message: 'Web search returned a non-200 status: $text (upstream refused / rate-limited, not a network problem).',
+        message:
+            'Web search returned a non-200 status: $text (upstream refused / rate-limited, not a network problem).',
         provider: provider,
         retryable: false,
       );

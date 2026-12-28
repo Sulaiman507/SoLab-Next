@@ -382,6 +382,8 @@ class McpHostModePage extends StatelessWidget {
                       ? l10n.mcpWaitingExternalClient
                       : l10n.mcpNoOnlineClients(_formatClock(lastActivity)),
                 ),
+                // c-m6: document the idle wake/Wi-Fi lock trade-off.
+                if (running) IosSectionFooter(text: l10n.mcpHostIdleLockNote),
                 const SizedBox(height: 18),
                 // 连接地址
                 IosSectionHeader(

@@ -169,7 +169,8 @@ class MemoryPipelineService {
   /// （用户实测连续被弹，重置实际要 6 天）。
   static Duration quotaCooldownFor(Object? error) {
     final lower = error.toString().toLowerCase();
-    final monthly = lower.contains('monthly') ||
+    final monthly =
+        lower.contains('monthly') ||
         lower.contains('usage limit') ||
         lower.contains('gousage');
     if (!monthly) return quotaCooldownDuration;
@@ -186,7 +187,8 @@ class MemoryPipelineService {
     return quotaCooldownMonthlyFallback;
   }
 
-  /// 识别错误文本中的永久配额标记（与 HttpSendRetry 同一套语义）。
+  /// 识别错误文本中的永久配额标记（c-m7: dead HttpSendRetry removed;
+  /// live retry is retryingStream in chat_api_service).
   static bool isPermanentQuotaError(Object? error) {
     final lower = error.toString().toLowerCase();
     return lower.contains('usage limit') ||
@@ -246,7 +248,9 @@ class MemoryPipelineService {
     MemoryPromptLang lang,
   ) {
     final userPrefix = lang == MemoryPromptLang.zh ? 'User: ' : 'User: ';
-    final assistantPrefix = lang == MemoryPromptLang.zh ? 'Assistant: ' : 'Assistant: ';
+    final assistantPrefix = lang == MemoryPromptLang.zh
+        ? 'Assistant: '
+        : 'Assistant: ';
     final lines = <String>[];
     for (final m in window) {
       String prefix;

@@ -237,6 +237,43 @@ class LogRedactor {
   }
 }
 
+/// B9: streaming counterpart of [LogRedactor.redactBody]. Per-chunk
+/// redaction let a secret split across chunk boundaries escape (neither
+/// half matches a pattern). This buffers up to [flushThreshold] chars and
+/// always holds back the last [holdBack] chars un-emitted, so a secret
+/// straddling a flush boundary is redacted whole in the next emission.
+/// Call [flush] at stream end (and on error/cancel) to emit the tail.
+class StreamingBodyRedactor {
+  StreamingBodyRedactor({
+    this.flushThreshold = 256 * 1024,
+    this.holdBack = 4096,
+  });
+
+  final int flushThreshold;
+  final int holdBack;
+  final StringBuffer _buffer = StringBuffer();
+
+  /// Returns redacted text safe to log now ('' while buffering).
+  String add(String chunk) {
+    _buffer.write(chunk);
+    if (_buffer.length <= flushThreshold) return '';
+    final all = _buffer.toString();
+    final emitEnd = all.length - holdBack;
+    if (emitEnd <= 0) return '';
+    _buffer
+      ..clear()
+      ..write(all.substring(emitEnd));
+    return LogRedactor.redactBody(all.substring(0, emitEnd));
+  }
+
+  String flush() {
+    if (_buffer.isEmpty) return '';
+    final all = _buffer.toString();
+    _buffer.clear();
+    return LogRedactor.redactBody(all);
+  }
+}
+
 class _JsonWalker {
   bool changed = false;
 

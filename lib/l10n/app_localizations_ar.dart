@@ -6008,7 +6008,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get themeSettingsPageUseDynamicColorSubtitle =>
-      'مطابقة لوحة ألوان النظام (Android 12+)';
+      'مطابقة ألوان النظام (Android 12+) — تتجاوز لوحة الألوان المختارة';
+
+  @override
+  String get themeSettingsPageImmersiveModeTitle => 'وضع ملء الشاشة';
+
+  @override
+  String get themeSettingsPageImmersiveModeSubtitle =>
+      'إخفاء شريطي الحالة والتنقّل؛ اسحب من الحافة لإظهارهما مؤقتًا';
 
   @override
   String get themeSettingsPageUsePureBackgroundTitle => 'خلفية نقية';
@@ -11145,6 +11152,40 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commonClose => 'إغلاق';
 
   @override
+  String get commonBack => 'رجوع';
+
+  @override
+  String get commonAdd => 'إضافة';
+
+  @override
+  String get commonDelete => 'حذف';
+
+  @override
+  String get commonEdit => 'تحرير';
+
+  @override
+  String get commonSave => 'حفظ';
+
+  @override
+  String get commonSettings => 'الإعدادات';
+
+  @override
+  String get commonCopy => 'نسخ';
+
+  @override
+  String get commonCancel => 'إلغاء';
+
+  @override
+  String get messageExportSheetExportCancelled => 'أُلغي التصدير';
+
+  @override
+  String get messageExportSheetExportCancelNote =>
+      'يمكنك الإلغاء الآن؛ ستُهمَل النتيجة عند اكتمالها';
+
+  @override
+  String get apkDistillCancelled => 'أُلغي إنشاء مسودة الدمج';
+
+  @override
   String get terminalCopyAllOutput => 'نسخ كل المخرجات';
 
   @override
@@ -15690,6 +15731,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم يتم استثناء تحسين البطارية: قد يجمّد النظام التطبيق في الخلفية، مما يعطّل أدوات MCP';
 
   @override
+  String get mcpHostIdleLockNote =>
+      'أثناء تشغيل الخدمة يبقى قفل Wi-Fi وقفل الإيقاظ ممسوكين حتى بلا عملاء متصلين، لتبقى الخدمة قابلة للوصول من الشبكة المحلية؛ هذا يستهلك بطارية إضافية. أوقف الخدمة عند عدم الحاجة إليها.';
+
+  @override
   String mcpClientsAndPort(int sessions, int port) {
     return '$sessions من العملاء · المنفذ $port';
   }
@@ -16359,7 +16404,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get themePaletteCustom => 'مخصص';
 
   @override
-  String get themePaletteDefault => 'افتراضي';
+  String get themePaletteDefault => 'أخضر داكن وذهبي';
 
   @override
   String get themePaletteDocTheme => 'أخضر نعناعي';
@@ -16557,4 +16602,74 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get workspacesPageWorkDirLabel => 'دليل العمل';
+
+  @override
+  String get urlGuardUnsupportedScheme => 'يُسمح فقط بروابط http و https';
+
+  @override
+  String get urlGuardMissingHost => 'الرابط لا يحتوي على اسم مضيف';
+
+  @override
+  String urlGuardBlockedHost(String host) {
+    return 'الوصول إلى المضيف المحلي أو الداخلي محظور: $host';
+  }
+
+  @override
+  String urlGuardUnresolvableHost(String host) {
+    return 'تعذّرت ترجمة اسم المضيف: $host';
+  }
+
+  @override
+  String urlGuardNonPublicAddress(String address) {
+    return 'الوصول إلى عنوان غير عام محظور: $address';
+  }
+
+  @override
+  String get urlGuardRedirectDowngrade =>
+      'إعادة التوجيه من https إلى http محظورة';
+
+  @override
+  String workflowHttpTooManyRedirects(int count) {
+    return 'تجاوزت إعادة توجيه HTTP الحد الأقصى ($count)';
+  }
+
+  @override
+  String get userErrorUnexpected => 'حدث خطأ غير متوقع';
+
+  @override
+  String get userErrorNetwork => 'تعذّر الاتصال بالشبكة';
+
+  @override
+  String get userErrorTimeout => 'انتهت مهلة العملية';
+
+  @override
+  String get userErrorFileAccess => 'تعذّر الوصول إلى الملف';
+
+  @override
+  String get userErrorInvalidData => 'البيانات غير صالحة أو تالفة';
+
+  @override
+  String get userErrorDetails => 'التفاصيل';
+
+  @override
+  String get toolDisplayDenied => 'رفضتَ تنفيذ هذه الأداة';
+
+  @override
+  String get toolDisplayApprovalUnavailable =>
+      'لا توجد قناة موافقة متاحة لهذا الطلب';
+
+  @override
+  String get toolDisplayAskCancelled => 'أُلغي طلب السؤال';
+
+  @override
+  String get toolDisplaySubagentAborted => 'أوقفتَ تشغيل الوكيل الفرعي';
+
+  @override
+  String get toolDisplayMemoryEmpty => 'محتوى الذاكرة لا يمكن أن يكون فارغًا';
+
+  @override
+  String get toolDisplayCancelled => 'أُلغيت العملية';
+
+  @override
+  String get toolDisplayFailed => 'فشلت الأداة';
 }

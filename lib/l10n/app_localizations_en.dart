@@ -6006,7 +6006,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeSettingsPageUseDynamicColorSubtitle =>
-      'Match system palette (Android 12+)';
+      'Match system palette (Android 12+) — overrides the selected color palette';
+
+  @override
+  String get themeSettingsPageImmersiveModeTitle => 'Full-screen mode';
+
+  @override
+  String get themeSettingsPageImmersiveModeSubtitle =>
+      'Hide the status and navigation bars; swipe from an edge to reveal them briefly';
 
   @override
   String get themeSettingsPageUsePureBackgroundTitle => 'Pure Background';
@@ -11158,6 +11165,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonClose => 'Close';
 
   @override
+  String get commonBack => 'Back';
+
+  @override
+  String get commonAdd => 'Add';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get commonSettings => 'Settings';
+
+  @override
+  String get commonCopy => 'Copy';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get messageExportSheetExportCancelled => 'Export cancelled';
+
+  @override
+  String get messageExportSheetExportCancelNote =>
+      'You can cancel now; the result will be discarded when it finishes';
+
+  @override
+  String get apkDistillCancelled => 'Merge draft cancelled';
+
+  @override
   String get terminalCopyAllOutput => 'Copy all output';
 
   @override
@@ -15735,6 +15776,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Battery optimization is not exempted: the system may freeze the app in the background, disabling MCP tools';
 
   @override
+  String get mcpHostIdleLockNote =>
+      'While the server runs, Wi-Fi and wake locks stay held even with no clients connected so it remains reachable on the LAN; this uses extra battery. Stop the server when you do not need it.';
+
+  @override
   String mcpClientsAndPort(int sessions, int port) {
     return '$sessions clients · port $port';
   }
@@ -16408,7 +16453,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themePaletteCustom => 'Custom';
 
   @override
-  String get themePaletteDefault => 'Default';
+  String get themePaletteDefault => 'Deep Green & Gold';
 
   @override
   String get themePaletteDocTheme => 'Verdant Mint';
@@ -16608,4 +16653,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspacesPageWorkDirLabel => 'Working directory';
+
+  @override
+  String get urlGuardUnsupportedScheme => 'Only http/https URLs are allowed';
+
+  @override
+  String get urlGuardMissingHost => 'The URL has no host name';
+
+  @override
+  String urlGuardBlockedHost(String host) {
+    return 'Access to local/internal host is blocked: $host';
+  }
+
+  @override
+  String urlGuardUnresolvableHost(String host) {
+    return 'Could not resolve host: $host';
+  }
+
+  @override
+  String urlGuardNonPublicAddress(String address) {
+    return 'Access to a non-public address is blocked: $address';
+  }
+
+  @override
+  String get urlGuardRedirectDowngrade =>
+      'Redirect downgrade from https to http is blocked';
+
+  @override
+  String workflowHttpTooManyRedirects(int count) {
+    return 'HTTP redirects exceeded the limit of $count';
+  }
+
+  @override
+  String get userErrorUnexpected => 'An unexpected error occurred';
+
+  @override
+  String get userErrorNetwork => 'Network connection failed';
+
+  @override
+  String get userErrorTimeout => 'The operation timed out';
+
+  @override
+  String get userErrorFileAccess => 'Could not access the file';
+
+  @override
+  String get userErrorInvalidData => 'The data is invalid or corrupted';
+
+  @override
+  String get userErrorDetails => 'Details';
+
+  @override
+  String get toolDisplayDenied => 'You denied this tool call';
+
+  @override
+  String get toolDisplayApprovalUnavailable =>
+      'No approval channel is available for this request';
+
+  @override
+  String get toolDisplayAskCancelled => 'The question request was cancelled';
+
+  @override
+  String get toolDisplaySubagentAborted => 'You stopped the subagent run';
+
+  @override
+  String get toolDisplayMemoryEmpty => 'Memory content must not be empty';
+
+  @override
+  String get toolDisplayCancelled => 'The operation was cancelled';
+
+  @override
+  String get toolDisplayFailed => 'The tool failed';
 }
