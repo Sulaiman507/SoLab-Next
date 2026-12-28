@@ -658,7 +658,11 @@ void main() {
       const Offset(0, -240),
     );
 
-    for (final invalid in ['abc', '1000', '50000']) {
+    // Letters never reach the field (numeric input formatter, A-9);
+    // the validator still guards the numeric range.
+    await tester.enterText(tokensField, 'abc');
+    expect(tester.widget<TextFormField>(tokensField).controller?.text, isEmpty);
+    for (final invalid in ['1000', '50000']) {
       await tester.enterText(tokensField, invalid);
       await tester.tap(find.byIcon(Lucide.Check));
       await tester.pumpAndSettle();

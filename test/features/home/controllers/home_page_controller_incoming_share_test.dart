@@ -231,7 +231,7 @@ void main() {
           expect(state.controller.messages, isEmpty);
           expect(tester.takeException(), isNull);
           if (fail) {
-            await tester.pump(const Duration(seconds: 5));
+            await tester.pump(const Duration(seconds: 13));
             await tester.pumpAndSettle();
           }
           await tester.pumpWidget(const SizedBox.shrink());

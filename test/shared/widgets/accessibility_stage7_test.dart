@@ -30,7 +30,7 @@ double _contrast(Color fg, Color bg) {
   return (math.max(l1, l2) + 0.05) / (math.min(l1, l2) + 0.05);
 }
 
-Widget _app(Widget child, {Locale locale = const Locale('en')}) {
+Widget _app(Widget child) {
   return MaterialApp(
     locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,

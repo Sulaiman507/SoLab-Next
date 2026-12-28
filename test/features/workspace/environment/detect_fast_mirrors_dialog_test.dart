@@ -28,7 +28,7 @@ void main() {
   });
 
   Future<void> drainSnackbars(WidgetTester tester) async {
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
   }
 

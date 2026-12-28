@@ -117,6 +117,8 @@ class _ComposerAttachmentCardState extends State<ComposerAttachmentCard> {
               top: 0,
               right: 0,
               child: IosIconButton(
+                // Corner badge on a small card: dense exception.
+                minSize: 32,
                 key: widget.removeKey,
                 icon: Lucide.X,
                 size: 12,

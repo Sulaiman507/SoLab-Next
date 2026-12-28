@@ -229,6 +229,8 @@ class _AudioClipPlayerState extends State<AudioClipPlayer> {
             : null;
         final playing = mine?.playing ?? false;
         final button = IosIconButton(
+          // Inline in small attachment cards: dense exception.
+          minSize: 36,
           icon: playing ? Lucide.Pause : Lucide.Play,
           size: 16,
           padding: const EdgeInsets.all(4),

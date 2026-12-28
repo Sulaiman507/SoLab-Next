@@ -196,7 +196,7 @@ void main() {
     );
     expect(popped, isNull);
 
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
   },

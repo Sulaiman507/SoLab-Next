@@ -385,7 +385,7 @@ class CodeFilePreviewState extends State<CodeFilePreview> {
         enabled: enabled,
         size: 16,
         padding: const EdgeInsets.all(4),
-        minSize: 48,
+        minSize: 44,
         color: resolved,
       ),
     );

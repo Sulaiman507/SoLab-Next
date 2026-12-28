@@ -937,8 +937,7 @@ class _KelivoMarkdownImageState extends State<_KelivoMarkdownImage> {
           onTap: () {
             Navigator.of(context).push(
               PageRouteBuilder<void>(
-                pageBuilder: (_, _, _) =>
-                    ImageViewerPage(images: [file.path]),
+                pageBuilder: (_, _, _) => ImageViewerPage(images: [file.path]),
                 transitionDuration: const Duration(milliseconds: 360),
                 reverseTransitionDuration: const Duration(milliseconds: 280),
                 transitionsBuilder: (context, anim, sec, child) {
@@ -3054,7 +3053,9 @@ class _CollapsibleCodeBlockState extends State<_CollapsibleCodeBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -3451,6 +3452,8 @@ class _CodeBlockIconAction extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(4),
         child: IosIconButton(
+          // Dense block header row: matches the 32dp code-header buttons.
+          minSize: 32,
           icon: icon,
           semanticLabel: label,
           onTap: onTap,
@@ -3911,7 +3914,9 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -3943,7 +3948,9 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -3967,7 +3974,9 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imagePreviewSheetSaveFailed(userFacingError(e, l10n).message),
+        message: l10n.imagePreviewSheetSaveFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -4005,7 +4014,9 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -5180,6 +5191,8 @@ class _MermaidTextAction extends StatelessWidget {
     return Tooltip(
       message: label,
       child: IosIconButton(
+        // Dense block header row: matches the 32dp code-header buttons.
+        minSize: 32,
         onTap: onTap,
         enabled: active,
         semanticLabel: label,
@@ -6319,10 +6332,7 @@ class _DetailsHtmlBlockState extends State<_DetailsHtmlBlock> {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ...previousChildren,
-                  ?currentChild,
-                ],
+                children: [...previousChildren, ?currentChild],
               );
             },
             transitionBuilder: (child, animation) {

@@ -1214,19 +1214,16 @@ class _ChatInputBarState extends State<ChatInputBar>
         Expanded(
           child: Padding(
             padding: const EdgeInsetsDirectional.only(start: 8, end: 2),
-            // Match the normal action row height (32) so the input bar
+            // Match the normal action row height (40) so the input bar
             // doesn't jump when switching in/out of recording state
             child: SizedBox(
-              height: 32,
+              height: 40,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 180),
                 layoutBuilder: (currentChild, previousChildren) => Stack(
                   fit: StackFit.expand,
                   alignment: Alignment.center,
-                  children: <Widget>[
-                    ...previousChildren,
-                    ?currentChild,
-                  ],
+                  children: <Widget>[...previousChildren, ?currentChild],
                 ),
                 child: _finishingVoice
                     ? _VoiceTranscribingIndicator(
@@ -3342,6 +3339,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                           top: 2,
                                           end: 6,
                                           child: IosIconButton(
+                                            minSize: 36,
                                             icon: _isExpanded
                                                 ? Lucide.Minimize2
                                                 : Lucide.Maximize2,
@@ -3559,8 +3557,9 @@ class _ChatInputBarState extends State<ChatInputBar>
         // (e.g. inside a min-sized Column); in that case it keeps its
         // natural height instead of asserting — expansion only fills
         // available space when the host bounds it.
-        final boundedHeight =
-            constraints.hasBoundedHeight ? constraints.maxHeight : null;
+        final boundedHeight = constraints.hasBoundedHeight
+            ? constraints.maxHeight
+            : null;
         return AnimatedBuilder(
           animation: _expandProgress,
           builder: (context, child) => SizedBox(
@@ -3842,6 +3841,9 @@ class _CompactIconButton extends StatelessWidget {
         : 6.0; // keep total ~30px (2*1 + 28)
 
     final button = IosIconButton(
+      // Dense composer toolbar: 40dp exception to the 48dp default so
+      // the row keeps fitting narrow widths (was 32dp).
+      minSize: 40,
       size: isModelChild ? childSize : 20,
       padding: EdgeInsets.all(padding),
       onTap: onTap,

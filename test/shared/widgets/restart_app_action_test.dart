@@ -67,7 +67,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
   });
 }

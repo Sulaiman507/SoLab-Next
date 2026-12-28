@@ -112,13 +112,13 @@ void main() {
     final back = appBar.leading! as IosIconButton;
     expect(back.icon, Lucide.ArrowLeft);
     expect(back.size, 22);
-    expect(back.minSize, 44);
+    expect(back.minSize, 48);
     expect(appBar.actions, isNotNull);
     expect(appBar.actions!.first, isA<IosIconButton>());
     final add = appBar.actions!.first as IosIconButton;
     expect(add.icon, Lucide.Plus);
     expect(add.size, 22);
-    expect(add.minSize, 44);
+    expect(add.minSize, 48);
     expect(appBar.actions!.last, isA<SizedBox>());
     expect((appBar.actions!.last as SizedBox).width, 12);
     debugDefaultTargetPlatformOverride = null;

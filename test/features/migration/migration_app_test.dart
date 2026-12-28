@@ -286,7 +286,7 @@ void main() {
     expect(reportedErrors, hasLength(1));
     expect(find.text('SoLab 无法自动重启，请完全关闭后重新打开。'), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     debugDefaultTargetPlatformOverride = null;
     messenger.setMockMethodCallHandler(restartChannel, null);

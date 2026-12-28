@@ -359,7 +359,7 @@ void main() {
       FileBrowserOps.joinInsideRoot(tempDir.path, '../escape.txt'),
       isNull,
     );
-    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
   });
 

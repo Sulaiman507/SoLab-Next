@@ -1040,6 +1040,8 @@ class _HeaderIconButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: IosIconButton(
+        // Four actions share the book header row at narrow widths.
+        minSize: 44,
         icon: icon,
         size: 18,
         padding: const EdgeInsets.all(8),
@@ -1543,6 +1545,8 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
               ),
             ),
             IosIconButton(
+              // Inside a keyword pill: dense exception.
+              minSize: 32,
               icon: Lucide.X,
               size: 14,
               padding: const EdgeInsets.all(6),
