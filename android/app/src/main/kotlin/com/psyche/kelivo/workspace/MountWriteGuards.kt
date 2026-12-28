@@ -8,7 +8,15 @@ internal object MountWriteGuards {
     private const val CONFIG = "/run/kelivo/mount-readonly-prefixes"
     private val commands = listOf("touch", "tee", "cp", "mv", "mkdir", "rm", "rmdir", "ln", "dd")
 
-    fun install(rootfs: File, mounts: List<BindMount>) {
+    // E-m27: per-exec install cache. Key = rootfs + prefix set; a hit
+    // only stats the config/wrappers (guest deletion invalidates),
+    // skipping the read/rewrite of every wrapper on the main thread.
+    @Volatile private var installedKey: String? = null
+
+    // E-m16: returns false when guards could not be installed (escaping
+    // link, unwritable wrapper) so the caller can surface it instead
+    // of silently running unguarded.
+    fun install(rootfs: File, mounts: List<BindMount>): Boolean {
         val prefixes = mounts.filter { it.readOnly }.map { it.guest }.toMutableList()
         // F-01（2026-10-05 复测仍现）：/skills 是**内置只读区**，但它的挂载走
         // Dart 侧 _workspaceMounts（不含在 externalMounts 里），过去守卫配置
@@ -26,7 +34,14 @@ internal object MountWriteGuards {
                 "KelivoWorkspace",
                 "skipping mount write guards: ${rootfs.absolutePath} has a link escaping the rootfs",
             )
-            return
+            installedKey = null
+            return false
+        }
+        val cacheKey = root.toString() + "|" + prefixes.sorted().joinToString(",")
+        if (installedKey == cacheKey && config.isFile &&
+            commands.all { File(bin, it).exists() }
+        ) {
+            return true
         }
         // 空前缀列表**不清除**已装守卫（2026-10-03 报告 F-01「/skills 护栏失效」的
         // 一类真因：安装顺序不稳定时，先带空 mounts 的调用会把守卫全删掉，
@@ -40,6 +55,7 @@ internal object MountWriteGuards {
         // 持续生效（数据安全方向 fail-closed），只读挂载真的去掉时由 rootfs
         // 重装自然清空。
         config.parentFile!!.mkdirs()
+        var allInstalled = true
         val existing = runCatching {
             config.readText().lines().map { it.trim() }.filter { it.isNotEmpty() }
         }.getOrDefault(emptyList())
@@ -49,12 +65,30 @@ internal object MountWriteGuards {
         for (name in commands) {
             val wrapper = File(bin, name)
             // Do not replace user-installed commands or symlinks.
-            if (wrapper.canonicalFile != wrapper.absoluteFile) continue
-            if (wrapper.exists() && !isOurWrapper(wrapper)) continue
+            // E-m14/E-m16: a symlinked or foreign command file means
+            // that guard is absent; report it, never silently.
+            if (wrapper.canonicalFile != wrapper.absoluteFile) {
+                android.util.Log.w(
+                    "KelivoWorkspace",
+                    "mount write guard absent for $name: symlinked command file",
+                )
+                allInstalled = false
+                continue
+            }
+            if (wrapper.exists() && !isOurWrapper(wrapper)) {
+                android.util.Log.w(
+                    "KelivoWorkspace",
+                    "mount write guard absent for $name: foreign command file",
+                )
+                allInstalled = false
+                continue
+            }
             val script = commandScript(name)
             if (!wrapper.exists() || wrapper.readText() != script) wrapper.writeText(script)
             check(wrapper.setExecutable(true, false)) { "Cannot install mount write guard" }
         }
+        installedKey = if (allInstalled) cacheKey else null
+        return allInstalled
     }
 
     private fun isOurWrapper(file: File): Boolean {
@@ -77,7 +111,15 @@ internal object MountWriteGuards {
             |    # GNU realpath supports missing parents; BusyBox readlink handles
             |    # existing symlink parents without requiring coreutils on Alpine.
             |    resolved=${'$'}(PATH=/usr/bin:/bin realpath -m -- "${'$'}1" 2>/dev/null) ||
-            |        resolved=${'$'}(PATH=/usr/bin:/bin readlink -f -- "${'$'}1" 2>/dev/null) || resolved="${'$'}1"
+            |        resolved=${'$'}(PATH=/usr/bin:/bin readlink -f -- "${'$'}1" 2>/dev/null) || {
+            |        # E-m14: neither tool resolved it (missing target and no
+            |        # realpath): resolve the parent chain so a symlinked
+            |        # parent into a read-only mount is still caught.
+            |        case "${'$'}1" in */*) parent=${'$'}{1%/*}; base=${'$'}{1##*/};; *) parent="."; base="${'$'}1";; esac
+            |        [ -n "${'$'}parent" ] || parent="/"
+            |        parent_resolved=${'$'}(CDPATH= cd -- "${'$'}parent" 2>/dev/null && pwd -P) || parent_resolved="${'$'}parent"
+            |        resolved="${'$'}parent_resolved/${'$'}base"
+            |    }
             |    case "${'$'}resolved" in /*) ;; *) resolved="${'$'}PWD/${'$'}resolved";; esac
             |    while IFS= read -r prefix; do
             |        [ -n "${'$'}prefix" ] || continue
@@ -90,20 +132,33 @@ internal object MountWriteGuards {
             |}
             |# Match Minis' common-command coverage. Redirection, interpreters,
             |# absolute executable paths and other programs can bypass wrappers.
-            |if [ "$name" = cp ]; then
-            |    # B15: cp only writes to its destination (last operand, or the -t /
-            |    # --target-directory value). Sources may live on a read-only mount.
-            |    cp_last=""; cp_has_t=""; cp_next_t=""
+            |if [ "$name" = cp ] || [ "$name" = mv ] || [ "$name" = ln ]; then
+            |    # B15/E-m14: cp/mv/ln only write to their destination (last
+            |    # operand, or the -t/--target-directory value incl. GNU
+            |    # abbreviations and attached -t<value>). Sources may live on
+            |    # a read-only mount (ln -s /skills/x /tmp/y is fine).
+            |    cp_last=""; cp_has_t=""; cp_next_t=""; cp_operands=0; cp_first=""
             |    for arg do
             |        if [ -n "${'$'}cp_next_t" ]; then check_target "${'$'}arg"; cp_next_t=""; continue; fi
             |        case "${'$'}arg" in
-            |            -t|--target-directory) cp_has_t=1; cp_next_t=1; continue;;
-            |            --target-directory=*) cp_has_t=1; check_target "${'$'}{arg#--target-directory=}"; continue;;
+            |            --) continue;;
+            |            -t|--target-directory|--target-director|--target-directo|--target-direct|--target-direc|--target-dire|--target-dir|--target-di|--target-d|--target-|--target|--targe|--targ|--tar|--ta|--t) cp_has_t=1; cp_next_t=1; continue;;
+            |            --target-directory=*|--target-director=*|--target-directo=*|--target-direct=*|--target-direc=*|--target-dire=*|--target-dir=*|--target-di=*|--target-d=*|--target-=*|--target=*|--targe=*|--targ=*|--tar=*|--ta=*|--t=*) cp_has_t=1; check_target "${'$'}{arg#*=}"; continue;;
+            |            -t?*) cp_has_t=1; check_target "${'$'}{arg#-t}"; continue;;
+            |            -[!-]*t?*) cp_has_t=1; check_target "${'$'}{arg#*t}"; continue;;
             |            -*) continue;;
             |        esac
+            |        cp_operands=${'$'}((cp_operands + 1))
+            |        [ -n "${'$'}cp_first" ] || cp_first="${'$'}arg"
             |        cp_last="${'$'}arg"
             |    done
-            |    if [ -z "${'$'}cp_has_t" ] && [ -n "${'$'}cp_last" ]; then check_target "${'$'}cp_last"; fi
+            |    if [ -z "${'$'}cp_has_t" ] && [ -n "${'$'}cp_last" ]; then
+            |        if [ "$name" = ln ] && [ "${'$'}cp_operands" -eq 1 ]; then
+            |            check_target "./${'$'}{cp_first##*/}"
+            |        else
+            |            check_target "${'$'}cp_last"
+            |        fi
+            |    fi
             |else
             |    for arg do
             |        case "${'$'}arg" in

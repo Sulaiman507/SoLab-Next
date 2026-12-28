@@ -36,7 +36,7 @@ internal fun EngineRuntime.list(workspaceId: String, editSessionId: String, view
             "plt_stubs" -> emptySequence()
             else -> return@guarded err("INVALID_LOCATOR", "Unsupported list view", "view", view)
         }.toList()
-        page("items", all, limit, cursor)
+        page("items", all, limit, cursor, owner = resolvedWorkspaceId)
     }
 
 internal fun EngineRuntime.readElf(workspaceId: String, editSessionId: String, pathHint: String = ""): JSONObject = guarded {
@@ -120,7 +120,7 @@ internal fun EngineRuntime.strings(workspaceId: String, editSessionId: String, l
             .filter { prefix.isBlank() || compiledRegex?.containsMatchIn(it.value) ?: it.value.contains(prefix, ignoreCase = ignoreCase) }
             .map { EngineJson.stringJson(name, it) }
             .toList()
-        page("items", all, limit, cursor)
+        page("items", all, limit, cursor, owner = resolvedWorkspaceId)
             .put("workspaceId", resolvedWorkspaceId)
             .put("matchMode", if (regex) "regex" else "contains")
             .put("ignoreCase", ignoreCase)
@@ -495,7 +495,7 @@ internal fun EngineRuntime.search(workspaceId: String, editSessionId: String, ta
             }
             next
         }
-        page("hits", hits, limit, cursor).put("workspaceId", resolvedWorkspaceId)
+        page("hits", hits, limit, cursor, owner = resolvedWorkspaceId).put("workspaceId", resolvedWorkspaceId)
     }
 
 internal fun EngineRuntime.readStats(workspaceId: String, editSessionId: String = "", pathHint: String = ""): JSONObject = guarded {
@@ -730,8 +730,8 @@ internal fun EngineRuntime.searchKey(workspaceId: String, editSessionId: String,
         return "$workspaceId|$editSessionId|$revision|$target|${query.lowercase()}|${limit.coerceIn(1, 5000)}"
     }
 
-internal fun EngineRuntime.page(field: String, all: List<JSONObject>, limit: Int, cursor: String = "", offset: Int = 0): JSONObject {
-        val slice = cursor.takeIf { it.isNotBlank() }?.let(pageStore::consume) ?: pageStore.first(field, all, limit, offset)
+internal fun EngineRuntime.page(field: String, all: List<JSONObject>, limit: Int, cursor: String = "", offset: Int = 0, owner: String = ""): JSONObject {
+        val slice = cursor.takeIf { it.isNotBlank() }?.let(pageStore::consume) ?: pageStore.first(field, all, limit, offset, owner)
         return pageJson(slice)
     }
 

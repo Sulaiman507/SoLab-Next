@@ -35,12 +35,14 @@ object MemPressure {
     // tool -> 最近 8 次 [endHeap,endNative,peakHeap,peakNative,peakPss,costMs]，作为后续优化依据
     private val toolMemHistory = LinkedHashMap<String, ArrayDeque<LongArray>>()
     @Volatile private var dynamicHeavy: Set<String> = emptySet()
+    private val lightStreaks = HashMap<String, Int>()
     @Volatile private var deviceTotalRamMb: Long = 0L
     private const val PEAK_SAMPLE_PERIOD_MS = 125L
     private val peakSampler = Executors.newSingleThreadScheduledExecutor { runnable ->
         Thread(runnable, "solab-memory-sampler").apply { isDaemon = true }
     }
 
+    @Synchronized
     fun init(context: Context) {
         if (heapLimit > 0) return
         // 设备档位是并发/预算的共同来源：初始化一次，内存与线程数用同一份事实。
@@ -137,13 +139,22 @@ object MemPressure {
         )
     }
 
-    fun pressureSnapshot(): PressureSnapshot = PressureSnapshot(
-        pssMb = processPssMb(),
-        pssBudgetMb = pssBudgetMb(),
-        nativeAllocatedMb = nativeHeapMb(),
-        nativeBudgetMb = nativeBudgetMb(),
-        nativeAccountingPlausible = nativeAccountingPlausible(nativeHeapMb(), processPssMb()),
-    )
+    // E-m30: measure once per snapshot so fields and the plausibility
+    // check cannot disagree. Note (residual, needs on-device data):
+    // PSS counts file-backed mmap pages, so an mmap-heavy tool can
+    // trip overLine while the memory is reclaimable; no budget change
+    // until measured with a real mmap-heavy run.
+    fun pressureSnapshot(): PressureSnapshot {
+        val pss = processPssMb()
+        val native = nativeHeapMb()
+        return PressureSnapshot(
+            pssMb = pss,
+            pssBudgetMb = pssBudgetMb(),
+            nativeAllocatedMb = native,
+            nativeBudgetMb = nativeBudgetMb(),
+            nativeAccountingPlausible = nativeAccountingPlausible(native, pss),
+        )
+    }
 
     fun registerCleanup(tag: String, hook: () -> Unit) {
         synchronized(lock) { cleanupHooks[tag] = hook }
@@ -296,6 +307,17 @@ object MemPressure {
             if (q.size > 8) q.removeFirst()
             if (maxOf(peak.peakHeapDeltaMb, peak.peakNativeDeltaMb, peak.peakPssDeltaMb) >= DYNAMIC_HEAVY_DELTA_MB) {
                 dynamicHeavy = dynamicHeavy + tool
+                lightStreaks.remove(tool)
+            } else if (tool in dynamicHeavy) {
+                // E-m30: decay — drop after 3 consecutive light runs
+                // instead of keeping the doubled floor forever.
+                val streak = (lightStreaks[tool] ?: 0) + 1
+                if (streak >= 3) {
+                    dynamicHeavy = dynamicHeavy - tool
+                    lightStreaks.remove(tool)
+                } else {
+                    lightStreaks[tool] = streak
+                }
             }
         }
         Log.i(

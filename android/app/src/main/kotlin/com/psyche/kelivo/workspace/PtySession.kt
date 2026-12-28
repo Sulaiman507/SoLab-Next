@@ -71,20 +71,22 @@ class PtySession(
     private var masterFd: Int = -1
     private var masterPfd: ParcelFileDescriptor? = null
     private var pid: Int = -1
+    private var pidStartTime: Long? = null
     private val closed = AtomicBoolean(false)
 
     fun start(launch: ProotLaunch, rows: Int, cols: Int): Int {
         val pidOut = IntArray(1)
         val hostEnv = launch.processEnv.map { "${it.key}=${it.value}" }.toTypedArray()
         val args = launch.argv.drop(1).toTypedArray()
+        // E-m36: clamp before the native unsigned-short cast.
         val fd = PtyJni.createSubprocess(
             launch.argv.first(),
             launch.workingDirectory.absolutePath,
             args,
             hostEnv,
             pidOut,
-            rows,
-            cols,
+            rows.coerceIn(1, 1000),
+            cols.coerceIn(1, 1000),
         )
         if (fd < 0) {
             throw IllegalStateException("failed to open workspace PTY")
@@ -92,6 +94,7 @@ class PtySession(
         masterFd = fd
         masterPfd = ParcelFileDescriptor.fromFd(fd)
         pid = pidOut[0]
+        pidStartTime = processStartTime(pid.toLong())
         Thread({ readLoop() }, "ws-pty-$sessionId").apply { isDaemon = true; start() }
         return pid
     }
@@ -110,7 +113,7 @@ class PtySession(
     fun resize(rows: Int, cols: Int) {
         val fd = masterFd
         if (fd < 0) return
-        PtyJni.setPtyWindowSize(fd, rows, cols)
+        PtyJni.setPtyWindowSize(fd, rows.coerceIn(1, 1000), cols.coerceIn(1, 1000))
     }
 
     fun close() {
@@ -134,8 +137,12 @@ class PtySession(
         // 先 SIGTERM 整棵树，宽限后 SIGKILL（见 killProcessTreeByPid）。
         // 宽限等待放在守护线程里，close() 本身不阻塞调用线程
         // （ptyClose 走方法通道，在主线程上）。
-        if (childPid > 0 && File("/proc/$childPid").isDirectory) {
-            Thread({ killProcessTreeByPid(childPid.toLong(), KILL_GRACE_MS) }, "ws-pty-kill-$sessionId")
+        if (childPid > 0 && isProcessAlive(childPid.toLong())) {
+            val startTime = pidStartTime
+            Thread(
+                { killProcessTreeByPid(childPid.toLong(), KILL_GRACE_MS, startTime) },
+                "ws-pty-kill-$sessionId",
+            )
                 .apply { isDaemon = true; start() }
         }
     }

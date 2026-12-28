@@ -37,8 +37,10 @@ internal class EngineRuntime(internal val context: Context) {
         workspaces.remove(victim.id)
         workspaceBySourceKey.entries.removeAll { it.value == victim.id }
         victim.edits.values.forEach(::clearSessionSnapshots)
-        pageStore.clear()
-        searchCache.clear()
+        // E-m35: scope clearing to the evicted workspace; surviving
+        // workspaces keep their cursors and search results.
+        pageStore.clearOwner(victim.id)
+        searchCache.keys.removeAll { it.startsWith(victim.id + "|") }
         return true
     }
 

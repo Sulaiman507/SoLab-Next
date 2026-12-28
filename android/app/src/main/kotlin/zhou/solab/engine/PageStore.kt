@@ -23,13 +23,27 @@ internal class PageStore {
         val items: List<JSONObject>,
         val offset: Int,
         val limit: Int,
+        // E-m35: owning workspace id ("" = unscoped).
+        val owner: String = "",
     )
 
     private val pages = LinkedHashMap<String, PageState>()
 
     @Synchronized
-    fun first(field: String, items: List<JSONObject>, limit: Int, offset: Int = 0): PageSlice =
-        slice(PageState(field, items, offset.coerceIn(0, items.size.coerceAtLeast(1)), limit.coerceIn(1, 5000)))
+    fun first(
+        field: String,
+        items: List<JSONObject>,
+        limit: Int,
+        offset: Int = 0,
+        owner: String = "",
+    ): PageSlice =
+        slice(
+            PageState(
+                field, items,
+                offset.coerceIn(0, items.size.coerceAtLeast(1)),
+                limit.coerceIn(1, 5000), owner,
+            ),
+        )
 
     @Synchronized
     fun consume(cursor: String): PageSlice? = pages.remove(cursor)?.let(::slice)
@@ -37,6 +51,12 @@ internal class PageStore {
     @Synchronized
     fun clear() {
         pages.clear()
+    }
+
+    // E-m35: evicting one workspace drops only its cursors.
+    @Synchronized
+    fun clearOwner(owner: String) {
+        pages.entries.removeAll { it.value.owner == owner }
     }
 
     private fun slice(state: PageState): PageSlice {

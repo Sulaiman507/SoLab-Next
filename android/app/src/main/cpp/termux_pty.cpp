@@ -11,6 +11,8 @@
 #include <sys/ioctl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <dirent.h>
+#include <limits.h>
 #include <termios.h>
 #include <unistd.h>
 #include <vector>
@@ -108,8 +110,9 @@ Java_com_psyche_kelivo_workspace_PtyJni_createSubprocess(
         ioctl(slave, TIOCSCTTY, 0);
 
         winsize size = {};
-        size.ws_row = static_cast<unsigned short>(rows);
-        size.ws_col = static_cast<unsigned short>(columns);
+        // E-m36: clamp instead of wrapping negative/huge values.
+        size.ws_row = static_cast<unsigned short>(rows < 1 ? 1 : (rows > 1000 ? 1000 : rows));
+        size.ws_col = static_cast<unsigned short>(columns < 1 ? 1 : (columns > 1000 ? 1000 : columns));
         ioctl(slave, TIOCSWINSZ, &size);
 
         dup2(slave, STDIN_FILENO);
@@ -117,6 +120,31 @@ Java_com_psyche_kelivo_workspace_PtyJni_createSubprocess(
         dup2(slave, STDERR_FILENO);
         if (slave > STDERR_FILENO) close(slave);
         close(master);
+
+        // E-m36: close every inherited fd except 0/1/2 so app sockets
+        // and files do not leak into the proot guest across execve.
+        {
+            DIR *dir = opendir("/proc/self/fd");
+            if (dir != nullptr) {
+                const int dir_fd = dirfd(dir);
+                struct dirent *entry;
+                while ((entry = readdir(dir)) != nullptr) {
+                    char *end = nullptr;
+                    const long fd = strtol(entry->d_name, &end, 10);
+                    if (end == entry->d_name || *end != '\0') continue;
+                    if (fd > STDERR_FILENO && fd != dir_fd && fd <= INT_MAX) {
+                        close(static_cast<int>(fd));
+                    }
+                }
+                closedir(dir);
+            } else {
+                const long max_fd = sysconf(_SC_OPEN_MAX);
+                const long cap = max_fd > 0 && max_fd < 65536 ? max_fd : 65536;
+                for (long fd = STDERR_FILENO + 1; fd < cap; fd++) {
+                    close(static_cast<int>(fd));
+                }
+            }
+        }
 
         if (working_dir != nullptr && working_dir[0] != '\0') {
             chdir(working_dir);
@@ -142,8 +170,8 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_psyche_kelivo_workspace_PtyJni_setPtyWindowSize(
         JNIEnv *, jclass, jint fd, jint rows, jint columns) {
     winsize size = {};
-    size.ws_row = static_cast<unsigned short>(rows);
-    size.ws_col = static_cast<unsigned short>(columns);
+    size.ws_row = static_cast<unsigned short>(rows < 1 ? 1 : (rows > 1000 ? 1000 : rows));
+    size.ws_col = static_cast<unsigned short>(columns < 1 ? 1 : (columns > 1000 ? 1000 : columns));
     ioctl(fd, TIOCSWINSZ, &size);
 }
 

@@ -16,6 +16,15 @@ object RootfsPatcher {
         arch: String,
         groupIds: List<Long> = readSupplementaryGids(),
     ) {
+        // E-m31: values interpolated into guest files must not carry
+        // newlines/NUL (a crafted hostname/DNS/mirror could inject
+        // extra lines into hosts/resolv.conf/apt sources).
+        for (value in listOf(hostname, ubuntuCodename, arch) +
+            dnsServers + listOfNotNull(aptMirrorBaseUrl)) {
+            require(value.none { it == '\n' || it == '\r' || it == '\u0000' }) {
+                "rootfs patch value contains a newline or NUL"
+            }
+        }
         // Imported images may contain guest-absolute links. Never let host-side
         // bootstrapping follow one into Android's filesystem.
         val root = rootfsDir.canonicalFile.toPath()
@@ -204,7 +213,14 @@ object RootfsPatcher {
     ) {
         val sources = File(etc, "apt/sources.list.d/ubuntu.sources")
         sources.parentFile?.mkdirs()
+        // E-m31: leaf symlink check (parent was checked in patch()):
+        // a malicious image with ubuntu.sources -> host file must not
+        // be followed by writeText. Delete-then-write like resolv.conf.
+        if (Files.isSymbolicLink(sources.toPath())) {
+            sources.delete()
+        }
         val backup = File(sources.parentFile, "ubuntu.sources.kelivo-bak")
+        if (Files.isSymbolicLink(backup.toPath())) backup.delete()
         if (sources.isFile && !backup.exists()) {
             sources.copyTo(backup)
         }

@@ -28,11 +28,12 @@ class MountWriteGuardsTest {
             "tee" to listOf(original.path),
             // B15: cp is guarded by its destination only (see the copy-out check below).
             "cp" to listOf(File(writable, "seed").path, File(locked, "copy").path),
-            "mv" to listOf(original.path, File(writable, "moved").path),
+            // E-m14: mv/ln guarded by destination only.
+            "mv" to listOf(File(writable, "seed2").path, File(locked, "moved").path),
             "mkdir" to listOf(File(locked, "new").path),
             "rm" to listOf(original.path),
             "rmdir" to listOf(locked.path),
-            "ln" to listOf(original.path, File(writable, "link").path),
+            "ln" to listOf(original.path, File(locked, "link").path),
             "dd" to listOf("if=/dev/null", "of=${original.path}"),
         )
         for ((name, args) in cases) {
@@ -51,6 +52,13 @@ class MountWriteGuardsTest {
         val copied = File(writable, "cp-copy")
         assertEquals(0, run(File(temporary.root, "cp"), original.path, copied.path).first)
         assertEquals("hello", copied.readText())
+        // E-m14: ln source on readonly mount is fine; abbreviated and
+        // attached -t forms are still caught.
+        assertEquals(0, run(File(temporary.root, "ln"), "-s", original.path, File(writable, "link2").path).first)
+        assertEquals(1, run(File(temporary.root, "cp"), original.path, "--target-dir=" + locked.path).first)
+        assertEquals(1, run(File(temporary.root, "cp"), original.path, "-t" + locked.path).first)
+        assertEquals(1, run(File(temporary.root, "cp"), original.path, "-rt" + locked.path).first)
+        assertEquals(0, run(File(temporary.root, "mv"), original.path, File(writable, "moved-out").path).first)
         // dd's input may be readonly; only of= is a write target.
         val copy = File(writable, "dd-copy")
         assertEquals(0, run(File(temporary.root, "dd"), "if=${original.path}", "of=${copy.path}").first)

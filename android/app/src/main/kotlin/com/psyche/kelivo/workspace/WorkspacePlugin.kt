@@ -65,6 +65,11 @@ class WorkspacePlugin(private val context: Context) {
     private val ptySessions = PtySessions(events)
     private val directories = WorkspaceDirectoryAccess(context)
     private var externalMounts = emptyList<BindMount>()
+    // E-m33: placeholder dirs under <rootfs>/mounts created by the app.
+    private val placeholderNames = mutableSetOf<String>()
+    private val placeholderLock = Any()
+    // E-m33: per-destination extraction/patch serialization.
+    private val destinationLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
     private var environmentBusy = false
     private val channelOwner = EngineChannelOwner("workspace")
 
@@ -101,8 +106,10 @@ class WorkspacePlugin(private val context: Context) {
                         val next = parseBinds(asMap(call.arguments)["mounts"])
                         validateExternalMounts(next)
                         if (next != externalMounts) {
-                            execRunner.cancelAll()
-                            ptySessions.closeAll()
+                            // E-m17: mount changes apply to subsequently
+                            // started sessions only; running shells and
+                            // terminals keep their bind snapshot instead
+                            // of being killed mid-work.
                             externalMounts = next
                         }
                         result.success(null)
@@ -266,9 +273,20 @@ class WorkspacePlugin(private val context: Context) {
 
     private fun extractRootfs(args: Map<*, *>): Map<String, Any> {
         val destDir = requiredString(args, "destDir")
+        // E-m33: serialize concurrent extractions to one destination.
+        val lock = destinationLocks.getOrPut(
+            File(destDir).canonicalPath,
+        ) { Any() }
+        return synchronized(lock) { extractRootfsLocked(args, destDir) }
+    }
+
+    private fun extractRootfsLocked(
+        args: Map<*, *>,
+        destDir: String,
+    ): Map<String, Any> {
         val format = requiredString(args, "format")
         var lastEmit = 0L
-        RootfsExtractor.extract(
+        val result = RootfsExtractor.extract(
             archive = File(requiredString(args, "archivePath")),
             destDir = File(destDir),
             format = format,
@@ -286,10 +304,23 @@ class WorkspacePlugin(private val context: Context) {
                 ),
             )
         }
-        return mapOf("ok" to true)
+        return mapOf(
+            "ok" to true,
+            "entries" to result.entries,
+            "bytes" to result.bytes,
+            "skippedSpecialEntries" to result.skippedSpecialEntries,
+            "skippedHardlinks" to result.skippedHardlinks,
+        )
     }
 
     private fun patchRootfs(args: Map<*, *>): Map<String, Any> {
+        val lock = destinationLocks.getOrPut(
+            File(requiredString(args, "rootfsDir")).canonicalPath,
+        ) { Any() }
+        return synchronized(lock) { patchRootfsLocked(args) }
+    }
+
+    private fun patchRootfsLocked(args: Map<*, *>): Map<String, Any> {
         RootfsPatcher.patch(
             rootfsDir = File(requiredString(args, "rootfsDir")),
             dnsServers = parseStringList(args["dnsServers"]),
@@ -440,14 +471,35 @@ class WorkspacePlugin(private val context: Context) {
             )
         }
         val names = safeExternalMounts.map { it.guest.substringAfterLast('/') }.toSet()
-        // Only remove empty placeholders left by renamed or detached mounts.
-        mountRoot.listFiles()?.filter { it.name !in names && it.isDirectory && it.list()?.isEmpty() == true }?.forEach { it.delete() }
-        for (mount in safeExternalMounts) {
-            val target = File(mountRoot, mount.guest.substringAfterLast('/'))
-            require(target.canonicalFile.parentFile == mountRoot.canonicalFile)
-            target.mkdirs()
+        // E-m33: only delete placeholders the app itself created
+        // (tracked in placeholderNames); a guest-created empty dir
+        // under /mounts is the guest's, not ours to remove.
+        synchronized(placeholderLock) {
+            mountRoot.listFiles()?.filter {
+                it.name !in names && it.name in placeholderNames &&
+                    it.isDirectory && it.list()?.isEmpty() == true
+            }?.forEach {
+                if (it.delete()) placeholderNames.remove(it.name)
+            }
+            for (mount in safeExternalMounts) {
+                val name = mount.guest.substringAfterLast('/')
+                val target = File(mountRoot, name)
+                require(target.canonicalFile.parentFile == mountRoot.canonicalFile)
+                if (!target.exists()) {
+                    target.mkdirs()
+                    placeholderNames.add(name)
+                }
+            }
         }
-        MountWriteGuards.install(rootfs, safeExternalMounts)
+        // E-m16: surface guard-install failure in the log with the
+        // exec continuing (best-effort guard, not a sandbox boundary);
+        // the failure is no longer silent.
+        if (!MountWriteGuards.install(rootfs, safeExternalMounts)) {
+            android.util.Log.w(
+                "KelivoWorkspace",
+                "mount write guards not fully installed for ${rootfs.absolutePath}",
+            )
+        }
         return zoneBinds + safeExternalMounts
     }
 }

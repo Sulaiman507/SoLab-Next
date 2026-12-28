@@ -25,24 +25,29 @@ class WorkspaceEvents : EventChannel.StreamHandler {
 
     fun emit(event: Map<String, Any?>) {
         mainHandler.post {
-            synchronized(lock) {
+            // E-m37: never call the sink while holding the lock; a
+            // throwing sink must not lose queued events or propagate.
+            val current = synchronized(lock) {
                 val current = sink
-                if (current != null) {
-                    current.success(event)
-                } else {
+                if (current == null) {
                     pending.addLast(event)
                     while (pending.size > MAX_PENDING) pending.removeFirst()
                 }
+                current
             }
+            if (current != null) runCatching { current.success(event) }
         }
     }
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
-        synchronized(lock) {
+        val queued = synchronized(lock) {
             sink = events
-            while (pending.isNotEmpty()) {
-                events?.success(pending.removeFirst())
-            }
+            val snapshot = pending.toList()
+            pending.clear()
+            snapshot
+        }
+        queued.forEach { event ->
+            runCatching { events?.success(event) }
         }
     }
 

@@ -172,6 +172,11 @@ class KeepAliveService : Service(), LifecycleOwner {
     private var overlayParams: WindowManager.LayoutParams? = null
     private var overlayIconKey = ""
     private val overlayHandler = Handler(Looper.getMainLooper())
+    // E-m34: delayed attach runnable held as a field so onDestroy can
+    // cancel it instead of attaching to a destroyed service.
+    private val attachAfterTaskRemoved = Runnable {
+        runCatching { attachFlutterEngineIfNeeded() }
+    }
     private val snapOverlayRunnable = Runnable { snapOverlayToEdge() }
     private var pet: OverlayPet? = null
     override val lifecycle: Lifecycle get() = lifecycleRegistry
@@ -324,16 +329,16 @@ class KeepAliveService : Service(), LifecycleOwner {
             // 缓存引擎覆盖界面移除；START_STICKY 重建服务时在无界面状态补建引擎。
             MainActivity.ensurePersistentFlutterEngine(applicationContext)
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-            attachFlutterEngineIfNeeded()
+            // E-m34: an attach failure must not propagate out of
+            // onStartCommand.
+            runCatching { attachFlutterEngineIfNeeded() }
         }
         return START_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        Handler(Looper.getMainLooper()).postDelayed(
-            { attachFlutterEngineIfNeeded() },
-            250,
-        )
+        overlayHandler.removeCallbacks(attachAfterTaskRemoved)
+        overlayHandler.postDelayed(attachAfterTaskRemoved, 250)
         super.onTaskRemoved(rootIntent)
     }
 
@@ -343,6 +348,7 @@ class KeepAliveService : Service(), LifecycleOwner {
     }
 
     override fun onDestroy() {
+        overlayHandler.removeCallbacks(attachAfterTaskRemoved)
         removeOverlay()
         detachFlutterEngine()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)

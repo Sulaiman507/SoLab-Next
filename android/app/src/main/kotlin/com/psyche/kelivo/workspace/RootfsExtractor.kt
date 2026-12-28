@@ -15,12 +15,24 @@ object RootfsExtractor {
     private const val BUFFER = 64 * 1024
     private const val PROGRESS_MS = 200L
 
+    // E-m32: hostile-archive budgets (real rootfs images are far
+    // below both); exceeding either aborts instead of filling disk.
+    internal const val MAX_ENTRIES = 1_000_000
+    internal const val MAX_TOTAL_BYTES = 16L * 1024 * 1024 * 1024
+
+    data class ExtractResult(
+        val entries: Int,
+        val bytes: Long,
+        val skippedSpecialEntries: Int,
+        val skippedHardlinks: Int,
+    )
+
     fun extract(
         archive: File,
         destDir: File,
         format: String,
         onProgress: (entries: Int, bytes: Long, currentEntry: String) -> Unit = { _, _, _ -> },
-    ) {
+    ): ExtractResult {
         require(archive.isFile && archive.length() > 0L) {
             "archive is missing or empty: ${archive.absolutePath}"
         }
@@ -41,16 +53,49 @@ object RootfsExtractor {
         }
         // Directory modes are deferred until after unpacking (see below).
         val deferredDirModes = mutableListOf<Pair<File, Int>>()
-        input.use { stream ->
-            unpack(stream, root, deferredDirModes, onProgress)
+        val state = UnpackState()
+        try {
+            input.use { stream ->
+                unpack(stream, root, deferredDirModes, state, onProgress)
+            }
+            // E-m38: hardlinks deferred to a second pass so archive
+            // order (link before target) cannot abort the install.
+            for ((target, link) in state.deferredHardlinks) {
+                if (!writeHardlink(root, target, link)) {
+                    state.skippedHardlinks++
+                }
+            }
+        } finally {
+            // E-m32: restore deferred dir modes/mtimes even when unpack
+            // throws midway (staging is discarded by Dart, but a
+            // partially-kept tree must not stay world-writable).
+            for ((dir, mode) in deferredDirModes) {
+                applyMode(dir, mode)
+            }
+            for ((dir, mtime) in state.deferredDirMtimes) {
+                try {
+                    dir.setLastModified(mtime)
+                } catch (_: Exception) {
+                }
+            }
         }
-        // Restore directory modes only after the whole archive is
-        // unpacked (like GNU tar): applying a read-only mode up front
-        // (e.g. Arch's 0555 etc/ca-certificates/extracted/cadir) would
-        // make later files inside it fail with EACCES.
-        for ((dir, mode) in deferredDirModes) {
-            applyMode(dir, mode)
-        }
+        return ExtractResult(
+            entries = state.entries,
+            bytes = state.bytes,
+            skippedSpecialEntries = state.skippedSpecial,
+            skippedHardlinks = state.skippedHardlinks,
+        )
+        // Directory modes/mtimes are restored in the finally above,
+        // after the whole archive is unpacked (like GNU tar).
+    }
+
+    private class UnpackState {
+        var entries = 0
+        var bytes = 0L
+        var skippedSpecial = 0
+        var skippedHardlinks = 0
+        val deferredHardlinks = mutableListOf<Pair<File, String>>()
+        val deferredDirMtimes = mutableListOf<Pair<File, Long>>()
     }
 
     internal fun sanitizeTarPath(path: String): String {
@@ -80,24 +125,31 @@ object RootfsExtractor {
         input: InputStream,
         destDir: File,
         deferredDirModes: MutableList<Pair<File, Int>>,
+        state: UnpackState,
         onProgress: (entries: Int, bytes: Long, currentEntry: String) -> Unit,
     ) {
         val reader = TarStream(input)
-        var entries = 0
-        var bytes = 0L
         var lastEmit = 0L
         fun emit(name: String, force: Boolean = false) {
             val now = System.currentTimeMillis()
             if (!force && now - lastEmit < PROGRESS_MS) return
             lastEmit = now
-            onProgress(entries, bytes, name)
+            onProgress(state.entries, state.bytes, name)
         }
 
         while (true) {
             val entry = reader.nextEntry() ?: break
-            val written = writeEntry(reader, destDir, entry, deferredDirModes)
-            bytes += written
-            entries++
+            require(state.entries < MAX_ENTRIES) {
+                "rootfs archive exceeds entry budget ($MAX_ENTRIES)"
+            }
+            require(entry.size >= 0 && state.bytes + entry.size <= MAX_TOTAL_BYTES) {
+                "rootfs archive exceeds extracted-bytes budget"
+            }
+            val written = writeEntry(
+                reader, destDir, entry, deferredDirModes, state,
+            )
+            state.bytes += written
+            state.entries++
             emit(entry.name)
         }
         emit("", force = true)
@@ -108,6 +160,7 @@ object RootfsExtractor {
         root: File,
         entry: TarEntry,
         deferredDirModes: MutableList<Pair<File, Int>>,
+        state: UnpackState,
     ): Long {
         if (entry.name.isEmpty()) {
             require(entry.kind == TarKind.DIRECTORY) {
@@ -122,37 +175,70 @@ object RootfsExtractor {
         var written = 0L
         when (entry.kind) {
             TarKind.DIRECTORY -> {
+                // E-m32: dir entry over a regular file is a type
+                // conflict; fail loudly instead of applying a
+                // directory mode to a file.
+                require(!target.exists() || target.isDirectory) {
+                    "tar directory entry conflicts with existing file: ${entry.name}"
+                }
                 target.mkdirs()
+                check(target.isDirectory) {
+                    "cannot create tar directory: ${entry.name}"
+                }
                 // Keep it writable while files are still being extracted
                 // into it; the exact mode is restored after the whole
                 // archive is unpacked (see extract()).
                 applyMode(target, entry.mode or 0b010_000_000)
                 deferredDirModes.add(target to entry.mode)
             }
-            TarKind.SYMLINK -> writeSymlink(root, target, entry.link)
-            TarKind.HARDLINK -> writeHardlink(root, target, entry.link)
+            TarKind.SYMLINK -> {
+                if (!writeSymlink(root, target, entry.link)) {
+                    state.skippedSpecial++
+                }
+            }
+            // E-m38: defer; target may appear later in the archive.
+            TarKind.HARDLINK -> state.deferredHardlinks.add(target to entry.link)
             TarKind.FILE -> {
+                require(!target.isDirectory) {
+                    "tar file entry conflicts with existing directory: ${entry.name}"
+                }
                 target.outputStream().use { out -> reader.drainInto(out, entry.size) }
                 applyMode(target, entry.mode)
                 written = entry.size
             }
-            TarKind.OTHER -> reader.skipCount(entry.size)
+            TarKind.OTHER -> {
+                // E-m39: device/FIFO/sparse entries are dropped (the
+                // guest recreates device nodes via proot binds), but
+                // never silently: count + log each one.
+                state.skippedSpecial++
+                android.util.Log.w(
+                    "KelivoWorkspace",
+                    "skipping special tar entry: ${entry.name}",
+                )
+                reader.skipCount(entry.size)
+            }
         }
         if (entry.kind != TarKind.FILE && entry.kind != TarKind.OTHER) {
             reader.skipCount(entry.size)
         }
         reader.align(entry.size)
         if (entry.mtime > 0 && entry.kind != TarKind.SYMLINK) {
-            try {
-                target.setLastModified(entry.mtime * 1000)
-            } catch (_: Exception) {
+            if (entry.kind == TarKind.DIRECTORY) {
+                // E-m32: dir mtime deferred; later file creation
+                // inside would clobber it.
+                state.deferredDirMtimes.add(target to entry.mtime * 1000)
+            } else {
+                try {
+                    target.setLastModified(entry.mtime * 1000)
+                } catch (_: Exception) {
+                }
             }
         }
         return written
     }
 
-    private fun writeSymlink(root: File, target: File, linkName: String) {
-        if (linkName.isBlank()) return
+    private fun writeSymlink(root: File, target: File, linkName: String): Boolean {
+        if (linkName.isBlank()) return false
         if (File(linkName).isAbsolute) {
             // Guest-absolute target (e.g. /usr/bin/python). Keep as written.
         } else {
@@ -162,20 +248,55 @@ object RootfsExtractor {
             }
         }
         if (target.exists() || Files.isSymbolicLink(target.toPath())) {
+            // E-m32: symlink over a non-empty directory cannot replace
+            // it; skip+report instead of aborting the whole extraction.
+            if (target.isDirectory && !Files.isSymbolicLink(target.toPath()) &&
+                (target.list()?.isNotEmpty() == true)
+            ) {
+                android.util.Log.w(
+                    "KelivoWorkspace",
+                    "skipping symlink over non-empty directory: ${target.name}",
+                )
+                return false
+            }
             target.delete()
         }
         Files.createSymbolicLink(target.toPath(), File(linkName).toPath())
+        return true
     }
 
-    private fun writeHardlink(root: File, target: File, linkName: String) {
-        if (linkName.isBlank()) return
+    private fun writeHardlink(root: File, target: File, linkName: String): Boolean {
+        if (linkName.isBlank()) return false
         val source = resolveInside(root, linkName.trimStart('/'))
-        require(source.exists()) { "hardlink source missing: $linkName" }
-        if (target.exists()) target.delete()
-        source.copyTo(target, overwrite = true)
-        target.setReadable(source.canRead(), false)
-        target.setWritable(source.canWrite(), true)
-        target.setExecutable(source.canExecute(), false)
+        if (!source.isFile) {
+            android.util.Log.w(
+                "KelivoWorkspace",
+                "skipping hardlink with missing source: $linkName",
+            )
+            return false
+        }
+        if (target.exists() || Files.isSymbolicLink(target.toPath())) {
+            if (target.isDirectory && !Files.isSymbolicLink(target.toPath()) &&
+                (target.list()?.isNotEmpty() == true)
+            ) {
+                return false
+            }
+            target.delete()
+        }
+        target.parentFile?.mkdirs()
+        // E-m38: real hardlink when the filesystem allows it; copy is
+        // the fallback (some Android filesystems refuse createLink).
+        val linked = runCatching {
+            Files.createLink(target.toPath(), source.toPath())
+            true
+        }.getOrDefault(false)
+        if (!linked) {
+            source.copyTo(target, overwrite = true)
+            target.setReadable(source.canRead(), true)
+            target.setWritable(source.canWrite(), true)
+            target.setExecutable(source.canExecute(), true)
+        }
+        return true
     }
 
     private fun applyMode(file: File, mode: Int) {
@@ -187,9 +308,12 @@ object RootfsExtractor {
         } catch (_: Throwable) {
         }
         try {
-            file.setReadable(mode and 0b100_000_000 != 0, false)
+            // E-m39: consistent owner-only fallback (Java cannot
+            // express group/other bits; granting everyone read/exec
+            // for an owner-only mode was the inconsistency).
+            file.setReadable(mode and 0b100_000_000 != 0, true)
             file.setWritable(mode and 0b010_000_000 != 0, true)
-            file.setExecutable(mode and 0b001_000_000 != 0, false)
+            file.setExecutable(mode and 0b001_000_000 != 0, true)
         } catch (_: Exception) {
         }
     }

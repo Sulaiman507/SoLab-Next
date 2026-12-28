@@ -98,7 +98,7 @@ internal fun EngineRuntime.rzFunctions(workspaceId: String, editSessionId: Strin
                 .put("endAddr", hex(start + item.optLong("size")))
                 .put("kind", rizinFunctionKind(elf, item))
         }
-        return@guarded page("functions", list, limit, cursor, offset).put("workspaceId", workspaceId).put("architecture", elf.architecture).put("source", "rizin")
+        return@guarded page("functions", list, limit, cursor, offset, workspaceId).put("workspaceId", workspaceId).put("architecture", elf.architecture).put("source", "rizin")
     }
     val wsName = workspaces[workspaceId]?.source?.name ?: "lib.so"
     // P1-3 AOT 提示：Dart 快照无常规符号表，rz_functions 0 命中是正常现象而非
@@ -115,7 +115,7 @@ internal fun EngineRuntime.rzFunctions(workspaceId: String, editSessionId: Strin
     else if (arr == null) "Rizin function JSON could not be parsed; using LIEF exported FUNC symbols as fallback." else "Rizin returned no functions; using LIEF exported FUNC symbols as fallback."
     // 结构化导航（用户实测反馈：AOT 场景"名义函数列表实际无导航能力"）——
     // 把"该走哪条路"变成机器可读字段，而不是只给一句 warning。
-    val pageResult = page("functions", fallback, limit, cursor, offset)
+    val pageResult = page("functions", fallback, limit, cursor, offset, workspaceId)
         .put("workspaceId", workspaceId).put("architecture", elf.architecture)
         .put("source", "lief-dynsym-fallback").put("warning", warning)
     if (isAotSnapshot) {

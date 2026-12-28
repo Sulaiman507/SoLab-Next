@@ -1,6 +1,9 @@
 package com.psyche.kelivo.workspace
 
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 
 data class BindMount(
     val host: String,
@@ -109,20 +112,54 @@ object ProotCommand {
         )
     }
 
+    private fun sha256Hex(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     /** Copy libtalloc.so to the SONAME proot actually DT_NEEDs. */
     fun stageTalloc(nativeLibDir: File, tmpDir: File) {
         val source = File(nativeLibDir, TALLOC_LIB)
         if (!source.isFile) return
         tmpDir.mkdirs()
         val staged = File(tmpDir, TALLOC_SONAME)
-        // Length alone is not identity: an app update can ship a same-length
-        // libtalloc and the stale staged copy would keep being loaded.
+        // E-m29: length+mtime is not identity (same-length, newer but
+        // different staged copy was kept forever); compare content
+        // hash, and publish via temp+atomic rename so a concurrent
+        // proot start never loads a half-written library.
         if (staged.isFile && staged.length() == source.length() &&
-            staged.lastModified() >= source.lastModified()
+            sha256Hex(staged) == sha256Hex(source)
         ) {
             return
         }
-        source.copyTo(staged, overwrite = true)
+        val tmp = File(tmpDir, "$TALLOC_SONAME.tmp-${System.nanoTime()}")
+        try {
+            source.copyTo(tmp, overwrite = true)
+            try {
+                Files.move(
+                    tmp.toPath(),
+                    staged.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (_: Exception) {
+                Files.move(
+                    tmp.toPath(),
+                    staged.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            }
+        } finally {
+            tmp.delete()
+        }
     }
 }
 
