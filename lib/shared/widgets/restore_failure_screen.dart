@@ -13,6 +13,7 @@ import '../../core/services/backup/data_sync.dart';
 import '../../core/services/backup/restore_business_lease.dart';
 import '../../icons/lucide_adapter.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/services/errors/user_facing_error.dart';
 
 export '../../core/database/startup_failure_report.dart'
     show
@@ -403,7 +404,7 @@ class _RestoreFailureScreenState extends State<RestoreFailureScreen> {
       setState(() {
         _recoveryBusy = false;
         _restoringSnapshot = false;
-        _snapshotError = l10n.startupRecoverySnapshotFailed('$error');
+        _snapshotError = l10n.startupRecoverySnapshotFailed(userFacingError(error, l10n).message);
       });
       return;
     }

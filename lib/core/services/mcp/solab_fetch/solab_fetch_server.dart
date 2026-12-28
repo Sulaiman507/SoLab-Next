@@ -221,17 +221,17 @@ class SolabFetcher {
                 location.isNotEmpty;
         if (!isRedirect) break;
         if (hop >= _maxRedirects) {
-          throw Exception('HTTP 重定向超过 $_maxRedirects 次');
+          throw UrlTargetGuard.tooManyRedirects(_maxRedirects);
         }
         final nextUri = currentUri.resolve(location);
         // M-13：https->http 降级拒绝（在下一跳 DNS 校验之前判定）。
         // 本抓取会转发调用方 headers（含可能的 Authorization），降级
         // 后全部明文。allowPrivateTargets 只放宽目标网段，不放宽降级。
-        final downgrade = UrlTargetGuard.redirectDowngradeReason(
+        final downgrade = UrlTargetGuard.redirectDowngradeError(
           currentUri,
           nextUri,
         );
-        if (downgrade != null) throw StateError(downgrade);
+        if (downgrade != null) throw downgrade;
         currentUri = nextUri;
         if (status != 307 && status != 308) {
           currentMethod = 'GET';

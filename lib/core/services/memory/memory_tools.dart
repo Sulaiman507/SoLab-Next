@@ -470,6 +470,7 @@ abstract final class MemoryTools {
     return jsonEncode({
       'type': 'tool_error',
       'error': error,
+      'displayCode': error,
       'message': message,
       'tool': tool,
       'instruction': ?instruction,

@@ -18,6 +18,7 @@ import '../../shared/widgets/snackbar.dart';
 import '../widgets/desktop_select_dropdown.dart';
 import '../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../core/services/errors/user_facing_error.dart';
 
 class DesktopWorldBookPane extends StatefulWidget {
   const DesktopWorldBookPane({super.key});
@@ -205,7 +206,7 @@ class _DesktopWorldBookPaneState extends State<DesktopWorldBookPane> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.worldBookExportFailed(e.toString()),
+        message: l10n.worldBookExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }

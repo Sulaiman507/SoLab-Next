@@ -5627,5 +5627,53 @@
   "workspaceSettingsApkWorkbenchSubtitle": "تجاوز التوقيع الافتراضي · ‏FieldRefs · مكتبة القواعد · تنظيم الذاكرة",
   "workspacesPageAppPrivateDirUnset": "الدليل الخاص بالتطبيق (غير محدد)",
   "workspacesPageMountLinuxEnv": "تحميل بيئة Linux (وضع الحماية)",
-  "workspacesPageWorkDirLabel": "دليل العمل"
+  "workspacesPageWorkDirLabel": "دليل العمل",
+  "urlGuardUnsupportedScheme": "يُسمح فقط بروابط http و https",
+  "urlGuardMissingHost": "الرابط لا يحتوي على اسم مضيف",
+  "urlGuardBlockedHost": "الوصول إلى المضيف المحلي أو الداخلي محظور: {host}",
+  "@urlGuardBlockedHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardUnresolvableHost": "تعذّرت ترجمة اسم المضيف: {host}",
+  "@urlGuardUnresolvableHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardNonPublicAddress": "الوصول إلى عنوان غير عام محظور: {address}",
+  "@urlGuardNonPublicAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardRedirectDowngrade": "إعادة التوجيه من https إلى http محظورة",
+  "workflowHttpTooManyRedirects": "تجاوزت إعادة توجيه HTTP الحد الأقصى ({count})",
+  "@workflowHttpTooManyRedirects": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "userErrorUnexpected": "حدث خطأ غير متوقع",
+  "userErrorNetwork": "تعذّر الاتصال بالشبكة",
+  "userErrorTimeout": "انتهت مهلة العملية",
+  "userErrorFileAccess": "تعذّر الوصول إلى الملف",
+  "userErrorInvalidData": "البيانات غير صالحة أو تالفة",
+  "userErrorDetails": "التفاصيل",
+  "toolDisplayDenied": "رفضتَ تنفيذ هذه الأداة",
+  "toolDisplayApprovalUnavailable": "لا توجد قناة موافقة متاحة لهذا الطلب",
+  "toolDisplayAskCancelled": "أُلغي طلب السؤال",
+  "toolDisplaySubagentAborted": "أوقفتَ تشغيل الوكيل الفرعي",
+  "toolDisplayMemoryEmpty": "محتوى الذاكرة لا يمكن أن يكون فارغًا",
+  "toolDisplayCancelled": "أُلغيت العملية",
+  "toolDisplayFailed": "فشلت الأداة"
 }

@@ -33,6 +33,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../../core/services/errors/user_facing_error.dart';
 
 enum _FileItemAction { preview, rename, move, share, copyPath, export, delete }
 
@@ -348,7 +349,7 @@ class FileBrowserState extends State<FileBrowser> {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     _showSnack(
-      l10n.workspaceFilesOperationFailed('$error'),
+      l10n.workspaceFilesOperationFailed(userFacingError(error, l10n).message),
       NotificationType.error,
     );
   }

@@ -110,6 +110,9 @@ class SubAgentOutcome {
         'status': status.name,
         if (text.isNotEmpty) 'text': text,
         if (error != null) 'error': error,
+        // U-3: card display code; 'error' stays English for the model.
+        if (status == SubAgentStatus.cancelled)
+          'displayCode': 'subagent_aborted',
         'elapsedMs': elapsedMs,
         'finishReason': finishReason,
         if (steps > 0) 'steps': steps,

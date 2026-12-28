@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/services/errors/user_facing_error.dart';
 import '../../../core/services/local_tools/local_tool_names.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -379,12 +380,27 @@ String toolStepStatusLabel(AppLocalizations l10n, ToolStepStatus status) {
 
 /// 失败时的**首行**（折叠态直接显示它，不用点开就知道为什么失败——
 /// 对齐 dsh 的 `errorSummary = firstLine(output)`）。
-String? toolStepErrorLine(String? result) {
+String? toolStepErrorLine(String? result, {AppLocalizations? l10n}) {
   final text = result?.trim() ?? '';
   if (text.isEmpty) return null;
   try {
     final decoded = jsonDecode(text);
     if (decoded is Map) {
+      // U-3 display policy: with l10n the card shows displayMessage /
+      // translated displayCode, never the raw English model message.
+      // Without l10n (legacy tests/callers) behaviour is unchanged.
+      if (l10n != null) {
+        final display = toolDisplayMessage(
+          l10n: l10n,
+          displayMessage: decoded['displayMessage']?.toString(),
+          displayCode: decoded['displayCode']?.toString(),
+          errorCode: decoded['error']?.toString(),
+          message: decoded['message']?.toString(),
+        );
+        if (display != null) return display;
+        if (decoded['ok'] == false) return null;
+        return null;
+      }
       final message = (decoded['message'] ?? '').toString().trim();
       if (message.isNotEmpty) return message.split('\n').first.trim();
       final error = (decoded['error'] ?? '').toString().trim();

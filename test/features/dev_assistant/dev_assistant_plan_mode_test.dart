@@ -69,7 +69,7 @@ void main() {
       (assistant) => assistant.id == BuiltinDevAssistant.assistantId,
       orElse: () => fail('默认助手列表里没有内置开发助手'),
     );
-    expect(dev.name, '开发助手');
+    expect(dev.name, 'مساعد التطوير');
     // 每个声明名都必须是真实存在的工具：改名后不同步就会静默挂空。
     for (final id in dev.localToolIds) {
       expect(LocalToolNames.all, contains(id), reason: '$id 不在工具总表里');

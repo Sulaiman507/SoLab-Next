@@ -6578,5 +6578,53 @@
   "workspaceSettingsApkWorkbenchSubtitle": "默认去签名 · FieldRefs · 规则库 · 记忆整理",
   "workspacesPageAppPrivateDirUnset": "应用私有目录（未指定）",
   "workspacesPageMountLinuxEnv": "挂载 Linux 环境（沙盒）",
-  "workspacesPageWorkDirLabel": "工作目录"
+  "workspacesPageWorkDirLabel": "工作目录",
+  "urlGuardUnsupportedScheme": "只支持 http/https",
+  "urlGuardMissingHost": "URL 缺少主机名",
+  "urlGuardBlockedHost": "禁止访问本机/内网主机：{host}",
+  "@urlGuardBlockedHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardUnresolvableHost": "无法解析主机：{host}",
+  "@urlGuardUnresolvableHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardNonPublicAddress": "禁止访问非公网地址：{address}",
+  "@urlGuardNonPublicAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardRedirectDowngrade": "禁止 https 重定向降级到 http",
+  "workflowHttpTooManyRedirects": "HTTP 重定向超过 {count} 次",
+  "@workflowHttpTooManyRedirects": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "userErrorUnexpected": "发生了意外错误",
+  "userErrorNetwork": "网络连接失败",
+  "userErrorTimeout": "操作超时",
+  "userErrorFileAccess": "无法访问文件",
+  "userErrorInvalidData": "数据无效或已损坏",
+  "userErrorDetails": "详情",
+  "toolDisplayDenied": "你已拒绝此工具调用",
+  "toolDisplayApprovalUnavailable": "此请求没有可用的批准通道",
+  "toolDisplayAskCancelled": "提问请求已取消",
+  "toolDisplaySubagentAborted": "你已停止子代理运行",
+  "toolDisplayMemoryEmpty": "记忆内容不能为空",
+  "toolDisplayCancelled": "操作已取消",
+  "toolDisplayFailed": "工具执行失败"
 }

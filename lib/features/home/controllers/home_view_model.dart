@@ -30,6 +30,7 @@ import 'file_processing_indicator_controller.dart';
 import 'chat_controller.dart';
 import 'generation_controller.dart';
 import 'stream_controller.dart' as stream_ctrl;
+import '../../../core/services/errors/user_facing_error.dart';
 
 export '../../../core/models/compress_context_options.dart';
 
@@ -578,7 +579,7 @@ class HomeViewModel extends ChangeNotifier {
     } catch (e) {
       ComposerNotices.post(
         conversation.id,
-        l10n.contextCompactFailed('$e'),
+        l10n.contextCompactFailed(userFacingError(e, l10n).message),
         isError: true,
       );
     } finally {

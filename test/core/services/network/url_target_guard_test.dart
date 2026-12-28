@@ -126,7 +126,7 @@ void main() {
           throwsA(isA<StateError>().having(
             (e) => e.message,
             'message',
-            contains('禁止访问'),
+            contains('blocked'),
           )),
           reason: url,
         );
@@ -148,7 +148,7 @@ void main() {
           throwsA(isA<StateError>().having(
             (e) => e.message,
             'message',
-            contains('禁止访问'),
+            contains('blocked'),
           )),
           reason: url,
         );
@@ -165,7 +165,7 @@ void main() {
         throwsA(isA<StateError>().having(
           (e) => e.message,
           'message',
-          contains('禁止访问'),
+          contains('blocked'),
         )),
       );
     });
@@ -215,7 +215,7 @@ void main() {
           from.resolve(location),
         );
         expect(reason, isNotNull, reason: location);
-        expect(reason, contains('降级'), reason: location);
+        expect(reason, contains('downgrade'), reason: location);
       }
       expect(
         UrlTargetGuard.redirectDowngradeReason(

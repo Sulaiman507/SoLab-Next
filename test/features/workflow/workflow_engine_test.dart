@@ -238,7 +238,7 @@ void main() {
       (entry) => entry.nodeId == 'c' && entry.status == 'success',
     );
     expect(condLog.output, contains('false'));
-    expect(condLog.output, contains('原样透传'));
+    expect(condLog.output, contains('passed through'));
   });
 
   test('提取：正则捕获组与 JSON 点路径', () {
@@ -293,7 +293,7 @@ void main() {
     );
     final result = await WorkflowEngine(host: _FakeHost()).run(definition: flow);
     expect(result.ok, isFalse);
-    expect(result.error, contains('开始'));
+    expect(result.error, contains('start'));
   });
 
   test('样例工作流质量门禁（AI 生成的目标形态）：结构零问题 + 能跑通 + 有输出', () async {
@@ -455,7 +455,7 @@ void main() {
     final result = await running;
     expect(result.cancelled, isTrue);
     expect(result.ok, isFalse);
-    expect(result.error, contains('取消'));
+    expect(result.error, contains('cancelled'));
     expect(result.logs.map((entry) => entry.nodeId), isNot(contains('after')));
   });
 
@@ -477,7 +477,7 @@ void main() {
       maxSteps: 5,
     );
     expect(result.ok, isFalse);
-    expect(result.error, contains('上限'));
+    expect(result.error, contains('limit'));
     expect(result.steps, 5);
   });
 
@@ -497,7 +497,7 @@ void main() {
     final result = await WorkflowEngine(host: _FakeHost(supportsCommands: false))
         .run(definition: flow);
     expect(result.ok, isFalse);
-    expect(result.error, contains('命令'));
+    expect(result.error, contains('command'));
     expect(result.logs, isEmpty, reason: '预检阶段就拒绝，不该有节点执行记录');
   });
 
@@ -537,7 +537,7 @@ void main() {
     );
     final result = await WorkflowEngine(host: _FakeHost()).run(definition: flow);
     expect(result.ok, isFalse);
-    expect(result.error, contains('环'));
+    expect(result.error, contains('cycle'));
   });
 
   test('B11：条件死分支的跳过沿出边传播，汇聚节点不再永远等不齐', () async {
@@ -616,7 +616,7 @@ void main() {
       );
       final result = await WorkflowEngine(host: _FakeHost()).run(definition: flow);
       expect(result.ok, isFalse, reason: url);
-      expect(result.error, contains('禁止访问'), reason: url);
+      expect(result.error, contains('blocked'), reason: url);
     }
   });
 

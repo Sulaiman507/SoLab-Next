@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import 'ios_tactile.dart';
 import '../../theme/app_font_weights.dart';
 import 'snackbar.dart';
+import '../../core/services/errors/user_facing_error.dart';
 
 const Duration _ttsFloatingSurfaceAnimationDuration = Duration(
   milliseconds: 220,
@@ -405,7 +406,7 @@ class _SaveButtonState extends State<_SaveButton> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: widget.l10n.ttsSaveFailed('$error'),
+        message: widget.l10n.ttsSaveFailed(userFacingError(error, widget.l10n).message),
         type: NotificationType.error,
       );
     } finally {

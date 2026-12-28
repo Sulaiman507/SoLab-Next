@@ -353,7 +353,7 @@ void main() {
             Uri.parse(url),
           );
           expect(result['isError'], isTrue, reason: url);
-          expect(_resultText(result), contains('禁止访问'), reason: url);
+          expect(_resultText(result), contains('blocked'), reason: url);
         }
       });
 
@@ -364,7 +364,7 @@ void main() {
           arguments: const {'method': 'POST', 'body': '{}'},
         );
         expect(result['isError'], isTrue);
-        expect(_resultText(result), contains('禁止访问'));
+        expect(_resultText(result), contains('blocked'));
       });
     });
   });

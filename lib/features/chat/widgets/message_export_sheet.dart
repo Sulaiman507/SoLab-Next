@@ -40,6 +40,7 @@ import '../../home/widgets/model_icon.dart';
 import '../utils/thinking_tag_parser.dart';
 import 'chat_message_widget.dart'
     show ChatMessageWidget, ToolUIPart, ReasoningSegment;
+import '../../../core/services/errors/user_facing_error.dart';
 
 // Shared helpers
 String _guessImageMime(String path) {
@@ -709,7 +710,7 @@ Future<void> _saveExportTextWithPicker(
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -818,7 +819,7 @@ Future<void> exportChatMessagesMarkdown(
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      message: l10n.messageExportSheetExportFailed('$e'),
+      message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
       type: NotificationType.error,
     );
   }
@@ -895,7 +896,7 @@ Future<void> exportChatMessagesTxt(
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      message: l10n.messageExportSheetExportFailed('$e'),
+      message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
       type: NotificationType.error,
     );
   }
@@ -927,7 +928,7 @@ Future<void> exportChatMessagesImage(
     final l10n = AppLocalizations.of(context)!;
     showAppSnackBar(
       context,
-      message: l10n.messageExportSheetExportFailed('$e'),
+      message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
       type: NotificationType.error,
     );
   }
@@ -1900,7 +1901,7 @@ class _ExportDialogState extends State<_ExportDialog> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -1930,7 +1931,7 @@ class _ExportDialogState extends State<_ExportDialog> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -1961,7 +1962,7 @@ class _ExportDialogState extends State<_ExportDialog> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -2191,7 +2192,7 @@ class _BatchExportDialogState extends State<_BatchExportDialog> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -2439,7 +2440,7 @@ class _BatchExportSheetState extends State<_BatchExportSheet> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -2629,7 +2630,7 @@ class _ExportSheetState extends State<_ExportSheet> {
         final l10n = AppLocalizations.of(context)!;
         showAppSnackBar(
           context,
-          message: l10n.messageExportSheetExportFailed('$e'),
+          message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
           type: NotificationType.error,
         );
       }
@@ -2660,7 +2661,7 @@ class _ExportSheetState extends State<_ExportSheet> {
         final l10n = AppLocalizations.of(context)!;
         showAppSnackBar(
           context,
-          message: l10n.messageExportSheetExportFailed('$e'),
+          message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
           type: NotificationType.error,
         );
       }
@@ -2694,7 +2695,7 @@ class _ExportSheetState extends State<_ExportSheet> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {

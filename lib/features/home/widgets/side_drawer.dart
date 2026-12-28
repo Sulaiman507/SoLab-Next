@@ -49,6 +49,7 @@ import 'assistant_avatar.dart';
 import 'assistant_entry_actions.dart';
 import 'sidebar_selection_bars.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 class SideDrawer extends StatefulWidget {
   const SideDrawer({
@@ -959,7 +960,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
           context,
           message: l10n.backgroundTaskFailed(
             l10n.defaultModelPageTitleModelTitle,
-            e.toString(),
+            userFacingError(e, l10n).message,
           ),
           type: NotificationType.error,
         );

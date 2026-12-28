@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/utils/save_file_picker.dart';
 import 'package:solab/shared/widgets/snackbar.dart';
+import '../../../../core/services/errors/user_facing_error.dart';
 
 HttpServer? _previewBrowserServer;
 Timer? _previewBrowserServerTtl;
@@ -44,7 +45,7 @@ Future<void> exportPreviewFile(BuildContext context, File file) async {
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      message: l10n.messageExportSheetExportFailed('$e'),
+      message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
       type: NotificationType.error,
     );
   }
@@ -63,7 +64,7 @@ Future<void> sharePreviewFile(BuildContext context, File file) async {
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      message: l10n.messageExportSheetExportFailed('$e'),
+      message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
       type: NotificationType.error,
     );
   }
@@ -84,7 +85,7 @@ Future<void> openPreviewFileExternally(BuildContext context, File file) async {
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      message: l10n.chatMessageWidgetOpenFileError(e.toString()),
+      message: l10n.chatMessageWidgetOpenFileError(userFacingError(e, l10n).message),
       type: NotificationType.error,
     );
   }
@@ -170,7 +171,7 @@ Future<void> openPreviewFileInBrowser(BuildContext context, File file) async {
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      message: l10n.chatMessageWidgetOpenFileError(e.toString()),
+      message: l10n.chatMessageWidgetOpenFileError(userFacingError(e, l10n).message),
       type: NotificationType.error,
     );
   }

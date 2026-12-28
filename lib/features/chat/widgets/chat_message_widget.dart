@@ -67,6 +67,7 @@ import 'workspace_tool_ui.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../core/utils/multimodal_input_utils.dart';
 import '../../../shared/widgets/audio_clip_player.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 /// 上游原版步骤渲染路由（设置项 chat_steps_shared_bubble_v1 打开时启用）。
 ///
@@ -2540,7 +2541,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                       showAppSnackBar(
                         context,
                         message: l10n.chatMessageWidgetOpenFileError(
-                          e.toString(),
+                          userFacingError(e, l10n).message,
                         ),
                         type: NotificationType.error,
                       );
@@ -5632,7 +5633,10 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep> {
       result: cleanText,
     );
     final failureLine = stepStatus == ToolStepStatus.failed
-        ? toolStepErrorLine(cleanText)
+        ? toolStepErrorLine(
+            cleanText,
+            l10n: AppLocalizations.of(context)!,
+          )
         : null;
     final resultSummary = shouldShowSummary && !isWorkspace && !_isAskUser
         ? (toolStepResultSummary(
@@ -6172,7 +6176,7 @@ class _ToolCallItemState extends State<_ToolCallItem> {
       result: stepCleanText,
     );
     final stepFailureLine = stepStatus == ToolStepStatus.failed
-        ? toolStepErrorLine(stepCleanText)
+        ? toolStepErrorLine(stepCleanText, l10n: l10n)
         : null;
     final stepSummary =
         context.select<SettingsProvider, bool>(

@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../shared/widgets/snackbar.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'widgets/desktop_form_dialog.dart';
+import '../core/services/errors/user_facing_error.dart';
 
 /// Returns the keys of the imported providers, or null when cancelled.
 Future<List<String>?> showDesktopImportProviderDialog(BuildContext context) {
@@ -65,7 +66,7 @@ class _ImportProviderDialogBodyState extends State<_ImportProviderDialogBody> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.importProviderSheetImportFailedMessage(e.toString()),
+        message: l10n.importProviderSheetImportFailedMessage(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {

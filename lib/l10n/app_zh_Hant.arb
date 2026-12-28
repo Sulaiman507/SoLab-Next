@@ -6578,5 +6578,53 @@
   "workspaceSettingsApkWorkbenchSubtitle": "默認去簽名 · FieldRefs · 規則庫 · 記憶整理",
   "workspacesPageAppPrivateDirUnset": "應用私有目錄（未指定）",
   "workspacesPageMountLinuxEnv": "掛載 Linux 環境（沙盒）",
-  "workspacesPageWorkDirLabel": "工作目錄"
+  "workspacesPageWorkDirLabel": "工作目錄",
+  "urlGuardUnsupportedScheme": "只支援 http/https",
+  "urlGuardMissingHost": "URL 缺少主機名",
+  "urlGuardBlockedHost": "禁止存取本機/內網主機：{host}",
+  "@urlGuardBlockedHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardUnresolvableHost": "無法解析主機：{host}",
+  "@urlGuardUnresolvableHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardNonPublicAddress": "禁止存取非公網位址：{address}",
+  "@urlGuardNonPublicAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardRedirectDowngrade": "禁止 https 重新導向降級到 http",
+  "workflowHttpTooManyRedirects": "HTTP 重新導向超過 {count} 次",
+  "@workflowHttpTooManyRedirects": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "userErrorUnexpected": "發生了意外錯誤",
+  "userErrorNetwork": "網路連線失敗",
+  "userErrorTimeout": "操作逾時",
+  "userErrorFileAccess": "無法存取檔案",
+  "userErrorInvalidData": "資料無效或已損壞",
+  "userErrorDetails": "詳情",
+  "toolDisplayDenied": "你已拒絕此工具呼叫",
+  "toolDisplayApprovalUnavailable": "此請求沒有可用的批准通道",
+  "toolDisplayAskCancelled": "提問請求已取消",
+  "toolDisplaySubagentAborted": "你已停止子代理執行",
+  "toolDisplayMemoryEmpty": "記憶內容不能為空",
+  "toolDisplayCancelled": "操作已取消",
+  "toolDisplayFailed": "工具執行失敗"
 }

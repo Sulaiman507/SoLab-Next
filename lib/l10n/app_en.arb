@@ -7814,5 +7814,53 @@
   "workspaceSettingsApkWorkbenchSubtitle": "Default signature bypass · FieldRefs · rule library · memory organization",
   "workspacesPageAppPrivateDirUnset": "App private directory (not set)",
   "workspacesPageMountLinuxEnv": "Mount Linux environment (sandbox)",
-  "workspacesPageWorkDirLabel": "Working directory"
+  "workspacesPageWorkDirLabel": "Working directory",
+  "urlGuardUnsupportedScheme": "Only http/https URLs are allowed",
+  "urlGuardMissingHost": "The URL has no host name",
+  "urlGuardBlockedHost": "Access to local/internal host is blocked: {host}",
+  "@urlGuardBlockedHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardUnresolvableHost": "Could not resolve host: {host}",
+  "@urlGuardUnresolvableHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardNonPublicAddress": "Access to a non-public address is blocked: {address}",
+  "@urlGuardNonPublicAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "urlGuardRedirectDowngrade": "Redirect downgrade from https to http is blocked",
+  "workflowHttpTooManyRedirects": "HTTP redirects exceeded the limit of {count}",
+  "@workflowHttpTooManyRedirects": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "userErrorUnexpected": "An unexpected error occurred",
+  "userErrorNetwork": "Network connection failed",
+  "userErrorTimeout": "The operation timed out",
+  "userErrorFileAccess": "Could not access the file",
+  "userErrorInvalidData": "The data is invalid or corrupted",
+  "userErrorDetails": "Details",
+  "toolDisplayDenied": "You denied this tool call",
+  "toolDisplayApprovalUnavailable": "No approval channel is available for this request",
+  "toolDisplayAskCancelled": "The question request was cancelled",
+  "toolDisplaySubagentAborted": "You stopped the subagent run",
+  "toolDisplayMemoryEmpty": "Memory content must not be empty",
+  "toolDisplayCancelled": "The operation was cancelled",
+  "toolDisplayFailed": "The tool failed"
 }

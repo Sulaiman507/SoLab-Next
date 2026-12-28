@@ -28,6 +28,7 @@ import '../../workspace/pages/workspaces_page.dart';
 import 'log_viewer_page.dart';
 import '../widgets/storage_contents_list.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 Set<String>? _conversationIdsOrNull(BuildContext context) {
   try {
@@ -302,7 +303,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -336,7 +337,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -370,7 +371,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -404,7 +405,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -438,7 +439,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -472,7 +473,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -506,7 +507,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -540,7 +541,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -574,7 +575,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -608,7 +609,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -652,7 +653,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1088,7 +1089,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1121,7 +1122,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1154,7 +1155,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1187,7 +1188,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1227,7 +1228,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1266,7 +1267,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1306,7 +1307,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1339,7 +1340,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1372,7 +1373,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1415,7 +1416,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(e.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -2133,7 +2134,7 @@ class _CategoryDetail extends StatelessWidget {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceExportFailed(e.toString()),
+        message: l10n.storageSpaceExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -2317,7 +2318,7 @@ class _UploadManagerState extends State<_UploadManager> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(error.toString()),
+        message: l10n.storageSpaceClearFailed(userFacingError(error, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -2368,7 +2369,7 @@ class _UploadManagerState extends State<_UploadManager> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.chatMessageWidgetOpenFileError(e.toString()),
+        message: l10n.chatMessageWidgetOpenFileError(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }

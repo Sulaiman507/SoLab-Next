@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../core/services/errors/user_facing_error.dart';
 import '../../../core/services/network/url_target_guard.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -226,7 +227,9 @@ class WorkflowEngine {
       } on _WorkflowTimedOut {
         timedOut = true;
       } catch (err) {
-        error = err.toString();
+        error = l10n == null
+            ? err.toString()
+            : userFacingError(err, l10n).message;
       }
       if (cancelled || timedOut) break;
 
@@ -246,7 +249,7 @@ class WorkflowEngine {
           status: error == null ? 'success' : 'failed',
           output: error == null && isCondition
               ? l10n?.workflowConditionJudged(output) ??
-                    '判定 $output（上游文本原样透传给下游）'
+                    'Judged $output (upstream text passed through unchanged)'
               : output,
           error: error,
         ),
@@ -314,7 +317,7 @@ class WorkflowEngine {
         .join('；');
     final String? error;
     if (cancelled) {
-      error = l10n?.workflowEngineRunCancelled ?? '运行已取消';
+      error = l10n?.workflowEngineRunCancelled ?? 'Run cancelled';
     } else if (timedOut) {
       error =
           'workflow_timeout: exceeded total wall-clock cap of '
@@ -323,7 +326,8 @@ class WorkflowEngine {
     } else if (budgetExceeded) {
       error =
           l10n?.workflowStepLimitExceeded(maxSteps) ??
-          '节点执行超过 $maxSteps 步上限，已中止（检查图是不是写成了环或扇出过大）';
+          'Node execution exceeded the $maxSteps-step limit and was '
+              'aborted (check for a cycle or excessive fan-out)';
     } else if (failureMessages.isNotEmpty) {
       error = failureText;
     } else {
@@ -461,7 +465,9 @@ class WorkflowEngine {
   ) async {
     final url = resolve((node.config['url'] ?? '').toString()).trim();
     if (url.isEmpty) {
-      throw StateError(l10n?.workflowHttpNoUrl ?? 'HTTP 节点没有配置 URL');
+      throw StateError(
+        l10n?.workflowHttpNoUrl ?? 'The HTTP node has no URL configured',
+      );
     }
     final method = resolve(
       (node.config['method'] ?? 'GET').toString(),
@@ -469,7 +475,9 @@ class WorkflowEngine {
     final body = resolve((node.config['body'] ?? '').toString());
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme) {
-      throw StateError(l10n?.workflowHttpInvalidUrl(url) ?? 'HTTP URL 无效：$url');
+      throw StateError(
+        l10n?.workflowHttpInvalidUrl(url) ?? 'Invalid HTTP URL: $url',
+      );
     }
     // B10：SSRF 防护——与 Kotlin 侧 UrlTargetGuard 同口径：只允许 http/https，
     // 目标（含每一跳重定向）解析出的地址必须全是公网地址。
@@ -509,16 +517,16 @@ class WorkflowEngine {
           location.isNotEmpty;
       if (!isRedirect) break;
       if (hop >= _maxHttpRedirects) {
-        throw StateError('HTTP 重定向超过 $_maxHttpRedirects 次');
+        throw UrlTargetGuard.tooManyRedirects(_maxHttpRedirects);
       }
       final nextUri = currentUri.resolve(location);
       // M-13：https->http 降级拒绝（在下一跳 DNS 校验之前判定）；
       // 节点 body/headers 不应在降级后明文发出。
-      final downgrade = UrlTargetGuard.redirectDowngradeReason(
+      final downgrade = UrlTargetGuard.redirectDowngradeError(
         currentUri,
         nextUri,
       );
-      if (downgrade != null) throw StateError(downgrade);
+      if (downgrade != null) throw downgrade;
       currentUri = nextUri;
       if (status != 307 && status != 308 && currentMethod != 'HEAD') {
         currentMethod = 'GET';

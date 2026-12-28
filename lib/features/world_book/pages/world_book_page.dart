@@ -21,6 +21,7 @@ import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:solab/features/world_book/widgets/world_book_entry_widgets.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 class WorldBookPage extends StatefulWidget {
   const WorldBookPage({super.key});
@@ -251,7 +252,7 @@ class _WorldBookPageState extends State<WorldBookPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.worldBookExportFailed(e.toString()),
+        message: l10n.worldBookExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }

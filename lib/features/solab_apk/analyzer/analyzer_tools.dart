@@ -199,6 +199,7 @@ class AnalyzerGatewayTools {
         return jsonEncode(<String, dynamic>{
           'type': 'tool_error',
           'error': 'unknown_analyzer_tool',
+          'displayCode': 'unknown_analyzer_tool',
           'message': 'Unknown analyzer tool: $name',
         });
     }

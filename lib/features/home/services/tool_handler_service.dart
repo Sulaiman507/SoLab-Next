@@ -296,6 +296,7 @@ class ToolHandlerService {
       return jsonEncode(<String, dynamic>{
         'type': 'tool_error',
         'error': 'apk_analysis_budget_authorization_required',
+        'displayCode': 'apk_analysis_budget_authorization_required',
         'message': decision.message,
         'tool': tool,
         'nextRequiredTool': LocalToolNames.askUser,
@@ -387,6 +388,9 @@ class ToolHandlerService {
     return jsonEncode({
       'type': 'tool_error',
       'error': error,
+      // U-3: display code for the card; 'message' stays English for
+      // the model, the UI translates the code via l10n.
+      'displayCode': error,
       'message': message,
       'tool': tool,
       'instruction': ?instruction,

@@ -2531,7 +2531,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
       if (context.mounted) {
         showAppSnackBar(
           context,
-          message: l10n.providerDetailPageBalanceError(e.toString()),
+          message: l10n.providerDetailPageBalanceError(userFacingError(e, l10n).message),
           type: NotificationType.error,
         );
       }

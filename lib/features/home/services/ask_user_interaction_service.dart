@@ -98,6 +98,8 @@ class AskUserResult {
       return jsonEncode(<String, dynamic>{
         'type': 'tool_error',
         'error': error,
+        // U-3: card translates this; 'message' stays English (model).
+        'displayCode': error == 'cancelled' ? 'ask_user_cancelled' : error,
         'message': message ?? '',
         'tool': tool,
       });

@@ -9,6 +9,7 @@ import '../../../shared/widgets/ios_tile_button.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../services/debug_conversation_factory.dart';
 import '../../../theme/app_font_weights.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 class DebugPage extends StatefulWidget {
   const DebugPage({super.key});
@@ -140,7 +141,7 @@ class _DebugPageState extends State<DebugPage> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.debugPageCreateConversationFailed(error.toString()),
+        message: l10n.debugPageCreateConversationFailed(userFacingError(error, l10n).message),
         type: NotificationType.error,
       );
     } finally {

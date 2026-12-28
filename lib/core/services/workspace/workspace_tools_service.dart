@@ -2567,6 +2567,7 @@ class WorkspaceToolsService {
         'code': error,
         'recoverable': false,
         'error': error,
+        'displayCode': error,
         'message': message,
         'tool': tool,
         'instruction': ?instruction,
@@ -2595,6 +2596,7 @@ class WorkspaceToolsService {
         'code': error,
         'recoverable': false,
         'error': error,
+        'displayCode': error,
         'message': message,
         'tool': tool,
       }),
@@ -2613,7 +2615,11 @@ class WorkspaceToolsService {
     required String message,
   }) {
     return ClientToolResult(
-      jsonEncode(<String, Object?>{'error': error, 'message': message}),
+      jsonEncode(<String, Object?>{
+        'error': error,
+        'displayCode': error,
+        'message': message,
+      }),
       metadata: WorkspaceToolMetadata(
         tool: tool,
         status: 'error',

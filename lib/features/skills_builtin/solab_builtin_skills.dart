@@ -29,11 +29,11 @@ class SolabBuiltinSkills {
       };
 
   /// 助手级技能的展示名（面板分组用；切到任何助手都全量展示，只是分组不同）。
-  /// 与助手模板里的展示名保持一致（APK 助手已更名「مساعد SoLab」；
-  /// 开发助手仍是「开发助手」，名字被单测钉住，改名需同步改单测）。
+  /// 与助手模板里的展示名保持一致（APK 助手「مساعد SoLab」；
+  /// 开发助手 Stage 7 U-1 起为「مساعد التطوير」）。
   static const Map<String, String> assistantDisplayNames = <String, String>{
     BuiltinApkMod.assistantId: 'مساعد SoLab',
-    BuiltinDevAssistant.assistantId: '开发助手',
+    BuiltinDevAssistant.assistantId: 'مساعد التطوير',
   };
 
   /// 面板用：内置技能的**全量分组**（通用 + 每个助手专属）。

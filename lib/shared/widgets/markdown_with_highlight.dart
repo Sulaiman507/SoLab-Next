@@ -48,6 +48,7 @@ import 'streaming_rich_text.dart';
 import 'streaming_code_fence.dart';
 import 'markdown_line_lexer.dart';
 import 'markdown_source_scan.dart';
+import '../../core/services/errors/user_facing_error.dart';
 
 // Inline math is parsed on the UI thread. Bound the lookahead window so a long
 // line with many unmatched openers cannot trigger repeated whole-line scans.
@@ -3053,7 +3054,7 @@ class _CollapsibleCodeBlockState extends State<_CollapsibleCodeBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -3910,7 +3911,7 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -3942,7 +3943,7 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -3966,7 +3967,7 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imagePreviewSheetSaveFailed('$e'),
+        message: l10n.imagePreviewSheetSaveFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -4004,7 +4005,7 @@ class _MarkdownTableBlockState extends State<_MarkdownTableBlock> {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }

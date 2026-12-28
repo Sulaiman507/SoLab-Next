@@ -113,7 +113,7 @@ void main() {
     final raw = validJson.replaceAll('"type": "start"', '"type": "text"');
     final result = WorkflowGeneration.parse(raw);
     expect(result.ok, isFalse);
-    expect(result.error, contains('校验'));
+    expect(result.error, contains('validation'));
   });
 
   test('提示词带上 DSL 规格与用户需求（节点类型/端口/JSON 结构）', () {

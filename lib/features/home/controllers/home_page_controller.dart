@@ -57,6 +57,7 @@ import '../services/file_upload_service.dart';
 import '../utils/chat_layout_constants.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/share_destination_sheet.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 enum ChatSelectionMode { share, delete }
 
@@ -532,7 +533,7 @@ class HomePageController extends ChangeNotifier {
     // 输入框上方的内联行，不再弹底部 SnackBar。
     ComposerNotices.post(
       currentConversation?.id,
-      l10n.backgroundTaskFailed(taskName, error.toString()),
+      l10n.backgroundTaskFailed(taskName, userFacingError(error, l10n).message),
       isError: true,
     );
   }

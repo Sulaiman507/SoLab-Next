@@ -13,6 +13,7 @@ import '../../../core/services/api/chat_api_service.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/app_localizations_display_errors.dart';
 import '../../../shared/widgets/custom_bottom_sheet.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
@@ -28,6 +29,7 @@ import '../services/workflow_layout.dart';
 import '../services/workflow_store.dart';
 import 'workflow_labels.dart';
 import 'workflow_name_sheet.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 /// 节点卡片尺寸：端口 offset、命中测试、快照都依赖它。
 const double _nodeWidth = 176;
@@ -1047,6 +1049,8 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
           ? l10n.workflowRunCancelled
           : '${l10n.workflowRun}：${_truncate(result.error ?? '', 80)}';
       // 运行收尾也走标准通知样式（成功/取消/失败三态对应三种颜色）。
+      final failureDetail =
+          (!result.ok && !result.cancelled) ? (result.error ?? '') : '';
       showAppSnackBar(
         context,
         message: text,
@@ -1055,6 +1059,30 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
             : result.cancelled
             ? NotificationType.info
             : NotificationType.error,
+        // U-2/U-4: the snackbar truncates at 80 chars; the full
+        // localized failure stays reachable behind Details.
+        actionLabel: failureDetail.isEmpty ? null : l10n.userErrorDetails,
+        onAction: failureDetail.isEmpty
+            ? null
+            : () {
+                if (!mounted) return;
+                showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    scrollable: true,
+                    title: Text(l10n.userErrorDetails),
+                    content: SelectableText(failureDetail),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        child: Text(
+                          MaterialLocalizations.of(ctx).okButtonLabel,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
       );
     } finally {
       _running.value = false;
@@ -1101,7 +1129,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
       l10n: l10n,
     ).listen(
       _onGenerationEvent,
-      onError: (Object error) => _finishGenerationError(l10n.workflowGenerateFailed('$error')),
+      onError: (Object error) => _finishGenerationError(l10n.workflowGenerateFailed(userFacingError(error, l10n).message)),
       onDone: () {
         _genSub = null;
         _genRequestId = null;

@@ -18,6 +18,7 @@ import '../features/model/widgets/model_select_sheet.dart'
     show showModelSelector;
 import '../features/settings/widgets/language_select_sheet.dart'
     show LanguageOption, supportedLanguages;
+import '../core/services/errors/user_facing_error.dart';
 
 class DesktopTranslatePage extends StatefulWidget {
   const DesktopTranslatePage({super.key});
@@ -205,7 +206,7 @@ class _DesktopTranslatePageState extends State<DesktopTranslatePage> {
           setState(() => _translating = false);
           showAppSnackBar(
             context,
-            message: l10n.homePageTranslateFailed(e.toString()),
+            message: l10n.homePageTranslateFailed(userFacingError(e, l10n).message),
             type: NotificationType.error,
           );
         },
@@ -215,7 +216,7 @@ class _DesktopTranslatePageState extends State<DesktopTranslatePage> {
       setState(() => _translating = false);
       showAppSnackBar(
         context,
-        message: l10n.homePageTranslateFailed(e.toString()),
+        message: l10n.homePageTranslateFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }

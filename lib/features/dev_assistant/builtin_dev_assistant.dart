@@ -14,7 +14,9 @@ abstract final class BuiltinDevAssistant {
   /// 记忆，用户点名）；v5 记忆对齐逆向助手；v4 目标模式自动推进协议。
   /// v7（2026-11-24）：移除 route_task——模型自行决定工具（不确定时先查
   /// get_solab_tool_map）；提示词与工具清单随版本强刷。
-  static const int version = 7;
+  /// v8（Stage 7 U-1）：展示名改为阿拉伯语「مساعد التطوير」；版本强刷把
+  /// 新名推到已装机（播种升级按 versionKey 比较），不只新装。
+  static const int version = 8;
 
   /// 系统提示（以英文为模型契约，与仓内其它提示一致）。
   static const String systemPrompt =
@@ -37,7 +39,7 @@ Workflows: call `run_workflow` with no arguments to list the workflows the user 
 
   /// 纯聊天/无工具场景用的精简提示（英文；「开发助手」是助手本名，单测钉住）。
   static const String systemPromptCore =
-      '''You are the development assistant (开发助手), responsible for ordinary software development (writing code, writing docs, maintaining todos, research).
+      '''You are the development assistant (مساعد التطوير), responsible for ordinary software development (writing code, writing docs, maintaining todos, research).
 APK reverse engineering and modification are the reverse-engineering assistant's (SoLab) job — each to their own.
 
 The current conversation is a pure chat scenario; do not use any tools in this round. Reply naturally and concisely in the language the user is using;
@@ -87,7 +89,7 @@ keep code, commands, paths, tool names and raw error text in English. Say plainl
 
   static Assistant definition() => const Assistant(
     id: assistantId,
-    name: '开发助手',
+    name: 'مساعد التطوير',
     // 助手隔离：闲聊轮注入开发助手自己的精简核心提示（v2 迁移会刷到已装助手）。
     systemPromptCore: systemPromptCore,
     useAssistantName: true,

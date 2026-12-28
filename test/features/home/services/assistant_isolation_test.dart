@@ -38,7 +38,7 @@ void main() {
     );
     expect(devCore, BuiltinDevAssistant.systemPromptCore);
     expect(devCore, isNotNull);
-    expect(devCore, contains('开发助手'));
+    expect(devCore, contains('مساعد التطوير'));
     expect(
       devCore,
       isNot(apkCore),

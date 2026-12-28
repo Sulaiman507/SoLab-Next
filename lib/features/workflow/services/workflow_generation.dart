@@ -12,6 +12,7 @@ import '../engine/workflow_validation.dart';
 import '../models/workflow_models.dart';
 import 'workflow_generation_stream.dart';
 import 'workflow_layout.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 /// AI 生成工作流（用户 2026-10-03：内置模板没用，要在工作流页面让 AI 生成）。
 ///
@@ -68,7 +69,7 @@ User request: $description''';
     final jsonText = _extractJson(raw);
     if (jsonText == null) {
       return WorkflowGenerationResult(
-        error: l10n?.workflowGenerationNoJson ?? '模型输出里没有找到 JSON 工作流定义',
+        error: l10n?.workflowGenerationNoJson ?? 'No JSON workflow definition found in the model output',
       );
     }
     Object? decoded;
@@ -76,12 +77,12 @@ User request: $description''';
       decoded = jsonDecode(jsonText);
     } catch (_) {
       return WorkflowGenerationResult(
-        error: l10n?.workflowGenerationJsonParseFailed ?? '工作流 JSON 解析失败',
+        error: l10n?.workflowGenerationJsonParseFailed ?? 'Workflow JSON could not be parsed',
       );
     }
     if (decoded is! Map) {
       return WorkflowGenerationResult(
-        error: l10n?.workflowGenerationJsonNotObject ?? '工作流 JSON 不是对象',
+        error: l10n?.workflowGenerationJsonNotObject ?? 'Workflow JSON is not an object',
       );
     }
     // AI 生成的 JSON 不带 id（id 是本机存储语义）：就地补一个。
@@ -93,7 +94,7 @@ User request: $description''';
     final flow = WorkflowDefinition.fromJson(map);
     if (flow == null || flow.nodes.isEmpty) {
       return WorkflowGenerationResult(
-        error: l10n?.workflowGenerationIncomplete ?? '工作流结构不完整（缺 nodes）',
+        error: l10n?.workflowGenerationIncomplete ?? 'Workflow structure is incomplete (missing nodes)',
       );
     }
     final cleaned = sanitize(flow);
@@ -102,7 +103,7 @@ User request: $description''';
       return WorkflowGenerationResult(
         error:
             l10n?.workflowGenerationValidationFailed(validation.fatalMessage ?? '') ??
-            '生成的工作流没有通过校验：${validation.fatalMessage}',
+            'The generated workflow failed validation: ${validation.fatalMessage}',
       );
     }
     return WorkflowGenerationResult(flow: cleaned, warnings: validation.warnings);
@@ -189,7 +190,7 @@ User request: $description''';
         modelId == null ||
         modelId.isEmpty) {
       yield WorkflowDoneEvent(
-        error: l10n?.workflowNoModelAvailable ?? '当前没有可用的对话模型',
+        error: l10n?.workflowNoModelAvailable ?? 'No chat model is currently available',
       );
       return;
     }
@@ -222,13 +223,17 @@ User request: $description''';
         } else if (chunk is RetryPending) {
           yield WorkflowProgressEvent(
             l10n?.workflowGenerationRetrying(chunk.attempt, chunk.maxRetries) ??
-                '网络波动，正在重试（${chunk.attempt}/${chunk.maxRetries}）…',
+                'Network fluctuation, retrying (${chunk.attempt}/${chunk.maxRetries})…',
           );
         }
       }
     } catch (error) {
       yield WorkflowDoneEvent(
-        error: l10n?.workflowGenerateFailed('$error') ?? '生成失败：$error',
+        error: l10n == null
+            ? 'Generation failed: $error'
+            : l10n.workflowGenerateFailed(
+                userFacingError(error, l10n).message,
+              ),
       );
       return;
     }

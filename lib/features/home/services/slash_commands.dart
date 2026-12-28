@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../l10n/app_localizations.dart';
 import 'session_mode.dart';
 import 'subagent_registry.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 /// 斜杠命令的执行上下文。UI 只提供回调，命令本身不依赖具体页面。
 class SlashCommandContext {
@@ -490,7 +491,11 @@ class SlashCommands {
         handled: true,
         isError: true,
         notice:
-            ctx.l10n?.slashCommandSubagentFailed('$error') ?? '子代理派发失败：$error',
+            ctx.l10n == null
+                ? 'Subagent dispatch failed: $error'
+                : ctx.l10n!.slashCommandSubagentFailed(
+                    userFacingError(error, ctx.l10n!).message,
+                  ),
       );
     }
     Map<String, dynamic> decoded = const <String, dynamic>{};

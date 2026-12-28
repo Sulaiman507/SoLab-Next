@@ -6,6 +6,7 @@ import 'package:solab/core/providers/memory_provider_v2.dart';
 import 'package:solab/core/services/workspace/isolated_pending_memories.dart';
 import 'package:solab/l10n/app_localizations.dart';
 import 'package:solab/shared/widgets/snackbar.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 /// 隔离工作区待批准记忆（用户 2026-11-24）：模型在隔离工作区里请求保存的记忆
 /// 先落待批准队列；用户在这里逐条批准（写入正式记忆，按工作区打标，模型可见）
@@ -118,7 +119,7 @@ class _IsolatedPendingMemoriesPageState
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.isolatedPendingApproveFailed(e.toString()),
+        message: l10n.isolatedPendingApproveFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }

@@ -28,6 +28,7 @@ import '../../home/controllers/chat_actions.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/settings_section.dart';
 import '../../home/services/local_tools_service.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 class McpPage extends StatelessWidget {
   const McpPage({super.key});
@@ -755,7 +756,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
       } catch (error) {
         await sp.setMcpServerEnabled(false);
         if (sheetContext.mounted) {
-          showAppSnackBar(sheetContext, message: l10n.mcpAgentStopFailed('$error'), type: NotificationType.error);
+          showAppSnackBar(sheetContext, message: l10n.mcpAgentStopFailed(userFacingError(error, l10n).message), type: NotificationType.error);
         }
         return;
       }

@@ -18,6 +18,7 @@ import '../../settings/widgets/language_select_sheet.dart'
 import 'package:solab/shared/services/haptics.dart';
 import '../../model/widgets/model_select_sheet.dart' show showModelSelector;
 import '../../../theme/app_font_weights.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 class TranslatePage extends StatefulWidget {
   const TranslatePage({super.key});
@@ -159,7 +160,7 @@ class _TranslatePageState extends State<TranslatePage> {
           setState(() => _loading = false);
           showAppSnackBar(
             context,
-            message: l10n.homePageTranslateFailed(e.toString()),
+            message: l10n.homePageTranslateFailed(userFacingError(e, l10n).message),
             type: NotificationType.error,
           );
         },
@@ -173,7 +174,7 @@ class _TranslatePageState extends State<TranslatePage> {
       setState(() => _loading = false);
       showAppSnackBar(
         context,
-        message: l10n.homePageTranslateFailed(e.toString()),
+        message: l10n.homePageTranslateFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }

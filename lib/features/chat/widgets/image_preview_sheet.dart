@@ -18,6 +18,7 @@ import '../../../utils/clipboard_images.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 import 'dart:ui' as ui;
 import '../../../theme/app_font_weights.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 const int _previewBlankTrimPreservePadding = 48;
 const int _previewBlankAlphaTolerance = 8;
@@ -123,7 +124,7 @@ class _ImagePreviewDesktopDialogState
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -172,7 +173,7 @@ class _ImagePreviewDesktopDialogState
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imageViewerPageSaveFailed(e.toString()),
+        message: l10n.imageViewerPageSaveFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1011,7 +1012,7 @@ class _ImagePreviewSheetState extends State<_ImagePreviewSheet> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed('$e'),
+        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     }
@@ -1052,7 +1053,7 @@ class _ImagePreviewSheetState extends State<_ImagePreviewSheet> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imagePreviewSheetSaveFailed('$e'),
+        message: l10n.imagePreviewSheetSaveFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {

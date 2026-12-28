@@ -49,7 +49,7 @@ void main() {
   test('缺开始节点：致命，文案点名「开始」', () {
     final result = validateWorkflow(flow(<WorkflowNode>[n('t', WorkflowNodeType.text)]));
     expect(result.ok, isFalse);
-    expect(result.fatalMessage, contains('开始'));
+    expect(result.fatalMessage, contains('start'));
   });
 
   test('节点 id 重复：致命', () {

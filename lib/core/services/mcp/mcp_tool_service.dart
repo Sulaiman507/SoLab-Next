@@ -598,6 +598,7 @@ class McpToolService extends ChangeNotifier {
       'ok': false,
       'code': 'tool_unavailable',
       'error': 'tool_unavailable',
+      'displayCode': 'tool_unavailable',
       'recoverable': false,
       'message': errorMessage,
       'tool': toolName,

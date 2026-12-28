@@ -1,5 +1,33 @@
 import 'dart:io';
 
+/// Machine-readable SSRF refusal codes (Stage 7, U-2). The UI translates
+/// the code via l10n; [UrlTargetGuardException.message] stays English for
+/// the model and logs. Never put localized prose in the guard itself:
+/// it is also called from contexts with no l10n (MCP fetch, tool path).
+enum UrlTargetGuardErrorCode {
+  unsupportedScheme,
+  missingHost,
+  blockedHost,
+  unresolvableHost,
+  nonPublicAddress,
+  redirectDowngrade,
+  tooManyRedirects,
+}
+
+/// Coded SSRF refusal. Extends [StateError] so existing callers/tests
+/// that catch StateError keep working.
+class UrlTargetGuardException extends StateError {
+  UrlTargetGuardException(this.code, super.message, {this.host, this.count});
+
+  final UrlTargetGuardErrorCode code;
+
+  /// Host or address involved, when the code has one.
+  final String? host;
+
+  /// Redirect limit, for [UrlTargetGuardErrorCode.tooManyRedirects].
+  final int? count;
+}
+
 /// SSRF guard for outbound HTTP targets (Dart side).
 ///
 /// Single source of truth for the Dart-side rules, mirroring the Kotlin
@@ -51,14 +79,26 @@ class UrlTargetGuard {
     Future<List<InternetAddress>> Function(String host)? hostResolver,
   }) async {
     if (uri.scheme != 'http' && uri.scheme != 'https') {
-      throw StateError('只支持 http/https：$uri');
+      throw UrlTargetGuardException(
+        UrlTargetGuardErrorCode.unsupportedScheme,
+        'Only http/https URLs are allowed: $uri',
+      );
     }
     var host = uri.host.trim().toLowerCase();
     if (host.endsWith('.')) host = host.substring(0, host.length - 1);
-    if (host.isEmpty) throw StateError('URL 缺少主机名');
+    if (host.isEmpty) {
+      throw UrlTargetGuardException(
+        UrlTargetGuardErrorCode.missingHost,
+        'URL has no host name',
+      );
+    }
     if (blockedHosts.contains(host) ||
         blockedSuffixes.any((suffix) => host.endsWith(suffix))) {
-      throw StateError('禁止访问本机/内网主机：$host');
+      throw UrlTargetGuardException(
+        UrlTargetGuardErrorCode.blockedHost,
+        'Access to local/internal host is blocked: $host',
+        host: host,
+      );
     }
     final literal = InternetAddress.tryParse(host);
     final List<InternetAddress> addresses;
@@ -68,14 +108,27 @@ class UrlTargetGuard {
       try {
         addresses = await (hostResolver ?? InternetAddress.lookup)(host);
       } on SocketException {
-        throw StateError('无法解析主机：$host');
+        throw UrlTargetGuardException(
+          UrlTargetGuardErrorCode.unresolvableHost,
+          'Could not resolve host: $host',
+          host: host,
+        );
       }
     }
-    if (addresses.isEmpty) throw StateError('无法解析主机：$host');
+    if (addresses.isEmpty) {
+      throw UrlTargetGuardException(
+        UrlTargetGuardErrorCode.unresolvableHost,
+        'Could not resolve host: $host',
+        host: host,
+      );
+    }
     for (final address in addresses) {
       if (!isPublicAddress(address)) {
-        throw StateError(
-          '禁止访问非公网地址：${address.address}（本机/环回/私有/保留网段）',
+        throw UrlTargetGuardException(
+          UrlTargetGuardErrorCode.nonPublicAddress,
+          'Access to a non-public address is blocked: ${address.address} '
+          '(loopback/private/reserved range)',
+          host: address.address,
         );
       }
     }
@@ -88,13 +141,29 @@ class UrlTargetGuard {
   /// initial http URL is the caller's explicit choice and is not judged
   /// here. Callers must check this before resolving [to] so a downgrade
   /// target is not even DNS-queried.
-  static String? redirectDowngradeReason(Uri from, Uri to) {
+  static String? redirectDowngradeReason(Uri from, Uri to) =>
+      redirectDowngradeError(from, to)?.message;
+
+  /// Coded form of [redirectDowngradeReason] for display translation.
+  static UrlTargetGuardException? redirectDowngradeError(Uri from, Uri to) {
     // Uri.parse normalizes the scheme to lowercase, so HTTPS cannot slip by.
     if (from.scheme == 'https' && to.scheme == 'http') {
-      return '禁止 https 重定向降级到 http：$from -> $to';
+      return UrlTargetGuardException(
+        UrlTargetGuardErrorCode.redirectDowngrade,
+        'Redirect downgrade from https to http is blocked: $from -> $to',
+        host: to.host,
+      );
     }
     return null;
   }
+
+  /// Coded too-many-redirects refusal shared by workflow/fetch callers.
+  static UrlTargetGuardException tooManyRedirects(int limit) =>
+      UrlTargetGuardException(
+        UrlTargetGuardErrorCode.tooManyRedirects,
+        'HTTP redirects exceeded the limit of $limit',
+        count: limit,
+      );
 
   /// Public-reachability check (same rules as Kotlin UrlTargetGuard):
   /// excludes loopback, private, link-local, multicast and reserved ranges,

@@ -21,6 +21,7 @@ import '../../../utils/clipboard_images.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:solab/theme/app_font_weights.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 @visibleForTesting
 const int kMaxViewerDecodeEdge = 4096;
@@ -1016,7 +1017,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imageViewerPageSaveFailed(e.toString()),
+        message: l10n.imageViewerPageSaveFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1139,7 +1140,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imageViewerPageShareFailed(e.toString()),
+        message: l10n.imageViewerPageShareFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
@@ -1868,7 +1869,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
         if (!mounted) return;
         showAppSnackBar(
           context,
-          message: l10n.imageViewerPageSaveFailed(e.toString()),
+          message: l10n.imageViewerPageSaveFailed(userFacingError(e, l10n).message),
           type: NotificationType.error,
         );
         return;
@@ -1884,7 +1885,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imageViewerPageSaveFailed(e.toString()),
+        message: l10n.imageViewerPageSaveFailed(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {

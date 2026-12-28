@@ -11,6 +11,7 @@ import '../../../shared/widgets/snackbar.dart';
 import '../widgets/provider_balance_badge.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 class ProviderBalancePage extends StatefulWidget {
   const ProviderBalancePage({
@@ -265,11 +266,11 @@ class _ProviderBalancePageState extends State<ProviderBalancePage> {
       if (!pageContext.mounted) return;
       final l10n = AppLocalizations.of(pageContext)!;
       setState(
-        () => _balanceError = l10n.providerDetailPageBalanceError(e.toString()),
+        () => _balanceError = l10n.providerDetailPageBalanceError(userFacingError(e, l10n).message),
       );
       showAppSnackBar(
         pageContext,
-        message: l10n.providerDetailPageBalanceError(e.toString()),
+        message: l10n.providerDetailPageBalanceError(userFacingError(e, l10n).message),
         type: NotificationType.error,
       );
     } finally {
