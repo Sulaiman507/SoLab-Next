@@ -54,7 +54,8 @@ Graph rules:
   }
 
   /// 生成提示词：要求**只输出一个 JSON 对象**，便于解析。
-  static String buildPrompt(String description) => '''
+  static String buildPrompt(String description) =>
+      '''
 Arrange the user's request into a workflow (node graph). Output only one JSON object — no explanations, no code fences.
 
 $dslSpec
@@ -69,7 +70,9 @@ User request: $description''';
     final jsonText = _extractJson(raw);
     if (jsonText == null) {
       return WorkflowGenerationResult(
-        error: l10n?.workflowGenerationNoJson ?? 'No JSON workflow definition found in the model output',
+        error:
+            l10n?.workflowGenerationNoJson ??
+            'No JSON workflow definition found in the model output',
       );
     }
     Object? decoded;
@@ -77,12 +80,16 @@ User request: $description''';
       decoded = jsonDecode(jsonText);
     } catch (_) {
       return WorkflowGenerationResult(
-        error: l10n?.workflowGenerationJsonParseFailed ?? 'Workflow JSON could not be parsed',
+        error:
+            l10n?.workflowGenerationJsonParseFailed ??
+            'Workflow JSON could not be parsed',
       );
     }
     if (decoded is! Map) {
       return WorkflowGenerationResult(
-        error: l10n?.workflowGenerationJsonNotObject ?? 'Workflow JSON is not an object',
+        error:
+            l10n?.workflowGenerationJsonNotObject ??
+            'Workflow JSON is not an object',
       );
     }
     // AI 生成的 JSON 不带 id（id 是本机存储语义）：就地补一个。
@@ -91,10 +98,17 @@ User request: $description''';
     // 概率，最终兜底在落库点（workflow_list_page 落库前查重换新 id）。
     final map = Map<String, dynamic>.from(decoded);
     map['id'] = 'wf${DateTime.now().microsecondsSinceEpoch}';
+    // U-9: generated flows need a savable name; use the localized
+    // untitled label (English-neutral without l10n), never Chinese.
+    if ((map['name']?.toString().trim() ?? '').isEmpty) {
+      map['name'] = l10n?.workflowUntitled ?? 'Untitled workflow';
+    }
     final flow = WorkflowDefinition.fromJson(map);
     if (flow == null || flow.nodes.isEmpty) {
       return WorkflowGenerationResult(
-        error: l10n?.workflowGenerationIncomplete ?? 'Workflow structure is incomplete (missing nodes)',
+        error:
+            l10n?.workflowGenerationIncomplete ??
+            'Workflow structure is incomplete (missing nodes)',
       );
     }
     final cleaned = sanitize(flow);
@@ -102,11 +116,16 @@ User request: $description''';
     if (!validation.ok) {
       return WorkflowGenerationResult(
         error:
-            l10n?.workflowGenerationValidationFailed(validation.fatalMessage ?? '') ??
+            l10n?.workflowGenerationValidationFailed(
+              validation.fatalMessage ?? '',
+            ) ??
             'The generated workflow failed validation: ${validation.fatalMessage}',
       );
     }
-    return WorkflowGenerationResult(flow: cleaned, warnings: validation.warnings);
+    return WorkflowGenerationResult(
+      flow: cleaned,
+      warnings: validation.warnings,
+    );
   }
 
   /// 结构清理（AI 产出的常见小毛病，全在解析层兜住，不进画布/引擎）：
@@ -190,7 +209,9 @@ User request: $description''';
         modelId == null ||
         modelId.isEmpty) {
       yield WorkflowDoneEvent(
-        error: l10n?.workflowNoModelAvailable ?? 'No chat model is currently available',
+        error:
+            l10n?.workflowNoModelAvailable ??
+            'No chat model is currently available',
       );
       return;
     }
@@ -231,9 +252,7 @@ User request: $description''';
       yield WorkflowDoneEvent(
         error: l10n == null
             ? 'Generation failed: $error'
-            : l10n.workflowGenerateFailed(
-                userFacingError(error, l10n).message,
-              ),
+            : l10n.workflowGenerateFailed(userFacingError(error, l10n).message),
       );
       return;
     }
@@ -282,7 +301,11 @@ User request: $description''';
 
 /// 一次生成的结果：成功带定义（+非致命告警），失败带可读原因。
 class WorkflowGenerationResult {
-  const WorkflowGenerationResult({this.flow, this.error, this.warnings = const []});
+  const WorkflowGenerationResult({
+    this.flow,
+    this.error,
+    this.warnings = const [],
+  });
 
   final WorkflowDefinition? flow;
 

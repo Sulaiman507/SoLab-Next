@@ -170,9 +170,12 @@ void main() {
                 if (delta > maxDifference) maxDifference = delta;
               }
               if (brightness == Brightness.light) {
-                expect(expected[i], greaterThanOrEqualTo(150));
-                expect(expected[i + 1], greaterThanOrEqualTo(190));
-                expect(expected[i + 2], greaterThanOrEqualTo(200));
+                // S-10: gradient derives from the active palette, so
+                // assert brightness, not the old fixed blue channels.
+                expect(
+                  (expected[i] + expected[i + 1] + expected[i + 2]) / 3,
+                  greaterThanOrEqualTo(140),
+                );
               }
             }
             expect(

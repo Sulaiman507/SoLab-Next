@@ -283,7 +283,7 @@ class _GradientArtwork {
       scheme.secondary,
       scheme.primaryContainer,
     ];
-    final alphas = dark ? [0.56, 0.44, 0.48, 0.32] : [0.72, 0.56, 0.62, 0.42];
+    final alphas = dark ? [0.56, 0.44, 0.48, 0.32] : [0.40, 0.32, 0.36, 0.24];
     _blobs = List.generate(
       4,
       (i) => Paint()
