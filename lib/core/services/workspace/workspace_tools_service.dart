@@ -802,16 +802,16 @@ class WorkspaceToolsService {
       ..writeln('- $tmp — scratch (writable, ephemeral)')
       ..writeln('cwd: ${ctx.cwd}')
       ..writeln(
-        'Enabled tools: ${toolNames.where(ctx.workspace.isToolEnabled).join(', ')}',
+        // shell_poll/shell_cancel ride along with shell; listing them
+        // here only spends prompt budget (fragment length is capped).
+        'Enabled tools: ${toolNames.where((name) => name != 'shell_poll' && name != 'shell_cancel').where(ctx.workspace.isToolEnabled).join(', ')}',
       )
       ..writeln();
     if (ctx.workspace.isToolEnabled('shell')) {
       buf.writeln(
         'shell is one-shot: a fresh non-interactive $_shellInvocation each call. '
         'No cd or env persists. Chain with &&. Use non-interactive flags (-y). '
-        'Output is capped; long output is saved to $outputsHint. '
-        'For long commands use shell(background: true) and shell_poll(run_id) '
-        'to watch progress instead of blocking on one call.',
+        'Output is capped; long output is saved to $outputsHint.',
       );
       if (environmentVariableNames.isNotEmpty) {
         buf.writeln(
