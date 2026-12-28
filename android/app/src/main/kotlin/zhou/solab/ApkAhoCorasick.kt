@@ -14,21 +14,8 @@ import java.io.InputStream
  */
 internal class ApkAhoCorasick(patterns: List<String>) {
 
-    // Byte-pattern variant (m-66): DEX strings are MUTF-8, so a
-    // supplementary-character needle's UTF-8 bytes never appear in
-    // the dex. Callers pass exact bytes; hits report the label.
-    constructor(bytePatterns: List<Pair<String, ByteArray>>) : this(emptyList<String>()) {
-        originalPatterns = bytePatterns.map { it.first }
-        patternBytes = bytePatterns.map { (_, bytes) ->
-            bytes.copyOf().also { copy ->
-                for (index in copy.indices) {
-                    val raw = copy[index].toInt() and 0xFF
-                    if (raw in 65..90) copy[index] = (raw + 32).toByte()
-                }
-            }
-        }
-        build()
-    }
+    // Byte-pattern variant is built via the companion factory below
+    // (a List<Pair<...>> constructor clashes on JVM erasure).
 
     private class Node {
         val next = HashMap<Int, Int>() // 小写字节 -> 子节点
@@ -134,7 +121,25 @@ internal class ApkAhoCorasick(patterns: List<String>) {
         return state
     }
 
-    private companion object {
-        const val STREAM_BUF_SIZE = 1024 * 1024
+    companion object {
+        private const val STREAM_BUF_SIZE = 1024 * 1024
+
+        // m-66: DEX strings are MUTF-8, so a supplementary-character
+        // needle's UTF-8 bytes never appear in the dex. Callers pass
+        // exact bytes; hits report the label.
+        fun bytePatterns(patterns: List<Pair<String, ByteArray>>): ApkAhoCorasick {
+            val automaton = ApkAhoCorasick(emptyList())
+            automaton.originalPatterns = patterns.map { it.first }
+            automaton.patternBytes = patterns.map { (_, bytes) ->
+                bytes.copyOf().also { copy ->
+                    for (index in copy.indices) {
+                        val raw = copy[index].toInt() and 0xFF
+                        if (raw in 65..90) copy[index] = (raw + 32).toByte()
+                    }
+                }
+            }
+            automaton.build()
+            return automaton
+        }
     }
 }

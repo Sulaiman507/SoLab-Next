@@ -762,7 +762,7 @@ internal object ApkDexPatcher {
         // (emoji) are surrogate pairs of 3-byte sequences in dex, so
         // UTF-8 needle bytes never matched and the patch was skipped.
         val mutf8Patterns = fromSet.map { it to mutf8Bytes(it) }
-        if (ApkAhoCorasick(mutf8Patterns).scanFile(dexFile).isEmpty()) return null
+        if (ApkAhoCorasick.bytePatterns(mutf8Patterns).scanFile(dexFile).isEmpty()) return null
 
         val dex = DexFileFactory.loadDexFile(dexFile, Opcodes.getDefault())
         val matched = HashMap<String, Int>()

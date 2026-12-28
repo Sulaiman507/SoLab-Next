@@ -141,7 +141,7 @@ class Stage9ApkMinorsTest {
         // m-66: emoji in dex is MUTF-8 surrogate pair bytes.
         val needle = "a\uD83D\uDE00b"
         val dexBytes = byteArrayOf(0x11, 0x22) + ApkDexPatcher.mutf8Bytes(needle) + byteArrayOf(0x33)
-        val hits = ApkAhoCorasick(listOf(needle to ApkDexPatcher.mutf8Bytes(needle)))
+        val hits = ApkAhoCorasick.bytePatterns(listOf(needle to ApkDexPatcher.mutf8Bytes(needle)))
             .scanStream(ByteArrayInputStream(dexBytes))
         assertEquals(setOf(needle), hits)
         // NUL is C0 80 in MUTF-8.
