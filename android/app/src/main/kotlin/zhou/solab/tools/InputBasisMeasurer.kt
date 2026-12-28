@@ -118,10 +118,10 @@ internal object InputBasisMeasurer {
      // falls back to per-dex loads. The honest basis is therefore
      // total dex under the cap, largest single dex over it. Single
      // source for the cap so channel and tool cannot drift apart.
-    fun wholeApkDexCapBytes(heapLimitMb: Long): Long =
-        heapLimitMb * 3L / 100L * 1024L * 1024L
+    fun wholeApkDexCapBytes(heapLimitMb: Int): Long =
+        heapLimitMb.toLong() * 3L / 100L * 1024L * 1024L
 
-    fun jadxClassBasisBytes(dexSizes: Collection<Long>, heapLimitMb: Long): Long? {
+    fun jadxClassBasisBytes(dexSizes: Collection<Long>, heapLimitMb: Int): Long? {
         if (dexSizes.isEmpty()) return null
         val total = dexSizes.fold(0L) { acc, size -> saturatingAdd(acc, size) }
         return if (total <= wholeApkDexCapBytes(heapLimitMb)) total

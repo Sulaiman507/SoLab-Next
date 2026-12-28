@@ -17,7 +17,7 @@ internal class ApkAhoCorasick(patterns: List<String>) {
     // Byte-pattern variant (m-66): DEX strings are MUTF-8, so a
     // supplementary-character needle's UTF-8 bytes never appear in
     // the dex. Callers pass exact bytes; hits report the label.
-    constructor(bytePatterns: List<Pair<String, ByteArray>>) : this(emptyList()) {
+    constructor(bytePatterns: List<Pair<String, ByteArray>>) : this(emptyList<String>()) {
         originalPatterns = bytePatterns.map { it.first }
         patternBytes = bytePatterns.map { (_, bytes) ->
             bytes.copyOf().also { copy ->
