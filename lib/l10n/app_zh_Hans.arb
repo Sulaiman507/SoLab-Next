@@ -4272,6 +4272,12 @@
   "skillsSearchClear": "清除",
   "skillsSessionEmpty": "还没有已启用的技能，请先在技能库中启用",
   "workspaceToolRunning": "运行中",
+  "workspaceToolLastOutputAgo": "最后输出于 {duration} 前",
+  "workspaceToolNoOutputYet": "尚无输出",
+  "workspaceToolTitleShellPoll": "查看后台命令",
+  "workspaceToolTitleShellCancel": "停止后台命令",
+  "workspaceToolHelpShellPoll": "查看后台命令的状态与最新输出。",
+  "workspaceToolHelpShellCancel": "停止后台命令。",
   "workspaceToolExitCode": "exit {code}",
   "@workspaceToolExitCode": {
     "placeholders": {

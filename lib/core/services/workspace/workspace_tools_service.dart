@@ -59,6 +59,8 @@ class WorkspaceToolsService {
 
   static const Set<String> toolNames = {
     'shell',
+    'shell_poll',
+    'shell_cancel',
     'read_file',
     'view_image',
     'write_file',
@@ -511,16 +513,23 @@ class WorkspaceToolsService {
       ];
     }
     return definitions(
-          vocab: _pathVocab(ctx.paths),
-          outputHint: ctx.paths.sandboxed
-              ? '${WorkspacePaths.guestChat}/outputs/<id>.txt'
-              : '${ctx.paths.sessionHostDir}/outputs/<id>.txt',
-        )
-        .where(
-          (definition) =>
-              _enabled(ctx, (definition['function'] as Map)['name'] as String),
-        )
-        .toList();
+      vocab: _pathVocab(ctx.paths),
+      outputHint: ctx.paths.sandboxed
+          ? '${WorkspacePaths.guestChat}/outputs/<id>.txt'
+          : '${ctx.paths.sessionHostDir}/outputs/<id>.txt',
+    ).where((definition) {
+      final name = (definition['function'] as Map)['name'] as String;
+      if (!_enabled(ctx, name)) return false;
+      // E-M09 (أ): poll/cancel are meaningless without shell; offer
+      // them only alongside it. Execution still allows poll/cancel
+      // after shell is toggled off, so a running job can always be
+      // retrieved or killed.
+      if ((name == 'shell_poll' || name == 'shell_cancel') &&
+          !_enabled(ctx, 'shell')) {
+        return false;
+      }
+      return true;
+    }).toList();
   }
 
   /// Shared schemas for execution and the ungated description editor.
@@ -537,6 +546,10 @@ class WorkspaceToolsService {
             _androidShellHint,
           'Use non-interactive flags (e.g. -y). Output is capped; long output is saved',
           'to $outputHint. Network is available on mobile sandboxes.',
+          'For long commands (decompile, build, install) pass background: true: the call',
+          'returns immediately with run_id, then shell_poll(run_id) reports progress and',
+          'the final result, and shell_cancel(run_id) stops it. A foreground call only',
+          'returns when the command exits; no partial output is visible mid-call.',
         ],
         {
           'command': {
@@ -558,8 +571,46 @@ class WorkspaceToolsService {
             'minimum': 1,
             'maximum': 3600,
           },
+          'background': {
+            'type': 'boolean',
+            'description':
+                'Run in the background and return run_id immediately; '
+                'poll with shell_poll. Use for commands expected to run '
+                'for minutes. The command still dies at timeout_seconds, '
+                'when the user presses stop, or on shell_cancel.',
+          },
         },
         ['command'],
+      ),
+      _fn(
+        'shell_poll',
+        [
+          'Check a background shell run started with shell(background: true).',
+          'While running: status, elapsed_ms, and the latest output tail.',
+          'When finished: the full shell result (exit_code, output, changed_files).',
+          'Poll at intervals instead of starting the same command again.',
+        ],
+        {
+          'run_id': {
+            'type': 'string',
+            'description': 'run_id returned by shell(background: true).',
+          },
+        },
+        ['run_id'],
+      ),
+      _fn(
+        'shell_cancel',
+        [
+          'Stop a background shell run started with shell(background: true).',
+          'Returns once cancellation is requested; shell_poll confirms exit.',
+        ],
+        {
+          'run_id': {
+            'type': 'string',
+            'description': 'run_id returned by shell(background: true).',
+          },
+        },
+        ['run_id'],
       ),
       _fn(
         'read_file',
@@ -758,7 +809,9 @@ class WorkspaceToolsService {
       buf.writeln(
         'shell is one-shot: a fresh non-interactive $_shellInvocation each call. '
         'No cd or env persists. Chain with &&. Use non-interactive flags (-y). '
-        'Output is capped; long output is saved to $outputsHint.',
+        'Output is capped; long output is saved to $outputsHint. '
+        'For long commands use shell(background: true) and shell_poll(run_id) '
+        'to watch progress instead of blocking on one call.',
       );
       if (environmentVariableNames.isNotEmpty) {
         buf.writeln(
@@ -816,6 +869,7 @@ class WorkspaceToolsService {
       approvalService: approvalService,
       conversationId: conversationId,
       environment: environment.variables,
+      redactor: redactor,
     );
     return redactor.redact(ClientToolResult.fromHandler(result));
   }
@@ -828,6 +882,7 @@ class WorkspaceToolsService {
     ToolApprovalService? approvalService,
     String? conversationId,
     required Map<String, String> environment,
+    required EnvironmentOutputRedactor redactor,
   }) async {
     if (ctx.skillsOnly && name != 'read_file') {
       return _errorResult(
@@ -856,6 +911,19 @@ class WorkspaceToolsService {
             approvalService: approvalService,
             conversationId: conversationId,
             environment: environment,
+            redactor: redactor,
+          );
+        case 'shell_poll':
+          return await _handleShellPoll(
+            ctx,
+            args,
+            conversationId: conversationId,
+          );
+        case 'shell_cancel':
+          return await _handleShellCancel(
+            ctx,
+            args,
+            conversationId: conversationId,
           );
         case 'read_file':
           return await _handleReadFile(ctx, args);
@@ -999,6 +1067,7 @@ class WorkspaceToolsService {
     ToolApprovalService? approvalService,
     String? conversationId,
     required Map<String, String> environment,
+    required EnvironmentOutputRedactor redactor,
   }) async {
     const tool = 'shell';
     final cancellation = ToolCallCancellation.current;
@@ -1182,6 +1251,126 @@ class WorkspaceToolsService {
       ...environment,
     };
 
+    // E-M09 (أ) background + poll: the tool-call contract returns exactly
+    // once per call, so a long command either blocks the call (foreground)
+    // or returns run_id immediately and is observed through shell_poll.
+    // Semantics, deliberately:
+    // - lifetime: process-lifetime only. The job dies at timeout_seconds
+    //   (native-enforced, plus the E-M08 watchdog), on shell_cancel, or
+    //   when the user presses stop in the generation that started it or
+    //   any generation that polled it (see _attachStopButton). If the app
+    //   process dies the job record is gone and shell_poll answers
+    //   unknown_run; whether the native child survived is a device
+    //   question this layer cannot promise either way.
+    // - changed_files: snapshot before start, diffed at completion, so it
+    //   includes anything changed in the workspace during the whole run
+    //   window, not only files this command touched.
+    // - caps: at most _maxBackgroundPerConversation running per
+    //   conversation and _maxBackgroundTotal overall; finished records
+    //   are retained for polling up to _maxRetainedBackgroundJobs.
+    final background = _boolArg(args, 'background');
+    final runtimeRunId = const Uuid().v4();
+    final jobConversationId = conversationId ?? ctx.conversationId;
+    if (background) {
+      final limit = _backgroundLimitError(jobConversationId);
+      if (limit != null) return limit;
+    }
+    final execution = _executeShell(
+      ctx,
+      command: command,
+      cwd: cwd,
+      requestedCwd: requestedCwd,
+      rawDefaultCwd: rawDefaultCwd,
+      defaultCwdInfo: defaultCwdInfo,
+      timeoutSeconds: timeoutSeconds,
+      requestedTimeout: requestedTimeout,
+      timeoutClamped: timeoutClamped,
+      env: env,
+      toolCallId: toolCallId,
+      conversationId: conversationId,
+      runtimeRunId: runtimeRunId,
+      runtime: runtime,
+      // A background run must not die just because the starting
+      // generation ends; the stop button reaches it through the job's
+      // attached cancellations instead of the request flag.
+      cancellation: background ? null : cancellation,
+    );
+    if (!background) return execution;
+    final job = _BackgroundShellJob(
+      runId: runtimeRunId,
+      conversationId: jobConversationId,
+      workspaceId: ctx.workspace.id,
+      toolCallId: toolCallId,
+      command: command,
+      cwd: cwd,
+      timeoutSeconds: timeoutSeconds,
+      registry: registry,
+      runtime: runtime,
+      redactor: redactor,
+    );
+    _backgroundJobs[runtimeRunId] = job;
+    _attachStopButton(job);
+    unawaited(
+      execution.then(
+        (result) {
+          // Redact with the start-time environment before storing: the
+          // poll that retrieves this may run after the secret left the
+          // configuration, and handle() would no longer mask it.
+          job.result = redactor.redact(ClientToolResult.fromHandler(result));
+          job.done = true;
+          _evictFinishedBackgroundJobs();
+        },
+        onError: (Object error) {
+          job.error = error;
+          job.done = true;
+          _evictFinishedBackgroundJobs();
+        },
+      ),
+    );
+    return ClientToolResult(
+      jsonEncode(<String, Object?>{
+        'ok': true,
+        'run_id': runtimeRunId,
+        'status': 'running',
+        'still_running': true,
+        'background': true,
+        'command': command,
+        'cwd': cwd,
+        'timeout_seconds': timeoutSeconds,
+        'note':
+            'Command is running in the background. Call shell_poll with '
+            'this run_id to see progress and the final result; '
+            'shell_cancel stops it.',
+      }),
+      metadata: WorkspaceToolMetadata(
+        tool: tool,
+        status: 'running',
+        command: command,
+      ).toJson(),
+    );
+  }
+
+  /// Foreground/background-shared shell execution: run, buffer, tee,
+  /// offload, changed_files, final payload. See _handleShell for the
+  /// background lifetime/stop/changed_files semantics.
+  Future<Object?> _executeShell(
+    WorkspaceToolContext ctx, {
+    required String command,
+    required String cwd,
+    required String requestedCwd,
+    required String rawDefaultCwd,
+    required ({String cwd, bool fellBack}) defaultCwdInfo,
+    required int timeoutSeconds,
+    required int? requestedTimeout,
+    required bool timeoutClamped,
+    required Map<String, String> env,
+    required String toolCallId,
+    required String? conversationId,
+    required String runtimeRunId,
+    required WorkspaceRuntime runtime,
+    required ToolCallCancellation? cancellation,
+  }) async {
+    const tool = 'shell';
     // 报告 2-3：落盘件必须是**全量**。这里边跑边把**归一化后**的文本 tee 到两个
     // 临时文件（stdout/stderr 各一，进度条帧替换语义与内联一致），
     // 需要落盘时按顺序拼成完整文件。
@@ -1218,7 +1407,7 @@ class WorkspaceToolsService {
       teeTruncated = true;
       return already + remaining;
     }
-    final runtimeRunId = const Uuid().v4();
+
     final run = registry.start(
       toolCallId,
       tool,
@@ -1235,7 +1424,6 @@ class WorkspaceToolsService {
       Directory(ctx.paths.workspaceHostRoot),
       ctx.sessionDir,
     ]);
-
 
     CommandExited? exited;
     Object? executionError;
@@ -1459,6 +1647,267 @@ class WorkspaceToolsService {
     return ClientToolResult(jsonEncode(payload), metadata: meta.toJson());
   }
 
+  // E-M09 (أ): background job store. Static because WorkspaceToolsService
+  // is reconstructed per tool call (ToolHandlerService._workspaceTools);
+  // the record must survive across instances for shell_poll to find it.
+  // This is not the E-M06 silent-capture pattern: every job is keyed by
+  // its uuid run_id and poll/cancel verify conversation + workspace
+  // scope, answering unknown_run on any mismatch so one conversation can
+  // neither observe nor kill another's run.
+  static final Map<String, _BackgroundShellJob> _backgroundJobs = {};
+  static const int _maxBackgroundPerConversation = 4;
+  static const int _maxBackgroundTotal = 16;
+  static const int _maxRetainedBackgroundJobs = 32;
+  static const int _pollTailMaxChars = 6000;
+
+  ClientToolResult? _backgroundLimitError(String? conversationId) {
+    final running = _backgroundJobs.values.where((job) => !job.done);
+    final mine = running
+        .where((job) => job.conversationId == conversationId)
+        .length;
+    if (mine < _maxBackgroundPerConversation &&
+        running.length < _maxBackgroundTotal) {
+      return null;
+    }
+    return _errorResult(
+      tool: 'shell',
+      error: 'background_limit',
+      message:
+          'Too many background shell runs are already running '
+          '($mine in this conversation, ${running.length} total; limits '
+          '$_maxBackgroundPerConversation per conversation, '
+          '$_maxBackgroundTotal total).',
+      instruction:
+          'shell_poll or shell_cancel an existing run_id first, or run '
+          'this command in the foreground.',
+    );
+  }
+
+  static void _evictFinishedBackgroundJobs() {
+    final finished = _backgroundJobs.values.where((job) => job.done).toList();
+    while (finished.length > _maxRetainedBackgroundJobs) {
+      _backgroundJobs.remove(finished.removeAt(0).runId);
+    }
+  }
+
+  /// Stop-button semantics: pressing stop in the generation that started
+  /// a background run, or in any generation that later polls/cancels it,
+  /// kills the run. A generation that never touched the run does not —
+  /// there is no conversation-close hook to hang cleanup on, so the
+  /// remaining kill paths are shell_cancel and timeout_seconds.
+  void _attachStopButton(_BackgroundShellJob job) {
+    final cancellation = ToolCallCancellation.current;
+    if (cancellation == null || !job.attachedCancellations.add(cancellation)) {
+      return;
+    }
+    unawaited(
+      cancellation.cancelled.then((_) async {
+        if (job.done) return;
+        try {
+          await job.runtime.cancel(job.runId);
+        } catch (_) {
+          // Best-effort: native may already be gone; the E-M08 watchdog
+          // still bounds the run at timeout + grace.
+        }
+      }),
+    );
+  }
+
+  _BackgroundShellJob? _lookupBackgroundJob(
+    WorkspaceToolContext ctx,
+    String runId,
+    String? conversationId,
+  ) {
+    final job = _backgroundJobs[runId];
+    if (job == null) return null;
+    if (job.conversationId != (conversationId ?? ctx.conversationId)) {
+      return null;
+    }
+    if (job.workspaceId != ctx.workspace.id) return null;
+    return job;
+  }
+
+  ClientToolResult _unknownRunResult(String tool, String runId) {
+    return _errorResult(
+      tool: tool,
+      error: 'unknown_run',
+      message:
+          'No background shell run with run_id $runId in this '
+          'conversation. It may have finished and been evicted, belong '
+          'to another conversation, or the app restarted since it '
+          'started (background runs are process-lifetime only).',
+      instruction:
+          'Do not assume the command completed; check its effects '
+          '(files/processes) or run it again.',
+    );
+  }
+
+  Future<Object?> _handleShellPoll(
+    WorkspaceToolContext ctx,
+    Map<String, dynamic> args, {
+    String? conversationId,
+  }) async {
+    const tool = 'shell_poll';
+    final runId = _stringArg(args, 'run_id');
+    if (runId.isEmpty) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'run_id is required',
+      );
+    }
+    final job = _lookupBackgroundJob(ctx, runId, conversationId);
+    if (job == null) return _unknownRunResult(tool, runId);
+    _attachStopButton(job);
+    final elapsedMs = DateTime.now().difference(job.startedAt).inMilliseconds;
+    if (!job.done) {
+      final run = job.registry.of(
+        job.toolCallId,
+        conversationId: job.conversationId,
+      );
+      final tail = run == null
+          ? ''
+          : utf16SafeCut(
+              run.tailLines.join('\n'),
+              _pollTailMaxChars,
+              keepTail: true,
+            );
+      final payload = <String, Object?>{
+        'ok': true,
+        'run_id': runId,
+        'status': 'running',
+        'still_running': true,
+        'command': job.command,
+        'cwd': job.cwd,
+        'elapsed_ms': elapsedMs,
+        'timeout_seconds': job.timeoutSeconds,
+        'total_output_bytes': run?.totalBytes ?? 0,
+        if (run?.lastOutputAt != null)
+          'last_output_age_ms': DateTime.now()
+              .difference(run!.lastOutputAt!)
+              .inMilliseconds,
+        'output_tail': tail,
+        'note':
+            'Still running. Poll again later; do not start the same '
+            'command again. shell_cancel stops it.',
+      };
+      // Mask with the start-time redactor; handle() re-redacts with the
+      // poll-time environment on top.
+      return job.redactor.redact(
+        ClientToolResult(
+          jsonEncode(payload),
+          metadata: WorkspaceToolMetadata(
+            tool: tool,
+            status: 'running',
+            command: job.command,
+            stdoutPreview: utf16SafeCut(tail, _previewLimit, keepTail: true),
+          ).toJson(),
+        ),
+      );
+    }
+    if (job.error != null) {
+      return _errorResult(
+        tool: tool,
+        error: 'shell_failed',
+        message: 'Background shell run failed: ${job.error}',
+        meta: WorkspaceToolMetadata(
+          tool: tool,
+          status: 'error',
+          code: 'shell_failed',
+          command: job.command,
+        ),
+      );
+    }
+    final result = job.result!;
+    Map<String, dynamic> payload;
+    try {
+      final decoded = jsonDecode(result.content);
+      payload = decoded is Map
+          ? Map<String, dynamic>.from(decoded)
+          : <String, dynamic>{'output': result.content};
+    } on FormatException {
+      payload = <String, dynamic>{'output': result.content};
+    }
+    payload['run_id'] = runId;
+    payload['still_running'] = false;
+    payload['elapsed_ms'] = elapsedMs;
+    payload.putIfAbsent('status', () => 'finished');
+    final meta = result.metadata == null
+        ? WorkspaceToolMetadata(tool: tool, status: 'ok', command: job.command)
+        : WorkspaceToolMetadata.fromJson(result.metadata!);
+    return ClientToolResult(
+      jsonEncode(payload),
+      metadata: WorkspaceToolMetadata(
+        tool: tool,
+        status: meta.status,
+        code: meta.code,
+        files: meta.files,
+        filesTruncated: meta.filesTruncated,
+        command: meta.command ?? job.command,
+        exitCode: meta.exitCode,
+        durationMs: meta.durationMs,
+        timedOut: meta.timedOut,
+        cancelled: meta.cancelled,
+        interrupted: meta.interrupted,
+        stdoutPreview: meta.stdoutPreview,
+        stderrPreview: meta.stderrPreview,
+        truncated: meta.truncated,
+      ).toJson(),
+    );
+  }
+
+  Future<Object?> _handleShellCancel(
+    WorkspaceToolContext ctx,
+    Map<String, dynamic> args, {
+    String? conversationId,
+  }) async {
+    const tool = 'shell_cancel';
+    final runId = _stringArg(args, 'run_id');
+    if (runId.isEmpty) {
+      return _errorResult(
+        tool: tool,
+        error: 'invalid_arguments',
+        message: 'run_id is required',
+      );
+    }
+    final job = _lookupBackgroundJob(ctx, runId, conversationId);
+    if (job == null) return _unknownRunResult(tool, runId);
+    _attachStopButton(job);
+    var cancelRequested = false;
+    if (!job.done) {
+      try {
+        await job.runtime.cancel(job.runId);
+        cancelRequested = true;
+      } catch (error) {
+        return _errorResult(
+          tool: tool,
+          error: 'shell_cancel_failed',
+          message: 'Cancelling background run $runId failed: $error',
+          instruction:
+              'The run is still bounded by its timeout; shell_poll to '
+              'check whether it exited anyway.',
+        );
+      }
+    }
+    return ClientToolResult(
+      jsonEncode(<String, Object?>{
+        'ok': true,
+        'run_id': runId,
+        'cancel_requested': cancelRequested,
+        'still_running': !job.done,
+        'command': job.command,
+        'note': job.done
+            ? 'Run had already finished; shell_poll returns its result.'
+            : 'Cancellation requested; shell_poll to confirm exit.',
+      }),
+      metadata: WorkspaceToolMetadata(
+        tool: tool,
+        status: job.done ? 'ok' : 'running',
+        command: job.command,
+      ).toJson(),
+    );
+  }
+
   Future<Object?> _handleViewImage(
     WorkspaceToolContext ctx,
     Map<String, dynamic> args,
@@ -1557,15 +2006,16 @@ class WorkspaceToolsService {
           path: resolved.modelPath,
         );
       }
-      final result = await HostFileTools(
-        ctx.paths,
-        denyOutsideZone: ctx.outsideZoneReadDenied,
-      ).readFile(
-        path,
-        offset: _intArg(args, 'offset'),
-        limit: _intArg(args, 'limit'),
-        cwd: ctx.cwd,
-      );
+      final result =
+          await HostFileTools(
+            ctx.paths,
+            denyOutsideZone: ctx.outsideZoneReadDenied,
+          ).readFile(
+            path,
+            offset: _intArg(args, 'offset'),
+            limit: _intArg(args, 'limit'),
+            cwd: ctx.cwd,
+          );
       final meta = WorkspaceToolMetadata(
         tool: tool,
         status: 'ok',
@@ -1905,16 +2355,17 @@ class WorkspaceToolsService {
       );
     }
     try {
-      final result = await HostFileTools(
-        ctx.paths,
-        denyOutsideZone: ctx.outsideZoneReadDenied,
-      ).grep(
-        pattern,
-        path: _optionalString(args, 'path'),
-        cwd: ctx.cwd,
-        ignoreCase: _boolArg(args, 'ignore_case'),
-        limit: _intArg(args, 'limit') ?? HostFileTools.defaultGrepLimit,
-      );
+      final result =
+          await HostFileTools(
+            ctx.paths,
+            denyOutsideZone: ctx.outsideZoneReadDenied,
+          ).grep(
+            pattern,
+            path: _optionalString(args, 'path'),
+            cwd: ctx.cwd,
+            ignoreCase: _boolArg(args, 'ignore_case'),
+            limit: _intArg(args, 'limit') ?? HostFileTools.defaultGrepLimit,
+          );
       final lines = [for (final match in result.matches) match.display];
       if (result.truncated) lines.add('... truncated');
       final meta = WorkspaceToolMetadata(
@@ -2012,7 +2463,8 @@ class WorkspaceToolsService {
       return _deniedResult(
         tool: toolName,
         error: 'approval_unavailable',
-        message: '$where has "Ask before running terminal commands" enabled, but the current caller (MCP)'
+        message:
+            '$where has "Ask before running terminal commands" enabled, but the current caller (MCP)'
             'has no approval channel, so no confirmation dialog can be shown. Turn off that switch in Settings → Workspace → $where and'
             'retry, or run this tool from the in-app chat instead.',
         path: path,
@@ -2383,4 +2835,38 @@ class WorkspaceToolsService {
       stderr: stderr.toString(),
     );
   }
+}
+
+/// One background shell run (E-M09 (أ)). See _handleShell for lifetime,
+/// stop-button, and changed_files semantics.
+class _BackgroundShellJob {
+  _BackgroundShellJob({
+    required this.runId,
+    required this.conversationId,
+    required this.workspaceId,
+    required this.toolCallId,
+    required this.command,
+    required this.cwd,
+    required this.timeoutSeconds,
+    required this.registry,
+    required this.runtime,
+    required this.redactor,
+  }) : startedAt = DateTime.now();
+
+  final String runId;
+  final String? conversationId;
+  final String workspaceId;
+  final String toolCallId;
+  final String command;
+  final String cwd;
+  final int timeoutSeconds;
+  final ToolRunRegistry registry;
+  final WorkspaceRuntime runtime;
+  final EnvironmentOutputRedactor redactor;
+  final DateTime startedAt;
+  final Set<ToolCallCancellation> attachedCancellations = {};
+
+  bool done = false;
+  ClientToolResult? result;
+  Object? error;
 }

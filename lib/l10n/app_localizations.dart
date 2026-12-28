@@ -20479,6 +20479,42 @@ abstract class AppLocalizations {
   /// **'Running'**
   String get workspaceToolRunning;
 
+  /// No description provided for @workspaceToolLastOutputAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'last output {duration} ago'**
+  String workspaceToolLastOutputAgo(String duration);
+
+  /// No description provided for @workspaceToolNoOutputYet.
+  ///
+  /// In en, this message translates to:
+  /// **'no output yet'**
+  String get workspaceToolNoOutputYet;
+
+  /// No description provided for @workspaceToolTitleShellPoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Check background command'**
+  String get workspaceToolTitleShellPoll;
+
+  /// No description provided for @workspaceToolTitleShellCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop background command'**
+  String get workspaceToolTitleShellCancel;
+
+  /// No description provided for @workspaceToolHelpShellPoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the status and latest output of a background command.'**
+  String get workspaceToolHelpShellPoll;
+
+  /// No description provided for @workspaceToolHelpShellCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop a background command.'**
+  String get workspaceToolHelpShellCancel;
+
   /// No description provided for @workspaceToolExitCode.
   ///
   /// In en, this message translates to:
@@ -27995,7 +28031,7 @@ abstract class AppLocalizations {
   /// No description provided for @mcpSensitiveToolsNote.
   ///
   /// In en, this message translates to:
-  /// **'Warning: "Allow device tools", "Allow calendar and reminders", and "Allow APK install" let any connected MCP client use the clipboard, location, screen time, and health summary, write calendar events and reminders, or install APKs on this device. They are off by default. Phone control is always forbidden over MCP and has no switch. Turn any of them on only for a specific need, then turn it off again.'**
+  /// **'Warning: \"Allow device tools\", \"Allow calendar and reminders\", and \"Allow APK install\" let any connected MCP client use the clipboard, location, screen time, and health summary, write calendar events and reminders, or install APKs on this device. They are off by default. Phone control is always forbidden over MCP and has no switch. Turn any of them on only for a specific need, then turn it off again.'**
   String get mcpSensitiveToolsNote;
 
   /// No description provided for @mcpWorkspaceLabel.

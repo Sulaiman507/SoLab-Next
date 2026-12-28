@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -8,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:solab/core/models/workspace.dart';
 import 'package:solab/core/models/environment_variable.dart';
 import 'package:solab/core/models/workspace_binding.dart';
+import 'package:solab/core/services/api/tool_call_cancellation.dart';
 import 'package:solab/core/services/workspace/file_link_resolver.dart';
 import 'package:solab/core/services/workspace/tool_run_registry.dart';
 import 'package:solab/core/services/workspace/workspace_paths.dart';
@@ -53,6 +55,62 @@ class _InterruptedWriter extends FakeWorkspaceRuntime {
     yield const CommandStarted();
     File(p.join(request.cwd, 'partial.txt')).writeAsStringSync('saved');
     if (throwError) throw StateError('stream interrupted');
+  }
+}
+
+/// E-M09 (أ): runtime whose runs stay open until the test drives them.
+class _ControllableRuntime extends FakeWorkspaceRuntime {
+  final Map<String, StreamController<CommandEvent>> controllers = {};
+  final List<String> cancelledRuns = [];
+
+  @override
+  Stream<CommandEvent> run(CommandRequest request) {
+    requests.add(request);
+    final controller = StreamController<CommandEvent>();
+    controllers[request.runId] = controller;
+    return controller.stream;
+  }
+
+  @override
+  Future<void> cancel(String runId) async {
+    cancelledRuns.add(runId);
+    final controller = controllers[runId];
+    if (controller != null && !controller.isClosed) {
+      controller.add(
+        const CommandExited(
+          exitCode: 137,
+          timedOut: false,
+          cancelled: true,
+          interrupted: false,
+          duration: Duration(milliseconds: 1),
+        ),
+      );
+      await controller.close();
+    }
+  }
+
+  void emit(String runId, CommandEvent event) => controllers[runId]?.add(event);
+
+  Future<void> finish(String runId, {int exitCode = 0}) async {
+    final controller = controllers[runId];
+    if (controller == null || controller.isClosed) return;
+    controller.add(
+      CommandExited(
+        exitCode: exitCode,
+        timedOut: false,
+        cancelled: false,
+        interrupted: false,
+        duration: const Duration(milliseconds: 1),
+      ),
+    );
+    await controller.close();
+  }
+
+  Future<void> waitStarted(int count) async {
+    for (var i = 0; i < 200 && requests.length < count; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(requests.length, greaterThanOrEqualTo(count));
   }
 }
 
@@ -286,43 +344,40 @@ void main() {
     },
   );
 
-  test(
-    'E-C1：落盘件包含长输出的中段（不是 head+tail 快照）',
-    () async {
-      // 20000 行编号输出 ≈ 200 KB：超过 32 KB 内联上限，也超过 128 KB
-      // 有界缓冲的 head+tail——回退路径会丢中段；tee 文件持有全量。
-      final lines = <String>[];
-      for (var i = 1; i <= 20000; i++) {
-        lines.add(i == 10000 ? 'E-C1-MIDDLE-MARKER' : 'line-$i');
-      }
-      final stdout = '${lines.join('\n')}\n';
-      final runtime = FakeWorkspaceRuntime();
-      runtime.enqueueNext([
-        CommandOutput(
-          OutputStreamKind.stdout,
-          Uint8List.fromList(utf8.encode(stdout)),
-        ),
-        const CommandExited(
-          exitCode: 0,
-          timedOut: false,
-          cancelled: false,
-          interrupted: false,
-          duration: Duration.zero,
-        ),
-      ]);
-      final tools = service(runtime: runtime);
-      final context = ctx();
-      final result = await tools.handle(context, 'shell', {
-        'command': 'produce-long-output',
-      }, toolCallId: 'e-c1-spill');
-      final outputPath = jsonOf(result)['output_file'] as String;
-      final written = await File(outputPath).readAsString();
-      expect(written, contains('line-1'));
-      expect(written, contains('E-C1-MIDDLE-MARKER'));
-      expect(written, contains('line-20000'));
-      expect(jsonOf(result)['output_file_truncated'], isFalse);
-    },
-  );
+  test('E-C1：落盘件包含长输出的中段（不是 head+tail 快照）', () async {
+    // 20000 行编号输出 ≈ 200 KB：超过 32 KB 内联上限，也超过 128 KB
+    // 有界缓冲的 head+tail——回退路径会丢中段；tee 文件持有全量。
+    final lines = <String>[];
+    for (var i = 1; i <= 20000; i++) {
+      lines.add(i == 10000 ? 'E-C1-MIDDLE-MARKER' : 'line-$i');
+    }
+    final stdout = '${lines.join('\n')}\n';
+    final runtime = FakeWorkspaceRuntime();
+    runtime.enqueueNext([
+      CommandOutput(
+        OutputStreamKind.stdout,
+        Uint8List.fromList(utf8.encode(stdout)),
+      ),
+      const CommandExited(
+        exitCode: 0,
+        timedOut: false,
+        cancelled: false,
+        interrupted: false,
+        duration: Duration.zero,
+      ),
+    ]);
+    final tools = service(runtime: runtime);
+    final context = ctx();
+    final result = await tools.handle(context, 'shell', {
+      'command': 'produce-long-output',
+    }, toolCallId: 'e-c1-spill');
+    final outputPath = jsonOf(result)['output_file'] as String;
+    final written = await File(outputPath).readAsString();
+    expect(written, contains('line-1'));
+    expect(written, contains('E-C1-MIDDLE-MARKER'));
+    expect(written, contains('line-20000'));
+    expect(jsonOf(result)['output_file_truncated'], isFalse);
+  });
 
   test('workspace prompt lists names without including values', () {
     final prompt = WorkspaceToolsService.buildPromptFragment(
@@ -590,7 +645,7 @@ void main() {
       var enabled = true;
       final tools = WorkspaceToolsService(isToolEnabled: (_, _) => enabled);
       final context = ctx();
-      expect(tools.buildToolDefinitions(context), hasLength(8));
+      expect(tools.buildToolDefinitions(context), hasLength(10));
       enabled = false;
       expect(
         jsonOf(
@@ -1569,6 +1624,211 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  group('background shell (E-M09)', () {
+    Future<Map<String, dynamic>> pollUntilDone(
+      WorkspaceToolsService tools,
+      String runId,
+    ) async {
+      for (var i = 0; i < 200; i++) {
+        final payload = jsonOf(
+          await tools.handle(ctx(), 'shell_poll', {
+            'run_id': runId,
+          }, toolCallId: 'poll-$i'),
+        );
+        if (payload['still_running'] == false) return payload;
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      fail('background run $runId never finished');
+    }
+
+    test(
+      'background returns run_id, poll sees progress then final result',
+      () async {
+        final runtime = _ControllableRuntime();
+        final tools = service(runtime: runtime);
+        final started = jsonOf(
+          await tools.handle(ctx(), 'shell', {
+            'command': 'make world',
+            'background': true,
+          }, toolCallId: 'bg-1'),
+        );
+        expect(started['still_running'], isTrue);
+        final runId = started['run_id'] as String;
+        expect(runId, isNotEmpty);
+        await runtime.waitStarted(1);
+        expect(runtime.requests.single.runId, runId);
+
+        runtime.emit(
+          runId,
+          CommandOutput(OutputStreamKind.stdout, utf8.encode('compiling\n')),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        final running = jsonOf(
+          await tools.handle(ctx(), 'shell_poll', {
+            'run_id': runId,
+          }, toolCallId: 'poll-running'),
+        );
+        expect(running['still_running'], isTrue);
+        expect(running['output_tail'], contains('compiling'));
+        expect(running['elapsed_ms'], isA<int>());
+
+        // changed_files diffs at completion: a file appearing during the
+        // run window is reported.
+        File(p.join(workspaceDir.path, 'bg-out.txt')).writeAsStringSync('x');
+        runtime.emit(
+          runId,
+          CommandOutput(OutputStreamKind.stdout, utf8.encode('done\n')),
+        );
+        await runtime.finish(runId);
+        final done = await pollUntilDone(tools, runId);
+        expect(done['exit_code'], 0);
+        expect(done['stdout'], contains('compiling'));
+        expect(done['stdout'], contains('done'));
+        final changed = (done['changed_files'] as List?)?.cast<String>();
+        expect(changed, isNotNull);
+        expect(changed!.any((path) => path.endsWith('bg-out.txt')), isTrue);
+      },
+    );
+
+    test(
+      'poll is scope-checked: other conversation gets unknown_run',
+      () async {
+        final runtime = _ControllableRuntime();
+        final tools = service(runtime: runtime);
+        final started = jsonOf(
+          await tools.handle(ctx(), 'shell', {
+            'command': 'sleep 9',
+            'background': true,
+          }, toolCallId: 'bg-scope'),
+        );
+        final runId = started['run_id'] as String;
+        await runtime.waitStarted(1);
+        final foreign = jsonOf(
+          await tools.handle(
+            ctx(),
+            'shell_poll',
+            {'run_id': runId},
+            toolCallId: 'poll-foreign',
+            conversationId: 'conv-2',
+          ),
+        );
+        expect(foreign['error'], 'unknown_run');
+        final foreignCancel = jsonOf(
+          await tools.handle(
+            ctx(),
+            'shell_cancel',
+            {'run_id': runId},
+            toolCallId: 'cancel-foreign',
+            conversationId: 'conv-2',
+          ),
+        );
+        expect(foreignCancel['error'], 'unknown_run');
+        expect(runtime.cancelledRuns, isEmpty);
+        final unknown = jsonOf(
+          await tools.handle(ctx(), 'shell_poll', {
+            'run_id': 'no-such-run',
+          }, toolCallId: 'poll-unknown'),
+        );
+        expect(unknown['error'], 'unknown_run');
+        await runtime.finish(runId);
+        await pollUntilDone(tools, runId);
+      },
+    );
+
+    test('shell_cancel kills the run and poll confirms cancelled', () async {
+      final runtime = _ControllableRuntime();
+      final tools = service(runtime: runtime);
+      final started = jsonOf(
+        await tools.handle(ctx(), 'shell', {
+          'command': 'sleep 99',
+          'background': true,
+        }, toolCallId: 'bg-cancel'),
+      );
+      final runId = started['run_id'] as String;
+      await runtime.waitStarted(1);
+      final cancelled = jsonOf(
+        await tools.handle(ctx(), 'shell_cancel', {
+          'run_id': runId,
+        }, toolCallId: 'cancel-1'),
+      );
+      expect(cancelled['cancel_requested'], isTrue);
+      expect(runtime.cancelledRuns, [runId]);
+      final done = await pollUntilDone(tools, runId);
+      expect(done['cancelled'], isTrue);
+    });
+
+    test('stop button in the starting generation kills the run', () async {
+      final runtime = _ControllableRuntime();
+      final tools = service(runtime: runtime);
+      final stop = Completer<void>();
+      var stopped = false;
+      final cancellation = ToolCallCancellation(
+        isCancelled: () => stopped,
+        cancelled: stop.future,
+      );
+      final started = jsonOf(
+        await cancellation.run(
+          () => tools.handle(ctx(), 'shell', {
+            'command': 'sleep 99',
+            'background': true,
+          }, toolCallId: 'bg-stop'),
+        ),
+      );
+      final runId = started['run_id'] as String;
+      await runtime.waitStarted(1);
+      stopped = true;
+      stop.complete();
+      final done = await pollUntilDone(tools, runId);
+      expect(runtime.cancelledRuns, [runId]);
+      expect(done['cancelled'], isTrue);
+    });
+
+    test('per-conversation background cap refuses the fifth run', () async {
+      final runtime = _ControllableRuntime();
+      final tools = service(runtime: runtime);
+      final runIds = <String>[];
+      for (var i = 0; i < 4; i++) {
+        final started = jsonOf(
+          await tools.handle(ctx(), 'shell', {
+            'command': 'sleep $i',
+            'background': true,
+          }, toolCallId: 'bg-cap-$i'),
+        );
+        runIds.add(started['run_id'] as String);
+      }
+      await runtime.waitStarted(4);
+      final refused = jsonOf(
+        await tools.handle(ctx(), 'shell', {
+          'command': 'sleep 5',
+          'background': true,
+        }, toolCallId: 'bg-cap-5'),
+      );
+      expect(refused['error'], 'background_limit');
+      for (final runId in runIds) {
+        await runtime.finish(runId);
+        await pollUntilDone(tools, runId);
+      }
+    });
+
+    test('definitions offer poll/cancel only alongside shell', () {
+      final tools = service(runtime: _ControllableRuntime());
+      List<String> names(WorkspaceToolContext context) => [
+        for (final definition in tools.buildToolDefinitions(context))
+          (definition['function'] as Map)['name'] as String,
+      ];
+      expect(
+        names(ctx()),
+        containsAll(['shell', 'shell_poll', 'shell_cancel']),
+      );
+      final noShell = names(ctx(disabledTools: {'shell'}));
+      expect(noShell, isNot(contains('shell_poll')));
+      expect(noShell, isNot(contains('shell_cancel')));
+      final noPoll = names(ctx(disabledTools: {'shell_poll'}));
+      expect(noPoll, contains('shell'));
+      expect(noPoll, isNot(contains('shell_poll')));
     });
   });
 }

@@ -10,12 +10,23 @@ import 'package:solab/core/services/workspace/workspace_runtime.dart';
 /// [before] / [after] wrap the exec lifetime (iOS background task). The stream
 /// closes after the matching `exit` event. If [WorkspaceChannel.exec] throws,
 /// the stream errors.
+///
+/// E-M08 watchdog: native enforces [CommandRequest.timeout] itself, but if
+/// the `exit` event is lost (engine/Activity destroyed, event sink stolen
+/// by a second engine) nothing would ever close this stream and the shell
+/// tool call would hang past every timeout. A Dart timer at
+/// `request.timeout + watchdogGrace` therefore synthesizes
+/// `CommandExited(timedOut: true)`, cancels native best-effort, and closes.
+/// The grace keeps a natural exit racing the native deadline authoritative:
+/// whichever of exit/watchdog fires first wins, the other is dropped by the
+/// finished flag, so exactly one exit is ever emitted.
 Stream<CommandEvent> runChannelCommand({
   required WorkspaceChannel channel,
   required CommandRequest request,
   required ExecArgs args,
   Future<void> Function()? before,
   Future<void> Function()? after,
+  Duration watchdogGrace = const Duration(seconds: 60),
 }) {
   final controller = StreamController<CommandEvent>();
   late final StreamSubscription<Map<String, Object?>> subscription;
@@ -24,9 +35,13 @@ Stream<CommandEvent> runChannelCommand({
   var closing = false;
   var execIssued = false;
   final startupDone = Completer<void>();
+  final stopwatch = Stopwatch()..start();
+  Timer? watchdog;
 
   Future<void> finish() async {
     finished = true;
+    watchdog?.cancel();
+    watchdog = null;
     if (closing) return;
     closing = true;
     await startupDone.future;
@@ -82,6 +97,26 @@ Stream<CommandEvent> runChannelCommand({
       unawaited(finish());
     },
   );
+
+  watchdog = Timer(request.timeout + watchdogGrace, () {
+    if (finished || controller.isClosed) return;
+    finished = true;
+    controller.add(
+      CommandExited(
+        exitCode: -1,
+        timedOut: true,
+        cancelled: false,
+        interrupted: false,
+        duration: stopwatch.elapsed,
+      ),
+    );
+    if (execIssued) {
+      // Best-effort: the platform side may already be gone (that is the
+      // failure this watchdog exists for), so a cancel error is noise.
+      unawaited(channel.cancel(request.runId).catchError((_) => false));
+    }
+    unawaited(finish());
+  });
 
   controller.onCancel = () async {
     if (!finished) {

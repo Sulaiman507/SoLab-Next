@@ -56,7 +56,10 @@ Widget _harness({
   return MultiProvider(
     providers: [
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
+        create: (_) => SettingsProvider(
+          createBusinessTestPreferences(),
+          secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
+        ),
       ),
       ChangeNotifierProvider(
         create: (_) =>
@@ -535,6 +538,49 @@ void main() {
     expect(find.textContaining('beta'), findsOneWidget);
   });
 
+  // E-M09 (ج): a running shell card shows elapsed + last-output age so a
+  // silent long command does not read as a hang.
+  testWidgets('running shell card shows elapsed and last output age', (
+    tester,
+  ) async {
+    final registry = ToolRunRegistry();
+    final run = registry.start(
+      'live-2',
+      'shell',
+      command: 'sleep 60',
+      conversationId: 'c1',
+    );
+    await tester.pumpWidget(
+      _harness(
+        registry: registry,
+        toolParts: [
+          const ToolUIPart(
+            id: 'live-2',
+            toolName: 'shell',
+            arguments: {'command': 'sleep 60'},
+            loading: true,
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    final elapsed = find.byKey(
+      const ValueKey<String>('workspace-shell-elapsed'),
+    );
+    expect(elapsed, findsOneWidget);
+    expect(find.textContaining('Running'), findsWidgets);
+    expect(find.textContaining('no output yet'), findsOneWidget);
+
+    run.appendStdout(utf8.encode('working\n'));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.textContaining('last output'), findsOneWidget);
+    expect(find.textContaining('working'), findsOneWidget);
+
+    run.complete(status: ToolRunStatus.succeeded, exitCode: 0);
+    await tester.pump(const Duration(seconds: 2));
+    expect(elapsed, findsNothing);
+  });
+
   testWidgets('pending workspace approval uses header buttons and allow-all', (
     tester,
   ) async {
@@ -713,7 +759,12 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
+            create: (_) => SettingsProvider(
+              createBusinessTestPreferences(),
+              secretsStore: ProviderSecretsStore(
+                backend: InMemorySecretsBackend(),
+              ),
+            ),
           ),
           ChangeNotifierProvider(create: (_) => ToolRunRegistry()),
           ChangeNotifierProvider(create: (_) => ToolApprovalService()),
@@ -824,7 +875,12 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
+            create: (_) => SettingsProvider(
+              createBusinessTestPreferences(),
+              secretsStore: ProviderSecretsStore(
+                backend: InMemorySecretsBackend(),
+              ),
+            ),
           ),
           ChangeNotifierProvider(create: (_) => ToolRunRegistry()),
           ChangeNotifierProvider(create: (_) => ToolApprovalService()),

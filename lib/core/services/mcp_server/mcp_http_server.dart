@@ -448,6 +448,9 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   /// 每次调用都弹确认（用户 2026-10-06 实测「别的工具一直弹授权」）。
   static final Set<String> _workspaceDestructiveNames = <String>{
     'shell',
+    // E-M09 (أ): cancelling kills a running command; shell_poll is
+    // read-only and falls into _workspaceReadOnlyNames by difference.
+    'shell_cancel',
     'write_file',
     'edit_file',
   };

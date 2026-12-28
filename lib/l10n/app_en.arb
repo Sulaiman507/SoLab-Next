@@ -5302,6 +5302,19 @@
   "skillsSearchClear": "Clear",
   "skillsSessionEmpty": "No enabled skills yet. Enable skills in the library first.",
   "workspaceToolRunning": "Running",
+  "workspaceToolLastOutputAgo": "last output {duration} ago",
+  "@workspaceToolLastOutputAgo": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "workspaceToolNoOutputYet": "no output yet",
+  "workspaceToolTitleShellPoll": "Check background command",
+  "workspaceToolTitleShellCancel": "Stop background command",
+  "workspaceToolHelpShellPoll": "Check the status and latest output of a background command.",
+  "workspaceToolHelpShellCancel": "Stop a background command.",
   "workspaceToolExitCode": "exit {code}",
   "@workspaceToolExitCode": {
     "placeholders": {

@@ -15,6 +15,7 @@ class ToolRun extends ChangeNotifier {
     this.command,
     String? runtimeRunId,
     DateTime? startedAt,
+
     /// 归一化文本的 tee 出口（长输出全量落盘用，见 ShellOutputBuffer.onText）。
     this.onStdoutText,
     this.onStderrText,
@@ -30,6 +31,11 @@ class ToolRun extends ChangeNotifier {
   ToolRunStatus status = ToolRunStatus.running;
   int? exitCode;
   int totalBytes = 0;
+
+  /// E-M09 (ج): when output last arrived, so the shell card can show
+  /// "last output Xs ago" and the user can tell progress from a hang.
+  /// Null until the first non-empty chunk.
+  DateTime? lastOutputAt;
 
   final void Function(String text)? onStdoutText;
   final void Function(String text)? onStderrText;
@@ -61,6 +67,7 @@ class ToolRun extends ChangeNotifier {
   bool get stderrTruncated => _stderr.truncated;
 
   void appendStdout(Uint8List bytes) {
+    if (bytes.isNotEmpty) lastOutputAt = DateTime.now();
     final emittedText = _stdout.add(bytes);
     totalBytes += bytes.length;
     if (emittedText) _updatePendingTail(stderr: false);
@@ -68,6 +75,7 @@ class ToolRun extends ChangeNotifier {
   }
 
   void appendStderr(Uint8List bytes) {
+    if (bytes.isNotEmpty) lastOutputAt = DateTime.now();
     final emittedText = _stderr.add(bytes);
     totalBytes += bytes.length;
     if (emittedText) _updatePendingTail(stderr: true);

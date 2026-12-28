@@ -262,4 +262,60 @@ void main() {
     expect(a, hasLength(1));
     expect(b, hasLength(1));
   });
+
+  // E-M08: a platform side that never replies must surface channel_timeout
+  // instead of hanging the caller.
+  test('invoke timeout surfaces channel_timeout', () async {
+    final timed = WorkspaceChannel(
+      methodChannel: methodChannel,
+      eventChannel: eventChannel,
+      invokeTimeouts: const {'cancel': Duration(milliseconds: 50)},
+    );
+    messenger.setMockMethodCallHandler(methodChannel, (call) {
+      return Future<Object?>.delayed(const Duration(seconds: 5));
+    });
+    await expectLater(
+      timed.cancel('run-a'),
+      throwsA(
+        isA<WorkspaceChannelException>().having(
+          (e) => e.code,
+          'code',
+          'channel_timeout',
+        ),
+      ),
+    );
+  });
+
+  // E-M08: probe timeout is not "missing plugin" — it must not be
+  // downgraded to unsupported, or a hung engine looks like no sandbox.
+  test('probe timeout rethrows instead of unsupported', () async {
+    final timed = WorkspaceChannel(
+      methodChannel: methodChannel,
+      eventChannel: eventChannel,
+      invokeTimeouts: const {'probe': Duration(milliseconds: 50)},
+    );
+    messenger.setMockMethodCallHandler(methodChannel, (call) {
+      return Future<Object?>.delayed(const Duration(seconds: 5));
+    });
+    await expectLater(
+      timed.probe(),
+      throwsA(
+        isA<WorkspaceChannelException>().having(
+          (e) => e.code,
+          'code',
+          'channel_timeout',
+        ),
+      ),
+    );
+  });
+
+  // E-M08: user-driven pickers carry no timeout in the default table.
+  test('pickDirectory has no default timeout', () async {
+    messenger.setMockMethodCallHandler(methodChannel, (call) async {
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      return <String, Object?>{'path': '/data/x', 'token': 't1'};
+    });
+    final picked = await channel.pickDirectory();
+    expect(picked?.path, '/data/x');
+  });
 }

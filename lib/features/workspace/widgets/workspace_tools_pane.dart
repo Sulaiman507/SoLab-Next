@@ -123,6 +123,8 @@ class _WorkspaceToolsPaneState extends State<WorkspaceToolsPane> {
 
   String _description(AppLocalizations l10n, String name) => switch (name) {
     'shell' => l10n.workspaceToolHelpShell,
+    'shell_poll' => l10n.workspaceToolHelpShellPoll,
+    'shell_cancel' => l10n.workspaceToolHelpShellCancel,
     'read_file' => l10n.workspaceToolHelpRead,
     'view_image' => l10n.workspaceToolHelpViewImage,
     'write_file' => l10n.workspaceToolHelpWrite,

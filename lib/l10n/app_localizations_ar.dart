@@ -11427,6 +11427,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get workspaceToolRunning => 'قيد التشغيل';
 
   @override
+  String workspaceToolLastOutputAgo(String duration) {
+    return 'آخر مخرجات قبل $duration';
+  }
+
+  @override
+  String get workspaceToolNoOutputYet => 'لا مخرجات بعد';
+
+  @override
+  String get workspaceToolTitleShellPoll => 'متابعة أمر خلفي';
+
+  @override
+  String get workspaceToolTitleShellCancel => 'إيقاف أمر خلفي';
+
+  @override
+  String get workspaceToolHelpShellPoll =>
+      'متابعة حالة أمر يعمل في الخلفية وآخر مخرجاته.';
+
+  @override
+  String get workspaceToolHelpShellCancel => 'إيقاف أمر يعمل في الخلفية.';
+
+  @override
   String workspaceToolExitCode(int code) {
     return 'رمز الخروج $code';
   }
@@ -15794,13 +15815,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mcpAllowApkInstall => 'السماح بتثبيت APK';
 
   @override
-  String get mcpSensitiveToolsNote => 'تحذير: مفاتيح «السماح بأدوات الجهاز» و«السماح بالتقويم والتذكيرات» و«السماح بتثبيت APK» تتيح لأي عميل MCP متصل استعمال الحافظة والموقع ووقت الشاشة وملخص الصحة، أو كتابة أحداث وتذكيرات، أو تثبيت APK على الجهاز. وهي مغلقة افتراضيًا. أما التحكم بالهاتف فممنوع دائمًا عبر MCP ولا مفتاح له. لا تفتح أيًا منها إلا لحاجة محددة، وأغلقه بعدها.';
+  String get mcpSensitiveToolsNote =>
+      'تحذير: مفاتيح «السماح بأدوات الجهاز» و«السماح بالتقويم والتذكيرات» و«السماح بتثبيت APK» تتيح لأي عميل MCP متصل استعمال الحافظة والموقع ووقت الشاشة وملخص الصحة، أو كتابة أحداث وتذكيرات، أو تثبيت APK على الجهاز. وهي مغلقة افتراضيًا. أما التحكم بالهاتف فممنوع دائمًا عبر MCP ولا مفتاح له. لا تفتح أيًا منها إلا لحاجة محددة، وأغلقه بعدها.';
 
   @override
   String get mcpWorkspaceLabel => 'مساحة عمل MCP';
 
   @override
-  String get mcpWorkspaceNote => 'تعمل أدوات MCP داخل مساحة العمل المختارة هنا. الافتراضي هو مساحة العمل الافتراضية، ولا يتغير شيء حتى تختار غيرها. إذا اخترت مساحة معزولة رُفضت مسارات الملفات وAPK خارجها وحُفظت ذكريات MCP باسمها. يسري التبديل على الاستدعاء التالي دون إعادة تشغيل. وإذا حُذفت المساحة المختارة عاد MCP إلى الافتراضية وظهر تنبيه هنا.';
+  String get mcpWorkspaceNote =>
+      'تعمل أدوات MCP داخل مساحة العمل المختارة هنا. الافتراضي هو مساحة العمل الافتراضية، ولا يتغير شيء حتى تختار غيرها. إذا اخترت مساحة معزولة رُفضت مسارات الملفات وAPK خارجها وحُفظت ذكريات MCP باسمها. يسري التبديل على الاستدعاء التالي دون إعادة تشغيل. وإذا حُذفت المساحة المختارة عاد MCP إلى الافتراضية وظهر تنبيه هنا.';
 
   @override
   String get mcpWorkspaceIsolatedCaption => 'معزولة: تُرفض المسارات خارجها';

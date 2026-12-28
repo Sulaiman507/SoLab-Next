@@ -4296,6 +4296,12 @@
   "skillsSearchClear": "清除",
   "skillsSessionEmpty": "還沒有已啟用的技能，請先在技能庫中啟用",
   "workspaceToolRunning": "執行中",
+  "workspaceToolLastOutputAgo": "最後輸出於 {duration} 前",
+  "workspaceToolNoOutputYet": "尚無輸出",
+  "workspaceToolTitleShellPoll": "查看背景命令",
+  "workspaceToolTitleShellCancel": "停止背景命令",
+  "workspaceToolHelpShellPoll": "查看背景命令的狀態與最新輸出。",
+  "workspaceToolHelpShellCancel": "停止背景命令。",
   "workspaceToolExitCode": "exit {code}",
   "@workspaceToolExitCode": {
     "placeholders": {

@@ -106,4 +106,57 @@ void main() {
       expect(released, isTrue);
     },
   );
+
+  // E-M08: the exit event never arrives (lost sink). The watchdog must
+  // synthesize a timed-out exit and cancel native instead of hanging.
+  test('watchdog ends stream when exit event is lost', () async {
+    final events = await runChannelCommand(
+      channel: harness.channel,
+      request: const CommandRequest(
+        runId: 'cancel-me',
+        command: 'sleep 99',
+        cwd: '/',
+        timeout: Duration(milliseconds: 100),
+      ),
+      args: args,
+      watchdogGrace: const Duration(milliseconds: 50),
+    ).toList().timeout(const Duration(seconds: 3));
+    final exited = events.whereType<CommandExited>().single;
+    expect(exited.timedOut, isTrue);
+    expect(exited.exitCode, -1);
+    expect(harness.methods, contains('exec'));
+    expect(harness.methods, contains('cancel'));
+  });
+
+  // E-M08 race: a natural exit before the deadline stays the only exit.
+  test('natural exit beats watchdog and is emitted once', () async {
+    harness.handler = (call) {
+      if (call.method == 'exec') {
+        harness.emit({
+          'type': 'exit',
+          'runId': args.runId,
+          'exitCode': 0,
+          'durationMs': 5,
+        });
+      }
+      return null;
+    };
+    final events = await runChannelCommand(
+      channel: harness.channel,
+      request: const CommandRequest(
+        runId: 'cancel-me',
+        command: 'true',
+        cwd: '/',
+        timeout: Duration(milliseconds: 100),
+      ),
+      args: args,
+      watchdogGrace: const Duration(milliseconds: 50),
+    ).toList().timeout(const Duration(seconds: 3));
+    // Outlive the watchdog deadline: no second exit, no cancel.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final exited = events.whereType<CommandExited>().single;
+    expect(exited.timedOut, isFalse);
+    expect(exited.exitCode, 0);
+    expect(harness.methods, isNot(contains('cancel')));
+  });
 }

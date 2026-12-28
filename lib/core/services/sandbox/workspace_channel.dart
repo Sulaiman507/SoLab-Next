@@ -18,6 +18,9 @@ class WorkspaceChannel {
     MethodChannel? methodChannel,
     EventChannel? eventChannel,
     BinaryMessenger? messenger,
+    // E-M08: test seam — overrides the per-method invoke timeouts below.
+    // A null value for a method means no timeout (user-driven calls).
+    Map<String, Duration?>? invokeTimeouts,
   }) : _methods =
            methodChannel ??
            MethodChannel(
@@ -31,10 +34,54 @@ class WorkspaceChannel {
              kWorkspaceEventChannel,
              const StandardMethodCodec(),
              messenger,
-           );
+           ) {
+    _invokeTimeouts = invokeTimeouts;
+  }
 
   final MethodChannel _methods;
   final EventChannel _events;
+  late final Map<String, Duration?>? _invokeTimeouts;
+
+  // E-M08: every invoke carries a timeout so a dead platform side (engine
+  // or Activity destroyed under a live Dart isolate — the open_filex
+  // pattern) cannot hang a caller forever. Classes:
+  // - short control calls (probe/cancel/pty/stdin): seconds;
+  // - exec: the reply is only a start acknowledgement (native returns
+  //   {started: true} after spawn), so 30 s bounds the ack, never the
+  //   command itself — command lifetime is request.timeout plus the
+  //   watchdog in runChannelCommand;
+  // - long native work (extract/patch/hash/inspect/install): generous
+  //   ceilings that only fire on a true hang, because giving up while
+  //   native work continues would split-brain the installer;
+  // - user-driven pickers: no timeout, the user may take minutes.
+  static const Map<String, Duration?> _defaultInvokeTimeouts = {
+    'probe': Duration(seconds: 15),
+    'exec': Duration(seconds: 30),
+    'stdinWrite': Duration(seconds: 10),
+    'cancel': Duration(seconds: 10),
+    'ptyOpen': Duration(seconds: 30),
+    'ptyWrite': Duration(seconds: 10),
+    'ptyResize': Duration(seconds: 10),
+    'ptyClose': Duration(seconds: 10),
+    'installRootfs': Duration(minutes: 30),
+    'resetRootfs': Duration(minutes: 30),
+    'boot': Duration(minutes: 30),
+    'beginBackgroundTask': Duration(seconds: 10),
+    'endBackgroundTask': Duration(seconds: 10),
+    'extractRootfs': Duration(hours: 2),
+    'inspectRootfs': Duration(minutes: 10),
+    'setEnvironmentBusy': Duration(seconds: 10),
+    'patchRootfs': Duration(minutes: 10),
+    'sha256File': Duration(minutes: 30),
+    'freeSpace': Duration(seconds: 10),
+    'keepScreenOn': Duration(seconds: 10),
+    'hasDirectoryStorageAccess': Duration(seconds: 10),
+    'setExternalMounts': Duration(seconds: 10),
+    'requestDirectoryStorageAccess': null,
+    'pickDirectory': null,
+    'resolveDirectory': Duration(seconds: 15),
+    'releaseDirectory': Duration(seconds: 15),
+  };
   Stream<Map<String, Object?>>? _eventStream;
 
   static bool get isSupportedPlatform =>
@@ -48,9 +95,10 @@ class WorkspaceChannel {
 
   Future<ProbeResult> probe() async {
     try {
-      final raw = await _methods.invokeMethod<Object?>('probe');
+      final raw = await _invoke('probe');
       return ProbeResult.fromMap(_asStringKeyedMap(raw, 'probe'));
-    } on MissingPluginException {
+    } on WorkspaceChannelException catch (error) {
+      if (error.code != 'missing_plugin') rethrow;
       return const ProbeResult(
         supported: false,
         abi: '',
@@ -267,8 +315,19 @@ class WorkspaceChannel {
   }
 
   Future<Object?> _invoke(String method, [Map<String, Object?>? args]) async {
+    final timeout = _invokeTimeouts != null
+        ? _invokeTimeouts[method]
+        : _defaultInvokeTimeouts[method];
     try {
-      return await _methods.invokeMethod<Object?>(method, args);
+      final future = _methods.invokeMethod<Object?>(method, args);
+      return timeout == null ? await future : await future.timeout(timeout);
+    } on TimeoutException {
+      throw WorkspaceChannelException(
+        code: 'channel_timeout',
+        message:
+            'workspace channel method $method did not reply within '
+            '${timeout!.inMilliseconds} ms',
+      );
     } on MissingPluginException catch (error) {
       throw WorkspaceChannelException(
         code: 'missing_plugin',

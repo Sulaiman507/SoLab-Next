@@ -10965,6 +10965,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceToolRunning => '运行中';
 
   @override
+  String workspaceToolLastOutputAgo(String duration) {
+    return '最后输出于 $duration 前';
+  }
+
+  @override
+  String get workspaceToolNoOutputYet => '尚无输出';
+
+  @override
+  String get workspaceToolTitleShellPoll => '查看后台命令';
+
+  @override
+  String get workspaceToolTitleShellCancel => '停止后台命令';
+
+  @override
+  String get workspaceToolHelpShellPoll => '查看后台命令的状态与最新输出。';
+
+  @override
+  String get workspaceToolHelpShellCancel => '停止后台命令。';
+
+  @override
   String workspaceToolExitCode(int code) {
     return 'exit $code';
   }
@@ -15043,11 +15063,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mcpOperatorConventions => '作业约定';
+
   @override
   String get mcpAllowOutsideRead => '允许读取工作区之外的文件';
 
   @override
-  String get mcpAllowOutsideReadNote => '警告：打开“允许读取工作区之外的文件”后，任何已连接的 MCP 客户端都能用读取工具读取工作区之外的任意文件，例如下载目录和共享存储。默认关闭：读取只限于工作区及其分区。仅在确有需要时打开，用完请关闭。';
+  String get mcpAllowOutsideReadNote =>
+      '警告：打开“允许读取工作区之外的文件”后，任何已连接的 MCP 客户端都能用读取工具读取工作区之外的任意文件，例如下载目录和共享存储。默认关闭：读取只限于工作区及其分区。仅在确有需要时打开，用完请关闭。';
 
   @override
   String get mcpAllowDeviceTools => '允许设备工具';
@@ -15059,13 +15081,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mcpAllowApkInstall => '允许安装 APK';
 
   @override
-  String get mcpSensitiveToolsNote => '警告：“允许设备工具”“允许日历和提醒”和“允许安装 APK”会让任何已连接的 MCP 客户端使用剪贴板、位置、屏幕使用时间和健康摘要，写入日历事件和提醒，或在此设备上安装 APK。默认关闭。手机控制始终禁止通过 MCP 使用，且没有开关。仅在确有需要时打开，用完请关闭。';
+  String get mcpSensitiveToolsNote =>
+      '警告：“允许设备工具”“允许日历和提醒”和“允许安装 APK”会让任何已连接的 MCP 客户端使用剪贴板、位置、屏幕使用时间和健康摘要，写入日历事件和提醒，或在此设备上安装 APK。默认关闭。手机控制始终禁止通过 MCP 使用，且没有开关。仅在确有需要时打开，用完请关闭。';
 
   @override
   String get mcpWorkspaceLabel => 'MCP 工作区';
 
   @override
-  String get mcpWorkspaceNote => 'MCP 工具在你在此选择的工作区内运行。默认使用默认工作区，在你选择其他工作区之前不会有任何变化。选择隔离工作区后，其外的文件/APK 路径会被拒绝，MCP 记忆也会按该工作区保存。切换在下一次调用时生效，无需重启。若所选工作区被删除，MCP 会回落到默认工作区，并在此显示警告。';
+  String get mcpWorkspaceNote =>
+      'MCP 工具在你在此选择的工作区内运行。默认使用默认工作区，在你选择其他工作区之前不会有任何变化。选择隔离工作区后，其外的文件/APK 路径会被拒绝，MCP 记忆也会按该工作区保存。切换在下一次调用时生效，无需重启。若所选工作区被删除，MCP 会回落到默认工作区，并在此显示警告。';
 
   @override
   String get mcpWorkspaceIsolatedCaption => '已隔离：其外路径会被拒绝';
@@ -26637,6 +26661,26 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get workspaceToolRunning => '运行中';
 
   @override
+  String workspaceToolLastOutputAgo(String duration) {
+    return '最后输出于 $duration 前';
+  }
+
+  @override
+  String get workspaceToolNoOutputYet => '尚无输出';
+
+  @override
+  String get workspaceToolTitleShellPoll => '查看后台命令';
+
+  @override
+  String get workspaceToolTitleShellCancel => '停止后台命令';
+
+  @override
+  String get workspaceToolHelpShellPoll => '查看后台命令的状态与最新输出。';
+
+  @override
+  String get workspaceToolHelpShellCancel => '停止后台命令。';
+
+  @override
   String workspaceToolExitCode(int code) {
     return 'exit $code';
   }
@@ -30715,11 +30759,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mcpOperatorConventions => '作业约定';
+
   @override
   String get mcpAllowOutsideRead => '允许读取工作区之外的文件';
 
   @override
-  String get mcpAllowOutsideReadNote => '警告：打开“允许读取工作区之外的文件”后，任何已连接的 MCP 客户端都能用读取工具读取工作区之外的任意文件，例如下载目录和共享存储。默认关闭：读取只限于工作区及其分区。仅在确有需要时打开，用完请关闭。';
+  String get mcpAllowOutsideReadNote =>
+      '警告：打开“允许读取工作区之外的文件”后，任何已连接的 MCP 客户端都能用读取工具读取工作区之外的任意文件，例如下载目录和共享存储。默认关闭：读取只限于工作区及其分区。仅在确有需要时打开，用完请关闭。';
 
   @override
   String get mcpAllowDeviceTools => '允许设备工具';
@@ -30731,13 +30777,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get mcpAllowApkInstall => '允许安装 APK';
 
   @override
-  String get mcpSensitiveToolsNote => '警告：“允许设备工具”“允许日历和提醒”和“允许安装 APK”会让任何已连接的 MCP 客户端使用剪贴板、位置、屏幕使用时间和健康摘要，写入日历事件和提醒，或在此设备上安装 APK。默认关闭。手机控制始终禁止通过 MCP 使用，且没有开关。仅在确有需要时打开，用完请关闭。';
+  String get mcpSensitiveToolsNote =>
+      '警告：“允许设备工具”“允许日历和提醒”和“允许安装 APK”会让任何已连接的 MCP 客户端使用剪贴板、位置、屏幕使用时间和健康摘要，写入日历事件和提醒，或在此设备上安装 APK。默认关闭。手机控制始终禁止通过 MCP 使用，且没有开关。仅在确有需要时打开，用完请关闭。';
 
   @override
   String get mcpWorkspaceLabel => 'MCP 工作区';
 
   @override
-  String get mcpWorkspaceNote => 'MCP 工具在你在此选择的工作区内运行。默认使用默认工作区，在你选择其他工作区之前不会有任何变化。选择隔离工作区后，其外的文件/APK 路径会被拒绝，MCP 记忆也会按该工作区保存。切换在下一次调用时生效，无需重启。若所选工作区被删除，MCP 会回落到默认工作区，并在此显示警告。';
+  String get mcpWorkspaceNote =>
+      'MCP 工具在你在此选择的工作区内运行。默认使用默认工作区，在你选择其他工作区之前不会有任何变化。选择隔离工作区后，其外的文件/APK 路径会被拒绝，MCP 记忆也会按该工作区保存。切换在下一次调用时生效，无需重启。若所选工作区被删除，MCP 会回落到默认工作区，并在此显示警告。';
 
   @override
   String get mcpWorkspaceIsolatedCaption => '已隔离：其外路径会被拒绝';
@@ -42385,6 +42433,26 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get workspaceToolRunning => '執行中';
 
   @override
+  String workspaceToolLastOutputAgo(String duration) {
+    return '最後輸出於 $duration 前';
+  }
+
+  @override
+  String get workspaceToolNoOutputYet => '尚無輸出';
+
+  @override
+  String get workspaceToolTitleShellPoll => '查看背景命令';
+
+  @override
+  String get workspaceToolTitleShellCancel => '停止背景命令';
+
+  @override
+  String get workspaceToolHelpShellPoll => '查看背景命令的狀態與最新輸出。';
+
+  @override
+  String get workspaceToolHelpShellCancel => '停止背景命令。';
+
+  @override
   String workspaceToolExitCode(int code) {
     return 'exit $code';
   }
@@ -46466,11 +46534,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get mcpOperatorConventions => '作業約定';
+
   @override
   String get mcpAllowOutsideRead => '允許讀取工作區之外的檔案';
 
   @override
-  String get mcpAllowOutsideReadNote => '警告：開啟「允許讀取工作區之外的檔案」後，任何已連接的 MCP 用戶端都能用讀取工具讀取工作區之外的任意檔案，例如下載目錄和共享儲存。預設關閉：讀取只限於工作區及其分區。僅在確有需要時開啟，用完請關閉。';
+  String get mcpAllowOutsideReadNote =>
+      '警告：開啟「允許讀取工作區之外的檔案」後，任何已連接的 MCP 用戶端都能用讀取工具讀取工作區之外的任意檔案，例如下載目錄和共享儲存。預設關閉：讀取只限於工作區及其分區。僅在確有需要時開啟，用完請關閉。';
 
   @override
   String get mcpAllowDeviceTools => '允許裝置工具';
@@ -46482,13 +46552,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get mcpAllowApkInstall => '允許安裝 APK';
 
   @override
-  String get mcpSensitiveToolsNote => '警告：「允許裝置工具」「允許行事曆和提醒」和「允許安裝 APK」會讓任何已連接的 MCP 用戶端使用剪貼簿、位置、螢幕使用時間和健康摘要，寫入行事曆事件和提醒，或在此裝置上安裝 APK。預設關閉。手機控制始終禁止透過 MCP 使用，且沒有開關。僅在確有需要時開啟，用完請關閉。';
+  String get mcpSensitiveToolsNote =>
+      '警告：「允許裝置工具」「允許行事曆和提醒」和「允許安裝 APK」會讓任何已連接的 MCP 用戶端使用剪貼簿、位置、螢幕使用時間和健康摘要，寫入行事曆事件和提醒，或在此裝置上安裝 APK。預設關閉。手機控制始終禁止透過 MCP 使用，且沒有開關。僅在確有需要時開啟，用完請關閉。';
 
   @override
   String get mcpWorkspaceLabel => 'MCP 工作區';
 
   @override
-  String get mcpWorkspaceNote => 'MCP 工具在你在此選擇的工作區內執行。預設使用預設工作區，在你選擇其他工作區之前不會有任何變化。選擇隔離工作區後，其外的檔案/APK 路徑會被拒絕，MCP 記憶也會按該工作區儲存。切換在下一次呼叫時生效，無需重新啟動。若所選工作區被刪除，MCP 會回落到預設工作區，並在此顯示警告。';
+  String get mcpWorkspaceNote =>
+      'MCP 工具在你在此選擇的工作區內執行。預設使用預設工作區，在你選擇其他工作區之前不會有任何變化。選擇隔離工作區後，其外的檔案/APK 路徑會被拒絕，MCP 記憶也會按該工作區儲存。切換在下一次呼叫時生效，無需重新啟動。若所選工作區被刪除，MCP 會回落到預設工作區，並在此顯示警告。';
 
   @override
   String get mcpWorkspaceIsolatedCaption => '已隔離：其外路徑會被拒絕';

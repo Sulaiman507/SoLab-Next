@@ -149,6 +149,8 @@ bool workspaceReadWasImage({
 String workspaceToolTitle(AppLocalizations l10n, String toolName) {
   return switch (toolName) {
     'shell' => l10n.workspaceToolTitleShell,
+    'shell_poll' => l10n.workspaceToolTitleShellPoll,
+    'shell_cancel' => l10n.workspaceToolTitleShellCancel,
     'read_file' => l10n.workspaceToolTitleReadFile,
     'view_image' => l10n.workspaceToolTitleViewImage,
     'write_file' => l10n.workspaceToolTitleWriteFile,
@@ -163,6 +165,8 @@ String workspaceToolTitle(AppLocalizations l10n, String toolName) {
 IconData workspaceToolIcon(String toolName) {
   return switch (toolName) {
     'shell' => Lucide.Terminal,
+    'shell_poll' => Lucide.Terminal,
+    'shell_cancel' => Lucide.Terminal,
     'read_file' => Lucide.FileText,
     'view_image' => Lucide.Image,
     'write_file' => Lucide.FilePlus,
@@ -660,6 +664,8 @@ class _WorkspaceToolSummary extends StatelessWidget {
     final Widget child;
     switch (part.toolName) {
       case 'shell':
+      case 'shell_poll':
+      case 'shell_cancel':
         final command = workspaceCommandOf(part, meta: meta, run: run);
         if (command.isEmpty) return const SizedBox.shrink();
         child = Text(
@@ -875,10 +881,7 @@ class WorkspaceToolStatusText extends StatelessWidget {
       l10n,
       workspaceDurationMs(meta, liveRun),
     );
-    final pieces = <String>[
-      ?label,
-      if (duration.isNotEmpty) duration,
-    ];
+    final pieces = <String>[?label, if (duration.isNotEmpty) duration];
     if (pieces.isEmpty) return const SizedBox.shrink();
     return Text(
       key: key,
@@ -1137,7 +1140,13 @@ Future<void> allowAllWorkspaceToolsInChat(
   approval.approve(request.toolCallId, conversationId: request.conversationId);
 }
 
-class _ShellTail extends StatelessWidget {
+/// E-M09 (ج): while a shell command runs, the card shows elapsed time and
+/// how long ago output last arrived next to the output tail, so a long
+/// silent command reads as "working, quiet for 2m" instead of a hang.
+/// This is UI-only: no partial result reaches the model mid-call (the
+/// tool-call contract returns once); the model-side path is
+/// shell(background: true) + shell_poll.
+class _ShellTail extends StatefulWidget {
   const _ShellTail({required this.part, required this.meta, required this.run});
 
   final WorkspaceToolPart part;
@@ -1145,21 +1154,98 @@ class _ShellTail extends StatelessWidget {
   final ToolRun? run;
 
   @override
+  State<_ShellTail> createState() => _ShellTailState();
+}
+
+class _ShellTailState extends State<_ShellTail> {
+  Timer? _ticker;
+
+  bool get _running => widget.run?.status == ToolRunStatus.running;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(_ShellTail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    if (_running && _ticker == null) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        if (!_running) {
+          _ticker?.cancel();
+          _ticker = null;
+        }
+        setState(() {});
+      });
+    } else if (!_running) {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final lines = workspaceOutputTailLines(part: part, meta: meta, run: run);
-    if (lines.isEmpty) return const SizedBox.shrink();
+    final lines = workspaceOutputTailLines(
+      part: widget.part,
+      meta: widget.meta,
+      run: widget.run,
+    );
+    final run = widget.run;
+    if (lines.isEmpty && !_running) return const SizedBox.shrink();
     final last = lines.length <= 4 ? lines : lines.sublist(lines.length - 4);
     final fg = chatSurfaceForegroundPalette(context);
-    return Text(
-      last.join('\n'),
-      maxLines: 4,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 12,
-        height: 1.4,
-        fontFamily: workspaceCodeFontFamily(context),
-        color: fg.body,
-      ),
+    final tail = last.isEmpty
+        ? null
+        : Text(
+            last.join('\n'),
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              fontFamily: workspaceCodeFontFamily(context),
+              color: fg.body,
+            ),
+          );
+    if (!_running || run == null) return tail ?? const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    final elapsed = formatWorkspaceDuration(
+      l10n,
+      now.difference(run.startedAt).inMilliseconds,
+    );
+    final lastOutputAt = run.lastOutputAt;
+    final activity = lastOutputAt == null
+        ? l10n.workspaceToolNoOutputYet
+        : l10n.workspaceToolLastOutputAgo(
+            formatWorkspaceDuration(
+              l10n,
+              now.difference(lastOutputAt).inMilliseconds,
+            ),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          key: const ValueKey<String>('workspace-shell-elapsed'),
+          '${l10n.workspaceToolRunning} · $elapsed · $activity',
+          style: TextStyle(fontSize: 12, color: fg.muted),
+        ),
+        if (tail != null) ...[const SizedBox(height: 4), tail],
+      ],
     );
   }
 }
