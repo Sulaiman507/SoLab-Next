@@ -16,9 +16,9 @@ const String kWorkspaceEventChannel = 'app.workspace/events';
 ///
 /// E-m21 contract split: [installRootfs], [resetRootfs], [boot],
 /// [beginBackgroundTask] and [endBackgroundTask] are iOS-only (the
-/// Android plugin does not implement them; Android installs via
-/// extractRootfs/patchRootfs). Calling them on Android throws
-/// [UnsupportedError] here instead of a runtime notImplemented.
+/// Android plugin does not implement them and answers notImplemented;
+/// Android installs via extractRootfs/patchRootfs). Their only
+/// callers are the iOS manager/runtime, wired only on iOS.
 class WorkspaceChannel {
   WorkspaceChannel({
     MethodChannel? methodChannel,
@@ -180,38 +180,25 @@ class WorkspaceChannel {
   }
 
   Future<WorkspaceOkResult> installRootfs() async {
-    _requireIos('installRootfs');
     final raw = await _invoke('installRootfs');
     return WorkspaceOkResult.fromMap(_asStringKeyedMap(raw, 'installRootfs'));
   }
 
   Future<WorkspaceOkResult> resetRootfs() async {
-    _requireIos('resetRootfs');
     final raw = await _invoke('resetRootfs');
     return WorkspaceOkResult.fromMap(_asStringKeyedMap(raw, 'resetRootfs'));
   }
 
   Future<void> boot() async {
-    _requireIos('boot');
     await _invoke('boot');
   }
 
   Future<void> beginBackgroundTask() async {
-    _requireIos('beginBackgroundTask');
     await _invoke('beginBackgroundTask');
   }
 
   Future<void> endBackgroundTask() async {
-    _requireIos('endBackgroundTask');
     await _invoke('endBackgroundTask');
-  }
-
-  static void _requireIos(String method) {
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      throw UnsupportedError(
-        '$method is iOS-only; Android uses extractRootfs/patchRootfs',
-      );
-    }
   }
 
   Future<void> extractRootfs({
