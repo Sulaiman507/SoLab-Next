@@ -21,13 +21,44 @@ import '../support/schema_golden_helpers.dart';
 /// 不加环境变量时本文件**只打印当前哈希、不写盘**（默认跳过），所以它不会在
 /// 常规 `flutter test` 里偷偷改快照。它会打印新旧值供 diff 核对，然后请把这次
 /// 变更的理由写进台账（照 §14.16.3/§14.19 的先例）。
+/// MN-4: resolve the package root by walking up from the CWD (and the
+/// script location) to the directory holding pubspec.yaml + test/, so
+/// running from a subdirectory writes the real goldens instead of
+/// silently doing nothing relative to the wrong directory. Fails loudly
+/// when no package root is found.
+String findPackageRoot([String? start]) {
+  final starts = start != null
+      ? <String>[start]
+      : <String>[
+          Directory.current.path,
+          File(Platform.script.toFilePath()).parent.path,
+        ];
+  for (final s in starts) {
+    var dir = Directory(s).absolute;
+    while (true) {
+      if (File('${dir.path}/pubspec.yaml').existsSync() &&
+          Directory('${dir.path}/test').existsSync()) {
+        return dir.path;
+      }
+      final parent = dir.parent;
+      if (parent.path == dir.path) break;
+      dir = parent;
+    }
+  }
+  throw StateError(
+    'regen_schema_goldens: could not find package root (pubspec.yaml + test/) '
+    'from CWD ${Directory.current.path}; run from inside the repo.',
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const agentGolden =
-      'test/features/home/services/__goldens/tool_schemas.sha256';
-  const mcpGolden =
-      'test/core/services/mcp_server/__goldens/mcp_tool_schemas.sha256';
+  final root = findPackageRoot();
+  final agentGolden =
+      '$root/test/features/home/services/__goldens/tool_schemas.sha256';
+  final mcpGolden =
+      '$root/test/core/services/mcp_server/__goldens/mcp_tool_schemas.sha256';
   final write = Platform.environment['REGEN_SCHEMA_GOLDENS'] == '1';
 
   void report(String label, String path, String hash) {

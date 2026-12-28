@@ -76,6 +76,11 @@ class ProjectScope {
   /// 进程级兜底——兜底会跨轮残留，把隔离口径错带到别的会话/管理页。
   static bool get currentIsolated => _binding?.isolated ?? false;
 
+  /// Whether a zone binding is present at all. Outside a binding,
+  /// [currentId] is the process-level last-generation fallback and must
+  /// not be trusted for isolation decisions (A7).
+  static bool get hasBinding => _binding != null;
+
   /// 清空进程级活动项目（切到无工作区的会话时调用）。
   static void clearActive() => activeId = null;
 

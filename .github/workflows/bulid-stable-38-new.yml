@@ -91,13 +91,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 📝 获取版本号
         id: version
         run: |
@@ -168,13 +161,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 📝 获取版本号
         id: version
         run: |
@@ -218,13 +204,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 📝 获取版本号
         run: |
           VERSION=$(grep 'version:' pubspec.yaml | sed 's/version: //' | tr -d ' ')
@@ -280,13 +259,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 🔧 获取依赖
         run: flutter pub get
 
@@ -438,13 +410,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: 📝 Inject fallback
-        shell: bash
-        run: |
-          mkdir -p lib/secrets
-          cat > lib/secrets/fallback.dart <<'EOF'
-          const String siliconflowFallbackKey = '${{ secrets.SILICONFLOW_KEY }}';
-          EOF
       - name: 📝 获取版本号
         run: |
           RAW_VERSION=$(grep 'version:' pubspec.yaml | sed 's/version: //' | tr -d ' ')

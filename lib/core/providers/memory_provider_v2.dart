@@ -41,9 +41,8 @@ class MemoryProviderV2 extends ChangeNotifier {
   /// (UI pages resolve it from the current conversation's binding) must
   /// pass [projectId]/[isolated] explicitly — outside a tool-call zone the
   /// process-level fallback is stale and the isolated flag is never set.
-  /// When omitted, [MemoryEntry.visibleInProject] falls back to the
-  /// process-level current project, matching the scoped read path
-  /// (queryVisibleMemories). APK-type entries stay visible across
+  /// When omitted in an isolated workspace, visibility fails closed
+  /// (A7): the stale process-level project is never trusted. APK-type entries stay visible across
   /// non-isolated workspaces by design; only project-tagged general
   /// memories are hidden across projects, and any type is hidden while an
   /// isolated workspace is active.
@@ -184,6 +183,7 @@ class MemoryProviderV2 extends ChangeNotifier {
     required String content,
     required MemorySource source,
     List<String> relatedIds = const [],
+
     /// 显式项目（工作区）标记：null = 按当前环境态项目打标（旧行为）。
     /// UI 手动新建时传用户正在看的工作区，避免写到「上一次生成」的工作区。
     String? projectId,

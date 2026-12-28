@@ -20,6 +20,7 @@ import '../../../utils/sandbox_path_resolver.dart';
 import '../../providers/settings_provider.dart'
     show ProviderConfig, ProviderKind;
 import '../chat/chat_service.dart';
+import '../secrets/provider_secrets_store.dart';
 import 'backup_cancel_token.dart';
 import 'backup_isolate_runner.dart';
 import 'backup_task_progress.dart';
@@ -110,10 +111,13 @@ class ChatboxImporter {
       );
       archive = prepared.archive;
       final assistantConvRes = prepared.plan;
-      final importedProviders = assistantConvRes.providers;
-      if (cancelToken?.isCancelled == true) {
+            if (cancelToken?.isCancelled == true) {
         throw const BackupCancelledException();
       }
+      // F12: imported live keys go to secure storage now (after the
+      // cancel check); only scrubbed configs reach SQLite.
+      final importedProviders = await ProviderSecretsStore()
+          .stashImportedProviders(assistantConvRes.providers);
       cancelToken?.setCancellable(false);
       onProgress?.call(
         const BackupProgress(

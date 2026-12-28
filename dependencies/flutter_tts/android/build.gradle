@@ -1,4 +1,6 @@
-// Vendored flutter_tts — patched for AGP 9 (2026-11-26): the upstream
+// Vendored flutter_tts 4.2.5 (MN-6 re-vendor 2026-12-28: upstream namespace
+// com.eyedeadevelopment + iOS playbackAndRecord category; Android Kotlin
+// code unchanged apart from the package rename) — patched for AGP 9: the upstream
 // build.gradle pinned AGP 8.11.1 and applied kotlin-android unconditionally,
 // both rejected by AGP 9. This module now uses the root project's AGP 9.3.1
 // + built-in Kotlin (no own buildscript), applies the Kotlin plugin only on
@@ -7,7 +9,7 @@
 def args = ["-Xlint:deprecation"]
 def kotlin_version = '2.2.20'
 
-group 'com.tundralabs.fluttertts'
+group 'com.eyedeadevelopment.fluttertts'
 version '1.0-SNAPSHOT'
 
 rootProject.allprojects {
@@ -32,7 +34,7 @@ if (agpMajor < 9) {
 android {
     compileSdk 34
     if (project.android.hasProperty("namespace")) {
-        namespace 'com.tundralabs.fluttertts'
+        namespace 'com.eyedeadevelopment.fluttertts'
     }
 
     defaultConfig {

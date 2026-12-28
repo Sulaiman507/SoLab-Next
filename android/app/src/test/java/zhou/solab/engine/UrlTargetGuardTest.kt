@@ -138,6 +138,49 @@ class UrlTargetGuardTest {
     }
 
     @Test
+    fun `blocks teredo and local-use nat64 embedding private ipv4`() {
+        // F14 Teredo 2001:0000:<server>:<flags/port>:<client XOR 0xffffffff>
+        // client 127.0.0.1 -> 128.255.255.254; client 192.168.0.1 -> 63.87.255.254
+        assertFalse(
+            UrlTargetGuard.isPublicAddress(
+                InetAddress.getByAddress(
+                    bytes(0x20, 0x01, 0, 0, 8, 8, 8, 8, 0, 0, 0, 0, 128, 255, 255, 254),
+                ),
+            ),
+        )
+        assertFalse(
+            UrlTargetGuard.isPublicAddress(
+                InetAddress.getByAddress(
+                    bytes(0x20, 0x01, 0, 0, 8, 8, 8, 8, 0, 0, 0, 0, 63, 87, 255, 254),
+                ),
+            ),
+        )
+        // client 8.8.4.4 -> 247.247.251.251 stays public
+        assertTrue(
+            UrlTargetGuard.isPublicAddress(
+                InetAddress.getByAddress(
+                    bytes(0x20, 0x01, 0, 0, 8, 8, 8, 8, 0, 0, 0, 0, 247, 247, 251, 251),
+                ),
+            ),
+        )
+        // F14 local-use NAT64 64:ff9b:1::/48 embedding 10.0.0.5 / 8.8.8.8
+        assertFalse(
+            UrlTargetGuard.isPublicAddress(
+                InetAddress.getByAddress(
+                    bytes(0, 0x64, 0xff, 0x9b, 0, 1, 0, 0, 0, 0, 0, 0, 10, 0, 0, 5),
+                ),
+            ),
+        )
+        assertTrue(
+            UrlTargetGuard.isPublicAddress(
+                InetAddress.getByAddress(
+                    bytes(0, 0x64, 0xff, 0x9b, 0, 1, 0, 0, 0, 0, 0, 0, 8, 8, 8, 8),
+                ),
+            ),
+        )
+    }
+
+    @Test
     fun `message names the offending host for diagnostics`() {
         val reason = UrlTargetGuard.rejectReason("127.0.0.1")
         assertNotNull(reason)

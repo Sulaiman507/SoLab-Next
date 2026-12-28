@@ -372,10 +372,18 @@ void main() {
       expect(parsed, isNotNull);
       final resolved = await resolver.resolveToHostFile(
         parsed!,
-        conversationId: 'other-conv',
+        conversationId: conversationId,
         binding: const WorkspaceBinding(),
       );
       expect(p.equals(resolved?.path ?? '', output.path), isTrue);
+      // A8: the same link naming conv-42 must not resolve from another
+      // conversation (model-emitted/pasted cross-conversation link).
+      final cross = await resolver.resolveToHostFile(
+        parsed,
+        conversationId: 'other-conv',
+        binding: const WorkspaceBinding(),
+      );
+      expect(cross, isNull);
     });
 
     test(
@@ -493,10 +501,10 @@ void main() {
           await mounts.update(parsed.mountId!, name: 'Renamed', readOnly: true);
           expect(
             (await mountResolver.resolveToHostFile(
-              parsed,
-              conversationId: 'conv-1',
-              binding: binding(),
-            ))?.path ??
+                  parsed,
+                  conversationId: 'conv-1',
+                  binding: binding(),
+                ))?.path ??
                 '',
             p.canonicalize(file.path),
           );

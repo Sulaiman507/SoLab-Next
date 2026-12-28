@@ -264,6 +264,12 @@ class FileLinkResolver {
   }) async {
     if (link.kind == KelivoLinkKind.terminal) return null;
     if (!_isSafeRelativePath(link.relativePath)) return null;
+    // A8 ownership: a link naming a conversation id may only resolve
+    // inside that same conversation. A model-emitted or pasted link
+    // naming another conversation must not reach its attachments/outputs.
+    if (link.conversationId != null && link.conversationId != conversationId) {
+      return null;
+    }
     final sessionId = link.conversationId ?? conversationId;
     late final String root;
     switch (link.kind) {

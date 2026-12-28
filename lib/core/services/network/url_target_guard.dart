@@ -200,6 +200,30 @@ class UrlTargetGuard {
         bytes.sublist(4, 12).every((b) => b == 0)) {
       return isPublicIpv4(bytes.sublist(12, 16)); // 64:ff9b::/96 NAT64
     }
+    // F14: local-use NAT64 64:ff9b:1::/48 embeds the IPv4 in the last
+    // 32 bits, same as the well-known prefix above.
+    if (bytes[0] == 0x00 &&
+        bytes[1] == 0x64 &&
+        bytes[2] == 0xff &&
+        bytes[3] == 0x9b &&
+        bytes[4] == 0x00 &&
+        bytes[5] == 0x01) {
+      return isPublicIpv4(bytes.sublist(12, 16));
+    }
+    // F14: Teredo 2001::/32 embeds the client IPv4 XOR-obfuscated in the
+    // last 32 bits. Unwrap and judge the embedded address; a Teredo
+    // address whose embedded client is private/loopback is not public.
+    if (bytes[0] == 0x20 &&
+        bytes[1] == 0x01 &&
+        bytes[2] == 0x00 &&
+        bytes[3] == 0x00) {
+      return isPublicIpv4([
+        bytes[12] ^ 0xff,
+        bytes[13] ^ 0xff,
+        bytes[14] ^ 0xff,
+        bytes[15] ^ 0xff,
+      ]);
+    }
     return true;
   }
 

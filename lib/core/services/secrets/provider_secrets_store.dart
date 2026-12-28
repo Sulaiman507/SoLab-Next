@@ -333,6 +333,64 @@ final class ProviderSecretsStore {
     return false;
   }
 
+  /// F12: extract every secret from one imported provider config and
+  /// return (scrubbedConfig, secrets). Third-party importers (Chatbox /
+  /// Cherry) must stash the secrets in secure storage and commit only
+  /// the scrubbed config — otherwise imported live keys sit in plaintext
+  /// in SQLite until the next cold-start migration.
+  static (Map<String, dynamic>, ProviderSecrets) extractProviderSecrets(
+    Map<String, dynamic> json,
+  ) {
+    String text(String field) {
+      final value = json[field];
+      return value is String ? value : '';
+    }
+
+    final apiKeyMap = <String, String>{};
+    final apiKeys = json['apiKeys'];
+    if (apiKeys is List) {
+      for (final entry in apiKeys) {
+        if (entry is Map) {
+          final id = entry['id']?.toString() ?? '';
+          final key = entry['key']?.toString() ?? '';
+          if (id.isNotEmpty && key.isNotEmpty) apiKeyMap[id] = key;
+        }
+      }
+    }
+    final oauth = json['oauthCredentials'];
+    final secrets = ProviderSecrets(
+      apiKey: text('apiKey'),
+      serviceAccountJson: text('serviceAccountJson').isEmpty
+          ? null
+          : text('serviceAccountJson'),
+      proxyPassword: text('proxyPassword').isEmpty
+          ? null
+          : text('proxyPassword'),
+      apiKeysJson: apiKeyMap.isEmpty ? null : jsonEncode(apiKeyMap),
+      oauthJson: oauth is Map && oauth.isNotEmpty ? jsonEncode(oauth) : null,
+    );
+    return (scrubProviderConfigJson(json), secrets);
+  }
+
+  /// F12: stash imported provider secrets in secure storage and return
+  /// the scrubbed provider map that is safe to commit to SQLite.
+  /// Existing stored secrets win over empty imported slots
+  /// ([saveProviderSecrets] never clears on empty), so a merge import
+  /// without keys cannot wipe keys already on device.
+  Future<Map<String, Map<String, dynamic>>> stashImportedProviders(
+    Map<String, Map<String, dynamic>> providers,
+  ) async {
+    final scrubbed = <String, Map<String, dynamic>>{};
+    for (final entry in providers.entries) {
+      final (clean, secrets) = extractProviderSecrets(entry.value);
+      if (!secrets.isEmpty) {
+        await saveProviderSecrets(entry.key, secrets);
+      }
+      scrubbed[entry.key] = clean;
+    }
+    return scrubbed;
+  }
+
   /// 删掉一个服务列表（ASR / TTS / 搜索服务）每条里的 `apiKey`。
   /// 这些服务配置同样含可计费密钥，不能随备份走。
   static List<Map<String, dynamic>> scrubServiceListApiKeys(

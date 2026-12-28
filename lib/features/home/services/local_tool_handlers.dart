@@ -6667,7 +6667,11 @@ String? _guardInsideWorkDir(String workDir, String path) {
       s.startsWith('/sdcard/') ? '/storage/emulated/0/${s.substring(8)}' : s;
   final d = norm(workDir);
   final v = norm(path);
-  if (v == d || p.isWithin(d, v)) return v;
+  // A5: judge containment canonically — a symlink inside the workdir that
+  // points outside must not pass on its lexical path alone.
+  final cd = IsolatedWorkspaceGate.canonicalizeForContainment(d);
+  final cv = IsolatedWorkspaceGate.canonicalizeForContainment(v);
+  if (cv == cd || p.isWithin(cd, cv)) return v;
   return null;
 }
 

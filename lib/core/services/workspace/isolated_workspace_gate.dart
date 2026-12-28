@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 
 import '../local_tools/local_tool_names.dart';
@@ -95,10 +97,7 @@ abstract final class IsolatedWorkspaceGate {
 
   /// 检查一次工具调用。返回 null = 放行；返回 map = 拒绝（调用方直接
   /// jsonEncode 后作为工具结果返回给模型）。
-  static Map<String, dynamic>? check(
-    String name,
-    Map<String, dynamic> args,
-  ) {
+  static Map<String, dynamic>? check(String name, Map<String, dynamic> args) {
     if (!ProjectScope.currentIsolated) return null;
     if (!_gatedTools.contains(name)) return null;
     final root = ProjectScope.currentRoot;
@@ -112,7 +111,7 @@ abstract final class IsolatedWorkspaceGate {
             'This workspace is isolated but its directory could not be resolved; the file operation was refused. Ask the user to open the workspace and set its directory first.',
       };
     }
-    final normalizedRoot = p.normalize(root);
+    final normalizedRoot = canonicalizeForContainment(p.normalize(root));
     for (final key in args.keys) {
       if (!_pathArgKeys.contains(key)) continue;
       final value = args[key];
@@ -129,7 +128,7 @@ abstract final class IsolatedWorkspaceGate {
       for (final raw in candidates) {
         final resolved = _resolve(raw, normalizedRoot);
         if (resolved == null) continue; // 空值：交给处理器报缺参，不由门禁拦。
-        if (!_inside(normalizedRoot, resolved)) {
+        if (!_inside(normalizedRoot, canonicalizeForContainment(resolved))) {
           return <String, dynamic>{
             'ok': false,
             'error': 'isolated_workspace_path_denied',
@@ -159,14 +158,44 @@ abstract final class IsolatedWorkspaceGate {
       final rest = trimmed.length > '/workspace'.length
           ? trimmed.substring('/workspace'.length + 1)
           : '';
-      return rest.isEmpty
-          ? p.normalize(root)
-          : p.normalize(p.join(root, rest));
+      return rest.isEmpty ? p.normalize(root) : p.normalize(p.join(root, rest));
     }
     if (trimmed.startsWith('/') || trimmed.contains(':')) {
       return p.normalize(trimmed);
     }
     return p.normalize(p.join(root, trimmed));
+  }
+
+  /// A5: containment must be judged on the canonical path, not the lexical
+  /// one — a symlink inside the root pointing outside lexically passes
+  /// [p.isWithin] while every read/write through it lands outside. Resolve
+  /// symlinks of the longest existing prefix (the tail may not exist yet
+  /// for output paths) and re-join the remainder. Any filesystem error
+  /// falls back to the normalized lexical path (the handler will surface
+  /// the real IO error); it never widens containment beyond that fallback.
+  static String canonicalizeForContainment(String path) {
+    final normalized = p.normalize(path);
+    try {
+      var existing = normalized;
+      final tail = <String>[];
+      while (FileSystemEntity.typeSync(existing, followLinks: false) ==
+          FileSystemEntityType.notFound) {
+        final parent = p.dirname(existing);
+        if (parent == existing) break;
+        tail.insert(0, p.basename(existing));
+        existing = parent;
+      }
+      final type = FileSystemEntity.typeSync(existing);
+      if (type == FileSystemEntityType.notFound) return normalized;
+      final real = type == FileSystemEntityType.directory
+          ? Directory(existing).resolveSymbolicLinksSync()
+          : File(existing).resolveSymbolicLinksSync();
+      return tail.isEmpty
+          ? p.normalize(real)
+          : p.normalize(p.joinAll([real, ...tail]));
+    } on FileSystemException {
+      return normalized;
+    }
   }
 
   static bool _inside(String root, String resolved) {
@@ -186,7 +215,10 @@ abstract final class IsolatedWorkspaceGate {
     if (root == null || root.isEmpty) return false;
     final resolved = _resolve(candidate, p.normalize(root));
     if (resolved == null) return false;
-    return _inside(p.normalize(root), resolved);
+    return _inside(
+      canonicalizeForContainment(p.normalize(root)),
+      canonicalizeForContainment(resolved),
+    );
   }
 
   /// 隔离工作区内，按 `workspaceId` 过滤台账条目（审计 M-03，与

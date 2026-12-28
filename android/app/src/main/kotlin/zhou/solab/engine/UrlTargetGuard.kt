@@ -101,7 +101,15 @@ internal object UrlTargetGuard {
         val a = bytes[0].toInt() and 0xff
         val b = bytes[1].toInt() and 0xff
         val c = bytes[2].toInt() and 0xff
+        // F14: embedded-IPv4 paths (mapped/6to4/NAT64/Teredo) reach this
+        // check without InetAddress site-local/loopback pre-checks on the
+        // embedded address, so private/loopback ranges are named here too.
         return !(a == 0 || // 0.0.0.0/8 本网络
+            a == 10 || // 10.0.0.0/8 private
+            a == 127 || // 127.0.0.0/8 loopback
+            (a == 172 && b in 16..31) || // 172.16.0.0/12 private
+            (a == 192 && b == 168) || // 192.168.0.0/16 private
+            (a == 169 && b == 254) || // 169.254.0.0/16 link-local/metadata
             (a == 100 && b in 64..127) || // 100.64/10 CGNAT
             (a == 192 && b == 0 && c == 0) || // 192.0.0/24 保留
             (a == 192 && b == 0 && c == 2) || // TEST-NET-1
@@ -128,6 +136,26 @@ internal object UrlTargetGuard {
         val nat64 = first == 0x00 && second == 0x64 && bytes[2] == 0xff.toByte() &&
             bytes[3] == 0x9b.toByte() && (4 until 12).all { bytes[it] == 0.toByte() }
         if (nat64) return isPublicIpv4(bytes.copyOfRange(12, 16))
+        // F14: local-use NAT64 64:ff9b:1::/48 embeds the IPv4 in the last
+        // 32 bits, same as the well-known prefix above.
+        val nat64LocalUse = first == 0x00 && second == 0x64 &&
+            bytes[2] == 0xff.toByte() && bytes[3] == 0x9b.toByte() &&
+            bytes[4] == 0x00.toByte() && bytes[5] == 0x01.toByte()
+        if (nat64LocalUse) return isPublicIpv4(bytes.copyOfRange(12, 16))
+        // F14: Teredo 2001::/32 embeds the client IPv4 XOR-obfuscated in
+        // the last 32 bits; judge the embedded address.
+        if (first == 0x20 && second == 0x01 &&
+            bytes[2] == 0x00.toByte() && bytes[3] == 0x00.toByte()
+        ) {
+            return isPublicIpv4(
+                byteArrayOf(
+                    (bytes[12].toInt() xor 0xff).toByte(),
+                    (bytes[13].toInt() xor 0xff).toByte(),
+                    (bytes[14].toInt() xor 0xff).toByte(),
+                    (bytes[15].toInt() xor 0xff).toByte(),
+                ),
+            )
+        }
         // IPv4 兼容地址 ::a.b.c.d（已弃用）：前 12 字节全 0，一律不当公网。
         if ((0 until 12).all { bytes[it] == 0.toByte() }) return false
         return true

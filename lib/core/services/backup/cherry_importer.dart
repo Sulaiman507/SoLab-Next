@@ -12,6 +12,7 @@ import '../../models/chat_message.dart';
 import '../../models/conversation.dart';
 import '../../models/message_part.dart';
 import '../chat/chat_service.dart';
+import '../secrets/provider_secrets_store.dart';
 import '../../../utils/app_directories.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import 'backup_cancel_token.dart';
@@ -84,11 +85,14 @@ class CherryImporter {
       debugZipJsonProbeDecodeCount = error.debugZipJsonProbeDecodeCount;
       rethrow;
     }
-    final importedProviders = parsed.providers;
-    final importedAssistants = parsed.assistants;
+        final importedAssistants = parsed.assistants;
     if (cancelToken?.isCancelled == true) {
       throw const BackupCancelledException();
     }
+    // F12: imported live keys go to secure storage now (after the
+    // cancel check); only scrubbed configs reach SQLite.
+    final importedProviders = await ProviderSecretsStore()
+        .stashImportedProviders(parsed.providers);
     cancelToken?.setCancellable(false);
     onProgress?.call(
       const BackupProgress(

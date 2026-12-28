@@ -24,6 +24,7 @@ import '../../services/local_tools/tool_call_loop_guard.dart';
 import '../../services/local_tools/tool_lane_policy.dart';
 import '../../services/local_tools/tool_error_policy.dart';
 import '../../services/logging/flutter_logger.dart';
+import '../../services/logging/log_redactor.dart';
 import 'tool_argument_guard.dart';
 import '../../services/memory/memory_repository.dart';
 import '../../services/workspace/project_scope.dart';
@@ -114,6 +115,7 @@ class McpHttpServer extends ChangeNotifier {
   int _port = defaultPort;
   DateTime _startedAt = DateTime.now();
   List<String> _lanIps = const <String>[];
+  Timer? _lanRefreshTimer;
   // 审计 B-N1：MCP 审计日志（tag McpAudit）只有文件日志开着才落盘，而
   // 文件日志默认是关的——服务器运行时由 start() 自动打开，停服时恢复。
   // 只记「这次启动是否由我们打开」，用户自己开着的日志停服后保持开着。
@@ -578,10 +580,32 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   /// 最近一次收到外部客户端请求的时间（null = 本次运行还没有客户端来过）。
   DateTime? get lastClientActivityAt => _lastClientActivityAt;
 
+  /// B-N4: hard cap for the client-activity map (same shape as the loop
+  /// guards' 32). Pruning happens on the request path, not only when the
+  /// UI reads [activeClientCount], so long uptimes cannot grow it without
+  /// bound one initialize at a time.
+  static const int maxTrackedClientSessions = 32;
+
   void _noteClientActivity(String key) {
     final now = DateTime.now();
     _lastClientActivityAt = now;
+    _clientSessions.removeWhere(
+      (_, at) => now.difference(at) > clientIdleWindow,
+    );
     _clientSessions[key] = now;
+    while (_clientSessions.length > maxTrackedClientSessions) {
+      // Evict the least recently active entry (never the one just noted
+      // unless it is somehow the oldest, which cannot happen: it is now).
+      var oldestKey = key;
+      var oldestAt = now;
+      _clientSessions.forEach((k, at) {
+        if (at.isBefore(oldestAt)) {
+          oldestAt = at;
+          oldestKey = k;
+        }
+      });
+      _clientSessions.remove(oldestKey);
+    }
     // 重建节流：一个客户端会在一次会话里发几十上百个请求，页面没必要跟着抖；
     // 每秒最多通知一次（计数与"最近活动"都够用）。
     if (now.difference(_lastClientNotifyAt) < const Duration(seconds: 1)) {
@@ -711,6 +735,17 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
         await FlutterLogger.setEnabled(true);
       }
       _startNetHeartbeat();
+      // B-N5: refresh the LAN allowlist periodically — after a Wi-Fi
+      // roam / IP change the start-time snapshot would 403 legitimate
+      // clients and keep trusting the old address until restart.
+      _lanRefreshTimer?.cancel();
+      _lanRefreshTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+        unawaited(
+          _resolveLanIps().then((ips) {
+            if (_server != null) _lanIps = ips;
+          }),
+        );
+      });
       debugPrintSafely(
         '[McpHttpServer] listening on 0.0.0.0:$_port/mcp (lan: ${_lanIps.join(", ")})',
       );
@@ -727,6 +762,8 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     debugPrintSafely('[McpHttpServer] stop() called');
     _netHeartbeatTimer?.cancel();
     _netHeartbeatTimer = null;
+    _lanRefreshTimer?.cancel();
+    _lanRefreshTimer = null;
     final server = _server;
     _server = null;
     for (final id in _sseSessions.keys.toList(growable: false)) {
@@ -762,7 +799,9 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
       }
       _addCorsHeaders(req);
       // m2：每 IP 固定窗口限流（发现/健康检查也在内，正常轮询远低于上限）。
-      if (!_allowRequest(req)) {
+      // B-N4: CORS preflights (OPTIONS) are exempt — they execute nothing
+      // and a browser client would otherwise burn its budget on preflights.
+      if (req.method != 'OPTIONS' && !_allowRequest(req)) {
         return await _respondJson(req, <String, dynamic>{
           'ok': false,
           'error': 'rate_limited',
@@ -863,10 +902,14 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     } catch (error) {
       debugPrintSafely('[McpHttpServer] request error: $error');
       try {
+        // B-N6: raw exception text (internal paths, induced-error detail)
+        // goes only to authenticated callers, and only after redaction.
+        // Unauthenticated callers get the bare error code.
         await _respondJson(req, <String, dynamic>{
           'ok': false,
           'error': 'internal_error',
-          'detail': error.toString(),
+          if (_authorized(req))
+            'detail': LogRedactor.redactText(error.toString()),
         }, status: HttpStatus.internalServerError);
       } catch (_) {}
     }
@@ -1004,6 +1047,23 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
   // ---------------------------------------------------------------------------
 
   Future<void> _handleSseConnect(HttpRequest req) async {
+    // B-N2: GET /sse creates server-side state (session + heartbeat) and
+    // is reachable as a cross-origin simple GET — with auth off, any
+    // visited website could exhaust the session cap. Apply the same
+    // Origin discipline as CORS: a present-but-unallowlisted Origin (or
+    // Referer) is rejected; non-browser clients send neither and pass.
+    final origin = req.headers.value('Origin') ?? '';
+    final host = req.headers.value(HttpHeaders.hostHeader) ?? '';
+    final referer = req.headers.value(HttpHeaders.refererHeader) ?? '';
+    if ((origin.isNotEmpty && !_originAllowed(origin, host)) ||
+        (origin.isEmpty &&
+            referer.isNotEmpty &&
+            !_originAllowed(referer, host))) {
+      return _respondJson(req, <String, dynamic>{
+        'ok': false,
+        'error': 'origin_not_allowed',
+      }, status: HttpStatus.forbidden);
+    }
     if (!_authorized(req)) {
       return _respondJson(req, _authError(), status: HttpStatus.unauthorized);
     }
@@ -3641,11 +3701,13 @@ ${ApkAgentPolicy.sharedDecisionPolicy}
     );
   }
 
-  /// Host 白名单：空 Host（HTTP/1.0）放行；否则仅放行
-  /// 127.0.0.1 / localhost / [::1] / 本机局域网 IP。
+  /// Host 白名单：仅放行 127.0.0.1 / localhost / [::1] / 本机局域网 IP。
+  /// B-N5: an empty Host (HTTP/1.0-style) is rejected, not allowed — the
+  /// allowlist must not be bypassable by simply omitting the header.
+  /// Every real MCP client speaks HTTP/1.1 and sends Host.
   bool _hostAllowed(HttpRequest req) {
     final host = req.headers.value(HttpHeaders.hostHeader) ?? '';
-    if (host.isEmpty) return true;
+    if (host.isEmpty) return false;
     final hostname = _hostNameOf(host);
     if (hostname == '127.0.0.1' ||
         hostname == 'localhost' ||

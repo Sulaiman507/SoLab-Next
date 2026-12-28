@@ -4,7 +4,15 @@ import '../services/workspace/project_scope.dart';
 
 enum MemoryScope { global, assistant }
 
-enum MemoryType { identity, workflow, voice, instruction, apkPatch, apkNote, apkFailure }
+enum MemoryType {
+  identity,
+  workflow,
+  voice,
+  instruction,
+  apkPatch,
+  apkNote,
+  apkFailure,
+}
 
 enum MemoryStatus { active, archived }
 
@@ -20,6 +28,7 @@ class MemoryEntry {
   final MemorySource source;
   final List<String> relatedIds;
   final List<String> migrationIds;
+
   /// 记忆永不过期（by design）：只有创建/更新时间，没有 TTL/过期字段，
   /// 读侧不按时间衰减。仅有的收敛是：失败记忆每 APP 最多保留 5 条
   /// （ApkFailureMemoryService.keepPerApp）、蒸馏对方案/易错点
@@ -90,9 +99,16 @@ class MemoryEntry {
   bool visibleInProject(String? currentProjectId, {bool? isolated}) {
     final isIsolated = isolated ?? ProjectScope.currentIsolated;
     if (isIsolated) {
-      final wsId = (currentProjectId?.trim().isNotEmpty == true)
-          ? currentProjectId!.trim()
-          : (ProjectScope.currentId ?? '').trim();
+      // A7 fail-closed: with no explicit id, only a live zone binding may
+      // supply the workspace. The process-level activeId fallback is the
+      // last prepared generation's workspace and goes stale across
+      // conversation switches — trusting it here re-opens the U2 leak.
+      final explicit = currentProjectId?.trim() ?? '';
+      final wsId = explicit.isNotEmpty
+          ? explicit
+          : (ProjectScope.hasBinding
+                ? (ProjectScope.currentId ?? '').trim()
+                : '');
       return visibleInIsolatedWorkspace(wsId);
     }
     if (!projectScopedTypes.contains(type)) return true;

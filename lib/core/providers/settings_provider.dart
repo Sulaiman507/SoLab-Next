@@ -1093,9 +1093,13 @@ class SettingsProvider extends ChangeNotifier {
     _keepAssistantListExpandedOnSidebarClose =
         prefs.getBool(_displayKeepAssistantListExpandedOnSidebarCloseKey) ??
         false;
-    _requestLogEnabled = prefs.getBool(_requestLogEnabledKey) ?? true;
+    // F7/F8: request/context logging is opt-in. A fresh install must not
+    // start persisting (redacted) request bodies and conversation context
+    // to disk before the user ever sees the toggle; an explicitly saved
+    // preference is preserved as-is.
+    _requestLogEnabled = prefs.getBool(_requestLogEnabledKey) ?? false;
     await RequestLogger.setEnabled(_requestLogEnabled);
-    _contextLogEnabled = prefs.getBool(_contextLogEnabledKey) ?? true;
+    _contextLogEnabled = prefs.getBool(_contextLogEnabledKey) ?? false;
     await ContextLogger.setEnabled(_contextLogEnabled);
     _flutterLogEnabled =
         localPreferences.getBool(_flutterLogEnabledKey) ?? false;
@@ -5801,7 +5805,7 @@ Requirements:
   }
 
   // Network: request logging (debug)
-  bool _requestLogEnabled = true;
+  bool _requestLogEnabled = false;
   bool get requestLogEnabled => _requestLogEnabled;
   Future<void> setRequestLogEnabled(bool v) async {
     if (_requestLogEnabled == v) return;
@@ -5812,7 +5816,7 @@ Requirements:
     await RequestLogger.setEnabled(v);
   }
 
-  bool _contextLogEnabled = true;
+  bool _contextLogEnabled = false;
   bool get contextLogEnabled => _contextLogEnabled;
   Future<void> setContextLogEnabled(bool v) async {
     if (_contextLogEnabled == v) return;

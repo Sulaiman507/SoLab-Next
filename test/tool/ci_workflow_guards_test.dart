@@ -145,6 +145,31 @@ void main() {
     }
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
+
+  test('F10: no workflow injects a SiliconFlow fallback key', () {
+    for (final entity in Directory('.github/workflows').listSync()) {
+      if (entity is! File || !entity.path.endsWith('.yml')) continue;
+      final text = entity.readAsStringSync();
+      expect(text, isNot(contains('SILICONFLOW')), reason: entity.path);
+      expect(text, isNot(contains('secrets/fallback')), reason: entity.path);
+    }
+    expect(File('lib/secrets/fallback.dart').existsSync(), isFalse);
+  });
+
+  test('MN-6: vendored flutter_tts is 4.2.5 with upstream namespace', () {
+    final pubspec = File(
+      'dependencies/flutter_tts/pubspec.yaml',
+    ).readAsStringSync();
+    expect(pubspec, contains('version: 4.2.5'));
+    expect(pubspec, contains('package: com.eyedeadevelopment.fluttertts'));
+    expect(
+      File(
+        'dependencies/flutter_tts/android/src/main/kotlin/com/'
+        'eyedeadevelopment/fluttertts/FlutterTtsPlugin.kt',
+      ).existsSync(),
+      isTrue,
+    );
+  });
 }
 
 String? _inputDefault(String yaml, String input) {
