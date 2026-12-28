@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.StatFs
 import android.view.WindowManager
+import com.psyche.kelivo.EngineChannelOwner
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
@@ -53,8 +54,20 @@ class WorkspacePlugin(private val context: Context) {
     private val directories = WorkspaceDirectoryAccess(context)
     private var externalMounts = emptyList<BindMount>()
     private var environmentBusy = false
+    private val channelOwner = EngineChannelOwner("workspace")
 
-    fun configure(messenger: BinaryMessenger) {
+    fun configure(messenger: BinaryMessenger, authoritative: Boolean = false) {
+        // E-M14: a second engine must not re-register on this singleton; it
+        // would steal the single WorkspaceEvents sink and share the exec/pty
+        // session maps with the owning isolate. The UI engine is
+        // authoritative and takes over if a background engine configured
+        // first; the old engine's handlers and sink are dropped then.
+        val claimed = channelOwner.claim(messenger, authoritative) { previous ->
+            MethodChannel(previous, CHANNEL_NAME).setMethodCallHandler(null)
+            EventChannel(previous, EVENT_CHANNEL_NAME).setStreamHandler(null)
+            events.resetSink()
+        }
+        if (!claimed) return
         EventChannel(messenger, EVENT_CHANNEL_NAME).setStreamHandler(events)
         MethodChannel(messenger, CHANNEL_NAME).setMethodCallHandler { call, result ->
             try {

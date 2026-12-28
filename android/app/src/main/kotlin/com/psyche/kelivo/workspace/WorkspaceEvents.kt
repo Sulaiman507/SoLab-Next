@@ -46,6 +46,15 @@ class WorkspaceEvents : EventChannel.StreamHandler {
         }
     }
 
+    // E-M14: ownership moved to another engine; the old sink belongs to the
+    // losing isolate and must not receive further events. Queued payloads
+    // stay for the new owner's first listen.
+    fun resetSink() {
+        synchronized(lock) {
+            sink = null
+        }
+    }
+
     override fun onCancel(arguments: Any?) {
         synchronized(lock) {
             sink = null

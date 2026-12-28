@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import com.psyche.kelivo.EngineChannelOwner
 import com.psyche.kelivo.KelivoApplication
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -48,7 +49,16 @@ class ScheduledTasks(private val app: KelivoApplication) {
         }
     }
 
-    fun configure(messenger: BinaryMessenger) {
+    private val channelOwner = EngineChannelOwner("scheduled")
+
+    fun configure(messenger: BinaryMessenger, authoritative: Boolean = false) {
+        // E-M14: see EngineChannelOwner. A rejected second engine must not
+        // overwrite channel, or scheduled run/cancel invokes would route to
+        // the wrong isolate.
+        val claimed = channelOwner.claim(messenger, authoritative) { previous ->
+            MethodChannel(previous, "app.scheduled_tasks").setMethodCallHandler(null)
+        }
+        if (!claimed) return
         channel = MethodChannel(messenger, "app.scheduled_tasks").also { bridge ->
             bridge.setMethodCallHandler { call, result ->
                 try {

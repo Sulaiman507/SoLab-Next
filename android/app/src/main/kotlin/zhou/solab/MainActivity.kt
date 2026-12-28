@@ -87,9 +87,18 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         // 持有引用：SAF 目录选择器（挂载外部文件夹）的结果必须经
         // onActivityResult 转发给插件，否则选择器选完永远回不来。
-        workspacePlugin = kelivoApp.workspace.also { it.configure(messenger); it.attachActivity(this) }
-        kelivoApp.backgroundRuntime.also { it.configure(messenger); it.attachActivity(this) }
-        kelivoApp.scheduledTasks.configure(messenger)
+        // E-M14: the UI engine is the authoritative owner of the shared
+        // singletons' channels. If a background engine configured them
+        // first (headless start), ownership moves here; a later background
+        // engine can no longer steal the workspace event sink or the
+        // native-to-Dart channels from this isolate.
+        workspacePlugin = kelivoApp.workspace.also {
+            it.configure(messenger, authoritative = true); it.attachActivity(this)
+        }
+        kelivoApp.backgroundRuntime.also {
+            it.configure(messenger, authoritative = true); it.attachActivity(this)
+        }
+        kelivoApp.scheduledTasks.configure(messenger, authoritative = true)
         // M3/M5: SO 引擎基础设施初始化（日志 + Rizin Ghidra 伪代码插件配置）
         zhou.solab.tools.AppLog.init(applicationContext)
         zhou.solab.tools.KotlinToolStats.init(applicationContext)
@@ -235,12 +244,10 @@ class MainActivity : FlutterActivity() {
         pendingProcessText = extractProcessText(intent)
     }
 
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
-        // 系统内存紧张时清理各缓存（读引擎缓存/jadx 类缓存/native SO 引擎），
-        // 提前让路，不等 lmkd 动手
-        zhou.solab.tools.MemPressure.onTrimMemory(level)
-    }
+    // E-M15: onTrimMemory forwarding lives in KelivoApplication, the single
+    // entry point that also fires with no Activity alive. Forwarding here
+    // too would run every MemPressure cleanup hook twice, because Android
+    // dispatches the callback to both Application and Activities.
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

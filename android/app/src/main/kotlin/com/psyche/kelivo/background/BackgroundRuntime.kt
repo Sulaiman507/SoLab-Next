@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import zhou.solab.KeepAliveService
 import zhou.solab.MainActivity
+import com.psyche.kelivo.EngineChannelOwner
 import com.psyche.kelivo.KelivoApplication
 import zhou.solab.R
 import io.flutter.plugin.common.BinaryMessenger
@@ -106,7 +107,16 @@ class BackgroundRuntime(private val context: Context) {
         reconcileService()
     }
 
-    fun configure(messenger: BinaryMessenger) {
+    private val channelOwner = EngineChannelOwner("background")
+
+    fun configure(messenger: BinaryMessenger, authoritative: Boolean = false) {
+        // E-M14: see EngineChannelOwner. A rejected second engine must not
+        // overwrite channel, or statusChanged/openConversation invokes would
+        // route to the wrong isolate.
+        val claimed = channelOwner.claim(messenger, authoritative) { previous ->
+            MethodChannel(previous, "app.mobile_background").setMethodCallHandler(null)
+        }
+        if (!claimed) return
         channel = MethodChannel(messenger, "app.mobile_background").also { channel ->
             channel.setMethodCallHandler { call, result ->
                 try {
