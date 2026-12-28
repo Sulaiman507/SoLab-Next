@@ -71,8 +71,9 @@ class _WorkflowListPageState extends State<WorkflowListPage> {
     try {
       final prefs = context.read<BusinessPreferences>();
       final raw = prefs.getString(WorkflowStore.prefsKey);
-      if (raw == null || raw.trim().isEmpty)
+      if (raw == null || raw.trim().isEmpty) {
         return const <WorkflowDefinition>[];
+      }
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const <WorkflowDefinition>[];
       return <WorkflowDefinition>[

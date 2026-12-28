@@ -178,7 +178,7 @@ void main() {
     );
     expect(waveformPaint, findsOneWidget);
     expect(tester.getSize(waveformPaint).width, greaterThan(0));
-    expect(tester.getSize(waveformPaint).height, 40);
+    expect(tester.getSize(waveformPaint).height, 36);
 
     await tester.pump(const Duration(milliseconds: 180));
     waveform = tester.widget(find.byKey(const ValueKey('voice-waveform')));
@@ -234,7 +234,7 @@ void main() {
       matching: find.byType(CustomPaint),
     );
     expect(tester.getSize(localWaveformPaint).width, greaterThan(0));
-    expect(tester.getSize(localWaveformPaint).height, 40);
+    expect(tester.getSize(localWaveformPaint).height, 36);
 
     await tester.tap(find.byTooltip('Stop and transcribe to input'));
     await tester.pump();

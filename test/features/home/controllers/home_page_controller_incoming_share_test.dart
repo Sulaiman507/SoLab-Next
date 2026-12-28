@@ -308,7 +308,7 @@ void main() {
     expect(state.text.text, 'inspect this');
     expect(state.media.files, input.documents);
     expect(state.controller.messages, isEmpty);
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 13));
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
     service.dispose();

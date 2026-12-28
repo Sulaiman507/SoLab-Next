@@ -1214,10 +1214,10 @@ class _ChatInputBarState extends State<ChatInputBar>
         Expanded(
           child: Padding(
             padding: const EdgeInsetsDirectional.only(start: 8, end: 2),
-            // Match the normal action row height (40) so the input bar
+            // Match the normal action row height (36) so the input bar
             // doesn't jump when switching in/out of recording state
             child: SizedBox(
-              height: 40,
+              height: 36,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 180),
                 layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -3841,9 +3841,9 @@ class _CompactIconButton extends StatelessWidget {
         : 6.0; // keep total ~30px (2*1 + 28)
 
     final button = IosIconButton(
-      // Dense composer toolbar: 40dp exception to the 48dp default so
+      // Dense composer toolbar: 36dp exception to the 48dp default so
       // the row keeps fitting narrow widths (was 32dp).
-      minSize: 40,
+      minSize: 36,
       size: isModelChild ? childSize : 20,
       padding: EdgeInsets.all(padding),
       onTap: onTap,

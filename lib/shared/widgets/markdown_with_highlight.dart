@@ -5192,7 +5192,7 @@ class _MermaidTextAction extends StatelessWidget {
       message: label,
       child: IosIconButton(
         // Dense block header row: matches the 32dp code-header buttons.
-        minSize: 32,
+        minSize: 28,
         onTap: onTap,
         enabled: active,
         semanticLabel: label,

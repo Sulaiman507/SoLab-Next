@@ -256,8 +256,9 @@ class FileBrowserState extends State<FileBrowser> {
     try {
       await mounts?.requireWritableHostPaths(mutation.writePaths);
     } on WorkspaceChannelException catch (error) {
-      if (error.code == 'mount_readonly')
+      if (error.code == 'mount_readonly') {
         throw UserFacingException(readOnlyMessage);
+      }
       rethrow;
     }
     final runner = widget.mutationRunner ?? FileBrowserOps.runMutation;
