@@ -122,12 +122,15 @@ internal object SemanticPostings {
             DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
                 if (input.readInt() != MAGIC) return null
                 val count = input.readInt()
-                if (count < 0 || count > 5_000_000) return null
-                val map = HashMap<String, IntArray>(count * 2)
+                // m-20: bound file-controlled counts by the file's own
+                // size before allocating (each entry needs at least a
+                // UTF length prefix + size int on disk).
+                if (count < 0 || count > 5_000_000 || count.toLong() > file.length() / 6L + 1L) return null
+                val map = HashMap<String, IntArray>(minOf(count * 2, 1 shl 20))
                 repeat(count) {
                     val term = input.readUTF()
                     val size = input.readInt()
-                    if (size < 0) return null
+                    if (size < 0 || size.toLong() > file.length()) return null
                     val ids = IntArray(size)
                     var previous = 0
                     for (index in 0 until size) {

@@ -58,6 +58,11 @@ data class EditSession(
     // reached without its parent), this records the owner for the record.
     val ownerWorkspaceId: String = "",
     val ownerIsolated: Boolean = false,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    // m-65: parsed ELF cache keyed by revision; edit paths re-parsed
+    // the whole session data on every call.
+    var cachedElf: ElfFile? = null,
+    var cachedElfRevision: Int = -1,
 )
 
 internal data class EmulatorSession(

@@ -53,52 +53,60 @@ class LiefEngine {
         }
     }
 
-    fun parseAny(data: ByteArray, format: String = "auto"): JSONObject = JSONObject(nativeParseAny(data, format))
-
-    fun fixSections(data: ByteArray): ByteArray {
-        if (!available()) return data
-        return runCatching {
-            val fixed = nativeFixSections(data)
-            if (fixed.isNotEmpty()) fixed else data
-        }.getOrElse { data }
+    fun parseAny(data: ByteArray, format: String = "auto"): JSONObject {
+        // m-61: never call the native entry when the lib is missing
+        // (UnsatisfiedLinkError); report unavailability in-band.
+        if (!available()) {
+            return JSONObject()
+                .put("error", "LIEF_UNAVAILABLE")
+                .put("message", "LIEF native backend not loaded: ${loadStatus()}")
+        }
+        return runCatching { JSONObject(nativeParseAny(data, format)) }
+            .getOrElse { error ->
+                JSONObject()
+                    .put("error", "LIEF_PARSE_FAILED")
+                    .put("message", error.message ?: error.javaClass.simpleName)
+            }
     }
 
-    fun patchAddress(data: ByteArray, va: Long, patch: ByteArray): ByteArray {
-        if (!available()) return data
+    // m-61: checked mutation variants. The plain wrappers return the
+    // input on failure (legacy contract; callers compare bytes), so
+    // success was indistinguishable from a legitimate no-op. Checked
+    // variants report whether the native call actually produced
+    // output, without throwing into guarded()'s error mapping.
+    fun fixSectionsChecked(data: ByteArray): Pair<ByteArray, Boolean> =
+        checkedMutation(data) { nativeFixSections(data) }
+    fun patchAddressChecked(data: ByteArray, va: Long, patch: ByteArray): Pair<ByteArray, Boolean> =
+        checkedMutation(data) { nativePatchAddress(data, va, patch) }
+    fun setSectionContentChecked(data: ByteArray, sectionName: String, content: ByteArray): Pair<ByteArray, Boolean> =
+        checkedMutation(data) { nativeSetSectionContent(data, sectionName, content) }
+    fun addExportedFunctionChecked(data: ByteArray, addr: Long, name: String): Pair<ByteArray, Boolean> =
+        checkedMutation(data) { nativeAddExportedFunction(data, addr, name) }
+    fun removeSymbolChecked(data: ByteArray, name: String): Pair<ByteArray, Boolean> =
+        checkedMutation(data) { nativeRemoveSymbol(data, name) }
+
+    private fun checkedMutation(data: ByteArray, block: () -> ByteArray): Pair<ByteArray, Boolean> {
+        if (!available()) return data to false
         return runCatching {
-            val patched = nativePatchAddress(data, va, patch)
-            if (patched.isNotEmpty()) patched else data
-        }.getOrElse { data }
+            val out = block()
+            if (out.isNotEmpty()) out to true else data to false
+        }.getOrDefault(data to false)
     }
+
+    fun fixSections(data: ByteArray): ByteArray = fixSectionsChecked(data).first
+
+    fun patchAddress(data: ByteArray, va: Long, patch: ByteArray): ByteArray = patchAddressChecked(data, va, patch).first
 
     fun getSectionContent(data: ByteArray, sectionName: String): ByteArray {
         if (!available()) return ByteArray(0)
         return runCatching { nativeGetSectionContent(data, sectionName) }.getOrDefault(ByteArray(0))
     }
 
-    fun setSectionContent(data: ByteArray, sectionName: String, content: ByteArray): ByteArray {
-        if (!available()) return data
-        return runCatching {
-            val patched = nativeSetSectionContent(data, sectionName, content)
-            if (patched.isNotEmpty()) patched else data
-        }.getOrElse { data }
-    }
+    fun setSectionContent(data: ByteArray, sectionName: String, content: ByteArray): ByteArray = setSectionContentChecked(data, sectionName, content).first
 
-    fun addExportedFunction(data: ByteArray, addr: Long, name: String): ByteArray {
-        if (!available()) return data
-        return runCatching {
-            val patched = nativeAddExportedFunction(data, addr, name)
-            if (patched.isNotEmpty()) patched else data
-        }.getOrElse { data }
-    }
+    fun addExportedFunction(data: ByteArray, addr: Long, name: String): ByteArray = addExportedFunctionChecked(data, addr, name).first
 
-    fun removeSymbol(data: ByteArray, name: String): ByteArray {
-        if (!available()) return data
-        return runCatching {
-            val patched = nativeRemoveSymbol(data, name)
-            if (patched.isNotEmpty()) patched else data
-        }.getOrElse { data }
-    }
+    fun removeSymbol(data: ByteArray, name: String): ByteArray = removeSymbolChecked(data, name).first
 
     private fun parseJson(json: String, data: ByteArray): ElfFile {
         val obj = JSONObject(json)
@@ -226,7 +234,13 @@ class LiefEngine {
             val to = min(data.size, from + sec.size.toInt()).coerceAtLeast(from)
             if (from >= to) continue
             extractUtf8Strings(data, from, to, sec.offset, sec.name, out, seen)
-            if (shouldScanUtf16Strings(sec)) extractUtf16LeStrings(data, from, to, sec.offset, sec.name, out, seen)
+            if (shouldScanUtf16Strings(sec)) {
+                extractUtf16LeStrings(data, from, to, sec.offset, sec.name, out, seen)
+                // m-61: UTF-16 strings can start at odd file offsets.
+                if (from + 1 < to) {
+                    extractUtf16LeStrings(data, from + 1, to, sec.offset + 1, sec.name, out, seen)
+                }
+            }
         }
         extractUtf8Strings(data, 0, data.size, 0L, "<file>", out, seen)
         return out

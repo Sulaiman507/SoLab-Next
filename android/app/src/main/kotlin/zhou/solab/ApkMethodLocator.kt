@@ -105,7 +105,11 @@ internal object ApkMethodLocator {
                             return@forEach
                         }
                         val dex = File(temporaryDirectory, File(entry.name).name)
-                        zip.getInputStream(entry).use { input -> dex.outputStream().use(input::copyTo) }
+                        // m-23: bounded extraction (per-entry + aggregate).
+                        val already = temporaryDirectory.listFiles()?.sumOf { it.length() } ?: 0L
+                        zip.getInputStream(entry).use { input ->
+                            zhou.solab.tools.DexIo.extractEntryBounded(input, entry.size, dex, already)
+                        }
                         val dexFile = DexFileFactory.loadDexFile(dex, Opcodes.getDefault())
                         for (classDef in dexFile.classes) {
                             if (locations.size >= limit) {
@@ -179,7 +183,11 @@ internal object ApkMethodLocator {
                     .filter { it.name.matches(Regex("classes(\\d*)\\.dex", RegexOption.IGNORE_CASE)) }
                     .forEach { entry ->
                         val dex = File(temporaryDirectory, File(entry.name).name)
-                        zip.getInputStream(entry).use { input -> dex.outputStream().use(input::copyTo) }
+                        // m-23: bounded extraction (per-entry + aggregate).
+                        val already = temporaryDirectory.listFiles()?.sumOf { it.length() } ?: 0L
+                        zip.getInputStream(entry).use { input ->
+                            zhou.solab.tools.DexIo.extractEntryBounded(input, entry.size, dex, already)
+                        }
                         val dexFile = DexFileFactory.loadDexFile(dex, Opcodes.getDefault())
                         for (classDef in dexFile.classes) {
                             val name = classTypeLower(classDef.type)

@@ -40,7 +40,10 @@ object ArscResourceReader {
     )
 
     /** 解析结果：entries + 全局字符串池（引用值就近解析用）。 */
-    class Parsed(val entries: List<Entry>, val typeNames: List<String>)
+    // m-35: truncated=true when the total-entry cap stopped parsing.
+    class Parsed(val entries: List<Entry>, val typeNames: List<String>, val truncated: Boolean = false)
+
+    const val MAX_TOTAL_ENTRIES = 200_000
 
     fun read(bytes: ByteArray): Parsed {
         val entries = ArrayList<Entry>()
@@ -57,10 +60,16 @@ object ArscResourceReader {
             if (chunkSize <= 0 || offset + chunkSize > bytes.size) break
             when (chunkType) {
                 TYPE_STRING_POOL -> strings = readStringPool(bytes, offset)
-                TYPE_PACKAGE -> entries += readPackage(bytes, offset, chunkSize, strings, allTypeNames)
+                TYPE_PACKAGE -> entries += readPackage(
+                    bytes, offset, chunkSize, strings, allTypeNames,
+                    (MAX_TOTAL_ENTRIES - entries.size).coerceAtLeast(0),
+                )
             }
             offset += chunkSize
             if (headerSize <= 0) break
+            if (entries.size >= MAX_TOTAL_ENTRIES) {
+                return Parsed(entries, sanitizeTypeNames(allTypeNames), truncated = true)
+            }
         }
         return Parsed(entries, sanitizeTypeNames(allTypeNames))
     }
@@ -82,6 +91,7 @@ object ArscResourceReader {
         chunkSize: Int,
         globalStrings: List<String>,
         allTypeNames: MutableList<String>,
+        entryBudget: Int = MAX_TOTAL_ENTRIES,
     ): List<Entry> {
         val out = ArrayList<Entry>()
         val headerSize = u16(bytes, base + 2)
@@ -124,6 +134,7 @@ object ArscResourceReader {
                     continue
                 }
                 for (index in 0 until entryCount) {
+                    if (out.size >= entryBudget) return out
                     val entryOffset = i32(bytes, offset + chunkHeaderSize + index * 4)
                     if (entryOffset == NO_ENTRY) continue
                     val entryPos = entriesBase + entryOffset
@@ -270,7 +281,9 @@ object ArscResourceReader {
         } else {
             length = unit
         }
-        if (length <= 0 || cursor + length * 2 > end) return ""
+        // m-35: length can be up to 0x7fffffff; compare in Long so
+        // cursor + length * 2 cannot overflow past the bounds check.
+        if (length <= 0 || length.toLong() > (end - cursor).toLong() / 2L) return ""
         return String(bytes, cursor, length * 2, Charsets.UTF_16LE)
     }
 

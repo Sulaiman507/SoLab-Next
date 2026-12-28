@@ -132,10 +132,16 @@ internal class BlutterCoordinator(private val context: Context, private val stor
             "disasm" -> disasm(args)
             "diff" -> diff(args, workDirectory)
             "packages" -> ok(registry.capabilities(args))
-            "prune" -> ok(store.bindBlutterRoot(workDirectory).let {
-                val age = args.optLong("olderThanMillis", 7L * 24 * 60 * 60 * 1000)
-                if (args.optBoolean("dryRun", true)) store.prunePreview(age) else store.prune(age)
-            })
+            "prune" -> {
+                // m-26: a failed bind must not prune the previously
+                // bound (possibly foreign) root silently.
+                if (!store.bindBlutterRoot(workDirectory)) {
+                    err("WORK_DIRECTORY_PATH_REQUIRED", "Blutter prune must run against the bound work directory; binding failed.", "workDirMode", if (workDirectory?.rootPath != null) "saf-tree" else "none")
+                } else {
+                    val age = args.optLong("olderThanMillis", 7L * 24 * 60 * 60 * 1000)
+                    ok(if (args.optBoolean("dryRun", true)) store.prunePreview(age) else store.prune(age))
+                }
+            }
             else -> err("UNKNOWN_ACTION", "Unsupported Blutter action", "action", args.str("action"))
         }
     }
@@ -1703,9 +1709,12 @@ internal class BlutterCoordinator(private val context: Context, private val stor
         // U1: a foreign job cannot be cancelled (and its runners are not
         // touched); report it as not-cancellable, same as a missing job.
         if (!jobVisible(jobId)) return err("JOB_NOT_CANCELLABLE", "Job was not found or already finished", "jobId", jobId)
+        // m-17: mark cancelled first so a backend completing during
+        // teardown cannot commit as succeeded.
+        val marked = store.cancel(jobId)
         embedded.cancel(jobId)
         exec.cancel(jobId)
-        return if (store.cancel(jobId)) ok(JSONObject().put("jobId", jobId).put("status", "cancelled")) else err("JOB_NOT_CANCELLABLE", "Job was not found or already finished", "jobId", jobId)
+        return if (marked) ok(JSONObject().put("jobId", jobId).put("status", "cancelled")) else err("JOB_NOT_CANCELLABLE", "Job was not found or already finished", "jobId", jobId)
     }
 
     private fun resolveLibraries(args: JSONObject, workDirectory: WorkDirectory?): FlutterLibraries {

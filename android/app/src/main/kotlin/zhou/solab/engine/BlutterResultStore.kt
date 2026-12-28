@@ -146,6 +146,9 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
     fun update(jobId: String, status: String, stage: String, error: JSONObject? = null, resultKey: String? = null, progress: JSONObject? = null) {
         requireValidJobId(jobId)
         val state = readState(jobId) ?: return
+        // m-17: cancelled is terminal for status purposes; a backend
+        // finishing after cancel must not flip it to succeeded/failed.
+        if (state.optString("status") == "cancelled" && status != "cancelled") return
         state.put("status", status).put("stage", stage).put("updatedAt", System.currentTimeMillis())
         if (error != null) state.put("error", error) else state.remove("error")
         if (resultKey != null) state.put("resultKey", resultKey)
@@ -232,6 +235,8 @@ internal class BlutterResultStore private constructor(initialRoot: File) {
     @Synchronized
     fun commit(jobId: String, result: JSONObject, key: String): JSONObject {
         requireValidJobId(jobId)
+        // m-17: never commit over a cancellation.
+        if (readState(jobId)?.optString("status") == "cancelled") return result
         require(key.matches(Regex("^[a-f0-9]{32,128}$"))) { "Invalid result key" }
         val dir = File(resultsDir(), key)
         if (!dir.exists()) dir.mkdirs()

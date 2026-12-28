@@ -31,6 +31,41 @@ object DexIo {
     /** 解压 DEX 缓存总量上限；避免两个大型 APK 缓存挤满存储并诱发后续 OOM。 */
     private const val MAX_CACHED_BYTES = 512L * 1024L * 1024L
 
+    // m-23/m-30: per-entry and aggregate decompressed dex caps.
+    const val MAX_DEX_ENTRY_BYTES = 256L * 1024L * 1024L
+    const val MAX_DEX_TOTAL_BYTES = 512L * 1024L * 1024L
+
+    // Bounded copy of one zip entry to [out]; returns bytes written.
+    // Rejects on the declared size first, then enforces the cap on
+    // actual bytes (declared size can be -1 or lie). [alreadyWritten]
+    // is the aggregate so far for the total cap.
+    fun extractEntryBounded(
+        input: java.io.InputStream,
+        declaredSize: Long,
+        out: File,
+        alreadyWritten: Long = 0L,
+    ): Long {
+        if (declaredSize > MAX_DEX_ENTRY_BYTES) {
+            throw IllegalStateException("dex entry declares $declaredSize bytes, over the $MAX_DEX_ENTRY_BYTES cap")
+        }
+        var total = 0L
+        out.outputStream().use { sink ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > MAX_DEX_ENTRY_BYTES || alreadyWritten + total > MAX_DEX_TOTAL_BYTES) {
+                    sink.close()
+                    out.delete()
+                    throw IllegalStateException("dex extraction exceeds size caps (entry $total, aggregate ${alreadyWritten + total})")
+                }
+                sink.write(buf, 0, n)
+            }
+        }
+        return total
+    }
+
     /** 缓存目录就绪标记：完整解压成功后写入；存在即视为可复用。 */
     private const val READY_MARKER = ".ready"
 
@@ -98,11 +133,13 @@ object DexIo {
                     .mapNotNull { e -> if (e.isDirectory) null else e.name }
                     .filter { it.startsWith("classes") && it.endsWith(".dex") }
                     .sorted().toList()
+                var aggregate = 0L
                 for (dexName in names) {
                     TaskCancel.check() // 可打断检查点（对话停止时终止遍历）
                     val out = File(dir, dexName)
-                    zip.getInputStream(zip.getEntry(dexName)).use { input ->
-                        out.outputStream().use { input.copyTo(it) }
+                    val entry = zip.getEntry(dexName)
+                    zip.getInputStream(entry).use { input ->
+                        aggregate += extractEntryBounded(input, entry.size, out, aggregate)
                     }
                     extracted[dexName] = out
                 }

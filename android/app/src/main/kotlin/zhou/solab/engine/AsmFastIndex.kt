@@ -85,21 +85,33 @@ internal object AsmFastIndex {
         }
 
         var libTotal = 0; var clsTotal = 0; var fnTotal = 0; var headerCount = 0
-        val libsSb = StringBuilder(); val clsSb = StringBuilder(); val fnSb = StringBuilder()
-        val bin = ByteArrayOutputStream(1 shl 16)
-
-        for (chunk in chunks) {
-            chunk.headerBytes.forEach(bin::write)
-            headerCount += chunk.headerCount
-            for (n in chunk.libNames) libsSb.append(row("library", "library-${libTotal++}", n))
-            for (n in chunk.classNames) clsSb.append(row("class", "class-${clsTotal++}", n))
-            for (n in chunk.fnNames) fnSb.append(row("function", "function-${fnTotal++}", n))
+        // m-28: stream rows/records to the temp files instead of
+        // buffering the whole index (text + binary) in heap first.
+        val headerTmp = File(resultDir, "$HEADER_BIN.tmp")
+        val libsTmp = File(resultDir, "libraries.jsonl.tmp")
+        val clsTmp = File(resultDir, "classes.jsonl.tmp")
+        val fnTmp = File(resultDir, "functions.jsonl.tmp")
+        DataOutputStream(headerTmp.outputStream().buffered(1 shl 16)).use { bin ->
+            bin.writeInt(HEADER_MAGIC)
+            libsTmp.bufferedWriter().use { libs ->
+                clsTmp.bufferedWriter().use { cls ->
+                    fnTmp.bufferedWriter().use { fn ->
+                        for (chunk in chunks) {
+                            chunk.headerBytes.forEach(bin::write)
+                            headerCount += chunk.headerCount
+                            for (n in chunk.libNames) libs.write(row("library", "library-${libTotal++}", n))
+                            for (n in chunk.classNames) cls.write(row("class", "class-${clsTotal++}", n))
+                            for (n in chunk.fnNames) fn.write(row("function", "function-${fnTotal++}", n))
+                        }
+                    }
+                }
+            }
         }
-
-        writeHeaderBin(resultDir, bin.toByteArray())
-        writeText(File(resultDir, "libraries.jsonl"), libsSb.toString())
-        writeText(File(resultDir, "classes.jsonl"), clsSb.toString())
-        writeText(File(resultDir, "functions.jsonl"), fnSb.toString())
+        Files.move(headerTmp.toPath(), File(resultDir, HEADER_BIN).toPath(),
+            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files.move(libsTmp.toPath(), File(resultDir, "libraries.jsonl").toPath(), StandardCopyOption.REPLACE_EXISTING)
+        Files.move(clsTmp.toPath(), File(resultDir, "classes.jsonl").toPath(), StandardCopyOption.REPLACE_EXISTING)
+        Files.move(fnTmp.toPath(), File(resultDir, "functions.jsonl").toPath(), StandardCopyOption.REPLACE_EXISTING)
 
         return Counts(libTotal, clsTotal, fnTotal, headerCount, sortedFiles.size, elapsed(started))
     }

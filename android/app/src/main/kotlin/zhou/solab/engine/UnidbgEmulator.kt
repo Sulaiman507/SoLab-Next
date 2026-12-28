@@ -51,6 +51,10 @@ class UnidbgEmulator(private val context: Context) {
     }
 
     companion object {
+        // m-18 bounds.
+        const val MAX_SESSION_MEMORY_BYTES = 256L * 1024L * 1024L
+        const val MAX_SINGLE_STEP_COUNT = 1_000_000
+        const val EMULATE_TIMEOUT_SECONDS = 120L
         @Volatile private var nativeLoadError: Throwable? = null
         @Volatile private var availabilityError: Throwable? = null
         @Volatile private var nativeLoaded = false
@@ -349,6 +353,8 @@ class UnidbgEmulator(private val context: Context) {
     }.getOrElse { e -> JSONObject().put("ok", false).put("error", JSONObject().put("code", "MEMORY_WRITE_ERROR").put("message", rootCause(e).message ?: e.javaClass.simpleName)) }
 
     fun sessionMemoryMap(live: LiveSession, addr: Long, size: Long, prot: Int): JSONObject = runCatching {
+        // m-18: validate before Long->Int truncation.
+        require(size in 1..MAX_SESSION_MEMORY_BYTES) { "size must be in 1..$MAX_SESSION_MEMORY_BYTES, got $size" }
         synchronized(live.lock) {
             val memory = live.emulator.javaClass.getMethod("getMemory").invoke(live.emulator)
             val mmap2 = memory.javaClass.methods.firstOrNull { it.name == "mmap2" && it.parameterCount == 6 }
@@ -361,6 +367,8 @@ class UnidbgEmulator(private val context: Context) {
     }.getOrElse { e -> JSONObject().put("ok", false).put("error", JSONObject().put("code", "MEMORY_MAP_ERROR").put("message", rootCause(e).message ?: e.javaClass.simpleName)) }
 
     fun sessionMemoryProtect(live: LiveSession, addr: Long, size: Long, prot: Int): JSONObject = runCatching {
+        // m-18: validate before Long->Int truncation.
+        require(size in 1..MAX_SESSION_MEMORY_BYTES) { "size must be in 1..$MAX_SESSION_MEMORY_BYTES, got $size" }
         synchronized(live.lock) {
             val memory = live.emulator.javaClass.getMethod("getMemory").invoke(live.emulator)
             val memProtect = memory.javaClass.methods.firstOrNull { it.name == "mprotect" && it.parameterCount == 3 }
@@ -372,6 +380,8 @@ class UnidbgEmulator(private val context: Context) {
     }.getOrElse { e -> JSONObject().put("ok", false).put("error", JSONObject().put("code", "MEMORY_PROTECT_ERROR").put("message", rootCause(e).message ?: e.javaClass.simpleName)) }
 
     fun sessionMemoryUnmap(live: LiveSession, addr: Long, size: Long): JSONObject = runCatching {
+        // m-18: validate before Long->Int truncation.
+        require(size in 1..MAX_SESSION_MEMORY_BYTES) { "size must be in 1..$MAX_SESSION_MEMORY_BYTES, got $size" }
         synchronized(live.lock) {
             val memory = live.emulator.javaClass.getMethod("getMemory").invoke(live.emulator)
             val memUnmap = memory.javaClass.methods.firstOrNull { it.name == "munmap" && it.parameterCount == 2 }
@@ -560,8 +570,9 @@ class UnidbgEmulator(private val context: Context) {
     fun sessionSingleStep(live: LiveSession, count: Int): JSONObject = runCatching {
         synchronized(live.lock) {
             val backend = live.backend ?: throw IllegalStateException("Backend unavailable")
-            backend.javaClass.methods.first { it.name == "setSingleStep" && it.parameterCount == 1 }.invoke(backend, count.coerceAtLeast(1))
-            JSONObject().put("ok", true).put("persistent", true).put("singleStepCount", count.coerceAtLeast(1))
+            val bounded = count.coerceIn(1, MAX_SINGLE_STEP_COUNT)
+            backend.javaClass.methods.first { it.name == "setSingleStep" && it.parameterCount == 1 }.invoke(backend, bounded)
+            JSONObject().put("ok", true).put("persistent", true).put("singleStepCount", bounded).put("requestedCount", count)
         }
     }.getOrElse { e -> JSONObject().put("ok", false).put("error", JSONObject().put("code", "SINGLE_STEP_ERROR").put("message", rootCause(e).message ?: e.javaClass.simpleName)) }
 
@@ -710,9 +721,20 @@ class UnidbgEmulator(private val context: Context) {
         out: JSONObject,
     ) {
         val live = createLiveSession(bytes, arch, true, out)
+        // m-18: emulation watchdog; emulated code looping forever must
+        // not hang the calling thread indefinitely.
+        val watchdog = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "unidbg-emulate-watchdog").apply { isDaemon = true }
+        }
+        val timeout = watchdog.schedule({
+            runCatching { sessionEmuStop(live) }
+            out.put("emulationTimedOut", true)
+        }, EMULATE_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
         try {
             doLiveCall(live, symbolName, argsJson, enableTrace, out)
         } finally {
+            timeout.cancel(false)
+            watchdog.shutdownNow()
             closeSession(live)
         }
     }
@@ -733,12 +755,18 @@ class UnidbgEmulator(private val context: Context) {
         val vm = emulator.javaClass.getMethod("createDalvikVM").invoke(emulator)
         out.put("stage", "loadLibrary")
         val file = writeTemp(bytes, "session")
-        val dalvikModule = vm?.javaClass?.methods?.firstOrNull { it.name == "loadLibrary" && it.parameterCount >= 2 }?.invoke(vm, file, false)
-        val module = dalvikModule?.javaClass?.getMethod("getModule")?.invoke(dalvikModule)
-            ?: throw IllegalStateException("Unidbg failed to load SO")
-        val live = LiveSession(emulator, vm, module, backend, arch, file, backendFactory)
-        if (callJniOnLoad) callJniOnLoad(live)
-        return live
+        try {
+            val dalvikModule = vm?.javaClass?.methods?.firstOrNull { it.name == "loadLibrary" && it.parameterCount >= 2 }?.invoke(vm, file, false)
+            val module = dalvikModule?.javaClass?.getMethod("getModule")?.invoke(dalvikModule)
+                ?: throw IllegalStateException("Unidbg failed to load SO")
+            val live = LiveSession(emulator, vm, module, backend, arch, file, backendFactory)
+            if (callJniOnLoad) callJniOnLoad(live)
+            return live
+        } catch (error: Throwable) {
+            // m-19: a failed session creation must not leak the temp .so.
+            runCatching { file.delete() }
+            throw error
+        }
     }
 
     private fun callJniOnLoad(live: LiveSession) {
@@ -932,7 +960,8 @@ class UnidbgEmulator(private val context: Context) {
 
     private fun writeTemp(bytes: ByteArray, symbolName: String): File {
         val safeName = symbolName.filter { it.isLetterOrDigit() || it == '_' }.take(48)
-        val f = File(tempDir, "emu_${System.currentTimeMillis()}_$safeName.so")
+        // m-19: UUID suffix; same-millisecond sessions must not share a file.
+        val f = File(tempDir, "emu_${java.util.UUID.randomUUID()}_$safeName.so")
         f.writeBytes(bytes)
         f.deleteOnExit()
         return f

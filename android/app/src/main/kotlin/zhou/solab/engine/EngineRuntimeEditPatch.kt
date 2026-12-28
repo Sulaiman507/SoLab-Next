@@ -18,10 +18,23 @@ private fun hexPatchDisasm(patch: ByteArray, va: Long, arch: String): String? {
     if (patch.isEmpty()) return null
     val thumb = arch == "arm32" && (va and 1L) == 1L
     val address = if (thumb) va and 1L.inv() else va
+    // m-65: the limit is an instruction count, not a byte count.
+    val insnSize = if (thumb) 2 else 4
+    val maxInsns = (patch.size / insnSize).coerceAtLeast(1)
     val text = runCatching {
-        NativeEngine.active().disassemble(patch, arch, address, thumb, patch.size)
+        NativeEngine.active().disassemble(patch, arch, address, thumb, maxInsns)
     }.getOrDefault("")
     return text.trim().takeIf { it.isNotEmpty() }
+}
+
+// m-65: reuse the parsed ELF while the session revision is unchanged.
+private fun EngineRuntime.elfForSession(session: EditSession): ElfFile {
+    val cached = session.cachedElf
+    if (cached != null && session.cachedElfRevision == session.revision) return cached
+    val parsed = lief.parse(session.data)
+    session.cachedElf = parsed
+    session.cachedElfRevision = session.revision
+    return parsed
 }
 
 internal fun EngineRuntime.editHex(workspaceId: String, editSessionId: String, locator: String, edits: JSONArray, dryRun: Boolean = false, targetVersion: String = ""): JSONObject = guarded {
@@ -47,7 +60,7 @@ internal fun EngineRuntime.editHex(workspaceId: String, editSessionId: String, l
         val settings = SettingsStore(context)
         val strict = settings.editStrictValidation
         val maxPatch = settings.maxPatchBytes
-        val elf = lief.parse(session.data)
+        val elf = elfForSession(session)
         // edits[i].va（绝对 VA）优先：与 disasm/xref 返回的地址直接对齐，免换算相对偏移；
         // 只有存在无 va 的 edit 时才需要 locator 解析出 baseOff 供 byteOffset 相对定位
         val anyRelativeEdit = (0 until edits.length()).any { edits.getJSONObject(it).optString("va").isBlank() }
@@ -109,6 +122,13 @@ internal fun EngineRuntime.editHex(workspaceId: String, editSessionId: String, l
                     }
                 }
                 val section = sectionForOffset(elf, off.toLong())
+                // m-65: VA mode gets the section-bounds check that
+                // byteOffset mode already had.
+                if (section != null &&
+                    (off.toLong() < section.offset || off.toLong() + patch.size > section.offset + section.size)
+                ) {
+                    return@guarded err("OFFSET_OUT_OF_RANGE", "Hex edit range falls outside section '${section.name}'", "edits[$i].va", vaStr)
+                }
                 val preview = JSONObject()
                     .put("index", i)
                     .put("fileOffset", hex(off.toLong()))
@@ -190,8 +210,10 @@ internal fun EngineRuntime.editHex(workspaceId: String, editSessionId: String, l
             return@guarded ok(payload)
         }
         val nextData = session.data.copyOf()
-        val nextPatches = pending.map { (off, patch) ->
+        // m-65: non-dryRun no-op patches are not recorded in history.
+        val nextPatches = pending.mapNotNull { (off, patch) ->
             val old = nextData.copyOfRange(off, off + patch.size)
+            if (old.contentEquals(patch)) return@mapNotNull null
             val record = PatchRecord(System.currentTimeMillis(), "hex", locator, off, PatchByteUtils.hexBytes(old), PatchByteUtils.hexBytes(patch))
             System.arraycopy(patch, 0, nextData, off, patch.size)
             record
@@ -205,7 +227,7 @@ internal fun EngineRuntime.editHex(workspaceId: String, editSessionId: String, l
             pageStore.clear()
             searchCache.clear()
         }
-        val res = JSONObject().put("editSessionId", activeEditSessionId).put("newTargetVersion", sha256(session.data)).put("editCount", session.revision).put("patchCount", session.patches.size).put("applied", pending.size)
+        val res = JSONObject().put("editSessionId", activeEditSessionId).put("newTargetVersion", sha256(session.data)).put("editCount", session.revision).put("patchCount", session.patches.size).put("applied", nextPatches.size)
         if (sessionRestored) res.put("sessionRestored", true)
         restoreWarning?.let { res.put("warning", it) }
         maybeAutoPersist(workspaceId, session, settings)?.let { res.put("autoPersist", it) }
@@ -213,14 +235,19 @@ internal fun EngineRuntime.editHex(workspaceId: String, editSessionId: String, l
     }
 
 internal fun EngineRuntime.editHexVa(workspaceId: String, editSessionId: String, va: Long, patch: ByteArray, dryRun: Boolean = false, targetVersion: String = ""): JSONObject = guarded {
-        val session = scopedWorkspace(workspaceId)?.edits?.get(editSessionId) ?: return@guarded editSessionGoneError(workspaceId, editSessionId)
+        // m-65: auto-restore a dead session like editHex/editAsm do.
+        val restored = editSessionOrRestore(workspaceId, editSessionId)
+            ?: return@guarded workspaceGoneError(workspaceId)
+        val activeEditSessionId = restored.first
+        val session = restored.second
+        val sessionRestored = activeEditSessionId != editSessionId
         if (!dryRun && targetVersion.isNotBlank() && targetVersion != sha256(session.data)) {
             return@guarded err("VERSION_DRIFT", "targetVersion does not match current edit session bytes; the session changed after the preview. Re-run dryRun and confirm with the fresh targetVersion.", "targetVersion", targetVersion)
         }
         if (patch.isEmpty()) return@guarded err("INVALID_ARGUMENT", "patchHex decoded to empty bytes", "patchHex", "")
         val settings = SettingsStore(context)
         if (patch.size > settings.maxPatchBytes) return@guarded err("PATCH_TOO_LARGE", "Patch size ${patch.size} exceeds maxPatchBytes ${settings.maxPatchBytes}", "patchHex", patch.size)
-        val elf = lief.parse(session.data)
+        val elf = elfForSession(session)
         val off = vaToOffset(elf, va)?.toInt() ?: return@guarded err("OFFSET_OUT_OF_RANGE", "Address ${hex(va)} cannot be mapped to a file offset", "va", hex(va))
         if (off < 0 || off + patch.size > session.data.size) return@guarded err("OFFSET_OUT_OF_RANGE", "Patch range [${hex(off.toLong())}, +${patch.size}) exceeds file bytes (${session.data.size})", "va", hex(va))
         val old = session.data.copyOfRange(off, off + patch.size)
@@ -230,6 +257,11 @@ internal fun EngineRuntime.editHexVa(workspaceId: String, editSessionId: String,
             return@guarded err(verdict.code, verdict.message, "patchHex", verdict.details)
         }
         val section = sectionForOffset(elf, off.toLong())
+        if (section != null &&
+            (off.toLong() < section.offset || off.toLong() + patch.size > section.offset + section.size)
+        ) {
+            return@guarded err("OFFSET_OUT_OF_RANGE", "Patch range falls outside section '${section.name}'", "va", hex(va))
+        }
         val preview = JSONObject()
             .put("fileOffset", hex(off.toLong()))
             .put("virtualAddress", hex(va))
@@ -257,6 +289,20 @@ internal fun EngineRuntime.editHexVa(workspaceId: String, editSessionId: String,
             }
             return@guarded ok(payload)
         }
+        if (old.contentEquals(patch)) {
+            // m-65: no-op apply records nothing.
+            val res = JSONObject()
+                .put("workspaceId", workspaceId)
+                .put("editSessionId", activeEditSessionId)
+                .put("newTargetVersion", sha256(session.data))
+                .put("editCount", session.revision)
+                .put("patchCount", session.patches.size)
+                .put("applied", 0)
+                .put("noOp", true)
+                .put("patch", preview)
+            if (sessionRestored) res.put("sessionRestored", true)
+            return@guarded ok(res)
+        }
         maybeAutoSnapshot(session, "hex-va", settings)
         session.undone.clear()
         session.patches += PatchRecord(System.currentTimeMillis(), "hex-va", "va:${hex(va)}", off, PatchByteUtils.hexBytes(old), PatchByteUtils.hexBytes(patch))
@@ -266,12 +312,13 @@ internal fun EngineRuntime.editHexVa(workspaceId: String, editSessionId: String,
         searchCache.clear()
         val res = JSONObject()
             .put("workspaceId", workspaceId)
-            .put("editSessionId", editSessionId)
+            .put("editSessionId", activeEditSessionId)
             .put("newTargetVersion", sha256(session.data))
             .put("editCount", session.revision)
             .put("patchCount", session.patches.size)
             .put("applied", 1)
             .put("patch", preview)
+        if (sessionRestored) res.put("sessionRestored", true)
         maybeAutoPersist(workspaceId, session, settings)?.let { res.put("autoPersist", it) }
         ok(res)
     }
@@ -296,7 +343,7 @@ internal fun EngineRuntime.editAsm(workspaceId: String, editSessionId: String, l
         }
         val settings = SettingsStore(context)
         val maxPatch = settings.maxPatchBytes
-        val elf = lief.parse(session.data)
+        val elf = elfForSession(session)
         val name = LocatorParser.target(locator, "so_function")
         val sym = (elf.symbols + elf.dynSymbols).firstOrNull { it.name == name }
         val startVa = resolveCodeAddress(session.data, elf, locator) ?: return@guarded err("FUNCTION_NOT_FOUND", "Function or address '$name' could not be resolved", "locator", locator, "acceptedForms" to acceptedLocatorForms())
@@ -350,7 +397,16 @@ internal fun EngineRuntime.editAsm(workspaceId: String, editSessionId: String, l
             } else {
                 null
             }
-            var range = if (isForceReturn) 0 to forceStub!!.size else asmEditRange(edit, startVa, thumb, elf.architecture, nop.size, functionSize)
+            var range = if (isForceReturn) {
+                0 to forceStub!!.size
+            } else {
+                // m-65: range failures are OFFSET_OUT_OF_RANGE, not a
+                // generic exception guarded() would mislabel.
+                runCatching { asmEditRange(edit, startVa, thumb, elf.architecture, nop.size, functionSize) }
+                    .getOrElse { error ->
+                        return@guarded err("OFFSET_OUT_OF_RANGE", error.message ?: "Assembly edit range out of bounds", "edits[$i]", JSONObject().put("startVa", hex(startVa)).put("functionSize", functionSize))
+                    }
+            }
             val patch = if (mode == "nop_out" || mode == "delete_instructions") {
                 PatchByteUtils.repeatBytes(nop, range.second)
             } else if (isForceReturn) {
@@ -446,7 +502,9 @@ internal fun EngineRuntime.editAsm(workspaceId: String, editSessionId: String, l
                 previews.put(preview)
                 continue
             }
-            nextPatches += PatchRecord(System.currentTimeMillis(), "asm", locator, writeOffset, PatchByteUtils.hexBytes(old), PatchByteUtils.hexBytes(patch), asmText)
+            if (!old.contentEquals(patch)) {
+                nextPatches += PatchRecord(System.currentTimeMillis(), "asm", locator, writeOffset, PatchByteUtils.hexBytes(old), PatchByteUtils.hexBytes(patch), asmText)
+            }
             System.arraycopy(patch, 0, nextData, writeOffset, patch.size)
         }
         if (dryRun) {
@@ -574,7 +632,9 @@ internal fun EngineRuntime.editSymbol(workspaceId: String, editSessionId: String
                     previews.put(preview)
                     continue
                 }
-                nextPatches += PatchRecord(System.currentTimeMillis(), "symbol", locator, pos, PatchByteUtils.hexBytes(oldBytes), PatchByteUtils.hexBytes(replacement), "rename $name -> $newName")
+                if (!oldBytes.contentEquals(replacement)) {
+                    nextPatches += PatchRecord(System.currentTimeMillis(), "symbol", locator, pos, PatchByteUtils.hexBytes(oldBytes), PatchByteUtils.hexBytes(replacement), "rename $name -> $newName")
+                }
                 for (j in oldBytes.indices) nextData[pos + j] = if (j < newBytes.size) newBytes[j] else 0
             } else {
                 return@guarded err("UNSUPPORTED_OPERATION", "Only same-or-shorter rename is supported")
@@ -618,7 +678,9 @@ private fun EngineRuntime.asmEditRange(edit: JSONObject, startVa: Long, thumb: B
                 is String -> rawAddress.trim().let { LocatorParser.hex(it) ?: it.removePrefix("0x").removePrefix("0X").toLongOrNull(16) }
                 else -> null
             } ?: throw IllegalArgumentException("address must be a hex VA like 0x978, got ${edit.opt("address")}")
-            val off = (addr - startVa).toInt()
+            val offLong = addr - startVa
+            require(offLong in 0L..Int.MAX_VALUE.toLong()) { "Assembly edit address ${hex(addr)} is outside the function at ${hex(startVa)}" }
+            val off = offLong.toInt()
             val length = when {
                 edit.optInt("byteLength", 0) > 0 -> edit.optInt("byteLength", 0)
                 edit.optInt("length", 0) > 0 -> edit.optInt("length", 0)

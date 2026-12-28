@@ -173,7 +173,8 @@ object AssetDownloader {
             // 误判成 ABI 不匹配。状态码/长度进结构化 diagnostics。
             val status = conn.responseCode
             if (status !in 200..299) {
-                return err(
+                // m-52: disconnect on the non-2xx early return.
+                val failed = err(
                     "DOWNLOAD_FAILED",
                     "HTTP $status",
                     "url",
@@ -183,8 +184,12 @@ object AssetDownloader {
                     "contentType" to (conn.contentType ?: ""),
                     "finalUrl" to currentUrl,
                 )
+                runCatching { conn.errorStream?.close() }
+                conn.disconnect()
+                return failed
             }
             if (conn.contentLengthLong > MAX_DOWNLOAD_BYTES) {
+                conn.disconnect()
                 return err(
                     "DOWNLOAD_TOO_LARGE",
                     "资源超过 ${MAX_DOWNLOAD_BYTES / 1024 / 1024}MiB 上限",
@@ -229,10 +234,19 @@ object AssetDownloader {
                         "说明下到的是错误页而不是二进制载荷（比对 ABI 之前先看这几位）。",
                 )
             }
-            target.delete()
-            if (!tmp.renameTo(target)) {
-                tmp.copyTo(target, overwrite = true)
-                tmp.delete()
+            // m-53: atomic replace without deleting the previous good
+            // copy first; a crash mid-finalize keeps the old asset.
+            try {
+                java.nio.file.Files.move(
+                    tmp.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                java.nio.file.Files.move(
+                    tmp.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
             }
             null
         } catch (e: Exception) {

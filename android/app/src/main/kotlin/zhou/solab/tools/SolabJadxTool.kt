@@ -28,7 +28,13 @@ object SolabJadxTool {
         if (tmpReady) return
         synchronized(this) {
             if (tmpReady) return
-            val dir = File(context.cacheDir, "jadx-sys-tmp").apply { mkdirs() }
+            // m-49: java.io.tmpdir is JVM-global; only redirect it to a
+            // directory that actually exists. A null cacheDir or failed
+            // mkdirs must leave the previous tmpdir in place instead of
+            // pointing every temp-file creation at a nonexistent dir.
+            val cacheDir = context.cacheDir ?: return
+            val dir = File(cacheDir, "jadx-sys-tmp")
+            if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) return
             System.setProperty("java.io.tmpdir", dir.absolutePath)
             tmpReady = true
         }
@@ -215,7 +221,10 @@ object SolabJadxTool {
                         return@runCatching err("INVALID_ARGUMENT", "action=class 需要 className", "className", "")
                     }
                     val dexName = args.str("dexName")
-                    classResultCache[classCacheKey(input, dexName, className)]?.let {
+                    // m-48: same monitor as the cleanup hook.
+                    synchronized(classResultCache) {
+                        classResultCache[classCacheKey(input, dexName, className)]
+                    }?.let {
                         return@runCatching it.put("cache", "hit")
                     }
                     val outDir = File(appCache, "jadx-scan").apply { mkdirs() }
@@ -394,10 +403,12 @@ object SolabJadxTool {
         if (action == "class" && result.optBoolean("ok", false) && !result.has("cache")) {
             runCatching {
                 val key = classCacheKey(input!!, args.str("dexName"), args.str("className"))
-                if (classResultCache.size >= CLASS_CACHE_MAX) {
-                    classResultCache.remove(classResultCache.keys.first())
+                synchronized(classResultCache) {
+                    if (classResultCache.size >= CLASS_CACHE_MAX) {
+                        classResultCache.remove(classResultCache.keys.first())
+                    }
+                    classResultCache[key] = result
                 }
-                classResultCache[key] = result
             }
         }
         if (usesInternalCache) runCatching { appCache.deleteRecursively() }

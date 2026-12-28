@@ -610,7 +610,8 @@ object ApkArchiveTool {
                         .put("id", idRaw)
                         .put("total", items.size)
                         .put("returned", returned.size)
-                        .put("truncated", items.size > returned.size)
+                        .put("truncated", items.size > returned.size || parsed.truncated)
+                        .put("parseTruncated", parsed.truncated)
                         .put("types", JSONArray(parsed.typeNames))
                         .put(
                             "note",

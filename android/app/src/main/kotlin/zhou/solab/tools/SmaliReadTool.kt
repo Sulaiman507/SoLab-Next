@@ -34,6 +34,9 @@ object SmaliReadTool {
     private const val SMALI_CACHE_MAX = 64
 
     private const val MAX_APK_BYTES = 512L * 1024 * 1024
+    // m-56: per-method text cap and per-cache-entry cap.
+    private const val MAX_METHOD_CHARS = 512 * 1024
+    private const val MAX_CACHE_ENTRY_CHARS = 1024 * 1024
 
     private fun qidOf(m: Method): String =
         "${m.definingClass}->${m.name}(${m.parameterTypes.joinToString("")})${m.returnType}"
@@ -169,15 +172,25 @@ object SmaliReadTool {
                             .append(m.returnType)
                             .append('\n')
                         val impl = m.implementation
+                        var truncated = false
                         if (impl != null) {
                             var insnCount = 0
                             var codeOffset = 0
                             for (insn in impl.instructions) {
+                                if (sb.length >= MAX_METHOD_CHARS) {
+                                    truncated = true
+                                    insnCount++
+                                    codeOffset += insn.codeUnits * 2
+                                    continue
+                                }
                                 sb.append("    ")
                                     .append(formatInsn(insn, codeOffset))
                                     .append('\n')
                                 codeOffset += insn.codeUnits * 2
                                 insnCount++
+                            }
+                            if (truncated) {
+                                sb.append("    # truncated at $MAX_METHOD_CHARS chars (method too large)\n")
                             }
                             sb.append("    # registers: ").append(impl.registerCount)
                                 .append(", instructions: ").append(insnCount)
@@ -189,10 +202,12 @@ object SmaliReadTool {
                         matches.put(JSONObject()
                             .put("dexFile", dexName)
                             .put("qualifiedId", qidOf(m))
+                            .put("truncated", truncated)
                             .put("smali", sb.toString()))
                     }
                 }
-                System.gc()
+                // m-56: no System.gc() per dex; it stalls every thread
+                // and the runtime collects on its own schedule.
             }
 
             if (total == 0) {
@@ -208,10 +223,13 @@ object SmaliReadTool {
                 .put("matches", matches)
                 .put("totalMatches", total)
                 .put("hint", "smali 为方法级视图; 需要完整类成员时使用 class_outline"))
-            synchronized(smaliCache) {
-                smaliCache[cacheKey] = result
-                while (smaliCache.size > SMALI_CACHE_MAX) {
-                    smaliCache.remove(smaliCache.keys.first())
+            // m-56: do not cache oversized results.
+            if (result.toString().length <= MAX_CACHE_ENTRY_CHARS) {
+                synchronized(smaliCache) {
+                    smaliCache[cacheKey] = result
+                    while (smaliCache.size > SMALI_CACHE_MAX) {
+                        smaliCache.remove(smaliCache.keys.first())
+                    }
                 }
             }
             result

@@ -87,7 +87,7 @@ internal class BlutterExecBackend(private val context: Context, private val stor
                     process.destroyForcibly()
                     return@submit fail(jobId, "RUNNER_TIMEOUT", "Exec runner exceeded ${TIMEOUT_MINUTES}m limit", "runner_execution")
                 }
-                val console = runCatching { consoleFile.readText().takeLast(MAX_CONSOLE_CHARS) }.getOrDefault("")
+                val console = runCatching { readConsoleTail(consoleFile) }.getOrDefault("")
                 val objs = File(outputDir, "objs.txt")
                 val pp = File(outputDir, "pp.txt")
                 val asm = File(outputDir, "asm")
@@ -97,7 +97,7 @@ internal class BlutterExecBackend(private val context: Context, private val stor
                     return@submit fail(jobId, "RUNNER_FAILED", "Exec runner exited with code ${process.exitValue()}: ${console.takeLast(2000)}", "runner_execution")
                 }
                 if (!objs.isFile) return@submit fail(jobId, "RUNNER_RESULT_INVALID", "Runner produced no objs.txt: ${console.takeLast(2000)}", "runner_execution")
-                commit(jobId, selection, libraries, options, outputDir, System.currentTimeMillis() - started, workDirectory)
+                commit(jobId, selection, libraries, options, outputDir, System.currentTimeMillis() - started, workDirectory, process.exitValue())
             } catch (error: Exception) {
                 fail(jobId, "RUNNER_EXCEPTION", error.message ?: error.javaClass.simpleName, "runner_execution")
             } finally {
@@ -108,13 +108,28 @@ internal class BlutterExecBackend(private val context: Context, private val stor
         }
     }
 
+    // m-15: console.log is unbounded runner stdout/stderr; read only
+    // the tail instead of loading the whole file to takeLast it.
+    internal fun readConsoleTail(file: File, maxChars: Int = MAX_CONSOLE_CHARS): String {
+        if (!file.isFile) return ""
+        val length = file.length()
+        if (length <= 0L) return ""
+        val toRead = minOf(length, maxChars.toLong() * 4L)
+        val bytes = ByteArray(toRead.toInt())
+        RandomAccessFile(file, "r").use { raf ->
+            raf.seek(length - toRead)
+            raf.readFully(bytes)
+        }
+        return String(bytes, Charsets.UTF_8).takeLast(maxChars)
+    }
+
     fun cancel(jobId: String): Boolean {
         val process = active.remove(jobId) ?: return false
         process.destroyForcibly()
         return true
     }
 
-    private fun commit(jobId: String, selection: BlutterRunnerSelection, libraries: FlutterRunnerInput, options: JSONObject, outputDir: File, durationMillis: Long, workDirectory: WorkDirectory?) {
+    private fun commit(jobId: String, selection: BlutterRunnerSelection, libraries: FlutterRunnerInput, options: JSONObject, outputDir: File, durationMillis: Long, workDirectory: WorkDirectory?, exitValue: Int = 0) {
         val runner = selection.runner
         val key = store.get(jobId)?.optString("analysisKey")
             ?.takeIf { it.matches(Regex("^[a-f0-9]{32,128}$")) }
@@ -158,6 +173,10 @@ internal class BlutterExecBackend(private val context: Context, private val stor
                 .put("semanticIndex", JSONObject()
                     .put("status", "deferred")
                     .put("message", "全量语义索引仅在 deep/trace 时按需生成；普通 locate/disasm 不再等待")))
+            .put("runnerExitCode", exitValue)
+            // m-27: a non-zero exit with usable partial output must not
+            // read as a clean success.
+            .put("partialOutput", exitValue != 0)
             .put("provenance", JSONObject().put("protocolVersion", 1).put("normalizerVersion", "exec-2").put("cacheHit", false).put("durationMillis", durationMillis))
         val (artifactBytes, artifactFiles) = outputMetrics(outputDir)
         store.progress(jobId, "moving_artifacts", "正在整理分析产物，避免重复复制大目录", artifactBytes, artifactFiles)

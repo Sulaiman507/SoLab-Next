@@ -1107,15 +1107,29 @@ object FileOpsTool {
                 return !outCanonical.toPath().startsWith(destCanonical.toPath())
             }
             val escapes = mutableListOf<String>()
+            // m-33: illegal entries are rejected in preflight, before
+            // any write, instead of throwing mid-extraction and
+            // leaving earlier entries behind.
+            val illegal = mutableListOf<String>()
             ApkZipCache.shared.withZip(f) { zip ->
                 val names = zip.entries()
                 while (names.hasMoreElements()) {
                     val entry = names.nextElement()
                     if (entry.isDirectory) continue
                     val name = entry.name.replace('\\', '/')
-                    if (name.startsWith("/") || name.split('/').contains("..")) continue
+                    if (name.startsWith("/") || name.split('/').contains("..")) {
+                        illegal += name
+                        continue
+                    }
                     if (entryEscape(name)) escapes += name
                 }
+            }
+            if (illegal.isNotEmpty()) {
+                return@runCatching err(
+                    "UNZIP_REJECTED",
+                    "zip 包含非法路径（如 ${illegal.take(5).joinToString()}）；未解压任何文件。",
+                    "path", f.absolutePath,
+                )
             }
             if (escapes.isNotEmpty()) {
                 return@runCatching err(
@@ -1148,23 +1162,53 @@ object FileOpsTool {
             }
             var total = 0L
             var count = 0
-            ApkZipCache.shared.withZip(f) { zip ->
-                val entries = zip.entries()
-                while (entries.hasMoreElements()) {
-                    val entry = entries.nextElement()
-                    if (entry.isDirectory) continue
-                    count++
-                    if (count > MAX_UNZIP_ENTRIES) throw IllegalStateException("解压条目超过 $MAX_UNZIP_ENTRIES 上限")
-                    total += entry.size
-                    if (total > MAX_UNZIP_TOTAL) throw IllegalStateException("解压总量超过 ${MAX_UNZIP_TOTAL / 1024 / 1024}MiB 上限")
-                    // zip-slip 防护（词法 + 链接落点复检，防预检后被换链）
-                    val name = entry.name.replace('\\', '/')
-                    if (name.startsWith("/") || name.split('/').contains("..")) throw IllegalStateException("zip 包含非法路径: $name")
+            // m-33: extract into a staging dir first; dest is touched
+            // only after every entry extracted within budget. The cap
+            // is enforced on actual bytes written, so size==-1 entries
+            // cannot undercount the budget.
+            val stagingParent = dest.absoluteFile.parentFile ?: dest.absoluteFile
+            stagingParent.mkdirs()
+            val staging = File(stagingParent, ".solab-unzip-${java.util.UUID.randomUUID()}")
+            staging.mkdirs()
+            try {
+                val stagedNames = mutableListOf<String>()
+                ApkZipCache.shared.withZip(f) { zip ->
+                    val entries = zip.entries()
+                    while (entries.hasMoreElements()) {
+                        val entry = entries.nextElement()
+                        if (entry.isDirectory) continue
+                        count++
+                        if (count > MAX_UNZIP_ENTRIES) throw IllegalStateException("解压条目超过 $MAX_UNZIP_ENTRIES 上限")
+                        val name = entry.name.replace('\\', '/')
+                        if (name.startsWith("/") || name.split('/').contains("..")) throw IllegalStateException("zip 包含非法路径: $name")
+                        if (entryEscape(name)) throw IllegalStateException("zip 条目经符号链接逃出输出目录: $name")
+                        val stagedFile = File(staging, name)
+                        stagedFile.parentFile?.mkdirs()
+                        zip.getInputStream(entry).use { input ->
+                            stagedFile.outputStream().use { sink ->
+                                val buf = ByteArray(64 * 1024)
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n < 0) break
+                                    total += n
+                                    if (total > MAX_UNZIP_TOTAL) throw IllegalStateException("解压总量超过 ${MAX_UNZIP_TOTAL / 1024 / 1024}MiB 上限")
+                                    sink.write(buf, 0, n)
+                                }
+                            }
+                        }
+                        stagedNames += name
+                    }
+                }
+                dest.mkdirs()
+                for (name in stagedNames) {
+                    // Re-check at move time (preflight-to-move TOCTOU).
                     if (entryEscape(name)) throw IllegalStateException("zip 条目经符号链接逃出输出目录: $name")
                     val outFile = File(dest, name)
                     outFile.parentFile?.mkdirs()
-                    zip.getInputStream(entry).use { input -> outFile.outputStream().use { input.copyTo(it) } }
+                    moveReplace(File(staging, name), outFile, overwrite = true)
                 }
+            } finally {
+                staging.deleteRecursively()
             }
             ok(JSONObject()
                 .put("tool", "file_ops")
@@ -1290,7 +1334,8 @@ object FileOpsTool {
         if (find.isEmpty()) return err("FIND_REQUIRED", "find 是必填的正则表达式", "find", "")
         val regex = runCatching { Regex(find) }.getOrElse { return err("FIND_INVALID", "find 正则无效: ${it.message}", "find", find) }
         val replacement = args.optString("replacement")
-        val dryRun = args.optBoolean("dryRun", false)
+        // m-34: preview-first like every sibling action.
+        val dryRun = args.optBoolean("dryRun", true)
         val includes = extensionFilter(args)
         val collected = collectTextFiles(f, includes, MAX_REPLACE_FILE_BYTES)
             ?: return err("TOO_MANY_FILES", "目录文本文件超过 $MAX_GREP_FILES 上限，请缩小范围", "path", f.absolutePath)

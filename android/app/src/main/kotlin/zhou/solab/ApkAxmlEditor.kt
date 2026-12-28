@@ -355,8 +355,10 @@ internal object ApkAxmlEditor {
                 break
             }
             val type = u16(bytes, offset)
+            // m-13: chunkSize is a u32 read as signed Int; compare in
+            // Long so a corrupt size cannot wrap the bounds check.
             val chunkSize = u32(bytes, offset + 4)
-            if (chunkSize < 8 || offset + chunkSize > length) {
+            if (chunkSize < 8 || offset.toLong() + chunkSize.toLong() > length.toLong()) {
                 // 损坏兜底：透传剩余字节
                 out.write(bytes, offset, length - offset)
                 break

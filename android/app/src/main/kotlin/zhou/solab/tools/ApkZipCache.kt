@@ -50,7 +50,31 @@ class ApkZipCache(private val maxEntries: Int = 2) {
 
     @PublishedApi
     internal fun apkZipKey(source: File): String =
-        source.canonicalPath + "|" + source.lastModified() + "|" + source.length()
+        source.canonicalPath + "|" + source.lastModified() + "|" + source.length() +
+            "|" + contentSample(source)
+
+    // m-32: a rewrite preserving mtime+size (cp -p, same-ms) must not
+    // serve a stale ZipFile. Sample head+tail bytes into the key; the
+    // zip central directory lives at the tail, so tail changes alone
+    // catch entry-table rewrites.
+    private fun contentSample(source: File): String = runCatching {
+        val length = source.length()
+        if (length <= 0L) return@runCatching "empty"
+        val sample = 4096L
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        java.io.RandomAccessFile(source, "r").use { raf ->
+            val head = ByteArray(minOf(sample, length).toInt())
+            raf.readFully(head)
+            digest.update(head)
+            if (length > sample) {
+                raf.seek(length - sample)
+                val tail = ByteArray(sample.toInt())
+                raf.readFully(tail)
+                digest.update(tail)
+            }
+        }
+        digest.digest().take(8).joinToString("") { "%02x".format(it) }
+    }.getOrDefault("nosample")
 
     @PublishedApi
     internal fun open(source: File): ZipFile {
@@ -94,8 +118,12 @@ class ApkZipCache(private val maxEntries: Int = 2) {
             if (entry.pins > 0) return
             entry.pins = 0
             // 回收时机：被新指纹顶替 / 文件已被改写（句柄已无用）/ 补驱逐欠账
-            val superseded = cache.keys.any { it != entryEntry.key && it.startsWith(entry.source.canonicalPath + "|") }
-            val stale = apkZipKey(entry.source) != entryEntry.key
+            // m-32: release runs in withZip's finally; a canonicalPath
+            // failure here must not mask the block's real result.
+            val sourcePath = runCatching { entry.source.canonicalPath }.getOrNull()
+            val superseded = sourcePath != null &&
+                cache.keys.any { it != entryEntry.key && it.startsWith("$sourcePath|") }
+            val stale = runCatching { apkZipKey(entry.source) }.getOrNull() != entryEntry.key
             if (superseded || stale || cache.size > maxEntries) {
                 cache.remove(entryEntry.key)
                 runCatching { zip.close() }

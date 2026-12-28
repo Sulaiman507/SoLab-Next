@@ -20,6 +20,9 @@ object ElfOverviewBuilder {
     private const val PT_GNU_STACK = 0x6474e551L
     private const val PT_GNU_RELRO = 0x6474e552L
     private const val DT_NEEDED = 1L
+    private const val DT_STRTAB = 5L
+    private const val DT_STRSZ = 10L
+    private const val PT_NOTE = 4L
     private const val DT_SONAME = 14L
     private const val DT_FLAGS = 30L
     private const val DT_FLAGS_1 = 0x6ffffffbL
@@ -95,7 +98,9 @@ object ElfOverviewBuilder {
 
         val hasGnuStack = elf.programHeaders.any { it.type == PT_GNU_STACK }
         val stackExec = elf.programHeaders.any { it.type == PT_GNU_STACK && it.flags and PF_X != 0L }
-        val nxEnabled = if (hasGnuStack) !stackExec else true
+        // m-62: no PT_GNU_STACK means NX state is unknown, not enabled.
+        val nxKnown = hasGnuStack
+        val nxEnabled = hasGnuStack && !stackExec
         val flags = dynFirst(elf, DT_FLAGS)
         val flags1 = dynFirst(elf, DT_FLAGS_1)
         val bindNow = (flags and DF_BIND_NOW != 0L) || (flags1 and DF_1_NOW != 0L) || dynHas(elf, DT_BIND_NOW)
@@ -121,7 +126,11 @@ object ElfOverviewBuilder {
         val entropyHead = calcEntropy(bytes, 0, min(bytes.size, 65536))
         val entropyGlobal = calcGlobalSampleEntropy(bytes)
         val entropyBuckets = calcEntropyBuckets(bytes, 64)
-        val hasOllvm = namedFunctions.count { nameMatches(it.name, Regex("\\.cold\\.|__clang_call_terminate|bcf\\.", RegexOption.IGNORE_CASE)) } > 5 || entropyGlobal > 7.2
+        // m-62: entropy alone is not OLLVM evidence (packed/encrypted
+        // data is also high-entropy); require symbol markers.
+        val ollvmSymbolHits = namedFunctions.count { nameMatches(it.name, Regex("\\.cold\\.|__clang_call_terminate|bcf\\.", RegexOption.IGNORE_CASE)) }
+        val hasOllvm = ollvmSymbolHits > 5
+        val highEntropy = entropyGlobal > 7.2
         val hasInitArray = elf.sections.any { it.name == ".init_array" }
         val isStripped = elf.symbols.isEmpty() || elf.sections.none { it.name == ".symtab" }
         val totallyStripped = elf.symbols.isEmpty() && elf.dynSymbols.isEmpty()
@@ -152,7 +161,7 @@ object ElfOverviewBuilder {
         val security = JSONArray()
             .put(feature("pie", isPie, if (isPie) "PIE 启用" else "非 PIE (无随机化)", if (isPie) "ok" else "danger",
                 "Position Independent Executable：代码位置无关。开启后，操作系统(ASLR)可将模块随机加载到内存任意位置，防止黑客通过固定地址执行ROP攻击。"))
-            .put(feature("nx", nxEnabled, if (nxEnabled) "NX (DEP) 启用" else "栈可执行 (高危)", if (nxEnabled) "ok" else "danger",
+            .put(feature("nx", nxEnabled, when { !nxKnown -> "NX 状态未知 (无 PT_GNU_STACK)"; nxEnabled -> "NX (DEP) 启用"; else -> "栈可执行 (高危)" }, when { !nxKnown -> "warn"; nxEnabled -> "ok"; else -> "danger" },
                 "Non-Executable Stack：栈内存不可执行。开启后，防止缓冲区溢出攻击者在堆栈中注入恶意Shellcode并直接执行。"))
             .put(feature("relro", hasRelro, relroLevel, relroTone(relroLevel),
                 "Relocation Read-Only：控制全局偏移表(GOT)是否只读。Full 模式下彻底封堵了通过覆写GOT表来实现函数劫持(Hook)的攻击路径。"))
@@ -276,6 +285,8 @@ object ElfOverviewBuilder {
             .put("flags", JSONObject()
                 .put("pie", isPie)
                 .put("nx", nxEnabled)
+                .put("nxKnown", nxKnown)
+                .put("highEntropy", highEntropy)
                 .put("relro", relroLevel)
                 .put("canary", hasCanary)
                 .put("fortify", hasFortify)
@@ -301,26 +312,54 @@ object ElfOverviewBuilder {
         else -> "other"
     }
 
+    // m-62: resolve .dynstr through DT_STRTAB + PT_LOAD segment
+    // mapping when the section table is missing/stripped; the section
+    // is only a fallback.
+    private fun dynstrRange(elf: ElfFile, bytes: ByteArray): Pair<Long, Long>? {
+        val strtabVa = elf.dynamicEntries.firstOrNull { it.tag == DT_STRTAB }?.value
+        if (strtabVa != null) {
+            for (ph in elf.programHeaders) {
+                if (ph.type != PT_LOAD) continue
+                if (strtabVa >= ph.vaddr && strtabVa < ph.vaddr + ph.filesz) {
+                    val offset = ph.offset + (strtabVa - ph.vaddr)
+                    val strsz = elf.dynamicEntries.firstOrNull { it.tag == DT_STRSZ }?.value
+                    val size = strsz?.takeIf { it > 0 } ?: (ph.filesz - (strtabVa - ph.vaddr))
+                    if (offset in 0 until bytes.size.toLong()) return offset to size
+                }
+            }
+            // Some linkers store a file offset directly in DT_STRTAB.
+            if (strtabVa in 0 until bytes.size.toLong()) {
+                val strsz = elf.dynamicEntries.firstOrNull { it.tag == DT_STRSZ }?.value ?: 0L
+                if (strsz > 0) return strtabVa to strsz
+            }
+        }
+        val dynstr = elf.sections.firstOrNull { it.name == ".dynstr" } ?: return null
+        return dynstr.offset to dynstr.size
+    }
+
     private fun neededLibraries(elf: ElfFile, bytes: ByteArray): List<String> {
-        val dynstr = elf.sections.firstOrNull { it.name == ".dynstr" } ?: return emptyList()
+        val range = dynstrRange(elf, bytes) ?: return emptyList()
         return elf.dynamicEntries.asSequence()
             .filter { it.tag == DT_NEEDED }
-            .mapNotNull { entry -> readDynstr(bytes, dynstr, entry.value) }
+            .mapNotNull { entry -> readDynstr(bytes, range, entry.value) }
             .distinct()
             .toList()
     }
 
     private fun dynString(elf: ElfFile, bytes: ByteArray, tag: Long): String {
-        val dynstr = elf.sections.firstOrNull { it.name == ".dynstr" } ?: return ""
+        val range = dynstrRange(elf, bytes) ?: return ""
         val entry = elf.dynamicEntries.firstOrNull { it.tag == tag } ?: return ""
-        return readDynstr(bytes, dynstr, entry.value).orEmpty()
+        return readDynstr(bytes, range, entry.value).orEmpty()
     }
 
-    private fun readDynstr(bytes: ByteArray, dynstr: SectionInfo, value: Long): String? {
-        val start = (dynstr.offset + value).toInt()
-        if (start !in bytes.indices) return null
+    private fun readDynstr(bytes: ByteArray, range: Pair<Long, Long>, value: Long): String? {
+        if (value < 0L || value >= range.second) return null
+        val startLong = range.first + value
+        if (startLong < 0L || startLong >= bytes.size.toLong()) return null
+        val start = startLong.toInt()
+        val limit = min(bytes.size.toLong(), range.first + range.second).toInt()
         var end = start
-        while (end < bytes.size && bytes[end].toInt() != 0) end++
+        while (end < limit && bytes[end].toInt() != 0) end++
         return bytes.copyOfRange(start, end).toString(Charsets.UTF_8).takeIf { it.isNotBlank() }
     }
 
@@ -331,19 +370,52 @@ object ElfOverviewBuilder {
         elf.dynamicEntries.any { it.tag == tag }
 
     private fun extractBuildId(elf: ElfFile, bytes: ByteArray): String {
-        val note = elf.sections.firstOrNull { it.name == ".note.gnu.build-id" } ?: return ""
-        val start = note.offset.toInt().coerceIn(0, bytes.size)
-        val end = min(bytes.size, start + note.size.toInt().coerceAtLeast(0))
-        if (end - start < 16) return ""
-        // Skip note header (namesz, descsz, type) + name ("GNU\0") when possible.
-        var off = start + 16
-        if (off >= end) off = start
-        val hex = StringBuilder()
-        for (i in off until end) {
-            hex.append("%02x".format(bytes[i].toInt() and 0xff))
-            if (hex.length >= 40) break
+        // m-62: parse the note header (namesz/descsz/type) instead of
+        // assuming namesz=4, and fall back to PT_NOTE segments when
+        // the section table is gone. NT_GNU_BUILD_ID = 3, name "GNU".
+        val ranges = mutableListOf<Pair<Long, Long>>()
+        elf.sections.firstOrNull { it.name == ".note.gnu.build-id" }
+            ?.let { ranges += it.offset to it.size }
+        elf.programHeaders.filter { it.type == PT_NOTE }
+            .forEach { ranges += it.offset to it.filesz }
+        fun u32le(off: Int): Long {
+            if (off < 0 || off + 4 > bytes.size) return -1L
+            return (bytes[off].toInt() and 0xff).toLong() or
+                ((bytes[off + 1].toInt() and 0xff).toLong() shl 8) or
+                ((bytes[off + 2].toInt() and 0xff).toLong() shl 16) or
+                ((bytes[off + 3].toInt() and 0xff).toLong() shl 24)
         }
-        return hex.toString()
+        for ((rangeOffset, rangeSize) in ranges) {
+            if (rangeOffset < 0L || rangeSize < 12L || rangeOffset >= bytes.size.toLong()) continue
+            var pos = rangeOffset.toInt()
+            val end = min(bytes.size.toLong(), rangeOffset + rangeSize).toInt()
+            while (pos + 12 <= end) {
+                val namesz = u32le(pos)
+                val descsz = u32le(pos + 4)
+                val type = u32le(pos + 8)
+                if (namesz < 0L || descsz < 0L || namesz > (end - pos).toLong() || descsz > (end - pos).toLong()) break
+                val nameStart = pos + 12
+                val descStart = nameStart + ((namesz + 3L) and 3L.inv()).toInt()
+                if (descStart < nameStart || descStart + descsz > end.toLong()) break
+                val name = if (namesz > 0L) {
+                    bytes.copyOfRange(nameStart, min(end, nameStart + namesz.toInt()))
+                        .toString(Charsets.UTF_8).trimEnd('\u0000')
+                } else {
+                    ""
+                }
+                if (type == 3L && name == "GNU" && descsz > 0L) {
+                    val hex = StringBuilder()
+                    for (i in descStart until descStart + descsz.toInt()) {
+                        hex.append("%02x".format(bytes[i].toInt() and 0xff))
+                    }
+                    return hex.toString()
+                }
+                val next = descStart + ((descsz + 3L) and 3L.inv()).toInt()
+                if (next <= pos) break
+                pos = next
+            }
+        }
+        return ""
     }
 
     private fun calcEntropy(bytes: ByteArray, offset: Int, length: Int): Double {

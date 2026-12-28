@@ -15,6 +15,14 @@ import java.io.InputStream
 object SolabStringScanTool {
 
     private const val SCAN_CACHE_MAX = 8
+    // m-59: aggregate decompressed cap across entries and a per-entry
+    // response cache size bound.
+    private const val MAX_TOTAL_SCAN_BYTES = 512L * 1024L * 1024L
+    private const val MAX_CACHED_RESPONSE_CHARS = 2 * 1024 * 1024
+    // Overlap must cover the longest possible match tail (values are
+    // capped at 300 chars; private-key headers and JWTs run longer),
+    // so keep 4096 chars of tail across chunk flushes.
+    private const val TAIL_OVERLAP_CHARS = 4096
     private val scanCache = object : LinkedHashMap<String, String>(SCAN_CACHE_MAX, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
             size > SCAN_CACHE_MAX
@@ -77,13 +85,15 @@ object SolabStringScanTool {
             }
         }
 
+        var totalScannedBytes = 0L
         fun scanInput(stream: InputStream, entryName: String) {
+            TaskCancel.check()
             val bytes = ByteArray(64 * 1024)
             val text = StringBuilder(8192)
             fun flush(keepTail: Boolean) {
                 if (text.length >= RAW_MIN_LEN) scanValue(text.toString(), entryName, text.length)
                 if (keepTail) {
-                    val tail = text.takeLast(512)
+                    val tail = text.takeLast(TAIL_OVERLAP_CHARS)
                     text.setLength(0)
                     text.append(tail)
                 } else {
@@ -93,6 +103,10 @@ object SolabStringScanTool {
             while (true) {
                 val count = stream.read(bytes)
                 if (count < 0) break
+                totalScannedBytes += count
+                if (totalScannedBytes > MAX_TOTAL_SCAN_BYTES) {
+                    throw IllegalStateException("string scan exceeds $MAX_TOTAL_SCAN_BYTES decompressed bytes")
+                }
                 for (index in 0 until count) {
                     val value = bytes[index].toInt() and 0xFF
                     if (value in 0x20..0x7E) {
@@ -133,10 +147,15 @@ object SolabStringScanTool {
                         skippedOversize++
                         continue
                     }
+                    TaskCancel.check()
                     runCatching {
                         zip.getInputStream(e).use { scanInput(it, e.name) }
                         scannedEntries++
-                    }.onFailure { skippedErrors++ }
+                    }.onFailure { error ->
+                        if (error is java.util.concurrent.CancellationException) throw error
+                        if (error is IllegalStateException) throw error
+                        skippedErrors++
+                    }
                 }
             }
         } else {
@@ -345,9 +364,13 @@ object SolabStringScanTool {
                     },
                 )
             val response = ok(body)
-            synchronized(scanCache) { scanCache[cacheKey] = response.toString() }
+            val serialized = response.toString()
+            if (serialized.length <= MAX_CACHED_RESPONSE_CHARS) {
+                synchronized(scanCache) { scanCache[cacheKey] = serialized }
+            }
             response
         }.getOrElse { e ->
+            if (e is java.util.concurrent.CancellationException) throw e
             err("SCAN_FAILED", "扫描失败: ${e.message ?: e.javaClass.simpleName}", "path", inputPath)
         }
     }

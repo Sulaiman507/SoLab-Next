@@ -13,7 +13,7 @@ import java.util.UUID
 internal fun EngineRuntime.editOpen(workspaceId: String): JSONObject = guarded {
     val ws = scopedWorkspace(workspaceId) ?: return@guarded workspaceGoneError(workspaceId)
     val id = "so-edit-${UUID.randomUUID()}"
-    ws.edits[id] = EditSession(id, ws.data.copyOf(), ownerWorkspaceId = ws.ownerWorkspaceId, ownerIsolated = ws.ownerIsolated)
+    registerEditSession(ws, EditSession(id, ws.data.copyOf(), ownerWorkspaceId = ws.ownerWorkspaceId, ownerIsolated = ws.ownerIsolated))
     // F-05（2026-10-04 复查）：回执补生命周期与可恢复性——旧回执只有一个
     // editSessionId，调用方无从知道它活多久、失效了怎么办（真机失败率 ~20%
     // 大多是把失效 id 反复重发）。
@@ -44,7 +44,7 @@ internal fun EngineRuntime.editSessionOrRestore(workspaceId: String, editSession
     ws.edits[editSessionId]?.let { return editSessionId to it }
     val id = "so-edit-${UUID.randomUUID()}"
     val session = EditSession(id, ws.data.copyOf(), ownerWorkspaceId = ws.ownerWorkspaceId, ownerIsolated = ws.ownerIsolated)
-    ws.edits[id] = session
+    registerEditSession(ws, session)
     return id to session
 }
 
@@ -91,7 +91,17 @@ internal fun EngineRuntime.editSnapshot(workspaceId: String, editSessionId: Stri
     val settings = SettingsStore(context)
     if (session.snapshots.size >= settings.maxSnapshots) {
         val removable = session.snapshots.indexOfFirst { !it.protected }
-        if (removable >= 0) session.snapshots.removeAt(removable).file.delete()
+        if (removable >= 0) {
+            session.snapshots.removeAt(removable).file.delete()
+        } else {
+            // m-64: all snapshots protected; do not bypass the cap
+            // (maybeAutoSnapshot already skips in this case).
+            return@guarded err(
+                "SNAPSHOT_LIMIT",
+                "Snapshot cap (${settings.maxSnapshots}) reached and every snapshot is protected; drop a snapshot first.",
+                "totalSnapshots", session.snapshots.size,
+            )
+        }
     }
     val snap = snapshotOnDisk(session, label.startsWith("batch-transaction-"))
     session.snapshots += snap
@@ -162,19 +172,29 @@ internal fun EngineRuntime.editUndo(workspaceId: String, editSessionId: String, 
     val n = count.coerceIn(1, session.patches.size)
     val undone = JSONArray()
     var partialUndo = false
+    var skippedUndo = 0
     repeat(n) {
         val p = session.patches.removeAt(session.patches.lastIndex)
         if (p.kind == "fix_sections-rewrite") partialUndo = true
         val oldBytes = p.oldHex.split(' ').filter { it.isNotBlank() }.map { it.toInt(16).toByte() }.toByteArray()
-        if (p.fileOffset in 0..(session.data.size - oldBytes.size)) System.arraycopy(oldBytes, 0, session.data, p.fileOffset, oldBytes.size)
-        session.undone += p
-        undone.put(PatchByteUtils.patchJson(p))
+        if (p.fileOffset in 0..(session.data.size - oldBytes.size)) {
+            System.arraycopy(oldBytes, 0, session.data, p.fileOffset, oldBytes.size)
+            session.undone += p
+            undone.put(PatchByteUtils.patchJson(p))
+        } else {
+            // m-64: out-of-range restore is reported and the record
+            // stays in patch history instead of silently moving on.
+            skippedUndo++
+            partialUndo = true
+            session.patches.add(0, p)
+        }
     }
-    session.revision = (session.revision - n).coerceAtLeast(0)
+    session.revision = (session.revision - undone.length()).coerceAtLeast(0)
     pageStore.clear()
     searchCache.clear()
     ok(JSONObject()
-        .put("undoneCount", n)
+        .put("undoneCount", undone.length())
+        .put("skippedCount", skippedUndo)
         .put("partialUndo", partialUndo)
         .put("undone", undone)
         .put("remainingPatches", session.patches.size)
@@ -187,18 +207,26 @@ internal fun EngineRuntime.editRedo(workspaceId: String, editSessionId: String, 
     if (session.undone.isEmpty()) return@guarded err("NOTHING_TO_REDO", "No undone patches to redo in this session")
     val n = count.coerceIn(1, session.undone.size)
     val redone = JSONArray()
+    var skippedRedo = 0
     repeat(n) {
         val p = session.undone.removeAt(session.undone.lastIndex)
         val newBytes = p.newHex.split(' ').filter { it.isNotBlank() }.map { it.toInt(16).toByte() }.toByteArray()
-        if (newBytes.isNotEmpty() && p.fileOffset in 0..(session.data.size - newBytes.size)) System.arraycopy(newBytes, 0, session.data, p.fileOffset, newBytes.size)
-        session.patches += p
-        redone.put(PatchByteUtils.patchJson(p))
+        if (newBytes.isNotEmpty() && p.fileOffset in 0..(session.data.size - newBytes.size)) {
+            System.arraycopy(newBytes, 0, session.data, p.fileOffset, newBytes.size)
+            session.patches += p
+            redone.put(PatchByteUtils.patchJson(p))
+        } else {
+            skippedRedo++
+            session.undone.add(0, p)
+        }
     }
-    session.revision += n
+    session.revision += redone.length()
     pageStore.clear()
     searchCache.clear()
     ok(JSONObject()
-        .put("redoneCount", n)
+        .put("redoneCount", redone.length())
+        .put("skippedCount", skippedRedo)
+        .put("partialRedo", skippedRedo > 0)
         .put("redone", redone)
         .put("remainingUndone", session.undone.size)
         .put("activePatches", session.patches.size)
@@ -310,13 +338,21 @@ internal fun EngineRuntime.editCheck(workspaceId: String, editSessionId: String)
         }
     }
     val diffRanges = JSONArray()
+    // m-64: word-wise scan for equal runs instead of byte-by-byte
+    // over the whole .so.
+    val limit = minOf(ws.data.size, session.data.size)
+    val wsWords = java.nio.ByteBuffer.wrap(ws.data)
+    val sessionWords = java.nio.ByteBuffer.wrap(session.data)
     var i = 0
-    while (i < ws.data.size && i < session.data.size && diffRanges.length() < 500) {
+    while (i < limit && diffRanges.length() < 500) {
+        if (i + 8 <= limit && wsWords.getLong(i) == sessionWords.getLong(i)) { i += 8; continue }
         if (ws.data[i] == session.data[i]) { i++; continue }
         val start = i
-        while (i < ws.data.size && i < session.data.size && ws.data[i] != session.data[i]) i++
+        while (i < limit && ws.data[i] != session.data[i]) i++
         diffRanges.put(JSONObject().put("fileOffset", hex(start.toLong())).put("length", i - start))
     }
+    val diffTruncated = diffRanges.length() >= 500 && i < limit &&
+        (i until limit).any { ws.data[it] != session.data[it] }
     val effective = diffRanges.length()
     if (settings.editCheckDeep && claimed > 0 && effective == 0) warnings.put(JSONObject().put("code", "NO_EFFECTIVE_CHANGES").put("message", "Session claims $claimed patch(es) but zero effective byte ranges differ from the original SO"))
     if (settings.editCheckDeep && emptyPatches > 0) warnings.put(JSONObject().put("code", "EMPTY_PATCHES_SUMMARY").put("message", "$emptyPatches of $claimed patch(es) have empty newHex (no-op writes)").put("emptyPatchCount", emptyPatches))
@@ -330,5 +366,6 @@ internal fun EngineRuntime.editCheck(workspaceId: String, editSessionId: String)
         .put("emptyPatches", emptyPatches)
         .put("stalePatches", stalePatches)
         .put("diffRangeCount", effective)
+        .put("diffRangesTruncated", diffTruncated)
         .put("targetVersion", sha256(session.data)))
 }

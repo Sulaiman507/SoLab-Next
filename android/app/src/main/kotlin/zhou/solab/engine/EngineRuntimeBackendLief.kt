@@ -112,8 +112,8 @@ internal fun EngineRuntime.liefDispatch(workspaceId: String, editSessionId: Stri
                 if (dryRun) return@guarded ok(JSONObject().put("dryRun", true).put("wouldMutate", true).put("method", method).put("section", sectionName).put("size", content.size))
                 val original = dataFor(workspaceId, editSessionId)
                 if (elf.sections.none { it.name == sectionName }) return@guarded err("SECTION_NOT_FOUND", "Section '$sectionName' was not found", "section", sectionName)
-                val patched = lief.setSectionContent(original, sectionName, content)
-                if (patched.contentEquals(original)) return@guarded err("LIEF_MUTATION_FAILED", "LIEF setSectionContent returned unchanged bytes", "section", sectionName)
+                val (patched, mutationOk) = lief.setSectionContentChecked(original, sectionName, content)
+                if (!mutationOk || patched.contentEquals(original)) return@guarded err("LIEF_MUTATION_FAILED", "LIEF setSectionContent returned unchanged bytes", "section", sectionName)
                 val sessionId = "lief-${UUID.randomUUID()}"
                 createEditSession(workspaceId, sessionId, patched)
                 ok(withMutationHints(JSONObject().put("editSessionId", sessionId).put("method", method).put("section", sectionName).put("size", content.size), workspaceId, sessionId))
@@ -132,8 +132,8 @@ internal fun EngineRuntime.liefDispatch(workspaceId: String, editSessionId: Stri
                 val content = hexToBytes(args.optString(0)) ?: return@guarded err("INVALID_HEX", "args[0] must be hex section content", "args", args)
                 if (dryRun) return@guarded ok(JSONObject().put("dryRun", true).put("wouldMutate", true).put("objectPath", objectPath).put("section", sec.name).put("size", content.size))
                 val original = dataFor(workspaceId, editSessionId)
-                val patched = lief.setSectionContent(original, sec.name, content)
-                if (patched.contentEquals(original)) return@guarded err("LIEF_MUTATION_FAILED", "LIEF section mutation returned unchanged bytes", "objectPath", objectPath)
+                val (patched, mutationOk) = lief.setSectionContentChecked(original, sec.name, content)
+                if (!mutationOk || patched.contentEquals(original)) return@guarded err("LIEF_MUTATION_FAILED", "LIEF section mutation returned unchanged bytes", "objectPath", objectPath)
                 val sessionId = "lief-${UUID.randomUUID()}"
                 createEditSession(workspaceId, sessionId, patched)
                 ok(withMutationHints(JSONObject().put("editSessionId", sessionId).put("objectPath", objectPath).put("section", sec.name).put("size", content.size), workspaceId, sessionId))
@@ -311,8 +311,8 @@ internal fun EngineRuntime.xansoBuildSections(workspaceId: String, editSessionId
 internal fun EngineRuntime.liefPatchAddress(workspaceId: String, editSessionId: String, va: Long, patch: ByteArray): JSONObject = guarded {
     if (!lief.available()) return@guarded err("LIEF_UNAVAILABLE", "LIEF native backend not loaded for this ABI")
     val original = dataFor(workspaceId, editSessionId)
-    val patched = lief.patchAddress(original, va, patch)
-    if (patched.contentEquals(original)) return@guarded err("PATCH_FAILED", "LIEF patch_address returned unchanged bytes (VA may not map to a loadable segment)")
+    val (patched, mutationOk) = lief.patchAddressChecked(original, va, patch)
+    if (!mutationOk || patched.contentEquals(original)) return@guarded err("PATCH_FAILED", "LIEF patch_address returned unchanged bytes (VA may not map to a loadable segment)")
     val newSessionId = "patch-${UUID.randomUUID()}"
     createEditSession(workspaceId, newSessionId, patched)
     ok(JSONObject()
@@ -326,8 +326,8 @@ internal fun EngineRuntime.liefPatchAddress(workspaceId: String, editSessionId: 
 internal fun EngineRuntime.liefAddExportedFunction(workspaceId: String, editSessionId: String, addr: Long, name: String): JSONObject = guarded {
     if (!lief.available()) return@guarded err("LIEF_UNAVAILABLE", "LIEF native backend not loaded for this ABI")
     val original = dataFor(workspaceId, editSessionId)
-    val patched = lief.addExportedFunction(original, addr, name)
-    if (patched.contentEquals(original)) return@guarded err("LIEF_MUTATION_FAILED", "LIEF add_exported_function returned unchanged bytes", "name", name)
+    val (patched, mutationOk) = lief.addExportedFunctionChecked(original, addr, name)
+    if (!mutationOk || patched.contentEquals(original)) return@guarded err("LIEF_MUTATION_FAILED", "LIEF add_exported_function returned unchanged bytes", "name", name)
     val verified = lief.parse(patched).dynSymbols.any { it.name == name && it.value == addr }
     if (!verified) return@guarded err("LIEF_POSTCONDITION_FAILED", "Exported function was not present after LIEF rebuild", "name", name)
     val newSessionId = "sym-${UUID.randomUUID()}"
@@ -345,8 +345,8 @@ internal fun EngineRuntime.liefRemoveSymbol(workspaceId: String, editSessionId: 
     val original = dataFor(workspaceId, editSessionId)
     val before = lief.parse(original)
     if ((before.symbols + before.dynSymbols).none { it.name == name }) return@guarded err("SYMBOL_NOT_FOUND", "Symbol '$name' was not found", "name", name)
-    val patched = lief.removeSymbol(original, name)
-    if (patched.contentEquals(original)) return@guarded err("LIEF_MUTATION_FAILED", "LIEF remove_symbol returned unchanged bytes", "name", name)
+    val (patched, mutationOk) = lief.removeSymbolChecked(original, name)
+    if (!mutationOk || patched.contentEquals(original)) return@guarded err("LIEF_MUTATION_FAILED", "LIEF remove_symbol returned unchanged bytes", "name", name)
     val verified = lief.parse(patched)
     if ((verified.symbols + verified.dynSymbols).any { it.name == name }) return@guarded err("LIEF_POSTCONDITION_FAILED", "Symbol remained present after LIEF rebuild", "name", name)
     val newSessionId = "rm-${UUID.randomUUID()}"

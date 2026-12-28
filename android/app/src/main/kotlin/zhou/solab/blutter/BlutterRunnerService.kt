@@ -7,11 +7,18 @@ import android.os.ParcelFileDescriptor
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 class BlutterRunnerService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
+    // m-16: watchdog mirroring the exec backend timeout; a hung native
+    // runner must not stall the single-thread queue forever.
+    private val watchdog: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r ->
+        Thread(r, "blutter-runner-watchdog").apply { isDaemon = true }
+    }
     private val jobs = ConcurrentHashMap<String, RunnerJob>()
     private val nextToken = AtomicLong(1)
 
@@ -34,8 +41,20 @@ class BlutterRunnerService : Service() {
                         return@submit
                     }
                     callback.onProgress(jobId, "running", 10)
-                    exitCode = NativeBlutterBridge.run(libraryName, libapp.fd, libflutter.fd, result.fd, optionsJson, token)
-                    if (exitCode != 0) errorCode = "RUNNER_FAILED"
+                    val timeout = watchdog.schedule({
+                        if (job.timedOut.compareAndSet(false, true)) {
+                            NativeBlutterBridge.cancel(token)
+                        }
+                    }, RUNNER_TIMEOUT_MINUTES, TimeUnit.MINUTES)
+                    try {
+                        exitCode = NativeBlutterBridge.run(libraryName, libapp.fd, libflutter.fd, result.fd, optionsJson, token)
+                    } finally {
+                        timeout.cancel(false)
+                    }
+                    if (job.timedOut.get()) {
+                        errorCode = "RUNNER_TIMEOUT"
+                        message = "Embedded runner exceeded ${RUNNER_TIMEOUT_MINUTES}m limit"
+                    } else if (exitCode != 0) errorCode = "RUNNER_FAILED"
                 } catch (error: Exception) {
                     errorCode = "RUNNER_EXCEPTION"
                     message = error.message ?: error.javaClass.simpleName
@@ -74,7 +93,12 @@ class BlutterRunnerService : Service() {
         }
         jobs.clear()
         executor.shutdownNow()
+        watchdog.shutdownNow()
         super.onDestroy()
+    }
+
+    companion object {
+        const val RUNNER_TIMEOUT_MINUTES = 10L
     }
 
     private class RunnerJob(
@@ -84,6 +108,7 @@ class BlutterRunnerService : Service() {
         private val result: ParcelFileDescriptor,
     ) {
         val cancelled = AtomicBoolean(false)
+        val timedOut = AtomicBoolean(false)
         val started = AtomicBoolean(false)
         var future: Future<*>? = null
         private val closed = AtomicBoolean(false)

@@ -55,8 +55,23 @@ internal fun EngineRuntime.scopedWorkspace(id: String): Workspace? {
 internal fun EngineRuntime.createEditSession(workspaceId: String, sessionId: String, data: ByteArray): EditSession {
     val ws = workspace(workspaceId)
     val session = EditSession(sessionId, data, ownerWorkspaceId = ws.ownerWorkspaceId, ownerIsolated = ws.ownerIsolated)
-    ws.edits[sessionId] = session
+    registerEditSession(ws, session)
     return session
+}
+
+// m-64: each edit session holds a full .so copy; cap sessions per
+// workspace, evicting the oldest (and its snapshot files).
+internal const val MAX_EDIT_SESSIONS_PER_WORKSPACE = 8
+
+internal fun EngineRuntime.registerEditSession(ws: Workspace, session: EditSession) {
+    ws.edits[session.id] = session
+    while (ws.edits.size > MAX_EDIT_SESSIONS_PER_WORKSPACE) {
+        val oldest = ws.edits.values
+            .filter { it.id != session.id }
+            .minByOrNull { it.createdAtMillis } ?: break
+        ws.edits.remove(oldest.id)
+        clearSessionSnapshots(oldest)
+    }
 }
 
 /** Scoped emulator-session lookup: null when missing or when its workspace belongs to another scope. */

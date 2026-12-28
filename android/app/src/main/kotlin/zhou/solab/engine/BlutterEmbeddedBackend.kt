@@ -163,23 +163,6 @@ internal class BlutterEmbeddedBackend(
         store.update(jobId, status, stage, JSONObject().put("code", code).put("message", message).put("recoverable", recoverable).put("stage", stage))
     }
 
-    private fun digest(libapp: File, libflutter: File, runnerSha256: String, options: String): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        listOf(libapp, libflutter).forEach { file ->
-            file.inputStream().use { input ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    digest.update(buffer, 0, count)
-                }
-            }
-        }
-        digest.update(runnerSha256.toByteArray())
-        digest.update(options.toByteArray())
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
     private fun fileJson(name: String, file: File): JSONObject = JSONObject().put("name", name).put("size", file.length()).put("sha256", sha256(file))
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -207,6 +190,9 @@ internal class BlutterEmbeddedBackend(
     private data class ActiveJob(val connection: ServiceConnection, var runner: IBlutterRunner? = null)
 
     private companion object {
-        const val MAX_RESULT_BYTES = 512L * 1024L * 1024L
+        // m-14: the result is parsed whole into a JSONObject (String is
+        // 2x bytes as UTF-16 plus the JSON tree), so the cap must leave
+        // room for that expansion under the 512 MiB heap.
+        const val MAX_RESULT_BYTES = 64L * 1024L * 1024L
     }
 }

@@ -159,6 +159,8 @@ object ApkModuleAnalyzer {
     private fun filesSection(apk: File): Map<String, Any> {
         val abis = linkedSetOf<String>()
         val candidates = mutableListOf<Map<String, Any>>()
+        var candidatesTotal = 0
+        var nativeTotal = 0
         // 有界 top-20（与 SolabChannel.analyze 同策略，避免 10 万条目全量累积）；
         // 实现收敛到 ApkShared.offerLargest 共享，不再各自维护副本。
         val largestFiles = mutableListOf<Map<String, Any>>()
@@ -188,8 +190,12 @@ object ApkModuleAnalyzer {
                     lower.startsWith("assets/") -> assets++
                     lower.startsWith("lib/") && lower.endsWith(".so") -> {
                         so++
+                        nativeTotal++
                         name.split('/').getOrNull(1)?.let(abis::add)
-                        nativeLibraryFiles += mapOf("path" to name, "size" to size)
+                        // m-30: bounded list; total reported separately.
+                        if (nativeLibraryFiles.size < 1000) {
+                            nativeLibraryFiles += mapOf("path" to name, "size" to size)
+                        }
                     }
                 }
                 val safety = when {
@@ -200,7 +206,8 @@ object ApkModuleAnalyzer {
                     else -> null
                 }
                 if (safety != null) {
-                    candidates += mapOf(
+                    candidatesTotal++
+                    if (candidates.size < 1000) candidates += mapOf(
                         "path" to name,
                         "size" to size,
                         "safety" to safety,
@@ -233,6 +240,10 @@ object ApkModuleAnalyzer {
                 .associate { it.key to it.value },
             "largestFiles" to largestFiles.sortedByDescending { (it["size"] as Long) },
             "nativeLibraryFiles" to nativeLibraryFiles.sortedByDescending { (it["size"] as Long) },
+            "candidatesTotal" to candidatesTotal,
+            "candidatesTruncated" to (candidatesTotal > candidates.size),
+            "nativeLibraryFilesTotal" to nativeTotal,
+            "nativeLibraryFilesTruncated" to (nativeTotal > nativeLibraryFiles.size),
             "candidates" to candidates.sortedWith(
                 compareBy<Map<String, Any>> { ApkRulesStore.safetyOrder[it["safety"]] ?: 9 }
                     .thenByDescending { it["size"] as Long },
@@ -498,7 +509,11 @@ object ApkModuleAnalyzer {
                     .filter { it.name.matches(DexIo.classesDexRegex) }
                     .forEach { entry ->
                         val dex = File(temporaryDirectory, File(entry.name).name)
-                        zip.getInputStream(entry).use { input -> dex.outputStream().use(input::copyTo) }
+                        // m-30: bounded extraction (per-entry + aggregate).
+                        val already = temporaryDirectory.listFiles()?.sumOf { it.length() } ?: 0L
+                        zip.getInputStream(entry).use { input ->
+                            DexIo.extractEntryBounded(input, entry.size, dex, already)
+                        }
                         val dexFile = DexFileFactory.loadDexFile(dex, Opcodes.getDefault())
                         for (cls in dexFile.classes) {
                             if (classPrefix.isNotEmpty() && !cls.type.contains(classPrefix, ignoreCase = true)) continue
@@ -588,7 +603,9 @@ object ApkModuleAnalyzer {
             // 解压产物保留到阶段2 复用——原先两阶段各自解压+加载一遍，
             // 该重量级模块耗时严格翻倍。
             val sensitiveFields = mutableMapOf<String, MutableMap<String, String>>()
-            val extractedDexes = mutableListOf<File>()
+            // m-30: keep the loaded DexFile per dex; phase 2 reuses it
+            // instead of loading every dex a second time.
+            val extractedDexes = mutableListOf<org.jf.dexlib2.iface.DexFile>()
             ApkZipCache.shared.withZip(apk) { zip ->
                 zip.entries().asSequence()
                     .filterNot { it.isDirectory }
@@ -596,10 +613,13 @@ object ApkModuleAnalyzer {
                     .forEach { entry ->
                         val dex = File(temporaryDirectory, File(entry.name).name)
                         if (!dex.isFile) {
-                            zip.getInputStream(entry).use { input -> dex.outputStream().use(input::copyTo) }
+                            val already = temporaryDirectory.listFiles()?.sumOf { it.length() } ?: 0L
+                            zip.getInputStream(entry).use { input ->
+                                DexIo.extractEntryBounded(input, entry.size, dex, already)
+                            }
                         }
-                        extractedDexes += dex
                         val dexFile = DexFileFactory.loadDexFile(dex, Opcodes.getDefault())
+                        extractedDexes += dexFile
                         for (classDef in dexFile.classes) {
                             for (field in classDef.fields) {
                                 if (matchFieldName(field.name)) {
@@ -626,8 +646,7 @@ object ApkModuleAnalyzer {
             // invoke 是 MethodReference 天然排除）；记录 opcode 供调用方区分读写
             val consumersByField = mutableMapOf<String, MutableList<Map<String, String>>>()
             var methodsScanned = 0
-            for (dex in extractedDexes) {
-                val dexFile = DexFileFactory.loadDexFile(dex, Opcodes.getDefault())
+            for (dexFile in extractedDexes) {
                 for (classDef in dexFile.classes) {
                     for (method in classDef.methods) {
                         val impl = method.implementation ?: continue

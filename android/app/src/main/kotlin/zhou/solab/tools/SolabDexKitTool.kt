@@ -35,6 +35,7 @@ object SolabDexKitTool {
 
     private val flutterApkProbeCache =
         java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
+    private const val FLUTTER_PROBE_CACHE_MAX = 32
 
     /** 在 zip 中央目录里找 Flutter 引擎库（lib/<abi>/libflutter.so）；按 (path, length, mtime) 缓存，避免每次查询重扫。 */
     private fun isFlutterApk(file: File): Boolean {
@@ -51,6 +52,12 @@ object SolabDexKitTool {
             }
         }.getOrDefault(false)
         flutterApkProbeCache[key] = file.length() to detected
+        // m-58: bound the probe cache (was unbounded across paths).
+        while (flutterApkProbeCache.size > FLUTTER_PROBE_CACHE_MAX) {
+            val eldest = flutterApkProbeCache.keys.firstOrNull() ?: break
+            if (eldest == key) break
+            flutterApkProbeCache.remove(eldest)
+        }
         return detected
     }
 
@@ -725,7 +732,15 @@ object SolabDexKitTool {
     internal fun canonicalMethodQid(className: String, methodName: String, descriptor: String): String {
         val normalized = descriptor.trim()
         if (normalized.startsWith("L") && normalized.contains(";->")) return normalized
-        return "L${className.replace('.', '/')};->$methodName$normalized"
+        // m-58: className may already be in L...; form; do not double
+        // the L prefix or keep a stray semicolon.
+        val trimmed = className.trim()
+        val bare = (if (trimmed.startsWith("L") && (trimmed.endsWith(";") || trimmed.contains('/'))) {
+            trimmed.removePrefix("L").removeSuffix(";")
+        } else {
+            trimmed
+        }).replace('.', '/')
+        return "L$bare;->$methodName$normalized"
     }
 
     internal fun parseKeywords(raw: String): List<String> = splitTerms(raw, '|', '\n')

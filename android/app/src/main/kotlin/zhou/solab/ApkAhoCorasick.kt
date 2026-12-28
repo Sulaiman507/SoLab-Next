@@ -97,7 +97,15 @@ internal class ApkAhoCorasick(patterns: List<String>) {
         val buf = ByteArray(STREAM_BUF_SIZE)
         var read: Int
         var state = 0
+        var total = 0L
         while (bis.read(buf).also { read = it } > 0) {
+            // m-23: cap decompressed scan bytes; a zip-bomb entry must
+            // not burn unbounded CPU. Throwing surfaces the failure
+            // instead of returning a silent partial hit set.
+            total += read
+            if (total > MAX_SCAN_BYTES) {
+                throw IllegalStateException("pattern scan exceeds $MAX_SCAN_BYTES decompressed bytes")
+            }
             state = scanBlock(buf, read, found, state)
         }
     }
@@ -123,6 +131,7 @@ internal class ApkAhoCorasick(patterns: List<String>) {
 
     companion object {
         private const val STREAM_BUF_SIZE = 1024 * 1024
+        const val MAX_SCAN_BYTES = 512L * 1024L * 1024L
 
         // m-66: DEX strings are MUTF-8, so a supplementary-character
         // needle's UTF-8 bytes never appear in the dex. Callers pass

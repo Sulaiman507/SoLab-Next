@@ -216,13 +216,18 @@ internal object PpPostings {
                 val size = inp.readLong()
                 if (mtime != pp.lastModified() || size != pp.length()) return@runCatching null
                 val n = inp.readInt()
+                // m-20: offsets are 4 bytes each on disk; a count beyond
+                // the file size is corrupt, reject before allocating.
+                if (n < 0 || n.toLong() > bin.length() / 4L + 1L) return@runCatching null
                 // v2：行偏移 4 字节（与写入侧一致）
                 val offsets = LongArray(n) { inp.readInt().toLong() and 0xFFFFFFFFL }
                 val dictSize = inp.readInt()
-                val tokens = HashMap<String, IntArray>(dictSize * 2)
+                if (dictSize < 0 || dictSize.toLong() > bin.length() / 6L + 1L) return@runCatching null
+                val tokens = HashMap<String, IntArray>(minOf(dictSize * 2, 1 shl 20))
                 repeat(dictSize) {
                     val tok = inp.readUTF()
                     val cnt = inp.readInt()
+                    if (cnt < 0 || cnt.toLong() > bin.length() / 4L + 1L) return@runCatching null
                     var acc = 0
                     tokens[tok] = IntArray(cnt) { j ->
                         acc += inp.readInt()

@@ -1,6 +1,7 @@
 package zhou.solab.engine
 
 import zhou.solab.tools.KotlinToolStats
+import zhou.solab.tools.TaskCancel
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -1386,8 +1387,11 @@ internal object BlutterSearchIndex {
         synchronized(this) {
             ppLinesCache[key]?.let { cached ->
                 ByteArrayInputStream(cached).bufferedReader().use { reader ->
+                    var seen = 0
                     while (true) {
                         val line = reader.readLine() ?: break
+                        // m-29: long pp scans must observe cancellation.
+                        if (++seen % 4096 == 0) TaskCancel.check()
                         if (!block(line)) break
                     }
                 }
@@ -1395,22 +1399,29 @@ internal object BlutterSearchIndex {
             }
         }
         if (pp.length() <= PP_CACHE_MAX_BYTES) {
-            val bytes = pp.readBytes()
-            synchronized(this) {
-                ppLinesCache[key] = bytes
-                ppScanCount++
+            // m-21: single-flight the load under the cache lock so two
+            // concurrent queries cannot each hold a full pp.txt copy.
+            val bytes = synchronized(this) {
+                ppLinesCache[key] ?: pp.readBytes().also { loaded ->
+                    ppLinesCache[key] = loaded
+                    ppScanCount++
+                }
             }
             ByteArrayInputStream(bytes).bufferedReader().use { reader ->
+                var seen = 0
                 while (true) {
                     val line = reader.readLine() ?: break
+                    if (++seen % 4096 == 0) TaskCancel.check()
                     if (!block(line)) break
                 }
             }
         } else {
             synchronized(this) { ppScanCount++ }
             pp.bufferedReader().use { reader ->
+                var seen = 0
                 while (true) {
                     val line = reader.readLine() ?: break
+                    if (++seen % 4096 == 0) TaskCancel.check()
                     if (!block(line)) break
                 }
             }
@@ -1424,6 +1435,7 @@ internal object BlutterSearchIndex {
      * [SemanticRow]，消费点不再各自 `JSONObject(raw)`。
      */
     private inline fun forEachSemanticRow(resultDir: File, block: (SemanticRow) -> Unit): JSONObject {
+        TaskCancel.check()
         val meta = ensureSemanticIndex(resultDir)
         val index = semanticIndexFile(resultDir)
         SemanticRowReader.open(index).use { rows ->
@@ -3107,6 +3119,8 @@ internal object BlutterSearchIndex {
             ?.filter { it.isFile && it.extension == "dart" }
             ?: asmDir.walkTopDown().filter { it.isFile && it.extension == "dart" }
         files.forEach { file ->
+            // m-29: per-file cancellation point for asm scans.
+            TaskCancel.check()
             if (truncated) return@forEach
             val rel = "asm/${file.relativeTo(asmDir).path}"
             if (!matchesPathFilters(rel, includePaths, excludePaths) ||
