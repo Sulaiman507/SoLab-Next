@@ -8,10 +8,18 @@ on:
 permissions:
   contents: read
 
+# Stage 8 C-8/MJ-3: a newer push/PR run supersedes the old one — cancel it
+# instead of burning minutes on a stale commit. (Release builds keep
+# cancel-in-progress: false; this is CI only.)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analyze:
     name: flutter analyze
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -34,7 +42,7 @@ jobs:
     #
     # Sharded 2026-12-06: a single runner did not finish the full suite even
     # with a 60 min cap (main run #54: every streamed test passed, the step
-    # was killed by the timeout). Split across 8 parallel jobs by file list:
+    # was killed by the timeout). Split across 16 parallel jobs by file list:
     # with ~835 test files, suite loading dominates the runtime, so each job
     # runs only its own files (flutter test does not support --shard-by-suite;
     # --total-shards/--shard-index would still load every suite in every job).
@@ -65,6 +73,7 @@ jobs:
   android:
     name: Android unit tests and Kotlin compile
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space
@@ -72,7 +81,7 @@ jobs:
         # dependencies and builds the full app; the runner ran out of disk
         # (No space left on device at :app:packageDebugUnitTestForUnitTest).
         # Keep android: false — the build needs the runner's Android SDK.
-        uses: jlumbroso/free-disk-space@main
+        uses: jlumbroso/free-disk-space@cf1e78c50ca91e757bab3edc229027eebfc07871  # pinned: was @main (MN-16; same SHA as build-stable-44)
         with:
           tool-cache: true
           android: false
