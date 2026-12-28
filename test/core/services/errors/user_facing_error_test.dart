@@ -131,6 +131,14 @@ void main() {
       expect(unknown.details, contains('Some internal English prose 42'));
     });
 
+    test('already-localized UserFacingException passes through', () {
+      final e = userFacingError(
+        const UserFacingException('Read-only'),
+        en,
+      );
+      expect(e.message, 'Read-only');
+    });
+
     test('guard exception displays localized through the helper', () async {
       try {
         await UrlTargetGuard.assertPublicHttpTarget(

@@ -13,6 +13,7 @@ import '../../../core/services/api/chat_api_service.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../l10n/app_localizations.dart';
+// ignore: unused_import -- see user_facing_error.dart (CI l10n regen).
 import '../../../l10n/app_localizations_display_errors.dart';
 import '../../../shared/widgets/custom_bottom_sheet.dart';
 import '../../../shared/widgets/snackbar.dart';
@@ -999,7 +1000,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
     WorkflowExecutorHost host() => _EditorHost(
       () {
         if (!mounted) {
-          throw StateError(l10n.workflowEditorClosed);
+          throw UserFacingException(l10n.workflowEditorClosed);
         }
         return context.read<SettingsProvider>();
       },
@@ -2461,7 +2462,7 @@ class _EditorHost implements WorkflowExecutorHost {
         providerKey.isEmpty ||
         modelId == null ||
         modelId.isEmpty) {
-      throw StateError(noModelMessage);
+      throw UserFacingException(noModelMessage);
     }
     final config = settings.getProviderConfig(providerKey);
     final merged = (system == null || system.isEmpty)
@@ -2479,7 +2480,7 @@ class _EditorHost implements WorkflowExecutorHost {
 
   @override
   Future<String> runCommand(String command) async {
-    throw StateError(commandNotWiredMessage);
+    throw UserFacingException(commandNotWiredMessage);
   }
 }
 

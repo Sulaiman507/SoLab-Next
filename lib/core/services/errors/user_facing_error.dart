@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import '../../../l10n/app_localizations.dart';
+// ignore: unused_import -- CI regenerates l10n from ARB (generate: true),
+// shadowing the hand getters; local checkouts need the extension.
 import '../../../l10n/app_localizations_display_errors.dart';
 import '../network/url_target_guard.dart';
 
@@ -13,6 +15,17 @@ import '../network/url_target_guard.dart';
 /// - the USER sees a short localized reason from here, with the raw
 ///   technical text kept only as [UserFacingError.details] behind a
 ///   Details action — never interpolated into an Arabic sentence.
+/// Throw this when the message is already a localized user reason.
+/// [userFacingError] passes it through instead of masking it as an
+/// unexpected error (the old raw-interpolation behaviour accidentally
+/// relied on StateError carrying localized text).
+class UserFacingException implements Exception {
+  const UserFacingException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
 class UserFacingError {
   const UserFacingError({required this.message, this.details});
 
@@ -35,6 +48,7 @@ UserFacingError userFacingError(Object error, AppLocalizations l10n) {
 }
 
 String _shortReason(Object error, AppLocalizations l10n) {
+  if (error is UserFacingException) return error.message;
   if (error is UrlTargetGuardException) {
     return urlGuardDisplayMessage(error, l10n);
   }

@@ -23,6 +23,7 @@ import 'package:solab/shared/widgets/ios_tactile.dart';
 import 'package:solab/shared/widgets/ios_tile_button.dart';
 import 'package:solab/shared/widgets/section_card.dart';
 import 'package:solab/shared/widgets/snackbar.dart';
+import '../../../core/services/errors/user_facing_error.dart';
 
 String _mountError(AppLocalizations l10n, Object error) {
   if (error is WorkspaceChannelException) {
@@ -492,10 +493,10 @@ class _MountFilesPageState extends State<_MountFilesPage> {
               if (current == null ||
                   provider.errorFor(mount.id) != null ||
                   current.sourcePath != mount.sourcePath) {
-                throw StateError(l10n.workspaceExternalUnavailable);
+                throw UserFacingException(l10n.workspaceExternalUnavailable);
               }
               if (current.readOnly && mutation is! ZipDirectoryMutation) {
-                throw StateError(l10n.workspaceMountReadOnly);
+                throw UserFacingException(l10n.workspaceMountReadOnly);
               }
               await FileBrowserOps.runMutation(mutation);
             },
