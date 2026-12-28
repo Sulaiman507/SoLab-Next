@@ -1245,6 +1245,10 @@ class _HomePageState extends State<HomePage>
       globalSearchMode: _controller.isGlobalSearchMode,
       globalSearchQuery: _controller.globalSearchQuery,
       onGlobalSearchQueryChanged: _controller.setGlobalSearchQuery,
+      onEnterGlobalSearch: () =>
+          _controller.enterGlobalSearchMode(preserveQuery: false),
+      onExitGlobalSearch: () =>
+          _controller.exitGlobalSearchMode(clearQuery: true),
       onOpenGlobalSearchResult: (convId, msgId) => _controller
           .openGlobalSearchResult(conversationId: convId, messageId: msgId),
       onSelectModel: () =>

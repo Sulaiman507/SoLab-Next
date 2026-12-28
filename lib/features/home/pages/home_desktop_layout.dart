@@ -23,7 +23,6 @@ import '../../../shared/animations/widgets.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../utils/brand_assets.dart';
 import '../../../utils/sandbox_path_resolver.dart';
-import '../../../desktop/hotkeys/chat_action_bus.dart';
 import '../../../desktop/hotkeys/sidebar_tab_bus.dart';
 import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../widgets/assistant_avatar.dart';
@@ -62,6 +61,8 @@ class HomeDesktopScaffold extends StatelessWidget {
     required this.globalSearchMode,
     required this.globalSearchQuery,
     required this.onGlobalSearchQueryChanged,
+    required this.onEnterGlobalSearch,
+    required this.onExitGlobalSearch,
     required this.onOpenGlobalSearchResult,
     required this.onSidebarWidthChanged,
     required this.onSidebarWidthChangeEnd,
@@ -100,6 +101,8 @@ class HomeDesktopScaffold extends StatelessWidget {
   final bool globalSearchMode;
   final String globalSearchQuery;
   final ValueChanged<String> onGlobalSearchQueryChanged;
+  final VoidCallback onEnterGlobalSearch;
+  final VoidCallback onExitGlobalSearch;
   final Future<void> Function(String conversationId, String messageId)
   onOpenGlobalSearchResult;
   final void Function(double dx) onSidebarWidthChanged;
@@ -196,12 +199,8 @@ class HomeDesktopScaffold extends StatelessWidget {
       globalSearchMode: globalSearchMode,
       globalSearchQuery: globalSearchQuery,
       onGlobalSearchQueryChanged: onGlobalSearchQueryChanged,
-      onEnterGlobalSearch: () {
-        ChatActionBus.instance.fire(ChatAction.enterGlobalSearch);
-      },
-      onExitGlobalSearch: () {
-        ChatActionBus.instance.fire(ChatAction.exitGlobalSearch);
-      },
+      onEnterGlobalSearch: onEnterGlobalSearch,
+      onExitGlobalSearch: onExitGlobalSearch,
       onOpenGlobalSearchResult: onOpenGlobalSearchResult,
       onNewConversation: ({closeDrawer = true}) => onNewConversation(),
       onSelectConversation: (id, {closeDrawer = true}) =>

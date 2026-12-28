@@ -6,6 +6,8 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../theme/palettes.dart';
 import '../../../l10n/app_localizations.dart';
+// ignore: unused_import -- CI regenerates l10n from ARB, shadowing hand getters; local needs it.
+import '../../../l10n/app_localizations_theme_settings.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import 'package:solab/shared/services/haptics.dart';
 import 'package:solab/theme/app_font_weights.dart';
@@ -84,6 +86,22 @@ class ThemeSettingsPage extends StatelessWidget {
                   value: settings.useDynamicColor,
                   onChanged: (v) =>
                       context.read<SettingsProvider>().setUseDynamicColor(v),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
+            _iosSectionCard(
+              children: [
+                _iosSwitchRow(
+                  context,
+                  icon: Lucide.Maximize,
+                  label: l10n.themeSettingsPageImmersiveModeTitle,
+                  subtitle: l10n.themeSettingsPageImmersiveModeSubtitle,
+                  value: settings.immersiveMode,
+                  onChanged: (v) =>
+                      context.read<SettingsProvider>().setImmersiveMode(v),
                 ),
               ],
             ),
@@ -284,7 +302,6 @@ Widget _iosSectionCard({required List<Widget> children}) {
     },
   );
 }
-
 
 class _AnimatedPressColor extends StatelessWidget {
   const _AnimatedPressColor({

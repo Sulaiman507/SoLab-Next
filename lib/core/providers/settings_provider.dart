@@ -40,6 +40,7 @@ import '../../utils/provider_grouping_logic.dart';
 import '../../utils/brand_assets.dart';
 import '../../utils/image_compressor.dart';
 import '../database/business_preferences.dart';
+import '../../theme/system_ui_mode.dart';
 import '../services/secrets/provider_secrets_store.dart';
 import '../services/memory/memory_prompts.dart';
 import '../services/memory/memory_trace.dart';
@@ -131,6 +132,9 @@ class SettingsProvider extends ChangeNotifier {
   static const String _compressMaxCharsKey = 'compress_max_chars_v1';
   static const String _themePaletteKey = 'theme_palette_v1';
   static const String _useDynamicColorKey = 'use_dynamic_color_v1';
+  // Public: main() reads it before SettingsProvider exists (S-3 startup).
+  // The display_ prefix routes it as a business preference automatically.
+  static const String immersiveModeKey = 'display_immersive_mode_v1';
   static const String _customThemesKey = 'custom_themes_v1';
   static const String _customThemeSelectedKey = 'custom_theme_selected_v1';
   // Legacy single-custom-palette keys (migrated into _customThemesKey on load)
@@ -505,8 +509,15 @@ class SettingsProvider extends ChangeNotifier {
   // Theme palette & dynamic color
   String _themePaletteId = 'default';
   String get themePaletteId => _themePaletteId;
-  bool _useDynamicColor = true; // when supported on Android
+  // Stage 7 (S-2): the dark green + gold identity palette is the default
+  // look, so Material You dynamic color is OFF unless the user turns it on
+  // (it would otherwise override the chosen palette on Android 12+).
+  bool _useDynamicColor = false;
   bool get useDynamicColor => _useDynamicColor;
+  // Stage 7 (S-3): immersive full-screen stays the default; this toggle is
+  // the escape hatch back to visible system bars (edge-to-edge).
+  bool _immersiveMode = true;
+  bool get immersiveMode => _immersiveMode;
   bool _dynamicColorSupported = false; // runtime capability, not persisted
   bool get dynamicColorSupported => _dynamicColorSupported;
 
@@ -690,7 +701,8 @@ class SettingsProvider extends ChangeNotifier {
         _themeMode = ThemeMode.system;
     }
     _themePaletteId = prefs.getString(_themePaletteKey) ?? 'default';
-    _useDynamicColor = prefs.getBool(_useDynamicColorKey) ?? true;
+    _useDynamicColor = prefs.getBool(_useDynamicColorKey) ?? false;
+    _immersiveMode = prefs.getBool(immersiveModeKey) ?? true;
     _loadCustomThemes(prefs);
     final cfgStr = prefs.getString(_providerConfigsKey);
     if (cfgStr != null && cfgStr.isNotEmpty) {
@@ -2888,6 +2900,15 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = _preferences;
     await prefs.setBool(_useDynamicColorKey, v);
+  }
+
+  Future<void> setImmersiveMode(bool v) async {
+    if (_immersiveMode == v) return;
+    _immersiveMode = v;
+    notifyListeners();
+    await applyImmersiveMode(v);
+    final prefs = _preferences;
+    await prefs.setBool(immersiveModeKey, v);
   }
 
   Future<void> setUsePureBackground(bool v) async {
@@ -5972,6 +5993,7 @@ Requirements:
     copy._themeMode = _themeMode;
     copy._themePaletteId = _themePaletteId;
     copy._useDynamicColor = _useDynamicColor;
+    copy._immersiveMode = _immersiveMode;
     copy._customThemes = _customThemes;
     copy._selectedCustomThemeId = _selectedCustomThemeId;
     copy._providerConfigs = _providerConfigs;

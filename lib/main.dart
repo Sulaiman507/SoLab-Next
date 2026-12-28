@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 // Theme is now managed in SettingsProvider
 import 'theme/theme_factory.dart';
 import 'theme/palettes.dart';
+import 'theme/system_ui_mode.dart';
 import 'theme/custom_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:dynamic_color/dynamic_color.dart';
@@ -366,10 +367,20 @@ Future<void> main() async {
       // Best-effort trim of archived restore runs after a few cold starts.
       unawaited(_pruneRestoreArchive(appDataDirectory));
       unawaited(ModelCatalogService.instance.maybeAutoRefresh());
-      // Full-screen immersive mode (Android): hide the status bar (top)
-      // and the navigation bar (bottom); a swipe from the top or bottom
-      // edge reveals them temporarily and they hide again on their own.
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      // Full-screen immersive mode (Android) is the default: hide the
+      // status bar (top) and the navigation bar (bottom); a swipe from
+      // the top or bottom edge reveals them temporarily and they hide
+      // again on their own. Stage 7 (S-3): the display setting can turn
+      // it off (edge-to-edge, bars visible); read the saved value here,
+      // before SettingsProvider exists. Any failure keeps the default.
+      var immersive = true;
+      try {
+        await businessPreferences.load();
+        immersive =
+            businessPreferences.getBool(SettingsProvider.immersiveModeKey) ??
+            true;
+      } catch (_) {}
+      await applyImmersiveMode(immersive);
       // MCP 服务依赖进程级注册：不经过 rootNavigatorKey.currentContext
       // （后台/Activity 被回收时 context 为 null，曾致 apk_note_write 等
       // 记忆类工具报 chat_service_unavailable）。

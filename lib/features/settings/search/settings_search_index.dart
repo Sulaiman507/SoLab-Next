@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../l10n/app_localizations.dart';
+// ignore: unused_import -- CI regenerates l10n from ARB, shadowing hand getters; local needs it.
+import '../../../l10n/app_localizations_theme_settings.dart';
 import '../../../l10n/app_localizations_en.dart';
 import '../../../l10n/app_localizations_zh.dart';
 
@@ -857,6 +859,13 @@ class SettingsSearchIndex {
         'themeSettingsPageUseDynamicColorTitle',
         SettingsSearchDestination.theme,
         (l) => l.themeSettingsPageUseDynamicColorTitle,
+      );
+    }
+    if (!desktop && platform == TargetPlatform.android) {
+      add(
+        'themeSettingsPageImmersiveModeTitle',
+        SettingsSearchDestination.theme,
+        (l) => l.themeSettingsPageImmersiveModeTitle,
       );
     }
     add(
