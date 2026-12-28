@@ -51,8 +51,12 @@ class _McpJsonEditSheetState extends State<_McpJsonEditSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(title),
-        content: Text(content, style: const TextStyle(fontSize: 13, height: 1.6)),
+        content: Text(
+          content,
+          style: const TextStyle(fontSize: 13, height: 1.6),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),

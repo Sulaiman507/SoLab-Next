@@ -216,7 +216,7 @@ class HomeMobileScaffold extends StatelessWidget {
                                 text: '$modelDisplay ($providerName)',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: cs.onSurface.withValues(alpha: 0.6),
+                                  color: cs.onSurfaceVariant,
                                   fontWeight: AppFontWeights.medium,
                                 ),
                                 maxLines: 1,
@@ -253,7 +253,7 @@ class HomeMobileScaffold extends StatelessWidget {
                           text: '$modelDisplay ($providerName)',
                           style: TextStyle(
                             fontSize: 11,
-                            color: cs.onSurface.withValues(alpha: 0.6),
+                            color: cs.onSurfaceVariant,
                             fontWeight: AppFontWeights.medium,
                           ),
                           maxLines: 1,
@@ -267,14 +267,14 @@ class HomeMobileScaffold extends StatelessWidget {
       actions: [
         IosIconButton(
           size: 20,
-          minSize: 44,
+          minSize: 48,
           onTap: onOpenMiniMap,
           semanticLabel: AppLocalizations.of(context)!.miniMapTooltip,
           icon: Lucide.Map,
         ),
         IosIconButton(
           size: 22,
-          minSize: 44,
+          minSize: 48,
           onTap: () async {
             if (canToggleTemporaryConversation) {
               await onToggleTemporaryConversation();

@@ -15,6 +15,7 @@ import '../shared/widgets/snackbar.dart';
 import '../utils/sandbox_path_resolver.dart';
 import '../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../shared/widgets/numeric_input_formatters.dart';
 
 Future<void> showUserProfileDialog(BuildContext context) async {
   await showGeneralDialog<void>(
@@ -326,6 +327,7 @@ class _UserProfileDialogBodyState extends State<_UserProfileDialogBody> {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -447,6 +449,7 @@ class _UserProfileDialogBodyState extends State<_UserProfileDialogBody> {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -456,6 +459,7 @@ class _UserProfileDialogBodyState extends State<_UserProfileDialogBody> {
                 controller: controller,
                 autofocus: true,
                 keyboardType: TextInputType.number,
+                inputFormatters: const [asciiDigitsInputFormatter],
                 decoration: InputDecoration(
                   hintText: l10n.sideDrawerQQAvatarInputHint,
                   filled: true,

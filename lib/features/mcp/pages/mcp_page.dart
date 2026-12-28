@@ -29,6 +29,8 @@ import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/settings_section.dart';
 import '../../home/services/local_tools_service.dart';
 import '../../../core/services/errors/user_facing_error.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 class McpPage extends StatelessWidget {
   const McpPage({super.key});
@@ -131,8 +133,7 @@ class McpPage extends StatelessWidget {
                           child: ListenableBuilder(
                             listenable: McpHttpServer.instance,
                             builder: (context, _) {
-                              final running =
-                                  McpHttpServer.instance.isRunning;
+                              final running = McpHttpServer.instance.isRunning;
                               return Container(
                                 width: 12,
                                 height: 12,
@@ -247,8 +248,9 @@ class McpPage extends StatelessWidget {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.mcpPageBackTooltip,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.mcpPageBackTooltip,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -258,8 +260,9 @@ class McpPage extends StatelessWidget {
         actions: [
           Tooltip(
             message: l10n.mcpTimeoutSettingsTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Timer,
+              semanticLabel: l10n.mcpTimeoutSettingsTooltip,
               color: cs.onSurface,
               size: 22,
               onTap: () async {
@@ -270,8 +273,9 @@ class McpPage extends StatelessWidget {
           const SizedBox(width: 12),
           Tooltip(
             message: l10n.mcpImportJson,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Download,
+              semanticLabel: l10n.mcpImportJson,
               color: cs.onSurface,
               size: 22,
               onTap: () => showMcpJsonImport(context),
@@ -280,8 +284,11 @@ class McpPage extends StatelessWidget {
           const SizedBox(width: 12),
           Tooltip(
             message: AppLocalizations.of(context)!.mcpJsonEditButtonTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Edit,
+              semanticLabel: AppLocalizations.of(
+                context,
+              )!.mcpJsonEditButtonTooltip,
               color: cs.onSurface,
               size: 22,
               onTap: () async {
@@ -292,8 +299,9 @@ class McpPage extends StatelessWidget {
           const SizedBox(width: 12),
           Tooltip(
             message: l10n.mcpPageAddMcpTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Plus,
+              semanticLabel: l10n.mcpPageAddMcpTooltip,
               color: cs.onSurface,
               size: 22,
               onTap: () async {
@@ -648,6 +656,7 @@ class McpPage extends StatelessWidget {
                           final ok = await showDialog<bool>(
                             context: context,
                             builder: (dctx) => AlertDialog(
+                              scrollable: true,
                               backgroundColor: cs.surface,
                               title: Text(l10n.mcpPageConfirmDeleteTitle),
                               content: Text(l10n.mcpPageConfirmDeleteContent),
@@ -756,7 +765,13 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
       } catch (error) {
         await sp.setMcpServerEnabled(false);
         if (sheetContext.mounted) {
-          showAppSnackBar(sheetContext, message: l10n.mcpAgentStopFailed(userFacingError(error, l10n).message), type: NotificationType.error);
+          showAppSnackBar(
+            sheetContext,
+            message: l10n.mcpAgentStopFailed(
+              userFacingError(error, l10n).message,
+            ),
+            type: NotificationType.error,
+          );
         }
         return;
       }
@@ -786,7 +801,8 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
             rootNavigatorKey.currentContext?.read<AgentSkillProvider>(),
         instructionInjectionGetter: () =>
             LocalToolsService.instructionInjectionResolver?.call() ??
-            rootNavigatorKey.currentContext?.read<InstructionInjectionProvider>(),
+            rootNavigatorKey.currentContext
+                ?.read<InstructionInjectionProvider>(),
       );
       final ok = await McpHttpServer.instance.start();
       if (!ok) {
@@ -840,7 +856,11 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
             final granted =
                 await AndroidBackgroundManager.requestIgnoreBatteryOptimizations();
             if (!granted && sheetContext.mounted) {
-              showAppSnackBar(sheetContext, message: l10n.mcpBatteryOptimizationWarning, type: NotificationType.info);
+              showAppSnackBar(
+                sheetContext,
+                message: l10n.mcpBatteryOptimizationWarning,
+                type: NotificationType.info,
+              );
             }
           } else if (await AndroidBackgroundManager.isKeepAliveOverlayEnabled() &&
               !await AndroidBackgroundManager.isOverlayPermissionGranted()) {
@@ -954,7 +974,9 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                     children: [
                       _SheetRow(
                         icon: Lucide.Network,
-                        label: running ? l10n.mcpHostEnabledLabel : l10n.mcpHostEnableLabel,
+                        label: running
+                            ? l10n.mcpHostEnabledLabel
+                            : l10n.mcpHostEnableLabel,
                         detail: running
                             ? l10n.mcpHostRunningDetail
                             : l10n.mcpHostIdleDetail,
@@ -1000,6 +1022,7 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                               child: TextField(
                                 controller: portCtrl,
                                 keyboardType: TextInputType.number,
+                                inputFormatters: const [portInputFormatter],
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(fontSize: 14),
                                 decoration: InputDecoration(
@@ -1026,7 +1049,9 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                       _SheetRow(
                         icon: Lucide.ShieldCheck,
                         label: l10n.mcpServerAuthTitle,
-                        detail: authOn ? l10n.mcpAuthRequiredDetail : l10n.mcpAuthOpenDetail,
+                        detail: authOn
+                            ? l10n.mcpAuthRequiredDetail
+                            : l10n.mcpAuthOpenDetail,
                         iconColor: authOn ? context.appColors.success : null,
                         trailing: IosSwitch(
                           value: authOn,
@@ -1043,65 +1068,66 @@ Future<void> showMcpHostServerSheet(BuildContext context) async {
                                 builder: (dctx) => StatefulBuilder(
                                   builder: (dctx, setDialogState) =>
                                       AlertDialog(
-                                    title: Text(l10n.mcpServerAuthTitle),
-                                    content: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(l10n.mcpAuthDisableConfirm),
-                                        const SizedBox(height: 12),
-                                        Text(l10n.mcpAuthDisableTypePrompt),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          confirmWord,
-                                          style: TextStyle(
-                                            fontWeight:
-                                                AppFontWeights.semibold,
-                                            color: Theme.of(
-                                              dctx,
-                                            ).colorScheme.error,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        TextField(
-                                          controller: inputCtrl,
-                                          autofocus: true,
-                                          decoration: InputDecoration(
-                                            hintText: confirmWord,
-                                            border: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
+                                        scrollable: true,
+                                        title: Text(l10n.mcpServerAuthTitle),
+                                        content: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(l10n.mcpAuthDisableConfirm),
+                                            const SizedBox(height: 12),
+                                            Text(l10n.mcpAuthDisableTypePrompt),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              confirmWord,
+                                              style: TextStyle(
+                                                fontWeight:
+                                                    AppFontWeights.semibold,
+                                                color: Theme.of(
+                                                  dctx,
+                                                ).colorScheme.error,
+                                              ),
                                             ),
-                                          ),
-                                          onChanged: (text) {
-                                            final matches =
-                                                text.trim() == confirmWord;
-                                            if (matches != typedOk) {
-                                              setDialogState(
-                                                () => typedOk = matches,
-                                              );
-                                            }
-                                          },
+                                            const SizedBox(height: 8),
+                                            TextField(
+                                              controller: inputCtrl,
+                                              autofocus: true,
+                                              decoration: InputDecoration(
+                                                hintText: confirmWord,
+                                                border: OutlineInputBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                              ),
+                                              onChanged: (text) {
+                                                final matches =
+                                                    text.trim() == confirmWord;
+                                                if (matches != typedOk) {
+                                                  setDialogState(
+                                                    () => typedOk = matches,
+                                                  );
+                                                }
+                                              },
+                                            ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.of(dctx).pop(false),
-                                        child: Text(l10n.mcpPageCancel),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.of(dctx).pop(false),
+                                            child: Text(l10n.mcpPageCancel),
+                                          ),
+                                          FilledButton(
+                                            onPressed: typedOk
+                                                ? () => Navigator.of(
+                                                    dctx,
+                                                  ).pop(true)
+                                                : null,
+                                            child: Text(l10n.mcpPageClose),
+                                          ),
+                                        ],
                                       ),
-                                      FilledButton(
-                                        onPressed: typedOk
-                                            ? () => Navigator.of(
-                                                dctx,
-                                              ).pop(true)
-                                            : null,
-                                        child: Text(l10n.mcpPageClose),
-                                      ),
-                                    ],
-                                  ),
                                 ),
                               );
                               inputCtrl.dispose();
@@ -1194,52 +1220,6 @@ class _SheetRow extends StatelessWidget {
 }
 
 // --- iOS-style tactile helpers ---
-
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
-    );
-  }
-}
 
 class _TactileRow extends StatefulWidget {
   const _TactileRow({

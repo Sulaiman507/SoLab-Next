@@ -251,6 +251,7 @@ class _DesktopProvidersBodyState extends State<_DesktopProvidersBody> {
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (ctx) => AlertDialog(
+                  scrollable: true,
                   title: Text(l10n.providerDetailPageDeleteProviderTitle),
                   content: Text(l10n.providerDetailPageDeleteProviderContent),
                   actions: [
@@ -2531,7 +2532,9 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
       if (context.mounted) {
         showAppSnackBar(
           context,
-          message: l10n.providerDetailPageBalanceError(userFacingError(e, l10n).message),
+          message: l10n.providerDetailPageBalanceError(
+            userFacingError(e, l10n).message,
+          ),
           type: NotificationType.error,
         );
       }
@@ -2950,6 +2953,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                           alpha: 0.12,
                                         ),
                                         builder: (dctx) => AlertDialog(
+                                          scrollable: true,
                                           title: Text(
                                             l10n.providerGroupsCreateDialogTitle,
                                           ),
@@ -3065,7 +3069,8 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                       child: row(
                                         l10n.providerDetailPageResponseApiTitle,
                                         Align(
-                                          alignment: AlignmentDirectional.centerEnd,
+                                          alignment:
+                                              AlignmentDirectional.centerEnd,
                                           child: IosSwitch(
                                             value: respNow,
                                             onChanged: (v) async {
@@ -3091,7 +3096,8 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                       child: row(
                                         l10n.providerDetailPageVertexAiTitle,
                                         Align(
-                                          alignment: AlignmentDirectional.centerEnd,
+                                          alignment:
+                                              AlignmentDirectional.centerEnd,
                                           child: IosSwitch(
                                             value: vertexNow,
                                             onChanged: (v) async {
@@ -3270,7 +3276,8 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                               Flexible(
                                                 child: Align(
                                                   alignment:
-                                                      AlignmentDirectional.centerEnd,
+                                                      AlignmentDirectional
+                                                          .centerEnd,
                                                   child: ConstrainedBox(
                                                     constraints:
                                                         const BoxConstraints(
@@ -3643,6 +3650,9 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                             ctx,
                                           ).copyWith(hintText: '8080'),
                                           keyboardType: TextInputType.number,
+                                          inputFormatters: const [
+                                            portInputFormatter,
+                                          ],
                                           onChanged: (_) async {
                                             if (_proxyPortCtrl
                                                 .value
@@ -3838,6 +3848,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
         return StatefulBuilder(
           builder: (ctx2, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -4354,6 +4365,7 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
           final ok = await showDialog<bool>(
             context: dctx,
             builder: (ctx2) => AlertDialog(
+              scrollable: true,
               title: Text(l10nX.multiKeyPageDeleteErrorsConfirmTitle),
               content: Text(l10nX.multiKeyPageDeleteErrorsConfirmContent),
               actions: [
@@ -5859,6 +5871,7 @@ class _DesktopProviderGroupsDialogState
       context: context,
       barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.12),
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: TextField(
           controller: controller,
@@ -5926,6 +5939,7 @@ class _DesktopProviderGroupsDialogState
       context: context,
       barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.12),
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.providerGroupsDeleteConfirmTitle),
         content: Text(l10n.providerGroupsDeleteConfirmContent),
         actions: [

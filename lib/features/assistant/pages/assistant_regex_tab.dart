@@ -758,7 +758,7 @@ Future<_RegexFormData?> _showRegexBottomSheet(
                             IosIconButton(
                               icon: Lucide.X,
                               size: 20,
-                              minSize: 44,
+                              minSize: 48,
                               onTap: () => Navigator.of(ctx).maybePop(),
                             ),
                             Expanded(

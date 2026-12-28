@@ -293,7 +293,7 @@ class FilePreviewFrame extends StatelessWidget {
             semanticLabel: l10n.workspacePreviewBack,
             color: Theme.of(context).colorScheme.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             onTap: () {
               Haptics.light();
               Navigator.of(context).maybePop();
@@ -313,7 +313,7 @@ class FilePreviewFrame extends StatelessWidget {
     // 20 is the IosIconButton default every other page's app-bar actions use;
     // only the leading back arrow is 22.
     final size = dialog ? 18.0 : 20.0;
-    final minSize = dialog ? 36.0 : 44.0;
+    final minSize = dialog ? 36.0 : 48.0;
 
     Widget action({
       Key? key,

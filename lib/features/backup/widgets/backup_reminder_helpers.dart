@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
 import '../../../l10n/app_localizations.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 String backupReminderFrequencyLabel(AppLocalizations l10n, int days) {
   return switch (days) {
@@ -86,6 +86,7 @@ class _BackupReminderCustomDaysDialogState
     final cs = Theme.of(context).colorScheme;
 
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.backupReminderCustomDialogTitle),
       content: Form(
         key: _formKey,
@@ -99,7 +100,7 @@ class _BackupReminderCustomDaysDialogState
               controller: _controller,
               autofocus: true,
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: [asciiDigitsInputFormatter],
               decoration: InputDecoration(
                 labelText: l10n.backupReminderCustomDaysLabel,
                 filled: true,

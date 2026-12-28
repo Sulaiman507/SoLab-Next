@@ -335,27 +335,30 @@ class _RestoreFailureScreenState extends State<RestoreFailureScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.startupRecoverySnapshotTitle),
-        content: SizedBox(
-          width: 420,
-          child: ListView.separated(
-            shrinkWrap: true,
-            itemCount: snapshots.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final copy = snapshots[index];
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(_localCopyDate(copy)),
-                subtitle: Text(
-                  l10n.localSnapshotCopyContents(
-                    copy.conversationCount!,
-                    copy.messageCount!,
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 480),
+          child: SizedBox(
+            width: 420,
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: snapshots.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final copy = snapshots[index];
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_localCopyDate(copy)),
+                  subtitle: Text(
+                    l10n.localSnapshotCopyContents(
+                      copy.conversationCount!,
+                      copy.messageCount!,
+                    ),
                   ),
-                ),
-                trailing: const Icon(Lucide.ChevronRight, size: 18),
-                onTap: () => Navigator.of(context).pop(copy),
-              );
-            },
+                  trailing: const Icon(Lucide.ChevronRight, size: 18),
+                  onTap: () => Navigator.of(context).pop(copy),
+                );
+              },
+            ),
           ),
         ),
         actions: [
@@ -370,6 +373,7 @@ class _RestoreFailureScreenState extends State<RestoreFailureScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.localSnapshotRestoreTitle),
         content: Text(
           l10n.startupRecoverySnapshotConfirm(_localCopyDate(selected)),
@@ -404,7 +408,9 @@ class _RestoreFailureScreenState extends State<RestoreFailureScreen> {
       setState(() {
         _recoveryBusy = false;
         _restoringSnapshot = false;
-        _snapshotError = l10n.startupRecoverySnapshotFailed(userFacingError(error, l10n).message);
+        _snapshotError = l10n.startupRecoverySnapshotFailed(
+          userFacingError(error, l10n).message,
+        );
       });
       return;
     }
@@ -1216,6 +1222,7 @@ class _ResetConfirmationDialogState extends State<_ResetConfirmationDialog> {
     final l10n = widget.l10n;
     final colors = Theme.of(context).colorScheme;
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.startupRecoveryResetDialogTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,

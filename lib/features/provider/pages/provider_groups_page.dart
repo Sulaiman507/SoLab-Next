@@ -24,6 +24,7 @@ class _ProviderGroupsPageState extends State<ProviderGroupsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.providerGroupsCreateDialogTitle),
         content: TextField(
           controller: c,
@@ -64,6 +65,7 @@ class _ProviderGroupsPageState extends State<ProviderGroupsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.providerDetailPageEditTooltip),
         content: TextField(
           controller: c,
@@ -95,6 +97,7 @@ class _ProviderGroupsPageState extends State<ProviderGroupsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.providerGroupsDeleteConfirmTitle),
         content: Text(l10n.providerGroupsDeleteConfirmContent),
         actions: [
@@ -164,7 +167,7 @@ class _ProviderGroupsPageState extends State<ProviderGroupsPage> {
           padding: const EdgeInsetsDirectional.only(start: 8),
           child: IosIconButton(
             icon: Lucide.ChevronLeft,
-            minSize: 44,
+            minSize: 48,
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
@@ -174,7 +177,7 @@ class _ProviderGroupsPageState extends State<ProviderGroupsPage> {
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: IosIconButton(
               icon: Lucide.Plus,
-              minSize: 44,
+              minSize: 48,
               onTap: _createGroup,
             ),
           ),

@@ -9,6 +9,26 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 enum NotificationType { success, error, info, warning }
 
+/// How long a toast stays when the caller did not pick a duration.
+///
+/// Scales with reading load: 3s base, +1s per 40 characters beyond the
+/// first 40, errors at least 5s, and an error/warning carrying an action
+/// at least 10s so the action is actually reachable. Capped at 12s.
+Duration appNotificationDuration(
+  String message,
+  NotificationType type, {
+  bool hasAction = false,
+}) {
+  var seconds = 3 + ((message.length - 40) / 40).ceil().clamp(0, 9);
+  if (type == NotificationType.error && seconds < 5) seconds = 5;
+  if (hasAction &&
+      (type == NotificationType.error || type == NotificationType.warning) &&
+      seconds < 10) {
+    seconds = 10;
+  }
+  return Duration(seconds: seconds.clamp(3, 12));
+}
+
 class AppNotification {
   final String message;
   final NotificationType type;
@@ -20,11 +40,17 @@ class AppNotification {
   AppNotification({
     required this.message,
     this.type = NotificationType.info,
-    this.duration = const Duration(seconds: 3),
+    Duration? duration,
     this.onTap,
     this.actionLabel,
     this.onAction,
-  });
+  }) : duration =
+           duration ??
+           appNotificationDuration(
+             message,
+             type,
+             hasAction: actionLabel != null,
+           );
 }
 
 class AppSnackBarManager extends ChangeNotifier {
@@ -436,8 +462,8 @@ class _NotificationWidgetState extends State<NotificationWidget>
                           horizontal: 12,
                           vertical: 4,
                         ),
-                        minimumSize: const Size(0, 0),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: const Size(48, 48),
+                        tapTargetSize: MaterialTapTargetSize.padded,
                       ),
                       child: Text(
                         widget.notification.actionLabel!,
@@ -467,7 +493,7 @@ void showAppSnackBar(
   BuildContext context, {
   required String message,
   NotificationType type = NotificationType.info,
-  Duration duration = const Duration(seconds: 3),
+  Duration? duration,
   VoidCallback? onTap,
   String? actionLabel,
   VoidCallback? onAction,

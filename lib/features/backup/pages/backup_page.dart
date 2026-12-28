@@ -38,6 +38,7 @@ import '../widgets/backup_reminder_helpers.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:solab/shared/widgets/section_card.dart';
 import '../../../core/database/startup_failure_report.dart' show formatBytes;
+import '../../../shared/widgets/ios_tactile.dart';
 
 // File size formatter (B, KB, MB, GB)
 String _fmtBytes(int bytes) {
@@ -244,6 +245,7 @@ class _BackupPageState extends State<BackupPage> {
     return showDialog<RestoreMode>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.backupPageSelectImportMode),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -362,8 +364,9 @@ class _BackupPageState extends State<BackupPage> {
             appBar: AppBar(
               leading: Tooltip(
                 message: l10n.settingsPageBackButton,
-                child: _TactileIconButton(
+                child: IosIconButton(
                   icon: Lucide.ArrowLeft,
+                  semanticLabel: l10n.settingsPageBackButton,
                   color: cs.onSurface,
                   size: 22,
                   onTap: () => Navigator.of(context).maybePop(),
@@ -515,6 +518,7 @@ class _BackupPageState extends State<BackupPage> {
                                     final confirm = await showDialog<bool>(
                                       context: context,
                                       builder: (dctx) => AlertDialog(
+                                        scrollable: true,
                                         title: Text(
                                           l10n.backupPageDeleteConfirmTitle,
                                         ),
@@ -615,6 +619,7 @@ class _BackupPageState extends State<BackupPage> {
                                             final confirm = await showDialog<bool>(
                                               context: context,
                                               builder: (dctx) => AlertDialog(
+                                                scrollable: true,
                                                 title: Text(
                                                   l10n.backupPageDeleteConfirmTitle,
                                                 ),
@@ -963,6 +968,7 @@ class _BackupPageState extends State<BackupPage> {
                                     final confirm = await showDialog<bool>(
                                       context: context,
                                       builder: (dctx) => AlertDialog(
+                                        scrollable: true,
                                         title: Text(
                                           l10n.backupPageDeleteConfirmTitle,
                                         ),
@@ -1051,6 +1057,7 @@ class _BackupPageState extends State<BackupPage> {
                                             final confirm = await showDialog<bool>(
                                               context: context,
                                               builder: (dctx) => AlertDialog(
+                                                scrollable: true,
                                                 title: Text(
                                                   l10n.backupPageDeleteConfirmTitle,
                                                 ),
@@ -1974,48 +1981,6 @@ class _InputRow extends StatelessWidget {
   }
 }
 
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final press = base.withValues(alpha: 0.7);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () {
-        Haptics.light();
-        widget.onTap();
-      },
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Icon(
-          widget.icon,
-          size: widget.size,
-          color: _pressed ? press : base,
-        ),
-      ),
-    );
-  }
-}
-
 class _TactileRow extends StatefulWidget {
   const _TactileRow({
     required this.builder,
@@ -2602,8 +2567,9 @@ class _WebDavSettingsPageState extends State<_WebDavSettingsPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -2613,8 +2579,9 @@ class _WebDavSettingsPageState extends State<_WebDavSettingsPage> {
         actions: [
           Tooltip(
             message: l10n.backupPageSave,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Check,
+              semanticLabel: l10n.backupPageSave,
               color: cs.onSurface,
               size: 22,
               onTap: _save,
@@ -2780,8 +2747,9 @@ class _S3SettingsPageState extends State<_S3SettingsPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -2791,8 +2759,9 @@ class _S3SettingsPageState extends State<_S3SettingsPage> {
         actions: [
           Tooltip(
             message: l10n.backupPageSave,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Check,
+              semanticLabel: l10n.backupPageSave,
               color: cs.onSurface,
               size: 22,
               onTap: _save,

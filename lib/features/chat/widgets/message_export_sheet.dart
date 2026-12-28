@@ -41,6 +41,8 @@ import '../utils/thinking_tag_parser.dart';
 import 'chat_message_widget.dart'
     show ChatMessageWidget, ToolUIPart, ReasoningSegment;
 import '../../../core/services/errors/user_facing_error.dart';
+// ignore: unused_import -- CI regenerates l10n from ARB, shadowing hand getters; local needs it.
+import '../../../l10n/app_localizations_common_actions.dart';
 
 // Shared helpers
 String _guessImageMime(String path) {
@@ -710,7 +712,9 @@ Future<void> _saveExportTextWithPicker(
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -728,9 +732,7 @@ Future<void> _saveExportTextWithPicker(
   if (!context.mounted) return;
   showAppSnackBar(
     context,
-    message: l10n.messageExportSheetExportedAs(
-      p.basename(saveUri.toString()),
-    ),
+    message: l10n.messageExportSheetExportedAs(p.basename(saveUri.toString())),
     type: NotificationType.success,
   );
 }
@@ -819,7 +821,9 @@ Future<void> exportChatMessagesMarkdown(
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+      message: l10n.messageExportSheetExportFailed(
+        userFacingError(e, l10n).message,
+      ),
       type: NotificationType.error,
     );
   }
@@ -896,7 +900,9 @@ Future<void> exportChatMessagesTxt(
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+      message: l10n.messageExportSheetExportFailed(
+        userFacingError(e, l10n).message,
+      ),
       type: NotificationType.error,
     );
   }
@@ -911,7 +917,7 @@ Future<void> exportChatMessagesImage(
 }) async {
   try {
     File? file;
-    await _runWithExportingOverlay(context, () async {
+    final exportFinished = await runWithExportingOverlay(context, () async {
       file = await _renderAndSaveChatImage(
         context,
         conversation,
@@ -920,6 +926,18 @@ Future<void> exportChatMessagesImage(
         expandThinkingContent: expandThinkingContent,
       );
     });
+    if (!exportFinished) {
+      if (context.mounted) {
+        showAppSnackBar(
+          context,
+          message: AppLocalizations.of(
+            context,
+          )!.messageExportSheetExportCancelled,
+          type: NotificationType.info,
+        );
+      }
+      return;
+    }
     if (file == null) throw 'render error';
     if (!context.mounted) return;
     await showImagePreviewSheet(context, file: file!);
@@ -928,7 +946,9 @@ Future<void> exportChatMessagesImage(
     final l10n = AppLocalizations.of(context)!;
     showAppSnackBar(
       context,
-      message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+      message: l10n.messageExportSheetExportFailed(
+        userFacingError(e, l10n).message,
+      ),
       type: NotificationType.error,
     );
   }
@@ -1901,7 +1921,9 @@ class _ExportDialogState extends State<_ExportDialog> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -1931,7 +1953,9 @@ class _ExportDialogState extends State<_ExportDialog> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -1944,7 +1968,7 @@ class _ExportDialogState extends State<_ExportDialog> {
       await Navigator.of(context).maybePop();
       if (!pctx.mounted) return;
       File? file;
-      await _runWithExportingOverlay(pctx, () async {
+      final exportFinished = await runWithExportingOverlay(pctx, () async {
         file = await _renderAndSaveMessageImage(
           pctx,
           widget.message,
@@ -1952,6 +1976,18 @@ class _ExportDialogState extends State<_ExportDialog> {
           expandThinkingContent: _expandThinkingContent,
         );
       });
+      if (!exportFinished) {
+        if (pctx.mounted) {
+          showAppSnackBar(
+            pctx,
+            message: AppLocalizations.of(
+              pctx,
+            )!.messageExportSheetExportCancelled,
+            type: NotificationType.info,
+          );
+        }
+        return;
+      }
       if (file == null) throw 'render error';
       if (!pctx.mounted) return;
       await showImagePreviewSheet(pctx, file: file!);
@@ -1962,7 +1998,9 @@ class _ExportDialogState extends State<_ExportDialog> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -2173,7 +2211,7 @@ class _BatchExportDialogState extends State<_BatchExportDialog> {
       await Navigator.of(context).maybePop();
       if (!pctx.mounted) return;
       File? file;
-      await _runWithExportingOverlay(pctx, () async {
+      final exportFinished = await runWithExportingOverlay(pctx, () async {
         file = await _renderAndSaveChatImage(
           pctx,
           widget.conversation,
@@ -2182,6 +2220,18 @@ class _BatchExportDialogState extends State<_BatchExportDialog> {
           expandThinkingContent: _expandThinkingContent,
         );
       });
+      if (!exportFinished) {
+        if (pctx.mounted) {
+          showAppSnackBar(
+            pctx,
+            message: AppLocalizations.of(
+              pctx,
+            )!.messageExportSheetExportCancelled,
+            type: NotificationType.info,
+          );
+        }
+        return;
+      }
       if (file == null) throw 'render error';
       if (!pctx.mounted) return;
       await showImagePreviewSheet(pctx, file: file!);
@@ -2192,7 +2242,9 @@ class _BatchExportDialogState extends State<_BatchExportDialog> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -2419,7 +2471,7 @@ class _BatchExportSheetState extends State<_BatchExportSheet> {
     try {
       final pctx = widget.parentContext;
       File? file;
-      await _runWithExportingOverlay(pctx, () async {
+      final exportFinished = await runWithExportingOverlay(pctx, () async {
         file = await _renderAndSaveChatImage(
           pctx,
           widget.conversation,
@@ -2428,6 +2480,18 @@ class _BatchExportSheetState extends State<_BatchExportSheet> {
           expandThinkingContent: _expandThinkingContent,
         );
       });
+      if (!exportFinished) {
+        if (pctx.mounted) {
+          showAppSnackBar(
+            pctx,
+            message: AppLocalizations.of(
+              pctx,
+            )!.messageExportSheetExportCancelled,
+            type: NotificationType.info,
+          );
+        }
+        return;
+      }
       if (file == null) throw 'render error';
       // After generation, close current sheet then open preview
       if (mounted) await Navigator.of(context).maybePop();
@@ -2440,7 +2504,9 @@ class _BatchExportSheetState extends State<_BatchExportSheet> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     } finally {
@@ -2630,7 +2696,9 @@ class _ExportSheetState extends State<_ExportSheet> {
         final l10n = AppLocalizations.of(context)!;
         showAppSnackBar(
           context,
-          message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+          message: l10n.messageExportSheetExportFailed(
+            userFacingError(e, l10n).message,
+          ),
           type: NotificationType.error,
         );
       }
@@ -2661,7 +2729,9 @@ class _ExportSheetState extends State<_ExportSheet> {
         final l10n = AppLocalizations.of(context)!;
         showAppSnackBar(
           context,
-          message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+          message: l10n.messageExportSheetExportFailed(
+            userFacingError(e, l10n).message,
+          ),
           type: NotificationType.error,
         );
       }
@@ -2676,7 +2746,7 @@ class _ExportSheetState extends State<_ExportSheet> {
     try {
       final pctx = widget.parentContext;
       File? file;
-      await _runWithExportingOverlay(pctx, () async {
+      final exportFinished = await runWithExportingOverlay(pctx, () async {
         file = await _renderAndSaveMessageImage(
           pctx,
           widget.message,
@@ -2684,6 +2754,18 @@ class _ExportSheetState extends State<_ExportSheet> {
           expandThinkingContent: _expandThinkingContent,
         );
       });
+      if (!exportFinished) {
+        if (pctx.mounted) {
+          showAppSnackBar(
+            pctx,
+            message: AppLocalizations.of(
+              pctx,
+            )!.messageExportSheetExportCancelled,
+            type: NotificationType.info,
+          );
+        }
+        return;
+      }
       if (file == null) throw 'render error';
       if (mounted) await Navigator.of(context).maybePop();
       if (!pctx.mounted) return;
@@ -2695,7 +2777,9 @@ class _ExportSheetState extends State<_ExportSheet> {
       final l10n = AppLocalizations.of(pctx)!;
       showAppSnackBar(
         pctx,
-        message: l10n.messageExportSheetExportFailed(userFacingError(e, l10n).message),
+        message: l10n.messageExportSheetExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     } finally {
@@ -3224,49 +3308,87 @@ class _ExportDisclaimer extends StatelessWidget {
   }
 }
 
-Future<void> _runWithExportingOverlay(
+/// Runs [task] behind a modal exporting overlay with a Cancel button.
+///
+/// Returns true when the task finished, false when the user cancelled.
+/// Rendering itself cannot be aborted mid-flight, so a cancelled task
+/// keeps running in the background and its result is discarded by the
+/// caller (the overlay says so); its errors are swallowed here instead
+/// of surfacing after the user already cancelled.
+@visibleForTesting
+Future<bool> runWithExportingOverlay(
   BuildContext context,
   Future<void> Function() task,
 ) async {
   final cs = Theme.of(context).colorScheme;
   final l10n = AppLocalizations.of(context)!;
   final navigator = Navigator.of(context, rootNavigator: true);
+  final cancelCompleter = Completer<void>();
+  var overlayOpen = true;
   // Show overlay first
-  showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (ctx) => Center(
-      child: Material(
-        color: cs.surface,
-        elevation: 6,
-        shadowColor: cs.shadow.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CupertinoActivityIndicator(radius: 16),
-              const SizedBox(height: 12),
-              Text(
-                l10n.messageExportSheetExporting,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: cs.onSurface.withValues(alpha: 0.8),
+  unawaited(
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => Center(
+        child: Material(
+          color: cs.surface,
+          elevation: 6,
+          shadowColor: cs.shadow.withValues(alpha: 0.2),
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CupertinoActivityIndicator(radius: 16),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.messageExportSheetExporting,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: cs.onSurface.withValues(alpha: 0.8),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 260),
+                  child: Text(
+                    l10n.messageExportSheetExportCancelNote,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () {
+                    if (!cancelCompleter.isCompleted) {
+                      cancelCompleter.complete();
+                    }
+                  },
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  child: Text(l10n.commonCancel),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
+    ).whenComplete(() => overlayOpen = false),
   );
   try {
     await WidgetsBinding.instance.endOfFrame;
-    await task();
+    final taskFuture = task();
+    // After a cancel nobody awaits the task; keep its errors handled.
+    unawaited(taskFuture.catchError((Object _) {}));
+    final finished = await Future.any<bool>([
+      taskFuture.then((_) => true),
+      cancelCompleter.future.then((_) => false),
+    ]);
+    return finished;
   } finally {
     await Future<void>.delayed(Duration.zero);
-    if (navigator.mounted) {
+    if (overlayOpen && navigator.mounted) {
       await navigator.maybePop();
       await Future<void>.delayed(Duration.zero);
     }

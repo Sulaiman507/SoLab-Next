@@ -122,7 +122,7 @@ class _ModelSpecEditPageState extends State<ModelSpecEditPage> {
             icon: Lucide.ArrowLeft,
             size: 22,
             semanticLabel: l10n.settingsPageBackButton,
-            minSize: 44,
+            minSize: 48,
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
@@ -137,7 +137,7 @@ class _ModelSpecEditPageState extends State<ModelSpecEditPage> {
             key: const ValueKey('model-spec-save'),
             icon: widget.isNew ? Lucide.Plus : Lucide.Check,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             tooltip: widget.isNew
                 ? l10n.modelDetailSheetAddButton
                 : l10n.modelDetailSheetConfirmButton,

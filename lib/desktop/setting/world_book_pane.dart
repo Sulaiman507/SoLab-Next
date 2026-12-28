@@ -19,6 +19,7 @@ import '../widgets/desktop_select_dropdown.dart';
 import '../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import '../../core/services/errors/user_facing_error.dart';
+import '../../shared/widgets/numeric_input_formatters.dart';
 
 class DesktopWorldBookPane extends StatefulWidget {
   const DesktopWorldBookPane({super.key});
@@ -218,6 +219,7 @@ class _DesktopWorldBookPaneState extends State<DesktopWorldBookPane> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           title: Text(l10n.worldBookDeleteTitle),
           content: Text(
             l10n.worldBookDeleteMessage(
@@ -1221,7 +1223,7 @@ class _WorldBookEntryEditDialogState extends State<_WorldBookEntryEditDialog> {
         child: TextField(
           controller: controller,
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          inputFormatters: [asciiDigitsInputFormatter],
           textAlign: TextAlign.center,
           decoration: _deskInputDecoration(context),
         ),

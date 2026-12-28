@@ -74,6 +74,9 @@ import '../widgets/assistant_default_workspace_row.dart';
 import 'package:solab/shared/widgets/section_card.dart';
 import '../../../utils/platform_utils.dart';
 import '../../solab_apk/assistant/builtin_assistant.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
+// ignore: unused_import -- CI regenerates l10n from ARB, shadowing hand getters; local needs it.
+import '../../../l10n/app_localizations_common_actions.dart';
 
 part 'assistant_settings_edit_basic_tab.dart';
 part '../widgets/assistant_gradient_settings.dart';
@@ -230,6 +233,7 @@ Future<int?> _showContextMessageInputDialog(
             }
 
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -244,7 +248,7 @@ Future<int?> _showContextMessageInputDialog(
                       controller: controller,
                       autofocus: true,
                       keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: [asciiDigitsInputFormatter],
                       decoration: InputDecoration(
                         labelText:
                             '${l10n.assistantEditContextMessagesTitle} ($_contextMessageMin-$_contextMessageMax)',
@@ -343,8 +347,9 @@ class _AssistantSettingsEditPageState extends State<AssistantSettingsEditPage>
         appBar: AppBar(
           leading: Tooltip(
             message: l10n.settingsPageBackButton,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.ArrowLeft,
+              semanticLabel: l10n.settingsPageBackButton,
               color: cs.onSurface,
               size: 22,
               onTap: () => Navigator.of(context).maybePop(),
@@ -368,8 +373,9 @@ class _AssistantSettingsEditPageState extends State<AssistantSettingsEditPage>
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -387,7 +393,7 @@ class _AssistantSettingsEditPageState extends State<AssistantSettingsEditPage>
               icon: Lucide.Settings2,
               color: cs.onSurface,
               size: 21,
-              minSize: 44,
+              minSize: 48,
               semanticLabel: l10n.assistantEditTabLayoutTooltip,
               onTap: () {
                 Navigator.of(context).push(
@@ -582,7 +588,7 @@ class _AssistantDetailSectionPage extends StatelessWidget {
               icon: Lucide.ArrowLeft,
               color: cs.onSurface,
               size: 22,
-              minSize: 44,
+              minSize: 48,
               semanticLabel: l10n.settingsPageBackButton,
               onTap: () => Navigator.of(context).maybePop(),
             ),
@@ -608,7 +614,7 @@ class _AssistantDetailSectionPage extends StatelessWidget {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () => Navigator.of(context).maybePop(),
           ),
@@ -648,7 +654,7 @@ class _AssistantTabLayoutPage extends StatelessWidget {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () => Navigator.of(context).maybePop(),
           ),
@@ -661,7 +667,7 @@ class _AssistantTabLayoutPage extends StatelessWidget {
               icon: Lucide.RotateCcw,
               color: cs.onSurface,
               size: 20,
-              minSize: 44,
+              minSize: 48,
               semanticLabel: l10n.assistantEditTabLayoutResetTooltip,
               onTap: () async {
                 final settings = context.read<SettingsProvider>();
@@ -1232,56 +1238,6 @@ class _BrandAvatarLike extends StatelessWidget {
 
 // --- iOS-style helpers ---
 
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          // Close IME when tapping buttons
-          FocusManager.instance.primaryFocus?.unfocus();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
-    );
-  }
-}
-
 Widget _iosSectionCard({required List<Widget> children}) {
   return Builder(
     builder: (context) {
@@ -1652,7 +1608,9 @@ class _IosButtonState extends State<_IosButton> {
             children: [
               if (widget.icon != null) ...[
                 Padding(
-                  padding: EdgeInsetsDirectional.only(start: isMaterialIcon ? 2.0 : 0.0),
+                  padding: EdgeInsetsDirectional.only(
+                    start: isMaterialIcon ? 2.0 : 0.0,
+                  ),
                   child: Icon(widget.icon, size: 18, color: iconColor),
                 ),
                 const SizedBox(width: 8),
@@ -2407,6 +2365,7 @@ class _DesktopAssistantBasicPaneState
                     child: TextField(
                       controller: _maxTokensCtrl,
                       keyboardType: TextInputType.number,
+                      inputFormatters: const [asciiDigitsInputFormatter],
                       decoration: InputDecoration(
                         hintText: l10n.assistantEditMaxTokensHint,
                         isDense: true,
@@ -2506,8 +2465,9 @@ class _DesktopAssistantBasicPaneState
                       if (a.chatModelProvider != null && a.chatModelId != null)
                         Tooltip(
                           message: l10n.defaultModelPageResetDefault,
-                          child: _TactileIconButton(
+                          child: IosIconButton(
                             icon: Lucide.RotateCcw,
+                            semanticLabel: l10n.defaultModelPageResetDefault,
                             color: cs.onSurface,
                             size: 20,
                             onTap: () async {
@@ -2672,7 +2632,9 @@ class _DesktopAssistantBasicPaneState
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Padding(
-                                  padding: const EdgeInsetsDirectional.only(start: 2.0),
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: 2.0,
+                                  ),
                                   child: Icon(
                                     Icons.image,
                                     size: 18,
@@ -2840,6 +2802,7 @@ class _DesktopAssistantBasicPaneState
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -2944,6 +2907,7 @@ class _DesktopAssistantBasicPaneState
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -2953,6 +2917,7 @@ class _DesktopAssistantBasicPaneState
                 controller: controller,
                 autofocus: true,
                 keyboardType: TextInputType.number,
+                inputFormatters: const [asciiDigitsInputFormatter],
                 decoration: InputDecoration(
                   hintText: l10n.assistantEditQQAvatarDialogHint,
                   filled: true,

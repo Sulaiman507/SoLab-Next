@@ -23,6 +23,7 @@ class _TagsManagerPageState extends State<TagsManagerPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.assistantTagsCreateDialogTitle),
         content: TextField(
           controller: c,
@@ -61,6 +62,7 @@ class _TagsManagerPageState extends State<TagsManagerPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.assistantTagsRenameDialogTitle),
         content: TextField(
           controller: c,
@@ -94,6 +96,7 @@ class _TagsManagerPageState extends State<TagsManagerPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.assistantTagsDeleteConfirmTitle),
         content: Text(l10n.assistantTagsDeleteConfirmContent),
         actions: [
@@ -126,7 +129,7 @@ class _TagsManagerPageState extends State<TagsManagerPage> {
           padding: const EdgeInsetsDirectional.only(start: 8),
           child: IosIconButton(
             icon: Lucide.ChevronLeft,
-            minSize: 44,
+            minSize: 48,
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
@@ -136,7 +139,7 @@ class _TagsManagerPageState extends State<TagsManagerPage> {
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: IosIconButton(
               icon: Lucide.Plus,
-              minSize: 44,
+              minSize: 48,
               onTap: () => _createTag(context),
             ),
           ),

@@ -15,6 +15,7 @@ import '../../shared/widgets/ios_form_text_field.dart';
 import '../../shared/widgets/ios_tactile.dart';
 import '../../shared/widgets/ios_tile_button.dart';
 import '../../theme/app_font_weights.dart';
+import '../../shared/widgets/numeric_input_formatters.dart';
 
 /// Shared chrome for memory-related desktop dialogs (matches MCP / assistant
 /// dialog shells: surface Dialog + title row + close).
@@ -471,6 +472,9 @@ class _DesktopMemoryTextInputDialogState
                           autofocus: true,
                           textAlign: TextAlign.start,
                           keyboardType: widget.keyboardType,
+                          inputFormatters: numericInputFormattersFor(
+                            widget.keyboardType,
+                          ),
                         ),
                       ],
                     ),

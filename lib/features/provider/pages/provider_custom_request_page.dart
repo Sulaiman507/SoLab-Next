@@ -36,7 +36,7 @@ class ProviderCustomRequestPage extends StatelessWidget {
             icon: Lucide.ArrowLeft,
             size: 22,
             semanticLabel: l10n.settingsPageBackButton,
-            minSize: 44,
+            minSize: 48,
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),

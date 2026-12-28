@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../widgets/numeric_input_formatters.dart';
 
 class ReasoningBudgetCustomDialog {
   static Future<int?> show(
@@ -28,6 +28,7 @@ class ReasoningBudgetCustomDialog {
               }
 
               return AlertDialog(
+                scrollable: true,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -38,7 +39,7 @@ class ReasoningBudgetCustomDialog {
                     controller: controller,
                     autofocus: true,
                     keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    inputFormatters: [asciiDigitsInputFormatter],
                     decoration: InputDecoration(
                       helperText: l10n.reasoningLevelCustomBudgetHint,
                     ),

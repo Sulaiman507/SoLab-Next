@@ -161,7 +161,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             semanticLabel: l10n.settingsPageBackButton,
@@ -199,7 +199,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           if (_index == 0)
             Tooltip(
               message: l10n.providerDetailPageTestButton,
-              child: _TactileIconButton(
+              child: IosIconButton(
                 icon: Lucide.HeartPulse,
                 color: cs.onSurface,
                 semanticLabel: l10n.providerDetailPageTestButton,
@@ -213,7 +213,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           else if (_isSelectionMode)
             Tooltip(
               message: l10n.providerDetailPageCancelButton,
-              child: _TactileIconButton(
+              child: IosIconButton(
                 icon: Lucide.X,
                 color: cs.onSurface,
                 semanticLabel: l10n.providerDetailPageCancelButton,
@@ -226,7 +226,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
               message: _isDetecting
                   ? l10n.providerDetailPageBatchDetecting
                   : l10n.providerDetailPageMultiSelectButton,
-              child: _TactileIconButton(
+              child: IosIconButton(
                 icon: _isDetecting ? Lucide.Loader : Lucide.CheckSquare,
                 color: cs.onSurface,
                 semanticLabel: _isDetecting
@@ -238,7 +238,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             ),
           Tooltip(
             message: l10n.providerDetailPageShareTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Share2,
               color: cs.onSurface,
               semanticLabel: l10n.providerDetailPageShareTooltip,
@@ -251,7 +251,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           if (isUserAdded(widget.keyName))
             Tooltip(
               message: l10n.providerDetailPageDeleteProviderTooltip,
-              child: _TactileIconButton(
+              child: IosIconButton(
                 icon: Lucide.Trash2,
                 color: cs.error,
                 semanticLabel: l10n.providerDetailPageDeleteProviderTooltip,
@@ -262,6 +262,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
+                      scrollable: true,
                       title: Text(l10n.providerDetailPageDeleteProviderTitle),
                       content: Text(
                         l10n.providerDetailPageDeleteProviderContent,
@@ -465,6 +466,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
         return StatefulBuilder(
           builder: (ctx2, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -543,6 +545,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
         return StatefulBuilder(
           builder: (ctx2, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -1039,8 +1042,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
         // Top iOS-style section card for key settings
         _iosSectionCard(
           children: [
-            if (!isSolabInProvider(widget.keyName))
-              _providerKindRow(context),
+            if (!isSolabInProvider(widget.keyName)) _providerKindRow(context),
             _providerGroupRow(context, groupName: groupName),
             _iosRow(
               context,
@@ -1300,8 +1302,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
         ),
         const SizedBox(height: 12),
         if (!(_kind == ProviderKind.google && _vertexAI)) ...[
-          if (!isSolabInProvider(widget.keyName) &&
-              !_multiKeyEnabled) ...[
+          if (!isSolabInProvider(widget.keyName) && !_multiKeyEnabled) ...[
             _inputRow(
               context,
               label: l10n.multiKeyPageKey,
@@ -1555,6 +1556,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                             final ok = await showDialog<bool>(
                               context: context,
                               builder: (dctx) => AlertDialog(
+                                scrollable: true,
                                 backgroundColor: cs.surface,
                                 title: Text(
                                   l10n.providerDetailPageConfirmDeleteTitle,
@@ -3198,6 +3200,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: cs.surface,
         title: Text(l10n.providerDetailPageConfirmDeleteTitle),
         content: Text(confirmMessage),
@@ -3323,6 +3326,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: cs.surface,
         title: Text(l10n.providerDetailPageConfirmDeleteTitle),
         content: Text(l10n.providerDetailPageDeleteAllModelsWarning),
@@ -4197,12 +4201,11 @@ class _ModelCard extends StatelessWidget {
                 ],
                 if (!isSelectionMode) ...[
                   const SizedBox(width: 8),
-                  _TactileIconButton(
+                  IosIconButton(
                     icon: Lucide.Settings2,
                     color: cs.onSurface.withValues(alpha: 0.7),
                     size: 18,
                     semanticLabel: l10n.providerDetailPageEditTooltip,
-                    haptics: false,
                     onTap: () async {
                       await showModelSpecEditPage(
                         context,
@@ -4620,68 +4623,6 @@ class _TactileRow extends StatefulWidget {
   final bool haptics;
   @override
   State<_TactileRow> createState() => _TactileRowState();
-}
-
-// Icon-only tactile button for AppBar (no ripple, slight press scale)
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.semanticLabel,
-    this.size = 22,
-    this.haptics = true,
-  });
-
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final String? semanticLabel;
-  final double size;
-  final bool haptics;
-
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-      semanticLabel: widget.semanticLabel,
-    );
-
-    return Semantics(
-      button: true,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          // if (widget.haptics) Haptics.light();
-          widget.onTap();
-        },
-        child: AnimatedScale(
-          scale: _pressed ? 0.95 : 1.0,
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.easeOut,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: icon,
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _TactileRowState extends State<_TactileRow> {

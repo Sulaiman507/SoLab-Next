@@ -414,7 +414,7 @@ class _SkillsImportPlusButtonState extends State<SkillsImportPlusButton> {
         key: _anchorKey,
         icon: Lucide.Plus,
         size: widget.size,
-        minSize: widget.minSize,
+        minSize: widget.minSize ?? 48,
         color: widget.color,
         semanticLabel: l10n.skillsImportTooltip,
         onTap: () {

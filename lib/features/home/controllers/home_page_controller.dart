@@ -1682,6 +1682,7 @@ class HomePageController extends ChangeNotifier {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.userMessageEditOverwriteTitle),
         content: Text(l10n.userMessageEditOverwriteContent),
         actions: [
@@ -2362,6 +2363,7 @@ class HomePageController extends ChangeNotifier {
     return await showDialog<bool>(
           context: _context,
           builder: (context) => AlertDialog(
+            scrollable: true,
             title: Text(l10n.incomingShareTitle),
             content: Text(l10n.incomingShareReplaceDraft),
             actions: [
@@ -2871,12 +2873,13 @@ class HomePageController extends ChangeNotifier {
     _streamController.dispose();
     super.dispose();
   }
-bool _tabletSidebarOpen = true;
-bool _rightSidebarOpen = true;
-double _embeddedSidebarWidth = 300;
-static const double _sidebarMinWidth = 200;
-static const double _sidebarMaxWidth = 360;
-double _rightSidebarWidth = 300;
+
+  bool _tabletSidebarOpen = true;
+  bool _rightSidebarOpen = true;
+  double _embeddedSidebarWidth = 300;
+  static const double _sidebarMinWidth = 200;
+  static const double _sidebarMaxWidth = 360;
+  double _rightSidebarWidth = 300;
 
   bool get isDesktopPlatform => PlatformUtils.isDesktopTarget;
 
@@ -2955,5 +2958,4 @@ double _rightSidebarWidth = 300;
       );
     } catch (_) {}
   }
-
 }

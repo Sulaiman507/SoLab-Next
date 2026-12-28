@@ -45,7 +45,7 @@ class ChatSelectionAppBar extends StatelessWidget
           IosIconButton(
             icon: Lucide.X,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.homePageCancel,
             onTap: onClose,
           ),
@@ -54,7 +54,7 @@ class ChatSelectionAppBar extends StatelessWidget
               key: miniMapKey,
               icon: Lucide.Map,
               size: 20,
-              minSize: 44,
+              minSize: 48,
               semanticLabel: l10n.miniMapTooltip,
               onTap: onOpenMiniMap,
             ),

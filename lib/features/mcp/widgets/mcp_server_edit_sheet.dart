@@ -15,6 +15,7 @@ import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 class _HeaderEntry {
   final TextEditingController key;
@@ -424,7 +425,7 @@ class _McpServerEditSheetState extends State<_McpServerEditSheet>
                 ),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: _TactileIconButton(
+                  child: IosIconButton(
                     icon: Lucide.Trash,
                     color: cs.error,
                     semanticLabel: l10n.mcpServerEditSheetRemoveHeaderTooltip,
@@ -624,7 +625,7 @@ class _McpServerEditSheetState extends State<_McpServerEditSheet>
                       alignment: AlignmentDirectional.centerStart,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _TactileIconButton(
+                        child: IosIconButton(
                           icon: Lucide.X,
                           color: cs.onSurface,
                           size: 22,
@@ -638,7 +639,7 @@ class _McpServerEditSheetState extends State<_McpServerEditSheet>
                         alignment: AlignmentDirectional.centerEnd,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: _TactileIconButton(
+                          child: IosIconButton(
                             icon: Lucide.RefreshCw,
                             color: cs.primary,
                             semanticLabel:
@@ -907,54 +908,6 @@ class _McpServerEditSheetState extends State<_McpServerEditSheet>
 }
 
 // --- iOS tactile helpers (no ripple) ---
-
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.semanticLabel,
-    this.size = 20,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final String? semanticLabel;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final press = base.withValues(alpha: 0.7);
-    return Semantics(
-      button: true,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Icon(
-            widget.icon,
-            size: widget.size,
-            color: _pressed ? press : base,
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _TactileRow extends StatefulWidget {
   const _TactileRow({required this.builder, this.onTap});

@@ -13,6 +13,7 @@ import '../../theme/app_font_weights.dart';
 import '../widgets/desktop_select_dropdown.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:solab/shared/widgets/section_card.dart';
+import '../../shared/widgets/numeric_input_formatters.dart';
 
 class DesktopSearchServicesPane extends StatefulWidget {
   const DesktopSearchServicesPane({super.key});
@@ -1015,6 +1016,7 @@ class _AddServiceDialogState extends State<_AddServiceDialog> {
             controller: _controllers['page'],
             decoration: deco(l10n.searchServicesDialogPageOptional),
             keyboardType: TextInputType.number,
+            inputFormatters: const [asciiDigitsInputFormatter],
           ),
         ];
       case 'querit':
@@ -1772,6 +1774,7 @@ class _EditServiceDialogState extends State<_EditServiceDialog> {
           controller: _controllers['page'],
           decoration: deco(l10n.searchServicesDialogPageOptional),
           keyboardType: TextInputType.number,
+          inputFormatters: const [asciiDigitsInputFormatter],
         ),
       ];
     } else if (s is QueritOptions) {
@@ -3052,6 +3055,7 @@ class _BraveMaximumTokensField extends StatelessWidget {
       key: const ValueKey('desktop-search-service-field-maximumNumberOfTokens'),
       controller: controller,
       keyboardType: TextInputType.number,
+      inputFormatters: const [asciiDigitsInputFormatter],
       onChanged: onChanged,
       decoration: _deskInputDecoration(context).copyWith(
         labelText: l10n.searchServicesDialogMaximumTokens,

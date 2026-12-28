@@ -50,6 +50,7 @@ import 'assistant_entry_actions.dart';
 import 'sidebar_selection_bars.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import '../../../core/services/errors/user_facing_error.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 class SideDrawer extends StatefulWidget {
   const SideDrawer({
@@ -624,6 +625,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           title: Text(l10n.sideDrawerMenuDelete),
           content: Text('${l10n.sideDrawerMenuDelete} "${chat.title}"?'),
           actions: [
@@ -654,6 +656,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           title: Text(l10n.sideDrawerSelectionDeleteConfirmTitle),
           content: Text(l10n.sideDrawerSelectionDeleteConfirmContent(count)),
           actions: [
@@ -873,6 +876,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           title: Text(l10n.sideDrawerMenuRename),
           content: TextField(
             controller: controller,
@@ -2708,7 +2712,8 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                                           child: SizedBox(
                                             height: 45,
                                             child: Align(
-                                              alignment: AlignmentDirectional.centerStart,
+                                              alignment: AlignmentDirectional
+                                                  .centerStart,
                                               child: Text(
                                                 widget.userName,
                                                 maxLines: 1,
@@ -3309,6 +3314,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -3433,6 +3439,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -3442,6 +3449,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                 controller: controller,
                 autofocus: true,
                 keyboardType: TextInputType.number,
+                inputFormatters: const [asciiDigitsInputFormatter],
                 decoration: InputDecoration(
                   hintText: l10n.sideDrawerQQAvatarInputHint,
                   filled: true,
@@ -3601,6 +3609,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -3778,10 +3787,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       return ListView(
         controller: controller,
         padding: padding ?? EdgeInsets.zero,
-        children: [
-          ?leading,
-          const _ConversationListSkeleton(),
-        ],
+        children: [?leading, const _ConversationListSkeleton()],
       );
     }
 

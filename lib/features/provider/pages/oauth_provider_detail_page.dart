@@ -429,7 +429,7 @@ class _OAuthProviderDetailPageState extends State<OAuthProviderDetailPage> {
                                 ? LucideIcons.loader
                                 : LucideIcons.refreshCw,
                             size: 20,
-                            minSize: 44,
+                            minSize: 48,
                             tooltip: _syncing
                                 ? l.oauthSyncing
                                 : l.oauthSyncModels,

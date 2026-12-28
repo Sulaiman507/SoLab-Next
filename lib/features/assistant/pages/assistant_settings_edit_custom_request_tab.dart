@@ -326,8 +326,9 @@ class _HeaderRowState extends State<_HeaderRow> {
               ),
             ),
             const SizedBox(width: 8),
-            _TactileIconButton(
+            IosIconButton(
               icon: Lucide.Trash2,
+              semanticLabel: AppLocalizations.of(context)!.commonDelete,
               color: cs.error,
               size: 20,
               onTap: widget.onDelete,
@@ -440,8 +441,9 @@ class _BodyRowState extends State<_BodyRow> {
               ),
             ),
             const SizedBox(width: 8),
-            _TactileIconButton(
+            IosIconButton(
               icon: Lucide.Trash2,
+              semanticLabel: AppLocalizations.of(context)!.commonDelete,
               color: cs.error,
               size: 20,
               onTap: widget.onDelete,

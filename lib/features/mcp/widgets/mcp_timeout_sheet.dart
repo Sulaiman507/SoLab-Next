@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/providers/mcp_provider.dart';
@@ -8,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 Future<void> showMcpTimeoutSheet(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
@@ -82,7 +82,7 @@ Future<void> showMcpTimeoutSheet(BuildContext context) async {
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: [asciiDigitsInputFormatter],
               decoration: InputDecoration(
                 hintText: l10n.mcpTimeoutSecondsLabel,
                 suffixText: 's',

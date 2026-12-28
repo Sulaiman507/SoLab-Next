@@ -265,6 +265,7 @@ class _HiveToSqliteMigrationPageState extends State<HiveToSqliteMigrationPage> {
       builder: (ctx) {
         final cs = Theme.of(ctx).colorScheme;
         return AlertDialog(
+          scrollable: true,
           title: Text(l10n.migrationSkipDialogTitle),
           content: Text(l10n.migrationSkipDialogMessage),
           actions: [

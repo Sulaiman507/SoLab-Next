@@ -120,6 +120,7 @@ class _ChatHistoryDesktopDialogState extends State<_ChatHistoryDesktopDialog> {
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (ctx) => AlertDialog(
+                              scrollable: true,
                               title: Text(
                                 l10n.chatHistoryPageDeleteAllDialogTitle,
                               ),

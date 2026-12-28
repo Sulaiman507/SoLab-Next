@@ -205,6 +205,7 @@ class _PromptTabState extends State<_PromptTab> {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.assistantEditPromptTimeVarDialogTitle),
         content: Text(l10n.assistantEditPromptTimeVarDialogBody(variables)),
         actions: [
@@ -236,6 +237,7 @@ class _PromptTabState extends State<_PromptTab> {
     return showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.assistantEditPromptAppendTimeInfoTitle),
         content: Text(l10n.assistantEditPromptAppendTimeInfoBody(example)),
         actions: [

@@ -184,6 +184,7 @@ class AssistantEntryActions {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.assistantSettingsDeleteDialogTitle),
         content: Text(l10n.assistantSettingsDeleteDialogContent),
         actions: [

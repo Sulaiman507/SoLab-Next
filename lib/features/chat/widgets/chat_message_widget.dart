@@ -832,8 +832,8 @@ void _showToolDetail(BuildContext context, ToolUIPart part) {
       : l10n.chatMessageWidgetNoResultYet;
   // 子代理结果：结论（text / 团队 merged）以纯文本先呈现，原始 JSON 跟在
   // 分隔线之后——pretty JSON 里长结论是转义过的单行字符串，读不了。
-  final detailText = cleanText.isNotEmpty &&
-          part.toolName == LocalToolNames.subagent
+  final detailText =
+      cleanText.isNotEmpty && part.toolName == LocalToolNames.subagent
       ? _subagentDetailText(cleanText, fallback: resultText)
       : resultText;
   final title = _toolTitleFor(
@@ -874,23 +874,23 @@ void _showToolDetail(BuildContext context, ToolUIPart part) {
       context: context,
       title: title,
       closeSemanticLabel: closeSemanticLabel,
-        builder: (sheetContext, scrollController) {
-          if (useScreenTimeDetail) {
-            return ScreenTimeToolDetailBody(
-              result: screenTime,
-              scrollController: scrollController,
-            );
-          }
-          return _ToolDetailBody(
+      builder: (sheetContext, scrollController) {
+        if (useScreenTimeDetail) {
+          return ScreenTimeToolDetailBody(
+            result: screenTime,
             scrollController: scrollController,
-            argsPretty: argsPretty,
-            resultText: detailText,
-            images: images,
-            argumentsLabel: l10n.chatMessageWidgetArguments,
-            resultLabel: l10n.chatMessageWidgetResult,
-            imagesLabel: l10n.chatMessageWidgetImages,
           );
-        },
+        }
+        return _ToolDetailBody(
+          scrollController: scrollController,
+          argsPretty: argsPretty,
+          resultText: detailText,
+          images: images,
+          argumentsLabel: l10n.chatMessageWidgetArguments,
+          resultLabel: l10n.chatMessageWidgetResult,
+          imagesLabel: l10n.chatMessageWidgetImages,
+        );
+      },
     ),
   );
 }
@@ -1152,6 +1152,7 @@ class ChatMessageWidget extends StatefulWidget {
   final bool hideStreamingIndicator;
   // Whether files are currently being processed
   final bool isProcessingFiles;
+
   /// 自动重试倒计时（上游 1.2.7）：非空时尾部指示器附「N 秒后重试」。
   final RetryStatus? retryStatus;
   final bool enableStreamingTextMotion;
@@ -1457,6 +1458,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: Theme.of(dctx).colorScheme.surface,
         title: Text(l10n.chatMessageWidgetRegenerateConfirmTitle),
         content: Text(content),
@@ -2576,7 +2578,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
 
     return Align(
       key: ValueKey('$roleKey-message-attachments:${widget.message.id}'),
-      alignment: alignEnd ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+      alignment: alignEnd
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Wrap(
         alignment: alignEnd ? WrapAlignment.end : WrapAlignment.start,
         spacing: 8,
@@ -3159,7 +3163,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                   ),
                   if (widget.message.isStreaming && visualContent.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 4, top: 4),
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 4,
+                        top: 4,
+                      ),
                       child: _streamingIndicator(),
                     ),
                 ];
@@ -3179,9 +3186,11 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                     _resolveAttachmentImageUri(block.imageUri!),
               ];
 
-              for (var blockIndex = 0;
-                  blockIndex < visibleBlocks.length;
-                  blockIndex++) {
+              for (
+                var blockIndex = 0;
+                blockIndex < visibleBlocks.length;
+                blockIndex++
+              ) {
                 final block = visibleBlocks[blockIndex];
                 if (block.isImage) {
                   addVisible(
@@ -3496,7 +3505,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                       size: 16,
                                       padding: EdgeInsets.all(4),
                                       onTap: widget.onSpeak,
-                                      color: cs.onSurface.withValues(alpha: 0.9),
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.9,
+                                      ),
                                       builder: (color) => AnimatedSwitcher(
                                         duration: const Duration(
                                           milliseconds: 200,
@@ -4735,7 +4746,9 @@ class _ChainOfThoughtCardState extends State<_ChainOfThoughtCard> {
     // （buildSharedChatSurface，参数取自 upstream/master 的同段代码，不做精简），
     // 并且每个步骤壳换成上游的 _UpstreamTimelineStepShell（串联线随之回来）。
     // 关闭时下面所有取值都退化成改动前的字面量，渲染一行不变。
-    final sharedBubble = context.watch<SettingsProvider>().chatStepsSharedBubble;
+    final sharedBubble = context
+        .watch<SettingsProvider>()
+        .chatStepsSharedBubble;
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final filteredSteps = _visibleChatTimelineSteps(
       context,
@@ -4795,9 +4808,7 @@ class _ChainOfThoughtCardState extends State<_ChainOfThoughtCard> {
         conversationId: widget.conversationId,
         onSubmit: widget.onRecoveredAnswer,
         child: _ChainOfThoughtActions(
-          toggles: [
-            for (final step in filteredSteps) step.reasoning?.onToggle,
-          ],
+          toggles: [for (final step in filteredSteps) step.reasoning?.onToggle],
           child: Column(
             mainAxisSize: fillWidth ? MainAxisSize.max : MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4852,10 +4863,10 @@ class _ChainOfThoughtCardState extends State<_ChainOfThoughtCard> {
                             color: fg.strong,
                           ),
                         ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
+                ),
               for (var i = 0; i < visibleSteps.length; i++) ...[
                 if (groupPlan.hidden.contains(i))
                   const SizedBox.shrink()
@@ -4876,68 +4887,68 @@ class _ChainOfThoughtCardState extends State<_ChainOfThoughtCard> {
                     )
                   else
                     () {
-                  final step = visibleSteps[i];
-                  final sourceIndex = hiddenCount + i;
-                  final isFirst = i == 0;
-                  final isLast = i == visibleSteps.length - 1;
-                  if (step.isReasoning) {
-                    final reasoning = step.reasoning!;
-                    final hasToggle = reasoning.onToggle != null;
-                    return _CachedTimelineStep(
-                      key: ValueKey<String>('reasoning-$sourceIndex'),
-                      signature: _reasoningStepSignature(
-                        step: reasoning,
-                        isFirst: isFirst,
-                        isLast: isLast,
-                        fg: fg,
-                        brightness: theme.brightness,
-                        enableReasoningMarkdown: enableReasoningMarkdown,
-                        textScale: textScale,
-                        hasToggle: hasToggle,
-                      ),
-                      builder: () => _ChainOfThoughtReasoningStep(
-                        step: reasoning,
-                        sourceIndex: sourceIndex,
-                        isFirst: isFirst,
-                        isLast: isLast,
-                      ),
-                    );
-                  }
-                  final part = step.tool!;
-                  return _CachedTimelineStep(
-                    key: ValueKey<String>(
-                      timelineToolStepKey(
-                        id: part.id,
-                        sourceOrdinal: step.sourceOrdinal,
-                        toolName: part.toolName,
-                      ),
-                    ),
-                    signature: _toolStepSignature(
-                      part: part,
-                      isFirst: isFirst,
-                      isLast: isLast,
-                      fg: fg,
-                      brightness: theme.brightness,
-                      showToolResultSummary: showToolResultSummary,
-                      hideToolResultImages: hideToolResultImages,
-                      pendingApproval: pendingApprovalIds.contains(part.id),
-                      textScale: textScale,
-                    ),
-                    builder: () {
-                      debugTimelineToolStepBuilds++;
-                      // 子代理在消息列表里不额外包卡片（用户 2026-10-01：
-                      // 「只要求在输入框上方渲染，消息列表里就不要再给我包
-                      // 一层卡片」）——这里保持原有时间线折叠行；状态、灯与
-                      // 对话历史都在输入框上方那条子代理条里。
-                      return _ChainOfThoughtToolStep(
-                        part: part,
-                        conversationId: widget.conversationId,
-                        isFirst: isFirst,
-                        isLast: isLast,
+                      final step = visibleSteps[i];
+                      final sourceIndex = hiddenCount + i;
+                      final isFirst = i == 0;
+                      final isLast = i == visibleSteps.length - 1;
+                      if (step.isReasoning) {
+                        final reasoning = step.reasoning!;
+                        final hasToggle = reasoning.onToggle != null;
+                        return _CachedTimelineStep(
+                          key: ValueKey<String>('reasoning-$sourceIndex'),
+                          signature: _reasoningStepSignature(
+                            step: reasoning,
+                            isFirst: isFirst,
+                            isLast: isLast,
+                            fg: fg,
+                            brightness: theme.brightness,
+                            enableReasoningMarkdown: enableReasoningMarkdown,
+                            textScale: textScale,
+                            hasToggle: hasToggle,
+                          ),
+                          builder: () => _ChainOfThoughtReasoningStep(
+                            step: reasoning,
+                            sourceIndex: sourceIndex,
+                            isFirst: isFirst,
+                            isLast: isLast,
+                          ),
+                        );
+                      }
+                      final part = step.tool!;
+                      return _CachedTimelineStep(
+                        key: ValueKey<String>(
+                          timelineToolStepKey(
+                            id: part.id,
+                            sourceOrdinal: step.sourceOrdinal,
+                            toolName: part.toolName,
+                          ),
+                        ),
+                        signature: _toolStepSignature(
+                          part: part,
+                          isFirst: isFirst,
+                          isLast: isLast,
+                          fg: fg,
+                          brightness: theme.brightness,
+                          showToolResultSummary: showToolResultSummary,
+                          hideToolResultImages: hideToolResultImages,
+                          pendingApproval: pendingApprovalIds.contains(part.id),
+                          textScale: textScale,
+                        ),
+                        builder: () {
+                          debugTimelineToolStepBuilds++;
+                          // 子代理在消息列表里不额外包卡片（用户 2026-10-01：
+                          // 「只要求在输入框上方渲染，消息列表里就不要再给我包
+                          // 一层卡片」）——这里保持原有时间线折叠行；状态、灯与
+                          // 对话历史都在输入框上方那条子代理条里。
+                          return _ChainOfThoughtToolStep(
+                            part: part,
+                            conversationId: widget.conversationId,
+                            isFirst: isFirst,
+                            isLast: isLast,
+                          );
+                        },
                       );
-                    },
-                  );
-                }(),
+                    }(),
                 ],
               ],
             ],
@@ -5025,11 +5036,7 @@ class _TimelineStepShell extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _TimelineIconColumn(
-            icon: icon,
-            isFirst: isFirst,
-            isLast: isLast,
-          ),
+          _TimelineIconColumn(icon: icon, isFirst: isFirst, isLast: isLast),
           const SizedBox(width: _timelineGap),
           Expanded(child: label),
           if (extra != null) ...[
@@ -5056,7 +5063,9 @@ class _TimelineStepShell extends StatelessWidget {
       return _stepCard(
         context,
         KeyedSubtree(
-          key: ValueKey<String>('chatMessageTimelineStepShell:$isFirst:$isLast'),
+          key: ValueKey<String>(
+            'chatMessageTimelineStepShell:$isFirst:$isLast',
+          ),
           child: pressableHeader,
         ),
       );
@@ -5633,10 +5642,7 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep> {
       result: cleanText,
     );
     final failureLine = stepStatus == ToolStepStatus.failed
-        ? toolStepErrorLine(
-            cleanText,
-            l10n: AppLocalizations.of(context)!,
-          )
+        ? toolStepErrorLine(cleanText, l10n: AppLocalizations.of(context)!)
         : null;
     final resultSummary = shouldShowSummary && !isWorkspace && !_isAskUser
         ? (toolStepResultSummary(
@@ -5647,8 +5653,7 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep> {
               ) ??
               // 族摘要给不出时退回旧行为（原文/参数首行）——但**绝不倒 JSON**：
               // 结构化结果只走点开详情（用户 2026-10-04 截图：行内出现原始 JSON）。
-              (summaryText.trim().isEmpty ||
-                      toolStepLooksLikeJson(summaryText)
+              (summaryText.trim().isEmpty || toolStepLooksLikeJson(summaryText)
                   ? null
                   : summaryText.trim()))
         : null;
@@ -5716,7 +5721,8 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep> {
         : null;
     // 失败首行放**正文**（不是标题行右侧）：标题行右侧放长文本会把标题挤出卡片
     // （用户 2026-10-04「红色报错跑到气泡外面去了」）。正文宽度受卡片约束。
-    final Widget? failureWidget = (failureLine != null && failureLine.isNotEmpty)
+    final Widget? failureWidget =
+        (failureLine != null && failureLine.isNotEmpty)
         ? Text(
             failureLine,
             maxLines: 3,
@@ -5841,7 +5847,9 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep> {
     // 只有「一行族摘要」的静止步骤不挂 AnimatedSize：摘要不会再长，静止步骤
     // 保持零动画（timeline_step_memo_test 明确要求静止步骤里没有 AnimatedSize）。
     final bool summaryOnly =
-        stepBody != null && stepBody == summaryWidget && imageThumbnails == null;
+        stepBody != null &&
+        stepBody == summaryWidget &&
+        imageThumbnails == null;
 
     return _TimelineStepShell(
       icon: icon,
@@ -5884,10 +5892,7 @@ class _ChainOfThoughtToolStepState extends State<_ChainOfThoughtToolStep> {
     for (final step in steps)
       step.isReasoning
           ? null
-          : toolStepGroupableFamily(
-              step.tool!.toolName,
-              step.tool!.arguments,
-            ),
+          : toolStepGroupableFamily(step.tool!.toolName, step.tool!.arguments),
   ]);
   return (
     groups: <int, List<ToolUIPart>>{
@@ -6179,9 +6184,7 @@ class _ToolCallItemState extends State<_ToolCallItem> {
         ? toolStepErrorLine(stepCleanText, l10n: l10n)
         : null;
     final stepSummary =
-        context.select<SettingsProvider, bool>(
-          (s) => s.showToolResultSummary,
-        )
+        context.select<SettingsProvider, bool>((s) => s.showToolResultSummary)
         ? toolStepResultSummary(
             family: stepFamily,
             args: widget.part.arguments,
@@ -6221,7 +6224,6 @@ class _ToolCallItemState extends State<_ToolCallItem> {
           ToolStepFamily.task,
           ToolStepFamily.apk,
         }.contains(stepFamily);
-
 
     return IosCardPress(
       borderRadius: BorderRadius.circular(16),
@@ -6544,6 +6546,7 @@ class _ToolCallItemState extends State<_ToolCallItem> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.toolApprovalDenyTitle),
         content: TextField(
           controller: reasonCtrl,

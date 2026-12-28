@@ -285,8 +285,9 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
                   if (a.chatModelProvider != null && a.chatModelId != null)
                     Tooltip(
                       message: l10n.defaultModelPageResetDefault,
-                      child: _TactileIconButton(
+                      child: IosIconButton(
                         icon: Lucide.RotateCcw,
+                        semanticLabel: l10n.defaultModelPageResetDefault,
                         color: cs.onSurface,
                         size: 20,
                         onTap: () async {
@@ -1039,8 +1040,9 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
                 // Header with Close (X) and Save buttons
                 Row(
                   children: [
-                    _TactileIconButton(
+                    IosIconButton(
                       icon: Lucide.X,
+                      semanticLabel: AppLocalizations.of(ctx)!.commonClose,
                       color: cs.onSurface,
                       size: 20,
                       onTap: () => Navigator.of(ctx).pop(),
@@ -1088,6 +1090,7 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
                 TextField(
                   controller: controller,
                   keyboardType: TextInputType.number,
+                  inputFormatters: const [asciiDigitsInputFormatter],
                   autofocus: true,
                   decoration: InputDecoration(
                     hintText: l10n.assistantEditMaxTokensHint,
@@ -1714,6 +1717,7 @@ extension _AssistantAvatarActions on _BasicSettingsTabState {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -1835,6 +1839,7 @@ extension _AssistantAvatarActions on _BasicSettingsTabState {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
             return AlertDialog(
+              scrollable: true,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -1844,6 +1849,7 @@ extension _AssistantAvatarActions on _BasicSettingsTabState {
                 controller: controller,
                 autofocus: true,
                 keyboardType: TextInputType.number,
+                inputFormatters: const [asciiDigitsInputFormatter],
                 decoration: InputDecoration(
                   hintText: l10n.assistantEditQQAvatarDialogHint,
                   filled: true,

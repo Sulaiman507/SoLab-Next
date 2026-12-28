@@ -82,7 +82,9 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 
   factory AppSemanticColors.light(ColorScheme cs, {bool layered = false}) {
     const successBase = Color(0xFF2E7D32);
-    const warningBase = Color(0xFFF57C00);
+    const warningBase = Color(
+      0xFF8A5700,
+    ); // AA on light surfaces (was F57C00, 2.5:1)
     return AppSemanticColors(
       surfaceFill: _deriveSurfaceFill(cs),
       surfaceCard: _deriveSurfaceCard(cs),

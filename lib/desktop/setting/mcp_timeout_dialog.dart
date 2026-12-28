@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/providers/mcp_provider.dart';
@@ -8,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/widgets/snackbar.dart';
 import '../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../shared/widgets/numeric_input_formatters.dart';
 
 Future<void> showDesktopMcpTimeoutDialog(BuildContext context) async {
   await showDialog<void>(
@@ -100,7 +100,7 @@ class _DesktopMcpTimeoutDialogState extends State<_DesktopMcpTimeoutDialog> {
             TextField(
               controller: _controller,
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: [asciiDigitsInputFormatter],
               decoration: InputDecoration(
                 suffixText: 's',
                 filled: true,

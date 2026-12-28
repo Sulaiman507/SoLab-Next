@@ -12,6 +12,8 @@ import '../../../shared/widgets/ios_tile_button.dart';
 import 'package:solab/shared/services/haptics.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 class MultiKeyManagerPage extends StatefulWidget {
   const MultiKeyManagerPage({
@@ -52,7 +54,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             semanticLabel: l10n.settingsPageBackButton,
@@ -63,7 +65,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
         actions: [
           Tooltip(
             message: l10n.multiKeyPageDeleteErrorsTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Trash2,
               color: cs.onSurface,
               semanticLabel: l10n.multiKeyPageDeleteErrorsTooltip,
@@ -85,7 +87,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
           else
             Tooltip(
               message: l10n.multiKeyPageDetect,
-              child: _TactileIconButton(
+              child: IosIconButton(
                 icon: Lucide.HeartPulse,
                 color: cs.onSurface,
                 semanticLabel: l10n.multiKeyPageDetect,
@@ -95,7 +97,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
             ),
           Tooltip(
             message: l10n.multiKeyPageAdd,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Plus,
               color: cs.onSurface,
               semanticLabel: l10n.multiKeyPageAdd,
@@ -352,14 +354,14 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
               ),
             )
           else if (onTest != null)
-            _TactileIconButton(
+            IosIconButton(
               icon: Lucide.HeartPulse,
               color: cs.primary,
               semanticLabel: AppLocalizations.of(context)!.multiKeyPageDetect,
               onTap: onTest,
             ),
           const SizedBox(width: 4),
-          _TactileIconButton(
+          IosIconButton(
             icon: Lucide.Pencil,
             color: cs.primary,
             semanticLabel: AppLocalizations.of(context)!.multiKeyPageEdit,
@@ -368,7 +370,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
             },
           ),
           const SizedBox(width: 4),
-          _TactileIconButton(
+          IosIconButton(
             icon: Lucide.Trash2,
             color: cs.error,
             semanticLabel: AppLocalizations.of(context)!.multiKeyPageDelete,
@@ -668,6 +670,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           title: Text(l10n.multiKeyPageDeleteErrorsConfirmTitle),
           content: Text(l10n.multiKeyPageDeleteErrorsConfirmContent),
           actions: [
@@ -856,8 +859,9 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                       ),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: _TactileIconButton(
+                        child: IosIconButton(
                           icon: Lucide.X,
+                          semanticLabel: AppLocalizations.of(ctx)!.commonClose,
                           color: cs.onSurface,
                           onTap: () => Navigator.of(ctx).maybePop(),
                         ),
@@ -972,8 +976,9 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                       ),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: _TactileIconButton(
+                        child: IosIconButton(
                           icon: Lucide.X,
+                          semanticLabel: AppLocalizations.of(ctx)!.commonClose,
                           color: cs.onSurface,
                           onTap: () => Navigator.of(ctx).maybePop(),
                         ),
@@ -1047,6 +1052,7 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
                 TextField(
                   controller: priCtrl,
                   keyboardType: TextInputType.number,
+                  inputFormatters: const [asciiDigitsInputFormatter],
                   decoration: InputDecoration(
                     hintText: l10n.multiKeyPagePriority,
                     filled: true,
@@ -1235,72 +1241,6 @@ class _TactileScaleState extends State<_TactileScale> {
         duration: const Duration(milliseconds: 110),
         curve: Curves.easeOutCubic,
         child: widget.child,
-      ),
-    );
-  }
-}
-
-// Icon-only, no-border, iOS-like tactile icon button
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.onLongPress,
-    this.semanticLabel,
-  });
-
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-  final String? semanticLabel;
-
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: 22,
-      color: _pressed ? pressColor : base,
-      semanticLabel: widget.semanticLabel,
-    );
-
-    return Semantics(
-      button: true,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          // Haptics.light();
-          widget.onTap();
-        },
-        onLongPress: widget.onLongPress == null
-            ? null
-            : () {
-                Haptics.light();
-                widget.onLongPress!.call();
-              },
-        child: AnimatedScale(
-          scale: _pressed ? 0.95 : 1.0,
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.easeOut,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: icon,
-          ),
-        ),
       ),
     );
   }

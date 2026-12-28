@@ -7,6 +7,7 @@ import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 class ProviderNetworkPage extends StatefulWidget {
   const ProviderNetworkPage({
@@ -62,7 +63,7 @@ class _ProviderNetworkPageState extends State<ProviderNetworkPage> {
         leading: IosIconButton(
           icon: Lucide.ArrowLeft,
           size: 22,
-          minSize: 44,
+          minSize: 48,
           semanticLabel: l10n.settingsPageBackButton,
           onTap: () => Navigator.of(context).maybePop(),
         ),
@@ -115,6 +116,7 @@ class _ProviderNetworkPageState extends State<ProviderNetworkPage> {
               child: TextField(
                 controller: _proxyPortCtrl,
                 keyboardType: TextInputType.number,
+                inputFormatters: const [portInputFormatter],
                 onChanged: (_) => _saveNetwork(),
                 decoration: _proxyInputDecoration(
                   context,

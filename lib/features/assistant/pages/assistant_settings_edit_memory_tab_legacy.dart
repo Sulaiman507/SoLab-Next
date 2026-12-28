@@ -439,8 +439,9 @@ class _LegacyMemoryTabBody extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    _TactileIconButton(
+                    IosIconButton(
                       icon: Lucide.Pencil,
+                      semanticLabel: AppLocalizations.of(context)!.commonEdit,
                       size: 18,
                       color: cs.primary,
                       onTap: () => _showAddEditSheet(
@@ -450,8 +451,9 @@ class _LegacyMemoryTabBody extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    _TactileIconButton(
+                    IosIconButton(
                       icon: Lucide.Trash2,
+                      semanticLabel: AppLocalizations.of(context)!.commonDelete,
                       size: 18,
                       color: cs.error,
                       onTap: () async {
@@ -560,8 +562,11 @@ class _LegacyMemoryTabBody extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              _TactileIconButton(
+                              IosIconButton(
                                 icon: Lucide.Pencil,
+                                semanticLabel: AppLocalizations.of(
+                                  context,
+                                )!.commonEdit,
                                 size: 18,
                                 color: cs.primary,
                                 onTap: () => _showEditSummarySheet(
@@ -571,8 +576,11 @@ class _LegacyMemoryTabBody extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              _TactileIconButton(
+                              IosIconButton(
                                 icon: Lucide.Trash2,
+                                semanticLabel: AppLocalizations.of(
+                                  context,
+                                )!.commonDelete,
                                 size: 18,
                                 color: cs.error,
                                 onTap: () => _confirmDeleteSummary(
@@ -867,6 +875,7 @@ class _LegacyMemoryTabBody extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.assistantEditDeleteSummaryTitle),
         content: Text(l10n.assistantEditDeleteSummaryContent),
         actions: [
@@ -934,6 +943,7 @@ class _LegacyRecentChatsSummaryFrequencySection extends StatelessWidget {
             builder: (ctx, setLocal) {
               final parsed = parseValue();
               return AlertDialog(
+                scrollable: true,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -959,9 +969,7 @@ class _LegacyRecentChatsSummaryFrequencySection extends StatelessWidget {
                         controller: controller,
                         autofocus: true,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
+                        inputFormatters: [asciiDigitsInputFormatter],
                         decoration: InputDecoration(
                           labelText: l10n
                               .assistantEditRecentChatsSummaryFrequencyCustomLabel,
@@ -1047,7 +1055,7 @@ class _LegacyRecentChatsSummaryFrequencySection extends StatelessWidget {
                       controller: controller,
                       autofocus: true,
                       keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: [asciiDigitsInputFormatter],
                       decoration: InputDecoration(
                         labelText: l10n
                             .assistantEditRecentChatsSummaryFrequencyCustomLabel,

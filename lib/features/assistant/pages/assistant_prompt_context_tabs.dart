@@ -163,11 +163,7 @@ class _AssistantScopeHint extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 12,
-          height: 1.3,
-          color: cs.onSurface.withValues(alpha: 0.62),
-        ),
+        style: TextStyle(fontSize: 12, height: 1.3, color: cs.onSurfaceVariant),
       ),
     );
   }
@@ -183,10 +179,7 @@ class _AssistantTabEmptyHint extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: Text(
-        text,
-        style: TextStyle(color: cs.onSurface.withValues(alpha: 0.6)),
-      ),
+      child: Text(text, style: TextStyle(color: cs.onSurfaceVariant)),
     );
   }
 }
@@ -251,7 +244,7 @@ class _AssistantScopedRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.25,
-                      color: cs.onSurface.withValues(alpha: dim ? 0.38 : 0.62),
+                      color: cs.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -259,10 +252,7 @@ class _AssistantScopedRow extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     disabledHint,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: cs.onSurface.withValues(alpha: 0.45),
-                    ),
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
                 ],
               ],

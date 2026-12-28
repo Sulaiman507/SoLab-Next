@@ -13,6 +13,9 @@ import '../../../utils/brand_assets.dart';
 import 'package:solab/shared/services/haptics.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/ios_tactile.dart';
+// ignore: unused_import -- CI regenerates l10n from ARB, shadowing hand getters; local needs it.
+import '../../../l10n/app_localizations_common_actions.dart';
 
 class DefaultModelPage extends StatelessWidget {
   const DefaultModelPage({super.key});
@@ -38,8 +41,9 @@ class DefaultModelPage extends StatelessWidget {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.defaultModelPageBackTooltip,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.defaultModelPageBackTooltip,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -923,16 +927,20 @@ class _ModelCard extends StatelessWidget {
                     message: resetIcon == Lucide.Ban
                         ? l10n.defaultModelPageDisable
                         : l10n.defaultModelPageResetDefault,
-                    child: _TactileIconButton(
+                    child: IosIconButton(
                       icon: resetIcon,
+                      semanticLabel: resetIcon == Lucide.Ban
+                          ? l10n.defaultModelPageDisable
+                          : l10n.defaultModelPageResetDefault,
                       color: cs.onSurface,
                       size: 20,
                       onTap: onReset!,
                     ),
                   ),
                 if (configAction != null)
-                  _TactileIconButton(
+                  IosIconButton(
                     icon: Lucide.Settings,
+                    semanticLabel: AppLocalizations.of(context)!.commonSettings,
                     color: cs.onSurface,
                     size: 20,
                     onTap: configAction!,
@@ -1126,52 +1134,6 @@ class _ThinkingSwitchRow extends StatelessWidget {
           },
         );
       },
-    );
-  }
-}
-
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
     );
   }
 }

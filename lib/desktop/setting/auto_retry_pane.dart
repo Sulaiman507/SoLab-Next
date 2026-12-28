@@ -4,7 +4,6 @@ import 'package:solab/shared/widgets/section_card.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/models/auto_retry_options.dart';
@@ -14,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../features/settings/widgets/custom_theme_widgets.dart';
 import '../../shared/widgets/ios_switch.dart';
 import '../../shared/widgets/ios_tactile.dart';
+import '../../shared/widgets/numeric_input_formatters.dart';
 
 Future<void> showDesktopAutoRetryDialog(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
@@ -155,7 +155,9 @@ class _DesktopAutoRetryPaneState extends State<DesktopAutoRetryPane> {
             ? const TextInputType.numberWithOptions(decimal: true)
             : TextInputType.number,
         textInputAction: TextInputAction.done,
-        inputFormatters: [if (!decimal) FilteringTextInputFormatter.digitsOnly],
+        inputFormatters: [
+          if (decimal) decimalInputFormatter else asciiDigitsInputFormatter,
+        ],
         style: const TextStyle(fontSize: 14),
         decoration: _deskInputDecoration(context),
         onChanged: (_) => _commitNumbers(syncField: false),
@@ -434,6 +436,7 @@ Widget _chipCard(
               child: TextField(
                 controller: controller,
                 keyboardType: keyboardType,
+                inputFormatters: numericInputFormattersFor(keyboardType),
                 textInputAction: TextInputAction.done,
                 style: const TextStyle(fontSize: 14),
                 onSubmitted: (v) {

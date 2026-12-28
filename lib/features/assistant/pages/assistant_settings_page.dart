@@ -16,6 +16,9 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/ios_tactile.dart';
+// ignore: unused_import -- CI regenerates l10n from ARB, shadowing hand getters; local needs it.
+import '../../../l10n/app_localizations_common_actions.dart';
 
 class AssistantSettingsPage extends StatelessWidget {
   const AssistantSettingsPage({super.key});
@@ -31,8 +34,9 @@ class AssistantSettingsPage extends StatelessWidget {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -41,9 +45,10 @@ class AssistantSettingsPage extends StatelessWidget {
         title: Text(l10n.assistantSettingsPageTitle),
         actions: [
           Tooltip(
-            message: l10n.assistantSettingsAddSheetSave,
-            child: _TactileIconButton(
+            message: l10n.commonAdd,
+            child: IosIconButton(
               icon: Lucide.Plus,
+              semanticLabel: AppLocalizations.of(context)!.commonAdd,
               color: cs.onSurface,
               size: 22,
               onTap: () async {
@@ -327,52 +332,6 @@ class _AssistantCard extends StatelessWidget {
 
 // --- iOS-style tactile helpers ---
 
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
-    );
-  }
-}
-
 class _TactileCard extends StatefulWidget {
   const _TactileCard({required this.builder, this.onTap});
   final Widget Function(bool pressed, Color overlay) builder;
@@ -538,6 +497,7 @@ Future<bool?> _confirmDelete(
     builder: (ctx) {
       final cs = Theme.of(ctx).colorScheme;
       return AlertDialog(
+        scrollable: true,
         title: Text(l10n.assistantSettingsDeleteDialogTitle),
         content: Text(l10n.assistantSettingsDeleteDialogContent),
         actions: [

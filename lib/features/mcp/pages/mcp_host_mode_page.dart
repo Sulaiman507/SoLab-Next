@@ -81,6 +81,7 @@ Future<bool> rotateMcpServerToken(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.mcpTokenRotateTitle),
       content: Text(l10n.mcpTokenRotateBody),
       actions: [
@@ -169,9 +170,12 @@ Future<void> showMcpConnectionGuideSheet(BuildContext context) async {
                       if (i > 0) const IosRowDivider(),
                       _HostAddressRow(
                         icon: i == 0 ? Lucide.Smartphone : Lucide.Globe,
-                        label: i == 0 ? l10n.mcpAddressLocal : l10n.mcpAddressLan,
+                        label: i == 0
+                            ? l10n.mcpAddressLocal
+                            : l10n.mcpAddressLan,
                         value: urls[i],
-                        onCopy: () => _copyText(ctx, urls[i], l10n.mcpAddressCopied),
+                        onCopy: () =>
+                            _copyText(ctx, urls[i], l10n.mcpAddressCopied),
                       ),
                     ],
                   ]
@@ -315,11 +319,7 @@ class McpHostModePage extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Lucide.TriangleAlert,
-                          size: 18,
-                          color: cs.error,
-                        ),
+                        Icon(Lucide.TriangleAlert, size: 18, color: cs.error),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -346,7 +346,9 @@ class McpHostModePage extends StatelessWidget {
                       iconColor: statusColor,
                       label: l10n.mcpServerTitle,
                       labelWeight: AppFontWeights.medium,
-                      subtitle: running ? l10n.mcpHostRunning : l10n.mcpHostStopped,
+                      subtitle: running
+                          ? l10n.mcpHostRunning
+                          : l10n.mcpHostStopped,
                     ),
                     const IosRowDivider(),
                     IosNavRow(
@@ -395,10 +397,15 @@ class McpHostModePage extends StatelessWidget {
                             if (i > 0) const IosRowDivider(),
                             _HostAddressRow(
                               icon: i == 0 ? Lucide.Smartphone : Lucide.Globe,
-                              label: i == 0 ? l10n.mcpAddressLocal : l10n.mcpAddressLan,
+                              label: i == 0
+                                  ? l10n.mcpAddressLocal
+                                  : l10n.mcpAddressLan,
                               value: urls[i],
-                              onCopy: () =>
-                                  _copyText(context, urls[i], l10n.mcpAddressCopied),
+                              onCopy: () => _copyText(
+                                context,
+                                urls[i],
+                                l10n.mcpAddressCopied,
+                              ),
                             ),
                           ],
                         ]
@@ -467,8 +474,7 @@ class McpHostModePage extends StatelessWidget {
                     // here instead of being silently kept.
                     Builder(
                       builder: (context) {
-                        final workspaces = context
-                            .watch<WorkspaceProvider?>();
+                        final workspaces = context.watch<WorkspaceProvider?>();
                         final selectedId = settings.mcpServerWorkspaceId;
                         final selected = selectedId == null
                             ? workspaces?.byId(Workspace.defaultId)
@@ -501,11 +507,9 @@ class McpHostModePage extends StatelessWidget {
                                       await pickWorkspaceForConversation(
                                         context,
                                         selectedId:
-                                            selectedId ??
-                                            Workspace.defaultId,
+                                            selectedId ?? Workspace.defaultId,
                                       );
-                                  if (chosen == null ||
-                                      !context.mounted) {
+                                  if (chosen == null || !context.mounted) {
                                     return;
                                   }
                                   await context
@@ -595,18 +599,10 @@ class McpHostModePage extends StatelessWidget {
                     ),
                   ],
                 ),
-                IosSectionFooter(
-                  text: l10n.mcpWorkspaceNote,
-                ),
-                IosSectionFooter(
-                  text: l10n.mcpQuotaToolsNote,
-                ),
-                IosSectionFooter(
-                  text: l10n.mcpAllowOutsideReadNote,
-                ),
-                IosSectionFooter(
-                  text: l10n.mcpSensitiveToolsNote,
-                ),
+                IosSectionFooter(text: l10n.mcpWorkspaceNote),
+                IosSectionFooter(text: l10n.mcpQuotaToolsNote),
+                IosSectionFooter(text: l10n.mcpAllowOutsideReadNote),
+                IosSectionFooter(text: l10n.mcpSensitiveToolsNote),
                 // 2026-11-24 审计 M1 修复：mcp-host 边界开关——此前策略恒为默认
                 // modify 且无处可改；现在这里是唯一入口，默认 تعديل（与今天一致）。
                 // 切换后立即生效（tools/list 与执行拦截同读运行时策略）并持久化，
@@ -680,6 +676,7 @@ class McpHostModePage extends StatelessWidget {
                       final ok = await showDialog<bool>(
                         context: context,
                         builder: (dctx) => AlertDialog(
+                          scrollable: true,
                           title: Text(l10n.mcpExitMode),
                           content: Text(l10n.mcpExitConfirmBody),
                           actions: [

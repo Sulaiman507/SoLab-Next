@@ -280,7 +280,6 @@ int imageViewerDebugSizeListenerCount(State<ImageViewerPage> state) {
   return (state as _ImageViewerPageState).debugLiveImageSizeListenerCount;
 }
 
-
 class ImageViewerPage extends StatefulWidget {
   const ImageViewerPage({
     super.key,
@@ -555,7 +554,8 @@ class _ImageViewerPageState extends State<ImageViewerPage>
     }
   }
 
-  Size? _readImageSizeFromBytes(Uint8List bytes) => _readPngSizeFromBytes(bytes);
+  Size? _readImageSizeFromBytes(Uint8List bytes) =>
+      _readPngSizeFromBytes(bytes);
 
   void _removeImageSizeListener(String src, ImageStreamListener listener) {
     if (!identical(_imageSizeListeners[src], listener)) return;
@@ -1017,7 +1017,9 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imageViewerPageSaveFailed(userFacingError(e, l10n).message),
+        message: l10n.imageViewerPageSaveFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     } finally {
@@ -1140,7 +1142,9 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imageViewerPageShareFailed(userFacingError(e, l10n).message),
+        message: l10n.imageViewerPageShareFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     } finally {
@@ -1174,7 +1178,9 @@ class _ImageViewerPageState extends State<ImageViewerPage>
         if (idx != -1) {
           bytes = base64Decode(src.substring(idx + marker.length));
         }
-        final format = detectClipboardImageFormat(bytes: bytes ?? const <int>[]);
+        final format = detectClipboardImageFormat(
+          bytes: bytes ?? const <int>[],
+        );
         if (format.isNotEmpty) {
           suggestedName = 'image.${format == 'jpeg' ? 'jpg' : format}';
         }
@@ -1634,6 +1640,9 @@ class _ImageViewerPageState extends State<ImageViewerPage>
     required double opacity,
   }) {
     final l10n = AppLocalizations.of(context)!;
+    // Reading order: "previous" sits at the start edge and points back
+    // toward it, so both position and chevron mirror in RTL (Arabic).
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return IgnorePointer(
       ignoring: opacity <= 0.01,
       child: AnimatedOpacity(
@@ -1642,27 +1651,27 @@ class _ImageViewerPageState extends State<ImageViewerPage>
         opacity: opacity.toDouble(),
         child: Stack(
           children: [
-            Positioned(
-              left: 24,
+            PositionedDirectional(
+              start: 24,
               top: 0,
               bottom: 0,
               child: Center(
                 child: _GlassCircleButton(
                   label: l10n.imageViewerPagePreviousButton,
-                  icon: Lucide.ChevronLeft,
+                  icon: isRtl ? Lucide.ChevronRight : Lucide.ChevronLeft,
                   onTap: _canGoPrevious ? _showPrevious : null,
                   size: 52,
                 ),
               ),
             ),
-            Positioned(
-              right: 24,
+            PositionedDirectional(
+              end: 24,
               top: 0,
               bottom: 0,
               child: Center(
                 child: _GlassCircleButton(
                   label: l10n.imageViewerPageNextButton,
-                  icon: Lucide.ChevronRight,
+                  icon: isRtl ? Lucide.ChevronLeft : Lucide.ChevronRight,
                   onTap: _canGoNext ? _showNext : null,
                   size: 52,
                 ),
@@ -1869,7 +1878,9 @@ class _ImageViewerPageState extends State<ImageViewerPage>
         if (!mounted) return;
         showAppSnackBar(
           context,
-          message: l10n.imageViewerPageSaveFailed(userFacingError(e, l10n).message),
+          message: l10n.imageViewerPageSaveFailed(
+            userFacingError(e, l10n).message,
+          ),
           type: NotificationType.error,
         );
         return;
@@ -1885,7 +1896,9 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.imageViewerPageSaveFailed(userFacingError(e, l10n).message),
+        message: l10n.imageViewerPageSaveFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     } finally {

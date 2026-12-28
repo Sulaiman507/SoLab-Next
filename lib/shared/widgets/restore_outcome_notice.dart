@@ -33,6 +33,7 @@ class _RestoreOutcomeNoticeState extends State<RestoreOutcomeNotice> {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text(l10n.backupRestoreRolledBackTitle),
           content: Text(l10n.backupRestoreRolledBackContent),
           actions: [

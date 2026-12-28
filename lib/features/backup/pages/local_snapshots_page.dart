@@ -68,7 +68,7 @@ class _LocalSnapshotsPageState extends State<LocalSnapshotsPage> {
         leading: IosIconButton(
           icon: Lucide.ArrowLeft,
           size: 22,
-          minSize: 44,
+          minSize: 48,
           onTap: () => Navigator.of(context).maybePop(),
         ),
         title: Text(l10n.localSnapshotCopiesTitle),

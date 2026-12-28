@@ -29,6 +29,7 @@ Future<AssistantReasoningPick?> showAssistantReasoningPicker(
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(l10n.assistantEditThinkingBudgetTitle),
         content: SizedBox(

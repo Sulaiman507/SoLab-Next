@@ -998,9 +998,7 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
                 dense: true,
                 onTap: () async {
                   final backupProvider = context.read<BackupProvider>();
-                  final result = await FilePicker.pickFile(
-                    type: FileType.any,
-                  );
+                  final result = await FilePicker.pickFile(type: FileType.any);
                   final path = result?.path;
                   if (path == null) return;
                   if (!context.mounted) return;
@@ -1041,9 +1039,7 @@ class _DesktopBackupPaneState extends State<DesktopBackupPane> {
                     context,
                     rootNavigator: true,
                   ).context;
-                  final result = await FilePicker.pickFile(
-                    type: FileType.any,
-                  );
+                  final result = await FilePicker.pickFile(type: FileType.any);
                   final path = result?.path;
                   if (path == null) return;
                   final f = File(path);
@@ -1655,8 +1651,7 @@ class _RemoteBackupsDialogState extends State<_RemoteBackupsDialog> {
                           controller: _controller,
                           primary: false,
                           itemCount: _items.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 8),
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
                           itemBuilder: (ctx, i) {
                             final it = _items[i];
                             return _RemoteItemCard(
@@ -1671,6 +1666,7 @@ class _RemoteBackupsDialogState extends State<_RemoteBackupsDialog> {
                                 final confirm = await showDialog<bool>(
                                   context: context,
                                   builder: (dctx) => AlertDialog(
+                                    scrollable: true,
                                     backgroundColor: context.overlaySurface,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),

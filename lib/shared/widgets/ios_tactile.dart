@@ -17,7 +17,7 @@ class IosIconButton extends StatefulWidget {
     this.padding = const EdgeInsets.all(6),
     this.color,
     this.pressedColor,
-    this.minSize,
+    this.minSize = 48,
     this.semanticLabel,
     this.tooltip,
     this.enabled = true,
@@ -36,7 +36,10 @@ class IosIconButton extends StatefulWidget {
   final Color? color; // base color; defaults to theme onSurface
   final Color?
   pressedColor; // override pressed color; defaults to blend with primary
-  final double? minSize; // min tap target (e.g., 44 for AppBar)
+  /// Minimum tap target. Defaults to 48dp (Material/WCAG target size);
+  /// the glyph stays [size]. An explicit smaller value is a deliberate
+  /// exception for dense inline rows or desktop mouse UI only.
+  final double minSize;
   final String? semanticLabel;
   final String? tooltip;
   final bool enabled;
@@ -88,12 +91,9 @@ class _IosIconButtonState extends State<IosIconButton> {
         if (widget.builder != null) {
           return widget.builder!(c);
         }
-        return Icon(
-          widget.icon,
-          size: widget.size,
-          color: c,
-          semanticLabel: widget.semanticLabel,
-        );
+        // The outer Semantics node carries the label; giving it to the
+        // Icon too would merge into a duplicated announcement.
+        return Icon(widget.icon, size: widget.size, color: c);
       },
     );
 
@@ -150,15 +150,15 @@ class _IosIconButtonState extends State<IosIconButton> {
       ),
     );
 
-    if (widget.minSize != null) {
-      content = ConstrainedBox(
-        constraints: BoxConstraints(
-          minWidth: widget.minSize!,
-          minHeight: widget.minSize!,
-        ),
-        child: Center(child: content),
-      );
-    }
+    // Align with size factors shrink-wraps: a plain Center would expand
+    // to fill loose parents now that minSize always applies.
+    content = ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: widget.minSize,
+        minHeight: widget.minSize,
+      ),
+      child: Align(widthFactor: 1, heightFactor: 1, child: content),
+    );
 
     final tooltip = widget.tooltip;
     if (tooltip != null && tooltip.isNotEmpty) {

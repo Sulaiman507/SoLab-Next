@@ -5,6 +5,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/ios_form_text_field.dart';
 import 'model_spec_form_controller.dart';
 import 'spec_field_header.dart';
+import '../../../../shared/widgets/numeric_input_formatters.dart';
 
 const double kModelSpecValueFieldWidth = 120;
 
@@ -35,6 +36,7 @@ class LimitsPricingSection extends StatelessWidget {
               label: l10n.modelSpecFormContextWindow,
               controller: controller.contextWindowController,
               keyboardType: TextInputType.number,
+              inputFormatters: const [asciiDigitsInputFormatter],
               textAlign: TextAlign.right,
               fieldWidth: kModelSpecValueFieldWidth,
               onChanged: (raw) {
@@ -52,6 +54,7 @@ class LimitsPricingSection extends StatelessWidget {
               label: l10n.modelSpecFormMaxOutput,
               controller: controller.maxOutputController,
               keyboardType: TextInputType.number,
+              inputFormatters: const [asciiDigitsInputFormatter],
               textAlign: TextAlign.right,
               fieldWidth: kModelSpecValueFieldWidth,
               onChanged: (raw) {

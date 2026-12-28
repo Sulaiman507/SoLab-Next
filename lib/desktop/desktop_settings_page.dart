@@ -93,6 +93,7 @@ import '../features/settings/pages/message_style_settings_page.dart';
 import '../shared/widgets/tip_icon.dart';
 
 import '../core/services/errors/user_facing_error.dart';
+import '../shared/widgets/numeric_input_formatters.dart';
 part 'setting/assistants_pane.dart';
 part 'setting/providers_pane.dart';
 part 'setting/display_pane.dart';

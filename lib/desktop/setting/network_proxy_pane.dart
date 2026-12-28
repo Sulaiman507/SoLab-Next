@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../core/providers/settings_provider.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:solab/shared/widgets/section_card.dart';
+import '../../shared/widgets/numeric_input_formatters.dart';
 
 class DesktopNetworkProxyPane extends StatefulWidget {
   const DesktopNetworkProxyPane({super.key});
@@ -197,6 +198,7 @@ class _DesktopNetworkProxyPaneState extends State<DesktopNetworkProxyPane> {
                         controller: _portCtl,
                         focusNode: _portFn,
                         keyboardType: TextInputType.number,
+                        inputFormatters: const [portInputFormatter],
                         style: TextStyle(fontSize: 14),
                         decoration: _deskInputDecoration(
                           context,

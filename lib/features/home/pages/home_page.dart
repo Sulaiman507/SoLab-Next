@@ -77,6 +77,7 @@ import '../controllers/scroll_controller.dart' as scroll_ctrl;
 import 'home_mobile_layout.dart';
 import 'home_desktop_layout.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -357,6 +358,7 @@ class _CompressContextOptionsDialogState
                             label: l10n.compressContextMaxCharsLabel,
                             controller: _maxCharsController,
                             keyboardType: TextInputType.number,
+                            inputFormatters: const [asciiDigitsInputFormatter],
                             textInputAction: TextInputAction.done,
                             selectAllOnFocus: true,
                             fieldWidth: 120,
@@ -373,6 +375,7 @@ class _CompressContextOptionsDialogState
                             label: l10n.compressContextKeepCountLabel,
                             controller: _keepCountController,
                             keyboardType: TextInputType.number,
+                            inputFormatters: const [asciiDigitsInputFormatter],
                             textInputAction: TextInputAction.done,
                             selectAllOnFocus: true,
                             fieldWidth: 120,
@@ -709,7 +712,8 @@ class _HomePageState extends State<HomePage>
   final ValueNotifier<int> _assistantPickerCloseTick = ValueNotifier<int>(0);
   final FocusNode _inputFocus = FocusNode();
   // 模式命令（/plan 等）在输入框里渲染成一枚不可编辑的胶囊。
-  final TextEditingController _inputController = ModeTokenTextEditingController();
+  final TextEditingController _inputController =
+      ModeTokenTextEditingController();
   final ChatInputBarController _mediaController = ChatInputBarController();
   scroll_ctrl.ChatAutoFollowScrollController _scrollController =
       scroll_ctrl.ChatAutoFollowScrollController();
@@ -1134,12 +1138,10 @@ class _HomePageState extends State<HomePage>
           ? _buildSelectionActionBar(context)
           : NotificationListener<SizeChangedLayoutNotification>(
               onNotification: (n) {
-                WidgetsBinding.instance.addPostFrameCallback(
-                  (_) {
-                    _controller.measureInputBar();
-                    _measureRuntimeStrip();
-                  },
-                );
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _controller.measureInputBar();
+                  _measureRuntimeStrip();
+                });
                 return false;
               },
               child: SizeChangedLayoutNotifier(
@@ -1165,8 +1167,7 @@ class _HomePageState extends State<HomePage>
                           // 会话任务清单面板（参考项目行为：空则不渲染、默认折叠、
                           // 标题带分状态计数）——放在输入框**上方**，写入后即时刷新。
                           SolabTodoPanel(
-                            conversationId:
-                                _controller.currentConversation?.id,
+                            conversationId: _controller.currentConversation?.id,
                           ),
                         ],
                       ),
@@ -1181,8 +1182,7 @@ class _HomePageState extends State<HomePage>
                           key: _usageDockKey,
                           builder: (barContext) => SolabChatUsageBar(
                             messages: _controller.messages,
-                            conversationId:
-                                _controller.currentConversation?.id,
+                            conversationId: _controller.currentConversation?.id,
                             snapshot: barContext
                                 .watch<ContextUsageService?>()
                                 ?.snapshot(
@@ -2153,6 +2153,7 @@ class _HomePageState extends State<HomePage>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(
           deleteAllVersions
               ? l10n.homePageDeleteAllVersions
@@ -2208,6 +2209,7 @@ class _HomePageState extends State<HomePage>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(
           deleteAllVersions
               ? l10n.homePageDeleteAllVersions
@@ -2277,5 +2279,4 @@ class _HomePageState extends State<HomePage>
     final total = heightOf(_bottomPanelsKey) + heightOf(_usageDockKey);
     _controller.setBottomOverlayExtra(total);
   }
-
 }

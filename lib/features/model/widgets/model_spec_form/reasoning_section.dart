@@ -11,6 +11,7 @@ import '../../../../shared/widgets/ios_switch.dart';
 import '../../../../shared/widgets/option_sheet.dart';
 import 'model_spec_form_controller.dart';
 import 'spec_field_header.dart';
+import '../../../../shared/widgets/numeric_input_formatters.dart';
 
 class ReasoningSection extends StatelessWidget {
   const ReasoningSection({super.key, required this.controller});
@@ -104,6 +105,7 @@ class ReasoningSection extends StatelessWidget {
                   label: reasoningLevelLabel(l10n, level),
                   controller: controller.budgetControllers[level]!,
                   keyboardType: TextInputType.number,
+                  inputFormatters: const [asciiDigitsInputFormatter],
                   textAlign: TextAlign.right,
                   fieldWidth: 120,
                   hintText: l10n.modelSpecFormBudgetPlaceholder(

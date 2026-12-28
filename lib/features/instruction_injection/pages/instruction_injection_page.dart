@@ -16,6 +16,7 @@ import 'package:solab/shared/services/haptics.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 class InstructionInjectionPage extends StatefulWidget {
   const InstructionInjectionPage({super.key});
@@ -202,8 +203,9 @@ class _InstructionInjectionPageState extends State<InstructionInjectionPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.instructionInjectionBackTooltip,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.instructionInjectionBackTooltip,
             color: Theme.of(context).colorScheme.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -213,8 +215,9 @@ class _InstructionInjectionPageState extends State<InstructionInjectionPage> {
         actions: [
           Tooltip(
             message: l10n.instructionInjectionImportTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Import,
+              semanticLabel: l10n.instructionInjectionImportTooltip,
               color: Theme.of(context).colorScheme.onSurface,
               size: 22,
               onTap: _importFromFiles,
@@ -222,8 +225,9 @@ class _InstructionInjectionPageState extends State<InstructionInjectionPage> {
           ),
           Tooltip(
             message: l10n.instructionInjectionAddTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Plus,
+              semanticLabel: l10n.instructionInjectionAddTooltip,
               color: Theme.of(context).colorScheme.onSurface,
               size: 22,
               onTap: () => _showAddEditSheet(),
@@ -603,7 +607,8 @@ String instructionInjectionPositionLabel(
     l10n.instructionInjectionPositionBeforeLatestUser,
 };
 
-class InstructionInjectionEditSheet extends StatefulWidget {  const InstructionInjectionEditSheet({super.key, required this.item});
+class InstructionInjectionEditSheet extends StatefulWidget {
+  const InstructionInjectionEditSheet({super.key, required this.item});
 
   final InstructionInjection? item;
 
@@ -815,50 +820,6 @@ class _InstructionInjectionEditSheetState
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final press = base.withValues(alpha: 0.7);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () {
-        Haptics.light();
-        widget.onTap();
-      },
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Icon(
-          widget.icon,
-          size: widget.size,
-          color: _pressed ? press : base,
         ),
       ),
     );

@@ -280,8 +280,8 @@ class _MiniMapSheetState extends State<_MiniMapSheet>
                     ),
                     const SizedBox(width: 4),
                     SizedBox(
-                      height: 36,
-                      width: 36,
+                      height: 48,
+                      width: 48,
                       child: IconButton(
                         padding: EdgeInsets.zero,
                         icon: Icon(
@@ -389,8 +389,8 @@ class _MiniMapSheetState extends State<_MiniMapSheet>
                     ),
                     const SizedBox(width: 8),
                     SizedBox(
-                      height: 36,
-                      width: 36,
+                      height: 48,
+                      width: 48,
                       child: IconButton(
                         padding: EdgeInsets.zero,
                         icon: Icon(
@@ -409,8 +409,8 @@ class _MiniMapSheetState extends State<_MiniMapSheet>
               )
             : SizedBox(
                 key: const ValueKey('miniMapSearchButton'),
-                height: 36,
-                width: 36,
+                height: 48,
+                width: 48,
                 child: IconButton(
                   padding: EdgeInsets.zero,
                   icon: Icon(Lucide.Search, size: 20, color: cs.onSurface),

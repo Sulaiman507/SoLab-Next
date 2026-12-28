@@ -1781,7 +1781,7 @@ class _BorderInputState extends State<_BorderInput> {
         focusNode: _focus,
         textAlign: TextAlign.center,
         keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        inputFormatters: [asciiDigitsInputFormatter],
         decoration: InputDecoration(
           isDense: true,
           filled: true,

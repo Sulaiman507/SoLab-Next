@@ -567,8 +567,11 @@ class _MemoryTabState extends State<_MemoryTab> {
                                   style: const TextStyle(fontSize: 14),
                                 ),
                               ),
-                              _TactileIconButton(
+                              IosIconButton(
                                 icon: Lucide.Pencil,
+                                semanticLabel: AppLocalizations.of(
+                                  context,
+                                )!.commonEdit,
                                 size: 18,
                                 color: cs.primary,
                                 onTap: () => _showEditSummarySheet(
@@ -577,8 +580,11 @@ class _MemoryTabState extends State<_MemoryTab> {
                                   chatService,
                                 ),
                               ),
-                              _TactileIconButton(
+                              IosIconButton(
                                 icon: Lucide.Trash2,
+                                semanticLabel: AppLocalizations.of(
+                                  context,
+                                )!.commonDelete,
                                 size: 18,
                                 color: cs.error,
                                 onTap: () => _confirmDeleteSummary(
@@ -638,6 +644,7 @@ class _MemoryTabState extends State<_MemoryTab> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.assistantEditDeleteSummaryTitle),
         content: Text(l10n.assistantEditDeleteSummaryContent),
         actions: [
@@ -814,6 +821,9 @@ class _MemoryTextInputFormState extends State<_MemoryTextInputForm> {
                           autofocus: true,
                           textAlign: TextAlign.start,
                           keyboardType: widget.keyboardType,
+                          inputFormatters: numericInputFormattersFor(
+                            widget.keyboardType,
+                          ),
                         ),
                       ],
                     ),

@@ -438,9 +438,7 @@ class FileUploadService {
   Future<void> onPickFiles() async {
     try {
       // 一律放开类型：需要进工作目录的 APK 等不在旧白名单里，选不到就谈不上分流。
-      final res = await FilePicker.pickFiles(
-        type: FileType.any,
-      );
+      final res = await FilePicker.pickFiles(type: FileType.any);
       if (res.isEmpty) return;
       final context = getContext();
       if (!context.mounted) return;
@@ -539,6 +537,7 @@ class FileUploadService {
     final picked = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(
           l10n?.workspaceSetupRequiredTitle ??
               'A working directory is required',

@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'numeric_input_formatters.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 
@@ -14,6 +16,7 @@ class IosFormTextField extends StatelessWidget {
     this.outerPadding,
     this.fieldWidth,
     this.keyboardType,
+    this.inputFormatters,
     this.textAlign,
     this.autofocus = false,
     this.enabled = true,
@@ -37,6 +40,9 @@ class IosFormTextField extends StatelessWidget {
   final EdgeInsetsGeometry? outerPadding;
   final double? fieldWidth;
   final TextInputType? keyboardType;
+
+  /// Overrides the formatter derived from a numeric [keyboardType].
+  final List<TextInputFormatter>? inputFormatters;
   final TextAlign? textAlign;
   final bool autofocus;
   final bool enabled;
@@ -92,6 +98,8 @@ class IosFormTextField extends StatelessWidget {
       autofocus: autofocus,
       enabled: enabled,
       keyboardType: keyboardType,
+      inputFormatters:
+          inputFormatters ?? numericInputFormattersFor(keyboardType),
       textAlign: textAlign ?? _defaultTextAlign(),
       textAlignVertical: maxLines == 1
           ? TextAlignVertical.center
@@ -203,7 +211,9 @@ class IosFormTextField extends StatelessWidget {
 
     final fieldBox = Container(
       constraints: maxLines == 1 ? const BoxConstraints(minHeight: 40) : null,
-      alignment: maxLines == 1 ? AlignmentDirectional.centerStart : AlignmentDirectional.topStart,
+      alignment: maxLines == 1
+          ? AlignmentDirectional.centerStart
+          : AlignmentDirectional.topStart,
       decoration: BoxDecoration(
         color: enabled ? fieldBg : fieldBg.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),
