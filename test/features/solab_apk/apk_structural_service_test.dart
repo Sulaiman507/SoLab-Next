@@ -269,6 +269,24 @@ void main() {
     );
   });
 
+  test('m-46 deleteZipEntries skipped entry is not a clean success', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          return <String, Object?>{
+            'ok': true,
+            'deleted': [
+              {'path': 'META-INF/CERT.RSA', 'status': 'skipped'},
+            ],
+          };
+        });
+    final result = await ApkStructuralService.deleteZipEntries(
+      path: '/tmp/app.apk',
+      entries: const ['META-INF/CERT.RSA'],
+    );
+    expect(result.ok, isFalse);
+    expect(result.error, 'protected_entry');
+  });
+
   test('PlatformException 归一化为失败结果', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {

@@ -450,7 +450,8 @@ class ApkWorkspaceBindingService {
             <String, dynamic>{
               'input': old['input'],
               'outputSha256': old['outputSha256'],
-              'pendingChangeCount': (old['pendingChanges'] as List?)?.length ?? 0,
+              'pendingChangeCount':
+                  (old['pendingChanges'] as List?)?.length ?? 0,
               'timestamp': old['timestamp'],
             },
         ],
@@ -563,25 +564,28 @@ class ApkWorkspaceBindingService {
       });
     }
     builds.removeWhere((entry) => entry['output'] == output);
-    builds.insert(0, _stampNewBuildWorkspaceId({
-      'output': output,
-      'input': source,
-      'source': rootSource,
-      'rootSource': rootSource,
-      'kind': 'patch',
-      'operation': operation,
-      'pendingChanges': pendingChanges,
-      if (inputArtifact?['pendingMemoryDraft'] is Map)
-        'pendingMemoryDraft': inputArtifact!['pendingMemoryDraft'],
-      'signed': false,
-      if (signatureCompatibility != null && signatureCompatibility.isNotEmpty)
-        'signatureCompatibility': signatureCompatibility,
-      if (signatureCompatibility != null && signatureCompatibility.isNotEmpty)
-        'modificationInputReady': true,
-      if (operation.startsWith('signature_compatibility_'))
-        'chainRole': 'signature_compatibility_base',
-      'timestamp': now,
-    }));
+    builds.insert(
+      0,
+      _stampNewBuildWorkspaceId({
+        'output': output,
+        'input': source,
+        'source': rootSource,
+        'rootSource': rootSource,
+        'kind': 'patch',
+        'operation': operation,
+        'pendingChanges': pendingChanges,
+        if (inputArtifact?['pendingMemoryDraft'] is Map)
+          'pendingMemoryDraft': inputArtifact!['pendingMemoryDraft'],
+        'signed': false,
+        if (signatureCompatibility != null && signatureCompatibility.isNotEmpty)
+          'signatureCompatibility': signatureCompatibility,
+        if (signatureCompatibility != null && signatureCompatibility.isNotEmpty)
+          'modificationInputReady': true,
+        if (operation.startsWith('signature_compatibility_'))
+          'chainRole': 'signature_compatibility_base',
+        'timestamp': now,
+      }),
+    );
 
     final autoCleaned = <String>[];
     if (inputArtifact != null &&
@@ -615,11 +619,12 @@ class ApkWorkspaceBindingService {
   /// committed 的方案打回 awaiting_user_verification。
   static String solutionKey(Map<String, dynamic> draft) {
     final pkg = (draft['packageName'] ?? '').toString().trim().toLowerCase();
-    final targets = ((draft['targets'] as List?) ?? const [])
-        .map((e) => e.toString().trim())
-        .where((e) => e.isNotEmpty)
-        .toList()
-      ..sort();
+    final targets =
+        ((draft['targets'] as List?) ?? const [])
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList()
+          ..sort();
     final solution = (draft['solution'] ?? '')
         .toString()
         .replaceAll(RegExp(r'\s+'), ' ')
@@ -673,7 +678,8 @@ class ApkWorkspaceBindingService {
     }
     if (committedSource != null) {
       final source = committedSource['output']?.toString() ?? '';
-      builds[index]['pendingMemoryStatus'] = 'committed_after_user_verification';
+      builds[index]['pendingMemoryStatus'] =
+          'committed_after_user_verification';
       builds[index]['verification'] = 'success';
       builds[index]['verificationInherited'] = true;
       builds[index]['verificationInheritedFrom'] = source;
@@ -749,7 +755,8 @@ class ApkWorkspaceBindingService {
   static Future<Map<String, dynamic>> cleanupAfterVerifiedSuccess() =>
       _withBuildsLock(() => _cleanupAfterVerifiedSuccessLocked());
 
-  static Future<Map<String, dynamic>> _cleanupAfterVerifiedSuccessLocked() async {
+  static Future<Map<String, dynamic>>
+  _cleanupAfterVerifiedSuccessLocked() async {
     final dir = await workDir();
     final active = await activeApkPath();
     if (dir == null || active == null) {
@@ -777,7 +784,8 @@ class ApkWorkspaceBindingService {
       return {
         'ok': false,
         'error': 'original_apk_missing',
-        'message': 'No confirmable original APK found; cleanup stopped to avoid deleting files in the current workspace by mistake.',
+        'message':
+            'No confirmable original APK found; cleanup stopped to avoid deleting files in the current workspace by mistake.',
       };
     }
 
@@ -1000,9 +1008,7 @@ class ApkWorkspaceBindingService {
     // 必须原样保留（R3：产物链绑定以本地 boundApk 为准，属于全局台账）。
     // 按**真正被删掉的路径**筛台账，而不是按 scope 粗筛：根级布局下
     // scope = 工作目录根，粗筛会把其它 App 的产物链记录一并丢掉。
-    final deletedPaths = {
-      for (final path in deleted) normalized(path),
-    };
+    final deletedPaths = {for (final path in deleted) normalized(path)};
     final retained = <Map<String, dynamic>>[];
     for (final build in builds) {
       final output = (build['output'] ?? '').toString().trim();
@@ -1047,7 +1053,8 @@ class ApkWorkspaceBindingService {
       if (reusablePreserved.isNotEmpty) 'preservedReusable': reusablePreserved,
       if (reusableDropped.isNotEmpty) 'droppedReusable': reusableDropped,
       if (reusableDropped.isNotEmpty)
-        'droppedReusableReason': 'The source package changed (different sha256); the old cache is invalid for the new source package and was deleted to avoid reading wrong evidence.',
+        'droppedReusableReason':
+            'The source package changed (different sha256); the old cache is invalid for the new source package and was deleted to avoid reading wrong evidence.',
       if (failed.isNotEmpty) 'failed': failed,
       // 命名像中间包但台账无归属、因而**故意没删**的根级文件（越界删数防护）。
       if (skippedUnowned.isNotEmpty) 'skippedUnownedGenerated': skippedUnowned,
@@ -1136,7 +1143,9 @@ class ApkWorkspaceBindingService {
         for (final marker in const ['input', 'work', 'out']) {
           if (await Directory(p.join(entry.path, marker)).exists()) markers++;
         }
-        if (markers >= 2) return true;
+        // m-44: a single-marker sibling (only work/ or only input/)
+        // is still another app's workspace.
+        if (markers >= 1) return true;
       }
     } catch (_) {
       return true;
@@ -1252,12 +1261,12 @@ class ApkWorkspaceBindingService {
       return target;
     }
     for (final build in builds.reversed) {
-      final output =
-          await absoluteArtifactPath((build['output'] ?? '').toString());
+      final output = await absoluteArtifactPath(
+        (build['output'] ?? '').toString(),
+      );
       if (output != target) continue;
       for (final key in const ['rootSource', 'source', 'input']) {
-        final root =
-            await absoluteArtifactPath((build[key] ?? '').toString());
+        final root = await absoluteArtifactPath((build[key] ?? '').toString());
         if (root.isNotEmpty) return root;
       }
     }
@@ -1740,12 +1749,14 @@ class ApkWorkspaceBindingService {
     for (final build in builds) {
       final output = build['output']?.toString() ?? '';
       if (copy && (output == source || p.isWithin(source, output))) {
-        additions.add(_stampNewBuildWorkspaceId({
-          ...build,
-          'output': rewrite(output),
-          'input': output,
-          'timestamp': DateTime.now().millisecondsSinceEpoch,
-        }));
+        additions.add(
+          _stampNewBuildWorkspaceId({
+            ...build,
+            'output': rewrite(output),
+            'input': output,
+            'timestamp': DateTime.now().millisecondsSinceEpoch,
+          }),
+        );
       } else if (!copy) {
         for (final key in const ['output', 'input', 'source', 'rootSource']) {
           final value = build[key]?.toString() ?? '';
@@ -1819,8 +1830,7 @@ class ApkWorkspaceBindingService {
         'verifiedAt': verifiedAt,
       });
       // 只留最新 64 条：登记用于指纹反查，更老的历史没有反查价值。
-      final trimmed =
-          list.length > 64 ? list.sublist(list.length - 64) : list;
+      final trimmed = list.length > 64 ? list.sublist(list.length - 64) : list;
       await prefs.setString(_kUserVerifications, jsonEncode(trimmed));
     });
     // 队列自身吞掉失败：一次写失败不能让之后的登记全部短路；调用方仍拿到
@@ -1984,7 +1994,11 @@ class ApkWorkspaceBindingService {
   static Future<Map<String, bool>> _probeExistence(Set<String> paths) async {
     final pending = paths.where((path) => path.isNotEmpty).toList();
     final probed = <String, bool>{};
-    for (var start = 0; start < pending.length; start += _statProbeConcurrency) {
+    for (
+      var start = 0;
+      start < pending.length;
+      start += _statProbeConcurrency
+    ) {
       final end = start + _statProbeConcurrency < pending.length
           ? start + _statProbeConcurrency
           : pending.length;
@@ -2033,9 +2047,7 @@ class ApkWorkspaceBindingService {
         final decoded = jsonDecode(prefs.getString(key) ?? '[]') as List;
         for (final item in decoded) {
           if (item is! Map) continue;
-          merged.add(
-            Map<String, dynamic>.from(item)..['scope'] = 'legacy',
-          );
+          merged.add(Map<String, dynamic>.from(item)..['scope'] = 'legacy');
         }
       } catch (_) {}
       await prefs.remove(key);
@@ -2118,9 +2130,7 @@ class ApkWorkspaceBindingService {
         if (id.isEmpty) return 0;
         final builds = await readBuilds();
         final before = builds.length;
-        builds.removeWhere(
-          (b) => (b['workspaceId'] as String?)?.trim() == id,
-        );
+        builds.removeWhere((b) => (b['workspaceId'] as String?)?.trim() == id);
         final removed = before - builds.length;
         if (removed > 0) await _writeBuilds(builds);
         return removed;
@@ -2286,8 +2296,7 @@ class ApkWorkspaceBindingService {
       await for (final entry in d.list().handleError((_) {})) {
         final path = entry.path;
         if (keep.contains(path)) continue;
-        if (entry is Directory &&
-            protectedTop.contains(p.basename(path))) {
+        if (entry is Directory && protectedTop.contains(p.basename(path))) {
           continue;
         }
         try {

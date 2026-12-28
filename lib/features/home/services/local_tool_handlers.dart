@@ -26,7 +26,8 @@ Future<String> _handleApkProjectInfo(ToolContext context) async {
     return jsonEncode({
       'error': 'no_apk_selected',
       'workflow': _projectWorkflowState(null, resumeState),
-      'message': 'No APK project right now; pick an APK on the APK workbench and finish analyzing it first.',
+      'message':
+          'No APK project right now; pick an APK on the APK workbench and finish analyzing it first.',
     });
   }
   final project = await service.findBySha256(
@@ -35,7 +36,8 @@ Future<String> _handleApkProjectInfo(ToolContext context) async {
   if (project == null) {
     return jsonEncode({
       'error': 'project_not_found',
-      'message': 'The current report has no matching project record; please analyze it again on the APK workbench.',
+      'message':
+          'The current report has no matching project record; please analyze it again on the APK workbench.',
       'sha256': report['sha256'],
     });
   }
@@ -170,7 +172,8 @@ Future<String> _handleAgentRuntimeGuide(
       'automatic': {
         'instructionInjections': {
           'active': injections,
-          'when': 'The app appends this automatically at the end of the system prompt of every request; do not ask for the full text again.',
+          'when':
+              'The app appends this automatically at the end of the system prompt of every request; do not ask for the full text again.',
         },
         'memory': {
           'enabled': assistant.enableMemory,
@@ -186,30 +189,45 @@ Future<String> _handleAgentRuntimeGuide(
             'memory_delete',
             'update_user_profile',
           ],
-          'when': 'Read by task relevance; only save stable preferences and workflows the user confirmed.',
+          'when':
+              'Read by task relevance; only save stable preferences and workflows the user confirmed.',
         },
         'pastConversationRecall': {
           'enabled': assistant.allowPastConversationRecall,
           'tool': 'chat_search',
-          'when': 'When historical conversation evidence is needed, retrieve it on demand; do not treat the history summary as facts about the current APK.',
+          'when':
+              'When historical conversation evidence is needed, retrieve it on demand; do not treat the history summary as facts about the current APK.',
         },
-        'customFeatures': {'when': 'Read the rules only when the current report has a matching hit, or the next step really depends on them; do not re-read them for every task.'},
+        'customFeatures': {
+          'when':
+              'Read the rules only when the current report has a matching hit, or the next step really depends on them; do not re-read them for every task.',
+        },
         'patchNotes': {
-          'when': 'After a write succeeds, automatically record a modification note for the current APK; at task start, use apk_note_read to avoid duplicate modifications.',
+          'when':
+              'After a write succeeds, automatically record a modification note for the current APK; at task start, use apk_note_read to avoid duplicate modifications.',
         },
       },
       'onDemand': {
         'worldBooks': {
           'active': activeBooks,
-          'tool': 'Only read a few entries via the route topics when the knowledge book would change the next step.',
+          'tool':
+              'Only read a few entries via the route topics when the knowledge book would change the next step.',
         },
         'installedSkills': {
           'enabledCount': installedSkillCount,
-          'tool': 'Only read it when an enabled user Skill is relevant to the current task.',
+          'tool':
+              'Only read it when an enabled user Skill is relevant to the current task.',
         },
-        'builtInSkills': {'Only read the specified Skill when the current task needs extra steps.'},
-        'patchExperience': {'Only read it when verified experience with a similar patch exists; record the result after install verification.'},
-        'toolSelection': {'tool': 'Only re-read get_solab_tool_map when unsure about the next step.'},
+        'builtInSkills': {
+          'Only read the specified Skill when the current task needs extra steps.',
+        },
+        'patchExperience': {
+          'Only read it when verified experience with a similar patch exists; record the result after install verification.',
+        },
+        'toolSelection': {
+          'tool':
+              'Only re-read get_solab_tool_map when unsure about the next step.',
+        },
       },
       'contextReadiness': {
         'worldBooks': {
@@ -246,7 +264,8 @@ Future<String> _handleAgentRuntimeGuide(
       'availableLocalTools': runtimeToolNames.toList()..sort(),
       'externalMcpTools': {
         'naming': 'mcp__<server>__<tool>',
-        'note': 'The user\'s external MCP tools (e.g. MT) have been merged into this round\'s tool list under these names, refreshed every round; call them directly by name without asking whether they exist.',
+        'note':
+            'The user\'s external MCP tools (e.g. MT) have been merged into this round\'s tool list under these names, refreshed every round; call them directly by name without asking whether they exist.',
       },
     },
     toEncodable: (value) =>
@@ -280,7 +299,10 @@ Future<String> _handleApkKnowledge(
       .where((topic) => topic.isNotEmpty)
       .toList(growable: false);
   if (topics.isEmpty) {
-    return jsonEncode({'error': 'invalid_topics', 'message': 'topics must not be empty.'});
+    return jsonEncode({
+      'error': 'invalid_topics',
+      'message': 'topics must not be empty.',
+    });
   }
   final rawLimit = args['maxEntries'];
   final parsedLimit = rawLimit is num
@@ -382,7 +404,8 @@ Future<String> _handleInstalledSkills(
           },
         )
         .toList(growable: false),
-    'instruction': 'The Skill adds supplementary steps for the current task. Execute the applicable parts one by one, with the report, tool results, previews, and user confirmation as the final boundaries.',
+    'instruction':
+        'The Skill adds supplementary steps for the current task. Execute the applicable parts one by one, with the report, tool results, previews, and user confirmation as the final boundaries.',
     if (skills.isEmpty)
       'emptyHint':
           'The skill library has no matching entry right now (the user installed no skills, or the topic does not match). This is not a tool failure:'
@@ -541,15 +564,16 @@ String _handleApkToolMap(
   // 下变更类工具仍报 declaredNow:true，与本轮实际下发的工具面不符。
   // 用生效策略过滤：与 filterDefinitions 同一把尺子。
   final toolMapPolicy = SessionModeRuntime.policyFor(conversationId);
-  final declaredThisTurn = runtimeNames
-      .intersection(enabledToolIds)
-      .where(
-        (name) =>
-            toolMapPolicy.allowsMutation ||
-            !kMutatingToolNames.contains(name),
-      )
-      .toList()
-    ..sort();
+  final declaredThisTurn =
+      runtimeNames
+          .intersection(enabledToolIds)
+          .where(
+            (name) =>
+                toolMapPolicy.allowsMutation ||
+                !kMutatingToolNames.contains(name),
+          )
+          .toList()
+        ..sort();
   // 缓存键必须含 **filter**（2026-09-21 复测 D6）：过去只有启用集 + 本轮声明 +
   // requestedTool，于是「先不带 filter 查一次全量」会把结果缓存住，之后任何
   // filter=write/missing 都命中那份未过滤的响应 —— 表现为 filter 静默失效
@@ -715,8 +739,10 @@ Map<String, dynamic> workspaceCapabilitySection() {
       'createOrRewriteFile': 'write_file',
       'findByContent': 'grep',
       'findByPath': 'glob',
-      'runCommand': 'shell (runs commands in the Linux sandbox; returns environment_not_ready when the sandbox is not ready)',
-      'readLargeFile': 'read_file + offset/limit to read in sections; do not read the whole file at once',
+      'runCommand':
+          'shell (runs commands in the Linux sandbox; returns environment_not_ready when the sandbox is not ready)',
+      'readLargeFile':
+          'read_file + offset/limit to read in sections; do not read the whole file at once',
       'lookAtImage': 'view_image',
     },
     'presets': <Map<String, String>>[
@@ -726,7 +752,8 @@ Map<String, dynamic> workspaceCapabilitySection() {
           'packages': dependency.packages(alpine: false),
         },
     ],
-    'checkInstalled': 'command -v rg jq gcc g++ make java javac readelf objdump',
+    'checkInstalled':
+        'command -v rg jq gcc g++ make java javac readelf objdump',
     'installHint':
         'When the sandbox lacks a dependency, do not work around it or pretend it exists: tell the user to install it in "Settings → Workspace → Environment presets"'
         '(install by group; once installed it applies to all workspaces).',
@@ -835,12 +862,15 @@ Future<String> _handleApkRecordPatchVerification(
       ? ''
       : (_guardInsideWorkDir(artifactWorkDir ?? '', explicitArtifactRaw) ?? '');
   if (explicitArtifactRaw.isNotEmpty && explicitArtifact.isEmpty) {
-    return jsonEncode(_pathOutsideWorkspace(explicitArtifactRaw, artifactWorkDir ?? ''));
+    return jsonEncode(
+      _pathOutsideWorkspace(explicitArtifactRaw, artifactWorkDir ?? ''),
+    );
   }
   if (explicitArtifact.isNotEmpty && !File(explicitArtifact).existsSync()) {
     return jsonEncode({
       'error': 'artifact_not_found',
-      'message': 'The file artifactPath points to does not exist: $explicitArtifact',
+      'message':
+          'The file artifactPath points to does not exist: $explicitArtifact',
     });
   }
   final artifactOutput = (artifact?['output'] ?? '').toString().trim();
@@ -983,7 +1013,8 @@ Future<String> _handleApkRecordPatchVerification(
     await ApkWorkspaceBindingService.replaceBuilds(builds);
     if (outcome == 'success') {
       if (confirmCleanup) {
-        cleanup = await ApkWorkspaceBindingService.cleanupAfterVerifiedSuccess();
+        cleanup =
+            await ApkWorkspaceBindingService.cleanupAfterVerifiedSuccess();
         ToolSessionState.lastBuiltSoPath = null;
         ToolSessionState.lastBuiltSoApkPath = null;
         ToolSessionState.lastBuiltSoEntry = null;
@@ -1004,13 +1035,16 @@ Future<String> _handleApkRecordPatchVerification(
   // 长期记忆、但没有产物指纹」，而代码实际可能写了指纹、也可能因指纹退化
   // 根本没写记忆——正文与行为矛盾。现在按实际发生的组合逐项说明。
   final degradedNotes = <String>[
-    if (verificationDegraded) 'This modification did not go through the ledger flow (missing build record or pre-saved draft)',
+    if (verificationDegraded)
+      'This modification did not go through the ledger flow (missing build record or pre-saved draft)',
     if (!anchorTrusted && outputPath.isNotEmpty)
       'The artifact fingerprint anchor is unreliable (no artifactPath was passed; fell back to the most recently touched APK); no artifact record was registered',
-    if (fingerprintDegenerate) 'The missing analysis report degraded the app fingerprint; no long-term memory was written this time',
+    if (fingerprintDegenerate)
+      'The missing analysis report degraded the app fingerprint; no long-term memory was written this time',
     if (outputPath.isEmpty || !File(outputPath).existsSync())
       'No finished artifact file to register (artifactPath was not passed and there is no ledger artifact); no on-device verification was recorded',
-    if (verificationDegraded) 'Next time, use the full apk_sign + pre-saved draft chain to get merging and cleanup after user confirmation',
+    if (verificationDegraded)
+      'Next time, use the full apk_sign + pre-saved draft chain to get merging and cleanup after user confirmation',
   ];
   final memoryNote = fingerprintDegenerate
       ? 'Fingerprint degraded; no long-term memory written'
@@ -1109,7 +1143,8 @@ Future<Map<String, dynamic>?> _dartAotNotApplicable({
         'action': 'switch_layer',
         'tool': LocalToolNames.soAnalyze,
         'to': 'blutter pool + raw disasm',
-        'reason': 'The real locating path for Dart AOT; it does not rely on DEX vocabulary matching.',
+        'reason':
+            'The real locating path for Dart AOT; it does not rely on DEX vocabulary matching.',
       },
     ],
   };
@@ -1153,7 +1188,8 @@ Future<(String?, String?)> _resolveLocalApkPath(
   var explicit = (args['apkPath'] ?? args['path'] ?? '').toString().trim();
   if (explicit.isNotEmpty) {
     // zone 别名（/workspace、/chat、/tmp）先归一（v6 D5 / F-33）。
-    explicit = ApkWorkspaceBindingService.resolveZoneAlias(explicit) ?? explicit;
+    explicit =
+        ApkWorkspaceBindingService.resolveZoneAlias(explicit) ?? explicit;
     final isAbsolute = explicit.startsWith('/') || explicit.contains(':');
     if (isAbsolute) {
       // P0-A 铁律：绝对路径必须位于**某个**已声明根内（工作台全局目录或
@@ -1269,8 +1305,7 @@ Future<(String?, String?)> _resolveLocalApkPath(
         continue;
       }
       if (build['exists'] == true) {
-        if (isolated &&
-            !IsolatedWorkspaceGate.allowsAmbientTarget(candidate)) {
+        if (isolated && !IsolatedWorkspaceGate.allowsAmbientTarget(candidate)) {
           continue;
         }
         // 读类工具（bindActive=false）只借用存活产物解析路径，不抢链头——
@@ -1312,8 +1347,7 @@ Future<(String?, String?)> _resolveLocalApkPath(
     if (sourcePath != null && sourcePath.isNotEmpty) {
       // 隔离工作区（审计 C1）：报告源包是隐式目标——必须落在根内；根外
       // （如 MCP Home 的挂载包）直接跳过，继续向下找根内目标。
-      if (isolated &&
-          !IsolatedWorkspaceGate.allowsAmbientTarget(sourcePath)) {
+      if (isolated && !IsolatedWorkspaceGate.allowsAmbientTarget(sourcePath)) {
         // 跳过，不返回、不报错。
       } else if (await File(sourcePath).exists()) {
         return (sourcePath, null);
@@ -1335,8 +1369,7 @@ Future<(String?, String?)> _resolveLocalApkPath(
     if (path.isNotEmpty) {
       // 隔离工作区（审计 C1）：工作目录即 zone 根，单包天然在根内；仍按根
       // 复核一次（防御 workDir() 回落到全局目录的情形）。
-      if (!isolated ||
-          IsolatedWorkspaceGate.allowsAmbientTarget(path)) {
+      if (!isolated || IsolatedWorkspaceGate.allowsAmbientTarget(path)) {
         if (bindActive) {
           await ApkWorkspaceBindingService.setActiveApkPath(path);
         }
@@ -1544,7 +1577,8 @@ Future<String> _handleApkPatchDex(
   if (outputDir == null || outputDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': 'Please set the "Workdir" on the APK workbench first (unified workdir: shared by APK / SO / file tools), so artifacts land in an externally accessible location.',
+      'message':
+          'Please set the "Workdir" on the APK workbench first (unified workdir: shared by APK / SO / file tools), so artifacts land in an externally accessible location.',
     });
   }
   final previewArgs = <String, dynamic>{...args, 'outputDir': outputDir};
@@ -1585,7 +1619,8 @@ Future<String> _handleApkPatchDex(
           'tool': 'patch_apk_dex_methods',
           'param': 'signatureBypassMode',
           'values': ['normal', 'original_apk', 'dpatch'],
-          'reason': 'Naming the bypass plan explicitly is enough for this call; no need to change the workbench setting.',
+          'reason':
+              'Naming the bypass plan explicitly is enough for this call; no need to change the workbench setting.',
         },
       ],
     });
@@ -1600,7 +1635,9 @@ Future<String> _handleApkPatchDex(
       <String, dynamic>{'path': originalApkRaw},
     );
     if (resolvedOriginal == null) {
-      return jsonEncode(originalError ?? _pathOutsideWorkspace(originalApkRaw, ''));
+      return jsonEncode(
+        originalError ?? _pathOutsideWorkspace(originalApkRaw, ''),
+      );
     }
     originalApkPath = resolvedOriginal;
   }
@@ -1741,7 +1778,8 @@ Future<String> _handleApkPatchDexStrings(
   if (path == null || path.isEmpty) {
     return jsonEncode({
       'error': 'project_not_ready',
-      'message': 'A local APK path is needed. Pick and analyze an APK on the workbench first, or pass an apkPath absolute path.',
+      'message':
+          'A local APK path is needed. Pick and analyze an APK on the workbench first, or pass an apkPath absolute path.',
     });
   }
   final replacements = _stringReplacements(args['replacements']);
@@ -1758,7 +1796,7 @@ Future<String> _handleApkPatchDexStrings(
             'replacements is required: a {old string: new string} object or a [{"from":..., "to":...}] list,'
             'and from must differ from to, and from must not be empty.'
             '${samePairs.isEmpty ? '' : '其中 from==to 的条目（${samePairs.take(3).join('、')}'
-                '${samePairs.length > 3 ? ' 等' : ''}) is a no-op and was ignored.'}',
+                      '${samePairs.length > 3 ? ' 等' : ''}) is a no-op and was ignored.'}',
         'severity': 'error',
         'recoverable': true,
         'retrySameArguments': false,
@@ -1787,7 +1825,8 @@ Future<String> _handleApkPatchDexStrings(
   if (outputDir == null || outputDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': 'Please set the "Workdir" on the APK workbench first, so artifacts land in an externally accessible location.',
+      'message':
+          'Please set the "Workdir" on the APK workbench first, so artifacts land in an externally accessible location.',
     });
   }
   if (!dryRun) {
@@ -2050,7 +2089,8 @@ Future<String> _handleApkSignatureBypass(
   if (mode == 'off') {
     return jsonEncode({
       'error': 'signature_bypass_disabled',
-      'message': 'The APK workbench has signature bypass off right now. Pick normal, original-package, or DPatch on the workbench, or pass mode explicitly in this call.',
+      'message':
+          'The APK workbench has signature bypass off right now. Pick normal, original-package, or DPatch on the workbench, or pass mode explicitly in this call.',
       // 原因明确时直接给出解法（2026-09-15 真机 P1：通用错误包装曾给
       // task_status/evidence_query 的「原因不明」探查建议，白白多花一轮
       // 调用 + 一次用户确认）。
@@ -2060,11 +2100,13 @@ Future<String> _handleApkSignatureBypass(
           'tool': 'signature_bypass',
           'param': 'mode',
           'values': ['normal', 'original_apk', 'dpatch'],
-          'reason': 'The workbench default mode is off; passing mode explicitly is enough for this call — no need to change the workbench setting.',
+          'reason':
+              'The workbench default mode is off; passing mode explicitly is enough for this call — no need to change the workbench setting.',
         },
         {
           'action': 'ask_user_input_v0',
-          'reason': 'If unsure which bypass plan to use (normal / original-package / DPatch), ask the user first.',
+          'reason':
+              'If unsure which bypass plan to use (normal / original-package / DPatch), ask the user first.',
         },
       ],
     });
@@ -2090,7 +2132,9 @@ Future<String> _handleApkSignatureBypass(
       <String, dynamic>{'path': originalApkRaw},
     );
     if (resolvedOriginal == null) {
-      return jsonEncode(originalError ?? _pathOutsideWorkspace(originalApkRaw, ''));
+      return jsonEncode(
+        originalError ?? _pathOutsideWorkspace(originalApkRaw, ''),
+      );
     }
     originalApkPath = resolvedOriginal;
   }
@@ -2143,7 +2187,8 @@ Future<String> _handleApkSignatureBypass(
       p.normalize(p.absolute(output)) == p.normalize(p.absolute(path))) {
     return jsonEncode({
       'error': 'signature_bypass_output_missing',
-      'message': 'Bypass produced no standalone artifact; further modification of the original package was blocked. Please run signature_bypass again.',
+      'message':
+          'Bypass produced no standalone artifact; further modification of the original package was blocked. Please run signature_bypass again.',
     });
   }
   if (output.isNotEmpty) {
@@ -2188,8 +2233,9 @@ Future<String> _handleApkSignatureBypass(
   } catch (_) {}
   String? sizeNote;
   if (mode == 'dpatch' || mode == 'original_apk') {
-    final embeddedEntry =
-        mode == 'dpatch' ? 'assets/base.apk' : 'assets/solab/original.apk';
+    final embeddedEntry = mode == 'dpatch'
+        ? 'assets/base.apk'
+        : 'assets/solab/original.apk';
     final sizeText = inputSizeBytes != null && outputSizeBytes != null
         ? ' (${(inputSizeBytes / 1048576).toStringAsFixed(1)} MB → ${(outputSizeBytes / 1048576).toStringAsFixed(1)} MB)'
         : '';
@@ -2238,7 +2284,8 @@ Future<String> _handleApkPatchManifest(
   if (path == null || path.isEmpty) {
     return jsonEncode({
       'error': 'project_not_ready',
-      'message': 'Please finish the analysis on the APK workbench first, or pass an apkPath absolute path.',
+      'message':
+          'Please finish the analysis on the APK workbench first, or pass an apkPath absolute path.',
     });
   }
   final dryRun = args['dryRun'] == true;
@@ -2264,7 +2311,8 @@ Future<String> _handleApkPatchManifest(
   if (outputDir == null || outputDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': 'No workdir set yet: go to "Settings → Workbench → Workspace", tap "Default workspace", and pick a visible directory for it (APK / SO / file tools share the same root).',
+      'message':
+          'No workdir set yet: go to "Settings → Workbench → Workspace", tap "Default workspace", and pick a visible directory for it (APK / SO / file tools share the same root).',
     });
   }
   Future<ApkStructuralResult> runPatch(bool preview) =>
@@ -2560,7 +2608,8 @@ Future<String> _handleApkSavePatchMemory(
   if (staged == null) {
     return jsonEncode({
       'error': 'signed_artifact_required',
-      'message': 'Generate the signed finished artifact first, then pre-save the modification record awaiting verification.',
+      'message':
+          'Generate the signed finished artifact first, then pre-save the modification record awaiting verification.',
     });
   }
   if (staged['inherited'] == true) {
@@ -2581,9 +2630,11 @@ Future<String> _handleApkSavePatchMemory(
     'staged': true,
     'memoryStatus': staged['status'],
     'persistedToLongTermMemory': false,
-    'message': 'The modification record has been pre-saved and is not yet in long-term memory.',
+    'message':
+        'The modification record has been pre-saved and is not yet in long-term memory.',
     'nextRequiredTool': LocalToolNames.askUser,
-    'mcpFallback': 'When the MCP caller has no question tool, ask in text and wait for the user\'s explicit reply.',
+    'mcpFallback':
+        'When the MCP caller has no question tool, ask in text and wait for the user\'s explicit reply.',
     'questionArguments': _apkVerificationQuestionArguments,
   });
 }
@@ -2592,7 +2643,8 @@ const _apkVerificationQuestionArguments = <String, dynamic>{
   'questions': [
     {
       'id': 'apk_install_result',
-      'question': 'Install and run the finished build — did the modification work?',
+      'question':
+          'Install and run the finished build — did the modification work?',
       'type': 'single',
       'options': ['Works', 'Doesn\'t work'],
     },
@@ -2606,7 +2658,8 @@ void _markApkAwaitingVerification(Map<String, dynamic> data) {
   data['completionBlockedUntilUserAnswer'] = true;
   data['nextRequiredTool'] = LocalToolNames.askUser;
   data['questionArguments'] = _apkVerificationQuestionArguments;
-  data['mcpFallback'] = 'When the MCP caller has no question tool, ask in text and wait for the user\'s explicit reply.';
+  data['mcpFallback'] =
+      'When the MCP caller has no question tool, ask in text and wait for the user\'s explicit reply.';
 }
 
 Future<Map<String, dynamic>?> _readPatchMemoryReport() async {
@@ -2802,7 +2855,8 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
   if (workDir == null || workDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': 'Please set the "Workdir" on the APK workbench first, then clean up.',
+      'message':
+          'Please set the "Workdir" on the APK workbench first, then clean up.',
     });
   }
   final previewArgs = <String, dynamic>{...args, 'apkPath': workDir};
@@ -2811,7 +2865,8 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
     if (token.isEmpty) {
       return jsonEncode({
         'error': 'preview_token_required',
-        'message': 'Missing previewToken: get a preview token with dryRun=true first.',
+        'message':
+            'Missing previewToken: get a preview token with dryRun=true first.',
       });
     }
     final check = await ApkMutationPreviewService.validateResult(
@@ -2910,7 +2965,9 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
     }
     for (final key in const ['source', 'rootSource', 'input']) {
       final src = (build[key] ?? '').toString();
-      if (src.isNotEmpty && p.isWithin(workDir, src) && File(src).existsSync()) {
+      if (src.isNotEmpty &&
+          p.isWithin(workDir, src) &&
+          File(src).existsSync()) {
         kept.add(src);
       }
     }
@@ -2965,12 +3022,10 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
       ?.trim()
       .toLowerCase();
   bool draftBelongsToCurrentChain(Map<String, dynamic> build) {
-    final fields = [
-      build['output'],
-      build['input'],
-      build['source'],
-      build['rootSource'],
-    ].map((v) => (v ?? '').toString().trim().toLowerCase()).where((v) => v.isNotEmpty);
+    final fields =
+        [build['output'], build['input'], build['source'], build['rootSource']]
+            .map((v) => (v ?? '').toString().trim().toLowerCase())
+            .where((v) => v.isNotEmpty);
     if (activeForDraft == null || activeForDraft.isEmpty) {
       // 没有活动 APK：无法判定归属，维持保守（任何草稿都算数）。
       return true;
@@ -2993,8 +3048,7 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
     for (final build in builds)
       if (build['pendingMemoryStatus'] == 'awaiting_user_verification' &&
           draftBelongsToCurrentChain(build))
-        for (final change
-            in (build['pendingChanges'] as List? ?? const []))
+        for (final change in (build['pendingChanges'] as List? ?? const []))
           if (change is Map &&
               (change['operation'] ?? '').toString().isNotEmpty)
             (change['operation'] ?? '').toString(),
@@ -3023,14 +3077,18 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
     // 均可再生）。顶层只清已识别的中间包后缀——用户放置的原始 APK 和
     // 其他文件即使不在索引里也不动（索引截断可能丢失源 APK 记录）。
     if (await soLab.exists()) {
-      await addCandidate(soLab, 'aggressive: all SoLab artifacts (rebuildable on demand)');
+      await addCandidate(
+        soLab,
+        'aggressive: all SoLab artifacts (rebuildable on demand)',
+      );
     }
     await collectIntermediateApks();
   } else {
     // 1) 可再生缓存目录。
     for (final rel in const ['cache/dexio', 'cache/jadx', 'cache/locator']) {
       final dir = Directory(p.join(soLab.path, rel));
-      if (await dir.exists()) await addCandidate(dir, 'SoLab cache (regenerable)');
+      if (await dir.exists())
+        await addCandidate(dir, 'SoLab cache (regenerable)');
     }
     // 2) so 构建产物目录：patched*.so 与补丁报告；当前 build 产物保留。
     final soOut = Directory(p.join(soLab.path, 'output/so'));
@@ -3116,7 +3174,8 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
       if (keepUnindexed.isNotEmpty) 'keepUnindexed': keepUnindexed,
       if (releaseUnmatched.isNotEmpty) 'releaseUnmatched': releaseUnmatched,
       if (keepArgs.isNotEmpty || releaseArgs.isNotEmpty)
-        'keepNote': 'Artifacts hit by keep never appear in the candidates; dryRun does not change the ledger,'
+        'keepNote':
+            'Artifacts hit by keep never appear in the candidates; dryRun does not change the ledger,'
             'a keep marker is only written when executing with dryRun=false + confirm=true,'
             'and all later reclaims and prunes will skip them.'
             'Names in keepUnindexed have a file on disk but no ledger record,'
@@ -3299,7 +3358,7 @@ Future<String> _handleApkNoteRead() async {
           if (!artifactPresent)
             'artifactMissingNote':
                 'This entry\'s artifact file is no longer on disk (it belongs to another session or was already cleaned):'
-                    'This entry is a history record, not a change awaiting verification on the current package.',
+                'This entry is a history record, not a change awaiting verification on the current package.',
           if (committed) 'verification': build['verification'],
         };
         // 同一 locator 出现在多个产物上：保留时间较新的那条，并记录它被
@@ -3334,7 +3393,8 @@ Future<String> _handleApkNoteRead() async {
         ? 'package_identity'
         : 'path_only',
     if (!pathBasedLineage)
-      'lineageScopeNote': 'The current lineage has only the package identity (no path entries): this session has not bound an artifact chain yet,'
+      'lineageScopeNote':
+          'The current lineage has only the package identity (no path entries): this session has not bound an artifact chain yet,'
           'modified contains only global ledger records.',
     'modified': notes,
     'buildsScanned': scannedBuilds,
@@ -3352,7 +3412,10 @@ Future<String> _handleApkNoteRead() async {
 Future<String> _handleApkNoteWrite(Map<String, dynamic> args) async {
   final locator = (args['locator'] ?? '').toString().trim();
   if (locator.isEmpty) {
-    return jsonEncode({'error': 'invalid_args', 'message': 'locator is required.'});
+    return jsonEncode({
+      'error': 'invalid_args',
+      'message': 'locator is required.',
+    });
   }
   final status = (args['status'] ?? 'patched').toString();
   final summary = (args['summary'] ?? '').toString();
@@ -3483,7 +3546,8 @@ Future<String> _handleWorkspacePolicy([
         // 对话的历史——不标注会被新会话误认领（甚至拿别的 App 的失败原文当自己
         // 的教训）。scope 字段把口径钉死。
         'scope': 'process_aggregate',
-        'scopeNote': 'The statistics are a process-level aggregation (across sessions); they do not represent this conversation\'s history,'
+        'scopeNote':
+            'The statistics are a process-level aggregation (across sessions); they do not represent this conversation\'s history,'
             'and do not treat them as failure evidence for this session.',
         ...await ApkToolchainService.toolStats(),
         'dart': DartToolStats.snapshot(),
@@ -3518,7 +3582,8 @@ Map<String, Object?> _filterToolStatsPayload(
     if (filter == 'none') {
       return <String, Object?>{
         'filter': 'none',
-        'note': 'toolStatsFilter=none: no statistics detail this time; drop the parameter to get the full set.',
+        'note':
+            'toolStatsFilter=none: no statistics detail this time; drop the parameter to get the full set.',
       };
     }
     final rows = <Map<String, dynamic>>[
@@ -3534,8 +3599,7 @@ Map<String, Object?> _filterToolStatsPayload(
             .toList();
         break;
       case 'top':
-        final scored = [...rows]
-          ..sort((a, b) => p95Of(b).compareTo(p95Of(a)));
+        final scored = [...rows]..sort((a, b) => p95Of(b).compareTo(p95Of(a)));
         kept = scored.take(10).toList();
         break;
       default:
@@ -3565,7 +3629,8 @@ Future<String> _handleApkListWorkspace() async {
   if (dir == null || dir.isEmpty) {
     return jsonEncode({
       'error': 'work_dir_not_set',
-      'message': 'No workdir set yet: go to "Settings → Workbench → Workspace", tap "Default workspace", and pick a visible directory for it (APK / SO / file tools share the same root).',
+      'message':
+          'No workdir set yet: go to "Settings → Workbench → Workspace", tap "Default workspace", and pick a visible directory for it (APK / SO / file tools share the same root).',
     });
   }
   final dirFile = Directory(dir);
@@ -3694,7 +3759,8 @@ Future<String> _handleApkAnalyzeWorkspace(
           'error': 'apk_selection_required',
           'workDir': dir,
           'apks': apks,
-          'message': 'The directory has multiple APKs and this conversation has no resumable artifact; ask the user to pick one fileName.',
+          'message':
+              'The directory has multiple APKs and this conversation has no resumable artifact; ask the user to pick one fileName.',
         });
       }
       fileName = p.basename(resumable);
@@ -3709,7 +3775,8 @@ Future<String> _handleApkAnalyzeWorkspace(
   if (!await file.exists()) {
     return jsonEncode({
       'error': 'apk_not_found',
-      'message': '$safeName was not found in the workdir; use file(action=list) to see the actual file names.',
+      'message':
+          '$safeName was not found in the workdir; use file(action=list) to see the actual file names.',
     });
   }
   final requestedSignatureMode = args['signatureMode']?.toString().trim() ?? '';
@@ -3730,7 +3797,8 @@ Future<String> _handleApkAnalyzeWorkspace(
       effectiveSignatureMode != 'skip') {
     return jsonEncode({
       'error': 'invalid_signature_mode',
-      'message': 'signatureMode supports normal, original_apk, skip, or dpatch.',
+      'message':
+          'signatureMode supports normal, original_apk, skip, or dpatch.',
     });
   }
   final builds = await ApkWorkspaceBindingService.readBuilds();
@@ -3799,7 +3867,10 @@ Future<String> _handleApkAnalyzeWorkspace(
   );
   currentReport ??= await ApkAnalysisService.analyzeFull(reportPath);
   if (currentReport == null) {
-    return jsonEncode({'error': 'analyze_failed', 'message': 'Analysis failed'});
+    return jsonEncode({
+      'error': 'analyze_failed',
+      'message': 'Analysis failed',
+    });
   }
   if (currentReport.containsKey('error')) {
     return jsonEncode(currentReport);
@@ -3879,13 +3950,16 @@ Future<String> _handleApkAnalyzeWorkspace(
       // canReadResourceXref 单独声明，避免调用方把两者混为一谈。
       'canReadResourceTable': true,
       'canReadResourceXref': false,
-      'resourceLimits': 'By default each resource gets its first configuration value; when reading closely by query, the same id may return'
+      'resourceLimits':
+          'By default each resource gets its first configuration value; when reading closely by query, the same id may return'
           '**multiple entries** (different language / density configurations are all listed, e.g. app_name has both Chinese and English values);'
           'complex values report only their type, without expanding.',
       'shellPacking':
           currentReport['shellPacking'] is Map &&
           (currentReport['shellPacking'] as Map)['detected'] == true,
-      'signingScheme': normalizeSigningSchemeView(currentReport['signingScheme']),
+      'signingScheme': normalizeSigningSchemeView(
+        currentReport['signingScheme'],
+      ),
     },
     'projectId': ?projectId,
     'signatureCompatibility': effectiveSignatureMode == 'skip'
@@ -3984,8 +4058,8 @@ Future<String> _handleListApkRules(
     // 两个数各说各的时刻，不是数据损坏；要对比请以重跑 analyze 后的报告为准。
     'countsBasis':
         'Current rule-library row count (including disabled ones); the report\'s ruleStats.sdkPackages is a snapshot from **analysis time**.'
-            'Seed rules added after analysis produce a ±N difference; that is a timing difference, not an inconsistency.'
-            'To make them agree, re-run analyze_apk_workspace to refresh the report snapshot.',
+        'Seed rules added after analysis produce a ±N difference; that is a timing difference, not an inconsistency.'
+        'To make them agree, re-run analyze_apk_workspace to refresh the report snapshot.',
     'reportPresent': report != null,
     'matchedVendors': [
       for (final id in matchedVendors)
@@ -3997,16 +4071,16 @@ Future<String> _handleListApkRules(
           'Confirmed reading: the report\'s adSdkMatches exactly match vendor SDK package prefixes, and vendor rules are pre-checked from that.',
       'vendorSignals':
           'Signal reading: substring signals from DEX prefixes / Manifest components / assets file names (evidence words have been narrowed by specificity);'
-              'they are only locating clues, not evidence that an ad SDK exists.',
+          'they are only locating clues, not evidence that an ad SDK exists.',
     },
     if (report == null)
       'reportScopeNote':
           'The current session scope has no saved analysis report: matchedVendors / vendorSignals are both computed from the report,'
-              'so an empty result this time is not a conclusion that there is no ad SDK. Generate the current-scope report with analyze_apk_workspace first, then check.',
+          'so an empty result this time is not a conclusion that there is no ad SDK. Generate the current-scope report with analyze_apk_workspace first, then check.',
     if (matchedVendors.isEmpty && vendorSignals.isNotEmpty)
       'signalOnlyNote':
           'vendorSignals are all substring signals while adSdkMatches exact matches are empty: the two fields measure different things (see fieldSemantics);'
-              'do not conclude from this that an ad SDK exists; verify each item with evidence before acting.',
+          'do not conclude from this that an ad SDK exists; verify each item with evidence before acting.',
     'hint':
         "matchedVendors = confirmed hits (usable as a basis); vendorSignals = locating signals only (sorted by evidence count descending, not usable as evidence)."
         "Use vendor=<id> to list a vendor's rules.",
@@ -4042,7 +4116,8 @@ Future<String> _handleSoPatchIntoApk(
       ..._gateEcho(args),
       'message':
           'This is a write operation. Preview with dryRun=true first, then send back the returned applyArguments as-is; when the user has authorized the exact write-back, use dryRun=true + applyAfterPreview=true directly. You may pass sign=true to produce a signed package in one step. This response includes receivedArguments, which can be used to check whether the arguments arrived.',
-      'nextAction': 'If receivedArguments is empty or incomplete, the call layer dropped arguments; re-send the whole tool call.',
+      'nextAction':
+          'If receivedArguments is empty or incomplete, the call layer dropped arguments; re-send the whole tool call.',
     });
   }
 
@@ -4146,7 +4221,8 @@ Future<String> _handleSoPatchIntoApk(
   if (path == null || path.isEmpty) {
     return jsonEncode({
       'error': 'project_not_ready',
-      'message': 'A local APK path is needed. Analyze an APK first, or pass apkPath to specify the APK to modify right now.',
+      'message':
+          'A local APK path is needed. Analyze an APK first, or pass apkPath to specify the APK to modify right now.',
     });
   }
   // 目标条目：entryName 显式 > 按 so 名自动推断。
@@ -4157,6 +4233,7 @@ Future<String> _handleSoPatchIntoApk(
   final soStems = <String>[];
   var entryName = (args['entryName'] ?? '').toString().trim();
   var autoResolved = false;
+  var autoResolvedRule = '';
   if (entryName.isEmpty) {
     final libResult = await ApkToolchainService.listLibEntries(path: path);
     if (!libResult.ok) {
@@ -4202,13 +4279,36 @@ Future<String> _handleSoPatchIntoApk(
     if (generic != baseStem && generic.isNotEmpty) soStems.add(generic);
     if (!soStems.contains(baseStem)) soStems.add(baseStem);
     final candidates = <String>[];
+    // m-45: remember which heuristic rule produced the hit, and do
+    // not silently choose when a later stem also matches a different
+    // library (generic strip landing on the wrong .so).
+    final stemHits = <String, List<String>>{};
     for (final s in soStems) {
-      candidates.addAll(
-        libEntries
-            .where((e) => (e['soName'] ?? '').toString() == '$s.so')
-            .map((e) => e['name'].toString()),
-      );
-      if (candidates.isNotEmpty) break;
+      final hits = libEntries
+          .where((e) => (e['soName'] ?? '').toString() == '$s.so')
+          .map((e) => e['name'].toString())
+          .toList();
+      if (hits.isNotEmpty) stemHits[s] = hits;
+    }
+    if (stemHits.isNotEmpty) {
+      final firstStem = stemHits.keys.first;
+      final distinctSoNames = stemHits.keys.toSet();
+      // A known-stem hit is strong evidence (longest stem wins);
+      // only a heuristic-only hit with competing stems is ambiguous.
+      if (distinctSoNames.length > 1 && !knownStems.contains(firstStem)) {
+        return jsonEncode({
+          'error': 'ambiguous_entry',
+          'message':
+              'Entry auto-resolution matched multiple libraries '
+              '(${stemHits.entries.map((e) => '${e.key}.so -> ${e.value.join(', ')}').join('; ')}). '
+              'Pass entryName explicitly to choose the target.',
+          'candidates': stemHits.values.expand((v) => v).toList(),
+        });
+      }
+      candidates.addAll(stemHits[firstStem]!);
+      autoResolvedRule = knownStems.contains(firstStem)
+          ? 'known_stem'
+          : (firstStem == baseStem ? 'exact_stem' : 'suffix_strip');
     }
     if (candidates.isEmpty) {
       final rememberedEntry = ToolSessionState.lastBuiltSoEntry;
@@ -4225,9 +4325,11 @@ Future<String> _handleSoPatchIntoApk(
           .toList();
       if (rememberedCandidates.length == 1) {
         candidates.add(rememberedCandidates.single);
+        autoResolvedRule = 'remembered_entry';
       } else if (baseStem.toLowerCase().startsWith('patched') &&
           libappCandidates.length == 1) {
         candidates.add(libappCandidates.single);
+        autoResolvedRule = 'libapp_fallback';
       }
     }
     if (candidates.isEmpty) {
@@ -4318,7 +4420,8 @@ Future<String> _handleSoPatchIntoApk(
   if (outputDir == null || outputDir.isEmpty) {
     return jsonEncode({
       'error': 'output_dir_required',
-      'message': 'Please set the "Workdir" on the APK workbench first (unified workdir: shared by APK / SO / file tools), so artifacts land in an externally accessible location.',
+      'message':
+          'Please set the "Workdir" on the APK workbench first (unified workdir: shared by APK / SO / file tools), so artifacts land in an externally accessible location.',
     });
   }
   Future<ApkStructuralResult> runPatch(bool preview) =>
@@ -4394,10 +4497,7 @@ Future<String> _handleSoPatchIntoApk(
     if (output.isNotEmpty) {
       final signedDir = File(output).parent.path;
       final stem = _artifactBaseStem(output);
-      final signedPath = p.join(
-        signedDir,
-        signedApkFileName(stem),
-      );
+      final signedPath = p.join(signedDir, signedApkFileName(stem));
       final signed = await ApkToolchainService.apkSign(
         inputApk: output,
         outputApk: signedPath,
@@ -4439,6 +4539,9 @@ Future<String> _handleSoPatchIntoApk(
   if (autoResolved) {
     final map = await _decodeToolJson(encoded) as Map<String, dynamic>;
     map['autoResolvedEntry'] = entryName;
+    // m-45: tag the heuristic rule so a wrong pick is visible.
+    map['entryAutoResolved'] = true;
+    map['entryAutoResolvedRule'] = autoResolvedRule;
     encoded = jsonEncode(map);
   }
   return encoded;
@@ -4504,7 +4607,9 @@ Future<String> _withPreviewFlow(
     payload['error'] = <String, dynamic>{
       'code': 'no_match',
       'message':
-          (payload['previewBlockReason'] ?? payload['message'] ?? 'Preview: 0 hits')
+          (payload['previewBlockReason'] ??
+                  payload['message'] ??
+                  'Preview: 0 hits')
               .toString(),
       // 换参数重试有意义（同参数必然再次 0 命中），故 recoverable=true 而
       // retrySameArguments=false —— 与 ToolErrorPolicy 对 no_match 的判定一致。
@@ -4555,8 +4660,10 @@ Future<String> _withPreviewFlow(
           }
         });
         final parts = <String>[
-          if (absent > 0) '$absent target strings do not exist in any DEX (mostly substrings of long copy; exact matching needs the full literal)',
-          if (noRef > 0) '$noRef target strings exist but have no const-string instruction referencing them',
+          if (absent > 0)
+            '$absent target strings do not exist in any DEX (mostly substrings of long copy; exact matching needs the full literal)',
+          if (noRef > 0)
+            '$noRef target strings exist but have no const-string instruction referencing them',
         ];
         diagnosticHint = parts.join('；');
       }
@@ -5085,8 +5192,7 @@ String _handleCalculateTool(Map<String, dynamic> args) {
     return jsonEncode({
       'expression': expression,
       if (normalized.literals.isNotEmpty) 'originalExpression': raw,
-      if (normalized.literals.isNotEmpty)
-        'radixLiterals': normalized.literals,
+      if (normalized.literals.isNotEmpty) 'radixLiterals': normalized.literals,
       // 整数值不要写成 "17.0"：偏移/长度/掩码几乎都是整数，`.0` 只会让人多想。
       'result': result == result.roundToDouble()
           ? result.toInt().toString()
@@ -5105,8 +5211,7 @@ String _handleCalculateTool(Map<String, dynamic> args) {
           '${helper == null ? '' : ' $helper'}',
       'detail': e.toString(),
       'hint': ?helper,
-      if (normalized.literals.isNotEmpty)
-        'radixLiterals': normalized.literals,
+      if (normalized.literals.isNotEmpty) 'radixLiterals': normalized.literals,
       'normalizedExpression': expression,
     });
   }
@@ -5116,7 +5221,8 @@ String _handleCalculateTool(Map<String, dynamic> args) {
 /// `Invalid argument: "foo"`，缺参/多参都没说清。覆盖仓里会用到的函数。
 String? _calculateArityHint(String expression) {
   const arity = <String, String>{
-    'log': 'log needs two arguments: log(base, value) (e.g. log(2, 8) = 3); use ln(x) for the natural logarithm.',
+    'log':
+        'log needs two arguments: log(base, value) (e.g. log(2, 8) = 3); use ln(x) for the natural logarithm.',
     'ln': 'ln needs one argument: ln(x).',
     'sqrt': 'sqrt needs one argument: sqrt(x).',
     'root': 'root needs two arguments: root(degree, x).',
@@ -5128,8 +5234,9 @@ String? _calculateArityHint(String expression) {
   for (final entry in arity.entries) {
     // 非裸字符串里 `\s` 会被 Dart 吃成字面 s（上一轮评审 P2）：函数名与
     // 左括号之间允许空白，必须写成 `\\s`。
-    if (RegExp('(^|[^A-Za-z0-9_])${RegExp.escape(entry.key)}\\s*\\(')
-        .hasMatch(expression)) {
+    if (RegExp(
+      '(^|[^A-Za-z0-9_])${RegExp.escape(entry.key)}\\s*\\(',
+    ).hasMatch(expression)) {
       return entry.value;
     }
   }
@@ -5202,7 +5309,8 @@ Future<String> _handleJadxDecompile(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'work_dir_required',
-      'message': 'Please set the workdir first; decompiled artifacts are only written to the workdir.',
+      'message':
+          'Please set the workdir first; decompiled artifacts are only written to the workdir.',
     });
   }
   // m4（2026-11-24 审计）：缺省 action 不再是 save（最重路径：全量导出）——
@@ -5297,7 +5405,8 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'work_dir_required',
-      'message': 'Please set the workdir first; signed artifacts are only written to the workdir.',
+      'message':
+          'Please set the workdir first; signed artifacts are only written to the workdir.',
     });
   }
   final requestedOutput = (args['outputApk'] ?? '').toString().trim();
@@ -5412,7 +5521,8 @@ Future<String> _handleApkSign(Map<String, dynamic> args) async {
     // 发生却不上报，调用方以为产物还在（复测中因此两次回读踩空）。
     if (allCleaned.isNotEmpty) {
       data['autoCleanedPaths'] = allCleaned;
-      data['autoCleanNote'] = 'Intermediate packages and same-source unsigned artifacts were cleaned automatically (the finished artifact is clean)';
+      data['autoCleanNote'] =
+          'Intermediate packages and same-source unsigned artifacts were cleaned automatically (the finished artifact is clean)';
       data['autoCleanCount'] = allCleaned.length;
     }
     data.addAll(overwriteNote);
@@ -5448,7 +5558,8 @@ Future<String> _handleApkRebuild(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'work_dir_required',
-      'message': 'Please set the workdir first; rebuilt artifacts are only written to the workdir.',
+      'message':
+          'Please set the workdir first; rebuilt artifacts are only written to the workdir.',
     });
   }
   final action = (args['action'] ?? 'decode').toString();
@@ -5496,16 +5607,25 @@ Future<(String?, String?)> _resolveDecodedApkDirectory(
   // zone 别名归一（F-33）：/workspace、/chat、/tmp 与沙盒工具族同一套词表。
   raw = ApkWorkspaceBindingService.resolveZoneAlias(raw) ?? raw;
   if (raw.isEmpty) {
-    return (null, 'The build path must be a decoded directory inside the workdir.');
+    return (
+      null,
+      'The build path must be a decoded directory inside the workdir.',
+    );
   }
   final candidate = raw.startsWith('/') || raw.contains(':')
       ? _guardInsideWorkDir(workDir, raw)
       : _guardInsideWorkDir(workDir, p.join(workDir, raw));
   if (candidate == null) {
-    return (null, 'Path out of bounds: the build decoded directory must be inside the workdir.');
+    return (
+      null,
+      'Path out of bounds: the build decoded directory must be inside the workdir.',
+    );
   }
   if (!await Directory(candidate).exists()) {
-    return (null, 'Decoded directory does not exist: $candidate. Call apk_rebuild(action=decode) first.');
+    return (
+      null,
+      'Decoded directory does not exist: $candidate. Call apk_rebuild(action=decode) first.',
+    );
   }
   return (candidate, null);
 }
@@ -5570,7 +5690,9 @@ Future<String> _handleDexSearch(Map<String, dynamic> args) async {
       'executed': selected.length,
       'succeeded': succeeded,
       'results': results,
-      if (rawKeywords.length > 8) 'note': 'Words beyond the limit of 8 were truncated; retry the rest in batches',
+      if (rawKeywords.length > 8)
+        'note':
+            'Words beyond the limit of 8 were truncated; retry the rest in batches',
     });
   }
   final numbers = (args['numbers'] as List?)?.whereType<num>().toList(
@@ -5591,7 +5713,8 @@ Future<String> _handleDexSearch(Map<String, dynamic> args) async {
     return jsonEncode({
       'ok': false,
       'error': 'invalid_args',
-      'message': 'Provide at least one class, method, field, string, number, or instruction clue',
+      'message':
+          'Provide at least one class, method, field, string, number, or instruction clue',
     });
   }
   final r = await ApkToolchainService.dexSearch(
@@ -5938,7 +6061,8 @@ Future<String> _handleApkArchiveReads(String path, List readsArg) async {
           'error': 'VA_NOT_MAPPED',
           'entry': entry,
           'va': '0x${va.toRadixString(16)}',
-          'message': 'va does not fall inside any PT_LOAD segment of the entry (or it is not ELF64).',
+          'message':
+              'va does not fall inside any PT_LOAD segment of the entry (or it is not ELF64).',
         });
         failed++;
         continue;
@@ -5981,7 +6105,8 @@ Future<String> _handleApkExportReport(
     return jsonEncode({
       'ok': false,
       'error': 'report_not_ready',
-      'message': 'There is no APK analysis report to export right now; finish an analysis first.',
+      'message':
+          'There is no APK analysis report to export right now; finish an analysis first.',
     });
   }
   final freshness = await ApkWorkspaceService.reportFreshnessOf(report);
@@ -5997,7 +6122,8 @@ Future<String> _handleApkExportReport(
     return jsonEncode({
       'ok': false,
       'error': 'work_dir_required',
-      'message': 'Please set the workdir first; the report will be saved there.',
+      'message':
+          'Please set the workdir first; the report will be saved there.',
     });
   }
   final requested = (args['fileName'] ?? '').toString().trim();
@@ -6027,7 +6153,8 @@ Future<String> _handleApkExportReport(
     'ok': true,
     'outputPath': output.path,
     'bytes': await output.length(),
-    'message': 'The current APK analysis report has been exported (auto-named {APK name}_analysis_{timestamp}; no manual management needed).',
+    'message':
+        'The current APK analysis report has been exported (auto-named {APK name}_analysis_{timestamp}; no manual management needed).',
     'cleanupHint':
         'The export is a temporary deliverable: it has been registered as a file artifact (apk_report_export);'
         'once you are done with it, clean it up with file(action=delete) so test JSON files do not pile up in the workdir.',
@@ -6088,7 +6215,8 @@ Future<String> _handleDexXref(
           in (fieldResult.data ?? const <Object?, Object?>{}).entries)
         entry.key.toString(): entry.value,
       'sourceApk': path,
-      'note': 'Field references cover iget / iput / sget / sput; each method can be passed directly to smali_read.',
+      'note':
+          'Field references cover iget / iput / sget / sput; each method can be passed directly to smali_read.',
     };
     return jsonEncode(data);
   }
@@ -6141,7 +6269,8 @@ Future<String> _handleClassOutline(Map<String, dynamic> args) async {
       return jsonEncode({
         'ok': false,
         'error': 'blutter_job_required',
-        'message': 'A Dart class query needs the current APK\'s Blutter jobId. Analyze first, then pass its jobId.',
+        'message':
+            'A Dart class query needs the current APK\'s Blutter jobId. Analyze first, then pass its jobId.',
       });
     }
     // U1：与 _handleSoAnalyze 同款工作目录同步——此前这条路径不做同步，
@@ -6275,7 +6404,8 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       'message':
           'so_analyze action=$action is a "domain" (a namespace for a group of sub-actions), not a directly callable action: ${domain['note'] ?? 'Pick one concrete action from subActions.'}',
       'subActions': domain['subActions'],
-      'suggestion': 'Pick one concrete action from subActions and resend; do not resend as-is.',
+      'suggestion':
+          'Pick one concrete action from subActions and resend; do not resend as-is.',
     });
   }
   final renamed = kSoAnalyzeActionRenames[action];
@@ -6288,7 +6418,8 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       'retrySameArguments': false,
       'action': action,
       'status': 'renamed',
-      'message': 'so_analyze action=$action is a legacy alias; the current equivalent spelling is: $renamed',
+      'message':
+          'so_analyze action=$action is a legacy alias; the current equivalent spelling is: $renamed',
       'instead': renamed,
       'suggestion': 'Resend using the instead spelling.',
     });
@@ -6335,7 +6466,8 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
         return jsonEncode(const {
           'ok': false,
           'error': 'workspace_not_set',
-          'message': 'Workdir is not set: please set the unified workdir on the APK workbench first',
+          'message':
+              'Workdir is not set: please set the unified workdir on the APK workbench first',
         });
       }
       if (raw.startsWith('/') || raw.contains(':')) {
@@ -6361,7 +6493,8 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
       return jsonEncode(const {
         'ok': false,
         'error': 'workspace_not_set',
-        'message': 'Workdir is not set: please set the unified workdir on the APK workbench first',
+        'message':
+            'Workdir is not set: please set the unified workdir on the APK workbench first',
       });
     }
     args['path'] = bound;
@@ -6387,11 +6520,22 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
     final workspaceId = opened.data?['workspaceId']?.toString() ?? '';
     if (!opened.ok || workspaceId.isEmpty) {
       final data = opened.data ?? <String, Object?>{};
+      // m-41: native error is a structured {code, message, ...} map;
+      // every sibling handler returns `error` as a string code. Flatten
+      // to the code (unchanged) and keep the full object as detail.
+      final rawError = data['error'];
+      final errorCode = rawError is Map
+          ? (rawError['code']?.toString() ?? 'workspace_open_failed')
+          : (rawError?.toString() ?? 'workspace_open_failed');
       return jsonEncode({
         ...data,
         'ok': false,
-        'error': data['error'] ?? 'workspace_open_failed',
-        'message': data['message'] ?? 'Cannot open the analysis workspace from path',
+        'error': errorCode,
+        if (rawError is Map) 'errorDetail': rawError,
+        'message':
+            data['message'] ??
+            (rawError is Map ? rawError['message'] : null) ??
+            'Cannot open the analysis workspace from path',
       });
     }
     args['workspaceId'] = workspaceId;
@@ -6450,7 +6594,8 @@ Future<String> _handleSoAnalyze(Map<String, dynamic> args) async {
     if (aotRawConstantRisk) {
       preview['warning'] = {
         'type': 'unsafe_dart_aot_raw_constant',
-        'message': 'This preview writes a Dart AOT object field as a native immediate, which may crash login or object reads.',
+        'message':
+            'This preview writes a Dart AOT object field as a native immediate, which may crash login or object reads.',
       };
       preview['autoApplyBlocked'] = true;
       preview['nextStep'] =
@@ -6706,7 +6851,11 @@ Map<String, dynamic> _pathOutsideWorkspace(String path, String workDir) => {
 /// 同路径判定（大小写/分隔符不敏感）：闸门不能因为 `/a/b.apk` 与 `\\a\\b.apk`
 /// 的写法差异而漏判。
 bool _sameFilePath(String a, String b) {
-  String norm(String v) => v.replaceAll('\\', '/').replaceAll(RegExp(r'/+'), '/').trim().toLowerCase();
+  String norm(String v) => v
+      .replaceAll('\\', '/')
+      .replaceAll(RegExp(r'/+'), '/')
+      .trim()
+      .toLowerCase();
   return norm(a) == norm(b);
 }
 
@@ -6755,12 +6904,20 @@ Future<Map<String, dynamic>?> _originalApkWriteGuard(
         try {
           final digest = await _sha256OfFile(path);
           if (digest.toLowerCase() == reportSha.toLowerCase()) {
-            return _originalApkReadOnlyEnvelope(action, path, 'sha256:$reportSha');
+            return _originalApkReadOnlyEnvelope(
+              action,
+              path,
+              'sha256:$reportSha',
+            );
           }
         } catch (_) {
           // 指纹算不出（文件锁/权限）不阻断闸门其余逻辑，但保守拒绝：
           // 对 .apk 的写入本身是危险操作，fail-closed。
-          return _originalApkReadOnlyEnvelope(action, path, 'sha256:unreadable');
+          return _originalApkReadOnlyEnvelope(
+            action,
+            path,
+            'sha256:unreadable',
+          );
         }
       }
     }
@@ -6804,9 +6961,11 @@ Future<(String?, Map<String, dynamic>?)> _resolveFileOpsPath(
         'ok': false,
         'error': 'missing_argument',
         'parameter': 'path',
-        'expected': 'An absolute or relative path inside the workdir (a non-empty string)',
+        'expected':
+            'An absolute or relative path inside the workdir (a non-empty string)',
         'actual': '',
-        'message': 'path is missing or empty. If a write operation (write / build, etc.) was just started, its artifact path has not been returned yet;'
+        'message':
+            'path is missing or empty. If a write operation (write / build, etc.) was just started, its artifact path has not been returned yet;'
             'wait for that operation to finish and return its outputPath before copying / renaming.',
         'nextActions': <String>[
           'Add path and retry',
@@ -6822,7 +6981,8 @@ Future<(String?, Map<String, dynamic>?)> _resolveFileOpsPath(
       const {
         'ok': false,
         'error': 'workspace_not_set',
-        'message': 'Workdir is not set: please set the unified workdir on the APK workbench first',
+        'message':
+            'Workdir is not set: please set the unified workdir on the APK workbench first',
       },
     );
   }
@@ -6840,14 +7000,18 @@ Future<(String?, Map<String, dynamic>?)> _resolveFileOpsPath(
       final guarded = _guardInsideWorkDir(root, aliased);
       if (guarded != null) return (guarded, null);
     }
-    if (raw == '/chat' || raw.startsWith('/chat/') || raw == '/tmp' || raw.startsWith('/tmp/')) {
+    if (raw == '/chat' ||
+        raw.startsWith('/chat/') ||
+        raw == '/tmp' ||
+        raw.startsWith('/tmp/')) {
       return (
         null,
         {
           'ok': false,
           'error': 'zone_not_resolvable_here',
           'path': raw,
-          'message': '$raw belongs to the sandbox /chat or /tmp zone; the file tool has no host mapping for them'
+          'message':
+              '$raw belongs to the sandbox /chat or /tmp zone; the file tool has no host mapping for them'
               '(silently rewriting into the workdir would read/write the wrong file). Use the workspace tools instead'
               '(read_file / list_dir / write_file / shell), which have real mappings for both zones.',
           'recoverable': true,
@@ -6863,7 +7027,11 @@ Future<(String?, Map<String, dynamic>?)> _resolveFileOpsPath(
   if (aliased.split('/').contains('..') || aliased.split(r'\').contains('..')) {
     return (
       null,
-      const {'ok': false, 'error': 'invalid_path', 'message': 'path containing .. was rejected'},
+      const {
+        'ok': false,
+        'error': 'invalid_path',
+        'message': 'path containing .. was rejected',
+      },
     );
   }
   // 归一化（2026-10-03 报告 F-13：`path="."` 曾回带 `…/files/./x` 的路径）。
@@ -7024,7 +7192,8 @@ Future<Map<String, dynamic>> _workspaceInventory() async {
     'fileArtifacts': await ApkWorkspaceBindingService.readFileArtifacts(),
     // 2026-10-03 报告 F-12：工作区跨会话共享（互斥双模设计），新会话读到
     // 上一轮的产物/草稿时必须知道它们不属于本次对话。
-    'ownershipNote': 'The workspace (including the artifact ledger / file artifacts / drafts awaiting verification) is **shared across sessions**:'
+    'ownershipNote':
+        'The workspace (including the artifact ledger / file artifacts / drafts awaiting verification) is **shared across sessions**:'
         'The entries above may come from other conversations and do not necessarily belong to this session;'
         'Before confirming a draft (awaiting_user_verification), check with the user that it is what they just changed.',
   };
@@ -7120,7 +7289,9 @@ Future<String> _handleFileRead(Map<String, dynamic> args) async {
       'executed': selected.length,
       'succeeded': succeeded,
       'results': results,
-      if (rawPaths.length > 8) 'note': 'Paths beyond the limit of 8 were truncated; retry the rest in batches',
+      if (rawPaths.length > 8)
+        'note':
+            'Paths beyond the limit of 8 were truncated; retry the rest in batches',
     });
   }
   final (path, pathErr) = await _resolveFileOpsPath(args);
@@ -7211,7 +7382,8 @@ Future<String> _handleFileList(Map<String, dynamic> args) async {
       return jsonEncode(const {
         'ok': false,
         'error': 'workspace_not_set',
-        'message': 'Workdir is not set: please set the unified workdir on the APK workbench first, or pass path explicitly',
+        'message':
+            'Workdir is not set: please set the unified workdir on the APK workbench first, or pass path explicitly',
       });
     }
   } else {
@@ -7512,14 +7684,17 @@ Future<String> _handleSmaliRead(Map<String, dynamic> args) async {
       'executed': selected.length,
       'succeeded': succeeded,
       'results': results,
-      if (rawQids.length > 8) 'note': 'Items beyond the limit of 8 were truncated; retry the rest in batches',
+      if (rawQids.length > 8)
+        'note':
+            'Items beyond the limit of 8 were truncated; retry the rest in batches',
     });
   }
   if (qid.isEmpty) {
     return jsonEncode({
       'ok': false,
       'error': 'invalid_args',
-      'message': 'Missing qualifiedId (or pass a qualifiedIds array to read in batch)',
+      'message':
+          'Missing qualifiedId (or pass a qualifiedIds array to read in batch)',
     });
   }
   final r = await ApkToolchainService.smaliRead(path: path, qualifiedId: qid);
@@ -7547,7 +7722,8 @@ Future<String> _handleRunTaskCommand(
       return jsonEncode({
         'ok': false,
         'error': 'PATH_OUTSIDE_WORKSPACE',
-        'message': resolveError ?? 'apkPath cannot be resolved inside the workdir',
+        'message':
+            resolveError ?? 'apkPath cannot be resolved inside the workdir',
       });
     }
     args['apkPath'] = resolvedApkPath;

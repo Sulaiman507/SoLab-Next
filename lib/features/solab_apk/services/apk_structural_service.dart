@@ -25,7 +25,10 @@ class ApkStructuralResult {
   final Map<Object?, Object?>? data;
 
   String get displayMessage =>
-      message ?? (ok ? 'Operation succeeded' : (error ?? 'Operation failed, please try again later'));
+      message ??
+      (ok
+          ? 'Operation succeeded'
+          : (error ?? 'Operation failed, please try again later'));
 }
 
 /// APK 结构操作通道封装：buildApk / deleteZipEntries / writeZipEntry。
@@ -71,14 +74,38 @@ class ApkStructuralService {
     List<String> prefixes = const [],
     String? outputDir,
     bool dryRun = false,
-  }) {
-    return _invoke('deleteZipEntries', {
+  }) async {
+    final result = await _invoke('deleteZipEntries', {
       'path': path,
       'entries': entries,
       'prefixes': prefixes,
       if (outputDir != null && outputDir.isNotEmpty) 'outputDir': outputDir,
       'dryRun': dryRun,
     });
+    // m-46: this wrapper's shape (deleted list, no per-entry results)
+    // bypasses the mutation-result skipped-entry guard. A skipped
+    // entry on a real (non-dryRun) delete is a protected-entry
+    // failure, never a clean success.
+    if (result.ok && !dryRun) {
+      final data = result.data;
+      final skipped = data?['skipped'];
+      final deleted = data?['deleted'];
+      final hasSkipped =
+          (skipped is List && skipped.isNotEmpty) ||
+          (deleted is List &&
+              deleted.any(
+                (e) => e is Map && e['status']?.toString() == 'skipped',
+              ));
+      if (hasSkipped) {
+        return ApkStructuralResult(
+          ok: false,
+          error: 'protected_entry',
+          message: 'A protected entry was skipped during delete',
+          data: data,
+        );
+      }
+    }
+    return result;
   }
 
   /// A2 覆盖 / 新增 / 删除单个 ZIP 条目。
@@ -243,10 +270,14 @@ class ApkStructuralService {
   ) async {
     try {
       // M-04: bounded wait via the shared table (45s default tier).
-      final raw = await _channel.invokeMethod<Object?>('setUserRules', {
-        'rules': rules,
-      }).timeout(ApkToolTimeouts.forMethod(
-          'setUserRules', const <String, Object?>{}));
+      final raw = await _channel
+          .invokeMethod<Object?>('setUserRules', {'rules': rules})
+          .timeout(
+            ApkToolTimeouts.forMethod(
+              'setUserRules',
+              const <String, Object?>{},
+            ),
+          );
       final data = raw is Map
           ? Map<Object?, Object?>.from(raw)
           : <Object?, Object?>{};
@@ -269,11 +300,18 @@ class ApkStructuralService {
     String? outputDir,
   }) async {
     try {
-      final raw = await _channel.invokeMethod<Object?>('restoreSourceApk', {
-        'path': path,
-        if (outputDir != null && outputDir.isNotEmpty) 'outputDir': outputDir,
-      }).timeout(ApkToolTimeouts.forMethod(
-          'restoreSourceApk', const <String, Object?>{}));
+      final raw = await _channel
+          .invokeMethod<Object?>('restoreSourceApk', {
+            'path': path,
+            if (outputDir != null && outputDir.isNotEmpty)
+              'outputDir': outputDir,
+          })
+          .timeout(
+            ApkToolTimeouts.forMethod(
+              'restoreSourceApk',
+              const <String, Object?>{},
+            ),
+          );
       final data = raw is Map
           ? Map<Object?, Object?>.from(raw)
           : <Object?, Object?>{};
@@ -287,7 +325,9 @@ class ApkStructuralService {
       return ApkStructuralResult(
         ok: false,
         error: error.code,
-        message: error.message ?? 'Failed to restore the original version (${error.code})',
+        message:
+            error.message ??
+            'Failed to restore the original version (${error.code})',
       );
     } catch (error) {
       return ApkStructuralResult(
@@ -303,8 +343,12 @@ class ApkStructuralService {
     try {
       final raw = await _channel
           .invokeMethod<Object?>('checkStoragePermission')
-          .timeout(ApkToolTimeouts.forMethod(
-              'checkStoragePermission', const <String, Object?>{}));
+          .timeout(
+            ApkToolTimeouts.forMethod(
+              'checkStoragePermission',
+              const <String, Object?>{},
+            ),
+          );
       final data = raw is Map
           ? Map<Object?, Object?>.from(raw)
           : <Object?, Object?>{};
@@ -319,8 +363,12 @@ class ApkStructuralService {
     try {
       final raw = await _channel
           .invokeMethod<Object?>('requestStoragePermission')
-          .timeout(ApkToolTimeouts.forMethod(
-              'requestStoragePermission', const <String, Object?>{}));
+          .timeout(
+            ApkToolTimeouts.forMethod(
+              'requestStoragePermission',
+              const <String, Object?>{},
+            ),
+          );
       final data = raw is Map
           ? Map<Object?, Object?>.from(raw)
           : <Object?, Object?>{};
