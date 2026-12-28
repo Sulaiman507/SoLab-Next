@@ -3087,8 +3087,9 @@ Future<String> _handleApkCleanupBuilds(Map<String, dynamic> args) async {
     // 1) 可再生缓存目录。
     for (final rel in const ['cache/dexio', 'cache/jadx', 'cache/locator']) {
       final dir = Directory(p.join(soLab.path, rel));
-      if (await dir.exists())
+      if (await dir.exists()) {
         await addCandidate(dir, 'SoLab cache (regenerable)');
+      }
     }
     // 2) so 构建产物目录：patched*.so 与补丁报告；当前 build 产物保留。
     final soOut = Directory(p.join(soLab.path, 'output/so'));
