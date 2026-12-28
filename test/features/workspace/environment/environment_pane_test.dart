@@ -112,7 +112,12 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
+            create: (_) => SettingsProvider(
+              createBusinessTestPreferences(),
+              secretsStore: ProviderSecretsStore(
+                backend: InMemorySecretsBackend(),
+              ),
+            ),
           ),
           ChangeNotifierProvider<EnvironmentProvider>.value(value: harness.env),
           ChangeNotifierProvider<WorkspaceRuntimeProvider>.value(
@@ -160,17 +165,13 @@ void main() {
       '/env',
     );
     expect(
-      EnvironmentPane.environmentUsageDir(
-        Directory('/env/alpine-rootfs'),
-      ).path,
+      EnvironmentPane.environmentUsageDir(Directory('/env/alpine-rootfs')).path,
       '/env',
     );
     // A path that does not look like a rootfs directory is measured as-is,
     // so a surprising layout never escalates into measuring a parent.
     expect(
-      EnvironmentPane.environmentUsageDir(
-        Directory('/tmp/ubuntu-rootfs'),
-      ).path,
+      EnvironmentPane.environmentUsageDir(Directory('/tmp/ubuntu-rootfs')).path,
       '/tmp/ubuntu-rootfs',
     );
   });
@@ -317,6 +318,37 @@ void main() {
       expect(harness.manager.installCalls, 1);
     });
   });
+
+  testWidgets(
+    'E-M10 checksum refresh requires explicit confirmation before accept',
+    (tester) async {
+      await withPlatform(TargetPlatform.android, () async {
+        final harness = await createHarness(
+          tester,
+          state: const EnvironmentState(
+            phase: EnvironmentPhase.error,
+            errorMessage: 'checksum_refresh_available',
+          ),
+        );
+        harness.manager.acceptChecksumRefreshResult = true;
+        final l10n = await pumpPane(tester, harness);
+        expect(
+          find.text(l10n.workspaceEnvErrorChecksumRefreshAvailable),
+          findsOneWidget,
+        );
+        expect(find.byKey(EnvironmentPane.acceptChecksumKey), findsOneWidget);
+        await tester.tap(find.byKey(EnvironmentPane.acceptChecksumKey));
+        await tester.pumpAndSettle();
+        // Confirmation dialog first: nothing accepted yet.
+        expect(find.text(l10n.workspaceEnvAcceptChecksumTitle), findsOneWidget);
+        expect(harness.manager.acceptChecksumRefreshCalls, 0);
+        await tester.tap(find.text(l10n.workspaceEnvAcceptChecksum).last);
+        await flushIo(tester);
+        expect(harness.manager.acceptChecksumRefreshCalls, 1);
+        expect(harness.manager.installCalls, 1);
+      });
+    },
+  );
 
   testWidgets('insufficient_disk shows free-space hint', (tester) async {
     await withPlatform(TargetPlatform.android, () async {
@@ -468,7 +500,12 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider(
-              create: (_) => SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend())),
+              create: (_) => SettingsProvider(
+                createBusinessTestPreferences(),
+                secretsStore: ProviderSecretsStore(
+                  backend: InMemorySecretsBackend(),
+                ),
+              ),
             ),
             ChangeNotifierProvider<EnvironmentProvider>.value(
               value: harness.env,
@@ -650,14 +687,10 @@ void main() {
     final sh = File(p.join(rootfs.path, 'bin', 'sh'));
     await sh.create(recursive: true);
     await sh.writeAsBytes(List<int>.filled(100, 1));
-    final orphan = File(
-      p.join(envDir.path, 'staging', 'rootfs', 'orphan.bin'),
-    );
+    final orphan = File(p.join(envDir.path, 'staging', 'rootfs', 'orphan.bin'));
     await orphan.create(recursive: true);
     await orphan.writeAsBytes(List<int>.filled(200, 2));
-    final part = File(
-      p.join(envDir.path, 'downloads', 'ubuntu.tar.gz.part'),
-    );
+    final part = File(p.join(envDir.path, 'downloads', 'ubuntu.tar.gz.part'));
     await part.create(recursive: true);
     await part.writeAsBytes(List<int>.filled(300, 3));
 

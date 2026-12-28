@@ -10735,6 +10735,21 @@ class AppLocalizationsAr extends AppLocalizations {
       'تلف ملف التنزيل. حاول مرة أخرى.';
 
   @override
+  String get workspaceEnvErrorChecksumRefreshAvailable =>
+      'نشر المنبع حزمة Arch أحدث وبصمتها مختلفة. راجع التفاصيل ثم أكّد قبول البصمة الجديدة.';
+
+  @override
+  String get workspaceEnvAcceptChecksum =>
+      'قبول البصمة الجديدة ومتابعة التثبيت';
+
+  @override
+  String get workspaceEnvAcceptChecksumTitle => 'قبول بصمة الحزمة الجديدة؟';
+
+  @override
+  String get workspaceEnvAcceptChecksumHint =>
+      'أكّدت مرايا HTTPS مستقلة بصمة MD5 للأرشيف المنزّل، لكن قبوله قرارك: سيُثبَّت النظام من هذا الأرشيف وستصبح بصمته SHA-256 هي المرجع للتحقق لاحقًا. إن لم تتوقع تحديثًا من المنبع، ألغِ ولا تقبل.';
+
+  @override
   String get workspaceEnvErrorExtractFailed =>
       'تعذّر استخراج صورة الصندوق الرملي.';
 

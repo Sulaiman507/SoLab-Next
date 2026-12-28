@@ -6,10 +6,12 @@ abstract final class EnvironmentPaneKeys {
   static const install = ValueKey<String>('workspace-env-install');
   static const cancel = ValueKey<String>('workspace-env-cancel');
   static const retry = ValueKey<String>('workspace-env-retry');
+  static const acceptChecksum = ValueKey<String>(
+    'workspace-env-accept-checksum',
+  );
   static const repair = ValueKey<String>('workspace-env-repair');
   static const reset = ValueKey<String>('workspace-env-reset');
-  static const systemUpdate =
-      ValueKey<String>('workspace-env-system-update');
+  static const systemUpdate = ValueKey<String>('workspace-env-system-update');
   static const checkUpdate = ValueKey<String>('workspace-env-check-update');
   static const update = ValueKey<String>('workspace-env-update');
   static const downloadProgress = ValueKey<String>(

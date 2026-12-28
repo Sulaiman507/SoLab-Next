@@ -10296,6 +10296,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workspaceEnvErrorChecksumMismatch => '下载文件已损坏，请重试。';
 
   @override
+  String get workspaceEnvErrorChecksumRefreshAvailable =>
+      '上游发布了校验和不同的新 Arch 软件包。请查看详情后确认接受新校验和。';
+
+  @override
+  String get workspaceEnvAcceptChecksum => '接受新校验和并继续安装';
+
+  @override
+  String get workspaceEnvAcceptChecksumTitle => '接受新的软件包校验和？';
+
+  @override
+  String get workspaceEnvAcceptChecksumHint =>
+      '独立的 HTTPS 镜像已确认所下载归档的 MD5，但是否接受由你决定：系统将从此归档安装，其 SHA-256 将成为今后的校验基准。如果你并未预料到上游更新，请取消且不要接受。';
+
+  @override
   String get workspaceEnvErrorExtractFailed => '无法解压沙箱镜像。';
 
   @override
@@ -25990,6 +26004,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvErrorChecksumMismatch => '下载文件已损坏，请重试。';
+
+  @override
+  String get workspaceEnvErrorChecksumRefreshAvailable =>
+      '上游发布了校验和不同的新 Arch 软件包。请查看详情后确认接受新校验和。';
+
+  @override
+  String get workspaceEnvAcceptChecksum => '接受新校验和并继续安装';
+
+  @override
+  String get workspaceEnvAcceptChecksumTitle => '接受新的软件包校验和？';
+
+  @override
+  String get workspaceEnvAcceptChecksumHint =>
+      '独立的 HTTPS 镜像已确认所下载归档的 MD5，但是否接受由你决定：系统将从此归档安装，其 SHA-256 将成为今后的校验基准。如果你并未预料到上游更新，请取消且不要接受。';
 
   @override
   String get workspaceEnvErrorExtractFailed => '无法解压沙箱镜像。';
@@ -41760,6 +41788,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvErrorChecksumMismatch => '下載檔案已損毀，請重試。';
+
+  @override
+  String get workspaceEnvErrorChecksumRefreshAvailable =>
+      '上游發布了校驗和不同的新 Arch 軟體包。請查看詳情後確認接受新校驗和。';
+
+  @override
+  String get workspaceEnvAcceptChecksum => '接受新校驗和並繼續安裝';
+
+  @override
+  String get workspaceEnvAcceptChecksumTitle => '接受新的軟體包校驗和？';
+
+  @override
+  String get workspaceEnvAcceptChecksumHint =>
+      '獨立的 HTTPS 鏡像已確認所下載封存檔的 MD5，但是否接受由你決定：系統將從此封存檔安裝，其 SHA-256 將成為今後的校驗基準。如果你並未預料到上游更新，請取消且不要接受。';
 
   @override
   String get workspaceEnvErrorExtractFailed => '無法解壓沙箱映像。';

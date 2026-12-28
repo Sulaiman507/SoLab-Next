@@ -58,15 +58,52 @@ class RootfsSource {
     '${releaseBase.replaceFirst(RegExp(r'/+$'), '')}/${image.fileName(arch)}',
   );
 
-  List<Uri> tarballCandidates(String arch) => cdimageReleaseBases != null
-      ? [for (final base in cdimageReleaseBases!) tarballUri(base, arch)]
-      : [
-          for (final source in availableSources)
-            if (source == RootfsDownloadSource.official ||
-                source == RootfsDownloadSource.tuna ||
-                source == RootfsDownloadSource.huawei)
-              selectedUri(source, '', arch)!,
-        ];
+  /// E-M10: HTTPS mirrors of the Arch Linux ARM `os/` directory (same
+  /// mirrors as the pacman mirror list). The official Arch Linux ARM
+  /// hosts are HTTP-only and redirect to a regional mirror, so the
+  /// automatic source used to have exactly one unauthenticated URI for
+  /// Arch: any failure there — or a stale pinned checksum after an
+  /// upstream roll — was a dead-end. Verified live 2026-12-28: all
+  /// three serve `archlinuxarm/os/<tarball>` and its `.md5` sidecar
+  /// over HTTPS and agree on the current MD5.
+  static const List<String> archMirrorBases = [
+    'https://mirrors.tuna.tsinghua.edu.cn/archlinuxarm/os',
+    'https://mirrors.ustc.edu.cn/archlinuxarm/os',
+    'https://mirrors.aliyun.com/archlinuxarm/os',
+  ];
+
+  bool get _isArch => image.distro == 'arch';
+
+  /// Arch tarball URIs on the HTTPS mirrors, fastest-probe order is
+  /// applied by the installer; the official HTTP URI stays as the last
+  /// fallback in [tarballCandidates].
+  List<Uri> archMirrorUris(String arch) => [
+    for (final base in archMirrorBases) tarballUri(base, arch),
+  ];
+
+  /// `.md5` sidecars for the Arch tarball on the HTTPS mirrors, used
+  /// only to corroborate a rolling-checksum refresh (see
+  /// rootfs_checksum_refresh.dart). Never fetched from the HTTP
+  /// official host: that channel cannot authenticate anything.
+  List<Uri> archMd5SidecarUris(String arch) => [
+    for (final uri in archMirrorUris(arch)) Uri.parse('$uri.md5'),
+  ];
+
+  List<Uri> tarballCandidates(String arch) {
+    if (cdimageReleaseBases != null) {
+      return [for (final base in cdimageReleaseBases!) tarballUri(base, arch)];
+    }
+    if (_isArch) {
+      return [...archMirrorUris(arch), officialTarballUri(arch)];
+    }
+    return [
+      for (final source in availableSources)
+        if (source == RootfsDownloadSource.official ||
+            source == RootfsDownloadSource.tuna ||
+            source == RootfsDownloadSource.huawei)
+          selectedUri(source, '', arch)!,
+    ];
+  }
 
   Uri? selectedUri(RootfsDownloadSource source, String customUrl, String arch) {
     if (!availableSources.contains(source)) {

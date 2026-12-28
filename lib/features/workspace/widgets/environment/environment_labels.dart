@@ -175,6 +175,8 @@ String workspaceEnvErrorMessage(AppLocalizations l10n, String? code) {
       return l10n.workspaceEnvErrorNetwork;
     case 'checksum_mismatch':
       return l10n.workspaceEnvErrorChecksumMismatch;
+    case 'checksum_refresh_available':
+      return l10n.workspaceEnvErrorChecksumRefreshAvailable;
     case 'extract_failed':
       return l10n.workspaceEnvErrorExtractFailed;
     case 'patch_failed':

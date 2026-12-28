@@ -10746,6 +10746,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'The download was corrupted. Try again.';
 
   @override
+  String get workspaceEnvErrorChecksumRefreshAvailable =>
+      'Upstream published a newer Arch package with a different checksum. Review the details, then confirm accepting the new checksum.';
+
+  @override
+  String get workspaceEnvAcceptChecksum =>
+      'Accept new checksum and continue install';
+
+  @override
+  String get workspaceEnvAcceptChecksumTitle =>
+      'Accept the new package checksum?';
+
+  @override
+  String get workspaceEnvAcceptChecksumHint =>
+      'Independent HTTPS mirrors corroborated the downloaded archive MD5, but accepting it is your decision: the system will be installed from this archive and its SHA-256 becomes the verification reference from now on. If you did not expect an upstream update, cancel and do not accept.';
+
+  @override
   String get workspaceEnvErrorExtractFailed =>
       'Could not extract the sandbox image.';
 

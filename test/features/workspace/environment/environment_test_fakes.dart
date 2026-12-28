@@ -76,6 +76,15 @@ class FakeEnvironmentManager implements EnvironmentManager {
     if (env.state.phase == EnvironmentPhase.ready) return;
     await install();
   }
+
+  int acceptChecksumRefreshCalls = 0;
+  bool acceptChecksumRefreshResult = false;
+
+  @override
+  Future<bool> acceptChecksumRefresh() async {
+    acceptChecksumRefreshCalls += 1;
+    return acceptChecksumRefreshResult;
+  }
 }
 
 class FakeMirrorService extends MirrorService {

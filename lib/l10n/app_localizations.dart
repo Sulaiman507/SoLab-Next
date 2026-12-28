@@ -19239,6 +19239,30 @@ abstract class AppLocalizations {
   /// **'The download was corrupted. Try again.'**
   String get workspaceEnvErrorChecksumMismatch;
 
+  /// No description provided for @workspaceEnvErrorChecksumRefreshAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream published a newer Arch package with a different checksum. Review the details, then confirm accepting the new checksum.'**
+  String get workspaceEnvErrorChecksumRefreshAvailable;
+
+  /// No description provided for @workspaceEnvAcceptChecksum.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept new checksum and continue install'**
+  String get workspaceEnvAcceptChecksum;
+
+  /// No description provided for @workspaceEnvAcceptChecksumTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the new package checksum?'**
+  String get workspaceEnvAcceptChecksumTitle;
+
+  /// No description provided for @workspaceEnvAcceptChecksumHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent HTTPS mirrors corroborated the downloaded archive MD5, but accepting it is your decision: the system will be installed from this archive and its SHA-256 becomes the verification reference from now on. If you did not expect an upstream update, cancel and do not accept.'**
+  String get workspaceEnvAcceptChecksumHint;
+
   /// No description provided for @workspaceEnvErrorExtractFailed.
   ///
   /// In en, this message translates to:

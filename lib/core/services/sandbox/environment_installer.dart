@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
@@ -9,6 +10,7 @@ import 'package:solab/core/models/environment_state.dart';
 import 'package:solab/core/providers/environment_provider.dart';
 import 'package:solab/core/services/sandbox/environment_manager.dart';
 import 'package:solab/core/services/sandbox/mirror_speed_test.dart';
+import 'package:solab/core/services/sandbox/rootfs_checksum_refresh.dart';
 import 'package:solab/core/services/sandbox/rootfs_disk_usage.dart';
 import 'package:solab/core/services/sandbox/rootfs_source.dart';
 import 'package:solab/core/services/sandbox/workspace_channel.dart';
@@ -22,6 +24,13 @@ abstract final class EnvironmentError {
   static const insufficientDisk = 'insufficient_disk';
   static const network = 'network';
   static const checksumMismatch = 'checksum_mismatch';
+
+  /// E-M10: the rolling Arch tarball no longer matches the pinned
+  /// SHA-256, but its MD5 is corroborated by at least two independent
+  /// HTTPS mirrors — upstream almost certainly rolled. The install
+  /// still fails; only explicit user confirmation of the new checksum
+  /// (acceptChecksumRefresh) lets a retry proceed. Never auto-accepted.
+  static const checksumRefreshAvailable = 'checksum_refresh_available';
   static const extractFailed = 'extract_failed';
   static const patchFailed = 'patch_failed';
   static const cancelled = 'cancelled';
@@ -248,10 +257,7 @@ class EnvironmentInstaller implements EnvironmentManager {
           details: 'الخطأ: ${_channelMessage(e)}',
         );
       } catch (e) {
-        await _fail(
-          EnvironmentError.patchFailed,
-          details: 'الخطأ: $e',
-        );
+        await _fail(EnvironmentError.patchFailed, details: 'الخطأ: $e');
       }
     } finally {
       try {
@@ -293,6 +299,78 @@ class EnvironmentInstaller implements EnvironmentManager {
     } finally {
       _installing = false;
     }
+  }
+
+  RootfsChecksumStore get _checksumStore => RootfsChecksumStore(
+    File(p.join(_requireEnvDir().path, 'rootfs-checksum-refresh.json')),
+  );
+
+  /// E-M10: promotes a corroborated pending checksum refresh to the
+  /// accepted pin. This is the ONLY path that ever changes which
+  /// SHA-256 an install verifies against, and it requires both the
+  /// earlier mirror corroboration (recorded as pending) and this
+  /// explicit call from a user confirmation. Returns false when there
+  /// is no well-formed pending record or an install is running.
+  @override
+  Future<bool> acceptChecksumRefresh() async {
+    if (_installing) return false;
+    await _resolveEnvDir();
+    final accepted = await _checksumStore.acceptPending();
+    return accepted != null;
+  }
+
+  /// The SHA-256 this install must match: a previously user-accepted
+  /// refresh pin wins over the catalog pin; verification itself is
+  /// never skipped.
+  Future<String> _expectedChecksum(RootfsSource source, String arch) async {
+    if (source.image.distro == 'arch') {
+      final accepted = await _checksumStore.acceptedSha256(
+        source.image.id,
+        arch,
+      );
+      if (accepted != null) return accepted;
+    }
+    return source.checksums[arch]!.toLowerCase();
+  }
+
+  /// E-M10 corroboration for a rolling-Arch checksum mismatch: MD5 of
+  /// the downloaded archive against the `.md5` sidecars on independent
+  /// HTTPS mirrors. Returns the pending refresh record when at least
+  /// two mirrors agree with the archive, else null (corruption or
+  /// tampering — no override is offered).
+  Future<RootfsChecksumRefresh?> _corroborateArchRefresh({
+    required RootfsSource source,
+    required String arch,
+    required File archive,
+    required String expectedSha256,
+    required String actualSha256,
+  }) async {
+    final archiveMd5 = (await crypto.md5.bind(archive.openRead()).first)
+        .toString();
+    final result = await corroborateArchiveMd5(
+      sidecarUris: source.archMd5SidecarUris(arch),
+      fileName: source.image.fileName(arch),
+      archiveMd5: archiveMd5,
+      fetch: (uri) async {
+        final response = await _client
+            .get(uri)
+            .timeout(const Duration(seconds: 20));
+        if (response.statusCode != 200 || response.body.length > 4096) {
+          return null;
+        }
+        return response.body;
+      },
+    );
+    if (!result.corroborated) return null;
+    return RootfsChecksumRefresh(
+      imageId: source.image.id,
+      arch: arch,
+      expectedSha256: expectedSha256,
+      actualSha256: actualSha256,
+      md5: archiveMd5,
+      mirrors: result.agreeingHosts,
+      recordedAt: DateTime.now().toUtc(),
+    );
   }
 
   @override
@@ -441,7 +519,7 @@ class EnvironmentInstaller implements EnvironmentManager {
     } else {
       format = image.format;
       // m1: الكتالوج لم يعد يعرض Arch على amd64 (حزمة .tar.zst بلا
-      // دعم فك ضغط) — ارفض قبل أي تنزيل بدل تنزيل 540 م.ب ثم الفشل
+      // دعم فك ضغط) — ارفض قبل أي تنزيل بدل تنزيل 800 م.ب ثم الفشل
       // عند الاستخراج؛ urls[arch] اللاحقة تفترض وجود المدخل.
       if (!image.urls.containsKey(arch)) {
         await _fail(
@@ -474,8 +552,12 @@ class EnvironmentInstaller implements EnvironmentManager {
       }
       // 逐个尝试候选源：校验失败时保留已下载的归档并换下一个源，
       // 全部耗尽才报错；下载失败同样换源重试。
+      // E-M10: the expected SHA-256 is the catalog pin or a previously
+      // user-accepted refresh pin; verification is mandatory either way.
+      final expectedChecksum = await _expectedChecksum(source, arch);
       var verified = false;
       var sawMismatch = false;
+      RootfsChecksumRefresh? pendingRefresh;
       final retainedArchives = <String>[];
       var attempts = 0;
       Object? lastDownloadError;
@@ -530,7 +612,7 @@ class EnvironmentInstaller implements EnvironmentManager {
           env.state.copyWith(phase: EnvironmentPhase.verifying, progress: 1),
         );
         final digest = (await channel.sha256File(archive.path)).toLowerCase();
-        if (digest == source.checksums[arch]!.toLowerCase()) {
+        if (digest == expectedChecksum) {
           verified = true;
           break;
         }
@@ -538,8 +620,40 @@ class EnvironmentInstaller implements EnvironmentManager {
         // 也供排查；再换下一个源继续尝试。
         sawMismatch = true;
         retainedArchives.add(archive.path);
+        if (image.distro == 'arch') {
+          // E-M10: a rolling tarball that two independent HTTPS
+          // mirrors corroborate by MD5 has almost certainly rolled
+          // upstream. Stop here — every other mirror serves the same
+          // bytes, so downloading ~800MB again proves nothing — record
+          // the pending refresh, and fail for explicit user
+          // confirmation. Uncorroborated bytes get no such path: fall
+          // through to the next mirror, which may serve intact bytes
+          // matching the pin.
+          pendingRefresh = await _corroborateArchRefresh(
+            source: source,
+            arch: arch,
+            archive: archive,
+            expectedSha256: expectedChecksum,
+            actualSha256: digest,
+          );
+          if (pendingRefresh != null) break;
+        }
       }
       if (!verified) {
+        if (pendingRefresh != null) {
+          await _checksumStore.writePending(pendingRefresh);
+          final details =
+              'تغيّرت حزمة Arch Linux ARM في المنبع: بصمة SHA-256 للأرشيف المنزّل لا تطابق البصمة المثبّتة، لكن بصمة MD5 الخاصة به أكّدتها مرايا HTTPS مستقلة (${pendingRefresh.mirrors.join('، ')})، فالأرجح أن المنبع نشر حزمة أحدث.'
+              '\nالبصمة المثبّتة: ${pendingRefresh.expectedSha256}'
+              '\nبصمة الأرشيف المنزّل: ${pendingRefresh.actualSha256}'
+              '\nMD5 المؤكدة من المرايا: ${pendingRefresh.md5}'
+              '\nلم يُقبل شيء تلقائيًا. راجع البصمات ثم أكّد قبول البصمة الجديدة لمتابعة التثبيت من الأرشيف المحتفَظ به دون إعادة تنزيله.';
+          await _fail(
+            EnvironmentError.checksumRefreshAvailable,
+            details: details,
+          );
+          return;
+        }
         if (!sawMismatch) {
           await _fail(
             EnvironmentError.network,
@@ -549,12 +663,19 @@ class EnvironmentInstaller implements EnvironmentManager {
           );
           return;
         }
-        final details =
-            'البصمة المثبّتة قد تكون قديمة: حزم Arch Linux ARM الأحدث تُستبدل دون رفع إصدار، فبصمة SHA-256 المثبّتة في الكتالوج قد لا تطابق الأرشيف الحالي — تحتاج البصمات إلى تحديث.'
-            '\nالأرشيف المحتفَظ به (لم يُحذف): ${retainedArchives.join('، ')}'
-            '\nأُعيدت المحاولة على $attempts ${attempts == 1 ? 'مصدر' : 'مصادر'} ولم يتطابق أي منها؛ إعادة المحاولة لاحقًا ستعيد التحقق من الأرشيف المحتفَظ به دون إعادة تنزيله كاملًا.';
+        final details = image.distro == 'arch'
+            ? 'بصمة SHA-256 للأرشيف المنزّل لا تطابق البصمة المثبّتة، ولم تؤكّد مرايا HTTPS بصمة MD5 الخاصة به — قد يكون الأرشيف تالفًا أو معدّلًا، فلم يُعرض أي تجاوز للتحقق.'
+                  '\nالأرشيف المحتفَظ به (لم يُحذف): ${retainedArchives.join('، ')}'
+                  '\nأُعيدت المحاولة على $attempts ${attempts == 1 ? 'مصدر' : 'مصادر'} ولم يتطابق أي منها.'
+            : 'بصمة SHA-256 للأرشيف المنزّل لا تطابق البصمة المثبّتة في الكتالوج — قد يكون التنزيل تالفًا.'
+                  '\nالأرشيف المحتفَظ به (لم يُحذف): ${retainedArchives.join('، ')}'
+                  '\nأُعيدت المحاولة على $attempts ${attempts == 1 ? 'مصدر' : 'مصادر'} ولم يتطابق أي منها؛ إعادة المحاولة لاحقًا ستعيد التحقق من الأرشيف المحتفَظ به دون إعادة تنزيله كاملًا.';
         await _fail(EnvironmentError.checksumMismatch, details: details);
         return;
+      }
+      // Verified against the pin: any older pending refresh is moot.
+      if (image.distro == 'arch') {
+        await _checksumStore.clearPending();
       }
     }
 
@@ -733,11 +854,25 @@ class EnvironmentInstaller implements EnvironmentManager {
     if (explicit != null) return [explicit];
     final candidates = source.tarballCandidates(arch);
     final official = source.officialTarballUri(arch);
+    // E-M10: for Arch the official URI is plain HTTP, so the ordering
+    // preference anchor is the first HTTPS mirror instead; the HTTP
+    // official URI remains in the list as the last fallback.
+    final preferred = source.image.distro == 'arch' && candidates.isNotEmpty
+        ? candidates.first
+        : official;
     try {
       final probes = await speedTest.probe(candidates);
-      return orderMirrorCandidates(probes, official: official);
+      final ordered = orderMirrorCandidates(probes, official: preferred);
+      if (source.image.distro == 'arch' && ordered.length > 1) {
+        // The HTTP official URI is a fallback only, never the first
+        // choice while an HTTPS mirror is reachable.
+        ordered
+          ..remove(official)
+          ..add(official);
+      }
+      return ordered;
     } catch (_) {
-      return [official];
+      return candidates.isEmpty ? [official] : candidates;
     }
   }
 
@@ -888,8 +1023,7 @@ class EnvironmentInstaller implements EnvironmentManager {
           lastDownloaded = downloaded;
           lastProgressAt = now;
         }
-        final stalled =
-            now.difference(lastProgressAt) > kDownloadStallTimeout;
+        final stalled = now.difference(lastProgressAt) > kDownloadStallTimeout;
         final expired =
             now.difference(downloadStartedAt) > kDownloadOverallDeadline;
         if (!stalled && !expired) return;
@@ -1127,8 +1261,7 @@ class EnvironmentInstaller implements EnvironmentManager {
         await for (final entity in downloads.list()) {
           if (entity is! File) continue;
           final name = p.basename(entity.path);
-          if (!name.contains('.part') ||
-              name.contains('.checksum-mismatch')) {
+          if (!name.contains('.part') || name.contains('.checksum-mismatch')) {
             continue;
           }
           try {

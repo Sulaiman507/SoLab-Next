@@ -3,8 +3,9 @@
 /// Alpine: https://dl-cdn.alpinelinux.org/alpine/
 /// Debian: https://github.com/debuerreotype/docker-debian-artifacts
 /// Arch: https://archlinuxarm.org (rolling "latest" tarball; the pinned
-/// checksum is a snapshot and must be refreshed when the upstream tarball
-/// is replaced, otherwise installs fail with checksum_mismatch).
+/// checksum is a snapshot. When upstream replaces the tarball, installs
+/// go through the corroborated, user-confirmed refresh in
+/// rootfs_checksum_refresh.dart instead of failing forever).
 class RootfsImage {
   const RootfsImage({
     required this.id,
@@ -24,17 +25,17 @@ class RootfsImage {
   final Map<String, String> checksums;
 
   /// Approximate archive size in bytes, when it is known from the
-  /// publisher (Arch Linux ARM: ~540 MiB). Used to derive the install-time
+  /// publisher (Arch Linux ARM: ~800 MiB). Used to derive the install-time
   /// peak disk requirement before the download starts; null means the
   /// archive size is unknown and [minFreeBytes] is used instead.
   final int? estimatedArchiveBytes;
   String get label => '${distroName(distro)} $version';
   String get format => distro == 'debian' ? 'tar.xz' : 'tar.gz';
-  // Arch Linux ARM is a full system (~540MB download, ~3.8GB extracted),
+  // Arch Linux ARM is a full system (~800MB download, ~3.8GB extracted),
   // so it needs far more free space than the minimal Ubuntu/Alpine images.
   //
   // 升级峰值 = 归档 + 解压后 + 被替换的旧根目录
-  // (约 0.54GB + 3.8GB + 3.8GB ≈ 8.1GB)，故以 8.5GB 为下限；
+  // (约 0.8GB + 3.8GB + 3.8GB ≈ 8.4GB)，故以 8.5GB 为下限；
   // 实际安装前再按归档大小与已安装根目录精算（见 peakFreeBytesRequired）。
   int get minFreeBytes => switch (distro) {
     'alpine' => 64 * 1024 * 1024,
@@ -42,9 +43,11 @@ class RootfsImage {
     _ => 600 * 1024 * 1024,
   };
 
-  /// Archive-to-extracted expansion factor. Arch expands ~7x
-  /// (540MB -> ~3.8GB); the other images stay near the old 4x estimate.
-  int get expansionFactor => distro == 'arch' ? 7 : 4;
+  /// Archive-to-extracted expansion factor. Arch expands ~5x
+  /// (800MB -> ~3.8GB; the tarball grew from ~540MB while the extracted
+  /// system stayed near 3.8GB, verified against mirror sizes
+  /// 2026-12-28); the other images stay near the old 4x estimate.
+  int get expansionFactor => distro == 'arch' ? 5 : 4;
 
   /// Peak free space an install needs at its worst moment: the archive
   /// itself, plus the fully extracted staging rootfs, plus the old rootfs
@@ -54,10 +57,7 @@ class RootfsImage {
   int peakFreeBytesRequired({
     required int archiveBytes,
     int existingRootfsBytes = 0,
-  }) =>
-      archiveBytes +
-      archiveBytes * expansionFactor +
-      existingRootfsBytes;
+  }) => archiveBytes + archiveBytes * expansionFactor + existingRootfsBytes;
 
   /// Pre-download peak estimate: uses [estimatedArchiveBytes] when known,
   /// otherwise falls back to the flat [minFreeBytes] floor.
@@ -69,6 +69,7 @@ class RootfsImage {
       existingRootfsBytes: existingRootfsBytes,
     );
   }
+
   String fileName(String arch) => Uri.parse(urls[arch]!).pathSegments.last;
   // Debian publishes the same archive filename for every release.
   String cacheName(String arch) => '$id-$arch.$format';
@@ -100,9 +101,8 @@ abstract final class RootfsCatalog {
 
   static RootfsImage byId(String id) =>
       images.firstWhere((image) => image.id == id);
-  static List<RootfsImage> forDistro(String distro) => images
-      .where((image) => image.distro == normalizeDistro(distro))
-      .toList();
+  static List<RootfsImage> forDistro(String distro) =>
+      images.where((image) => image.distro == normalizeDistro(distro)).toList();
 
   /// Canonical distro id. Arch Linux ARM reports `archarm` as its
   /// os-release ID while the catalog entry uses `arch`; normalize at the
@@ -305,19 +305,20 @@ abstract final class RootfsCatalog {
   // fail at extraction (m1). The ARM checksums were computed from the
   // tarballs downloaded 2026-11-22.
   // NOTE: the "latest" ARM tarballs are replaced upstream without a
-  // version bump, so these pinned checksums will go stale when Arch
-  // Linux ARM publishes a new rootfs — installs will then fail with
-  // checksum_mismatch until the pins are refreshed. There is no
-  // published upstream checksum manifest for the ARM "latest" tarballs
-  // to fetch live, so on mismatch the installer keeps the downloaded
-  // archive and tries the next mirror/URI instead of deleting it and
-  // forcing a full re-download on every retry.
+  // version bump, so these pinned checksums go stale when Arch Linux
+  // ARM publishes a new rootfs. Upstream publishes `.md5` and `.sig`
+  // sidecars beside each tarball, but the official hosts are HTTP-only;
+  // the installer therefore corroborates the archive MD5 against the
+  // sidecars on independent HTTPS mirrors and asks the user to confirm
+  // the new SHA-256 before accepting it (E-M10, see
+  // rootfs_checksum_refresh.dart). SHA-256 verification against the
+  // pin — catalog or user-accepted — stays mandatory either way.
   static const archlinux = RootfsImage(
     id: 'archlinux',
     distro: 'arch',
     version: 'rolling',
     codename: 'rolling',
-    estimatedArchiveBytes: 540 * 1024 * 1024,
+    estimatedArchiveBytes: 800 * 1024 * 1024,
     urls: {
       'armhf': 'http://os.archlinuxarm.org/os/ArchLinuxARM-armv7-latest.tar.gz',
       'arm64':

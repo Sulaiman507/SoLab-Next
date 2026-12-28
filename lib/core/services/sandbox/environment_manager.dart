@@ -24,6 +24,11 @@ abstract class EnvironmentManager {
   Future<void> reset();
   Future<bool> checkForUpdate();
   Future<void> ensureInstalled();
+
+  /// E-M10: accept a corroborated rolling-rootfs checksum refresh
+  /// after explicit user confirmation. Only the Android installer has
+  /// a refresh flow; other managers have nothing to accept.
+  Future<bool> acceptChecksumRefresh() async => false;
 }
 
 /// iOS Alpine rootfs installer over [WorkspaceChannel].
@@ -104,6 +109,10 @@ class IosRootfsManager implements EnvironmentManager {
     if (env.state.phase == EnvironmentPhase.ready) return;
     await install();
   }
+
+  /// Bundled Alpine rootfs: no rolling checksum, nothing to accept.
+  @override
+  Future<bool> acceptChecksumRefresh() async => false;
 
   Future<void> _install({
     void Function(EnvironmentState)? onProgress,

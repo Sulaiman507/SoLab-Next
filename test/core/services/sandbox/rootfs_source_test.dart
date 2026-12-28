@@ -27,14 +27,12 @@ void main() {
           expect(image.checksums[arch], matches(RegExp(r'^[a-f0-9]{64}$')));
           // Arch Linux ARM serves its rootfs over plain HTTP upstream
           // (os.archlinuxarm.org has no HTTPS); every other image is HTTPS.
-          final expectedScheme =
-              image.distro == 'arch' && arch != 'amd64' ? 'http' : 'https';
+          final expectedScheme = image.distro == 'arch' && arch != 'amd64'
+              ? 'http'
+              : 'https';
           expect(source.officialTarballUri(arch).scheme, expectedScheme);
           expect(image.cacheName(arch), contains(image.id));
-          expect(
-            source.officialTarballUri(arch).path,
-            endsWith(image.format),
-          );
+          expect(source.officialTarballUri(arch).path, endsWith(image.format));
         }
         if (image.distro == 'debian') {
           expect(
@@ -75,10 +73,9 @@ void main() {
   test('archarm normalizes to arch for catalog lookups', () {
     expect(RootfsCatalog.normalizeDistro('archarm'), 'arch');
     expect(RootfsCatalog.normalizeDistro('ubuntu'), 'ubuntu');
-    expect(
-      RootfsCatalog.forDistro('archarm').map((image) => image.id),
-      ['archlinux'],
-    );
+    expect(RootfsCatalog.forDistro('archarm').map((image) => image.id), [
+      'archlinux',
+    ]);
     expect(RootfsCatalog.forDistro('arch').map((image) => image.id), [
       'archlinux',
     ]);
@@ -87,25 +84,25 @@ void main() {
   test('Arch peak covers archive + extracted + replaced root', () {
     const mib = 1024 * 1024;
     final arch = RootfsCatalog.archlinux;
-    expect(arch.expansionFactor, 7);
-    // Fresh install: 540 MiB archive + ~3.8 GiB extracted.
-    expect(
-      arch.peakFreeBytesRequired(archiveBytes: 540 * mib),
-      540 * mib * 8,
-    );
+    // E-M10: the rolling tarball is ~800 MiB now (mirror sizes verified
+    // 2026-12-28), expanding ~5x to the ~3.8 GiB extracted system.
+    expect(arch.expansionFactor, 5);
+    expect(arch.estimatedArchiveBytes, 800 * mib);
+    // Fresh install: 800 MiB archive + ~3.9 GiB extracted.
+    expect(arch.peakFreeBytesRequired(archiveBytes: 800 * mib), 800 * mib * 6);
     // Upgrade: the old ~3.8 GiB root is kept until the new one is ready.
     expect(
       arch.peakFreeBytesRequired(
-        archiveBytes: 540 * mib,
+        archiveBytes: 800 * mib,
         existingRootfsBytes: 3800 * mib,
       ),
-      8120 * mib,
+      8600 * mib,
     );
-    expect(arch.minFreeBytes, greaterThanOrEqualTo(8120 * mib));
-    expect(arch.peakFreeBytesForInstall(), 540 * mib * 8);
+    expect(arch.minFreeBytes, greaterThanOrEqualTo(8600 * mib));
+    expect(arch.peakFreeBytesForInstall(), 800 * mib * 6);
     expect(
       arch.peakFreeBytesForInstall(existingRootfsBytes: 3800 * mib),
-      8120 * mib,
+      8600 * mib,
     );
     final ubuntu = RootfsCatalog.defaultImage;
     expect(ubuntu.expansionFactor, 4);
@@ -159,6 +156,33 @@ void main() {
     expect(
       alpine.selectedUri(RootfsDownloadSource.tuna, '', 'armhf').toString(),
       'https://mirrors.tuna.tsinghua.edu.cn/alpine/v3.24/releases/armv7/alpine-minirootfs-3.24.1-armv7.tar.gz',
+    );
+  });
+  test('E-M10: Arch automatic candidates are HTTPS mirrors, HTTP last', () {
+    const arch = RootfsSource(image: RootfsCatalog.archlinux);
+    final candidates = arch.tarballCandidates('arm64');
+    // No longer a single URI: three independent HTTPS mirrors first,
+    // the HTTP-only official host only as the final fallback.
+    expect(candidates, hasLength(4));
+    expect(candidates.take(3).map((uri) => uri.scheme), everyElement('https'));
+    expect(candidates.take(3).map((uri) => uri.host).toSet(), hasLength(3));
+    for (final uri in candidates.take(3)) {
+      expect(uri.path, '/archlinuxarm/os/ArchLinuxARM-aarch64-latest.tar.gz');
+    }
+    expect(candidates.last, arch.officialTarballUri('arm64'));
+    expect(candidates.last.scheme, 'http');
+    // MD5 sidecars live beside the tarball on the HTTPS mirrors only.
+    final sidecars = arch.archMd5SidecarUris('arm64');
+    expect(sidecars, hasLength(3));
+    expect(sidecars.map((uri) => uri.scheme), everyElement('https'));
+    expect(
+      sidecars.first.path,
+      '/archlinuxarm/os/ArchLinuxARM-aarch64-latest.tar.gz.md5',
+    );
+    // Explicit official stays the single official URI (user's choice).
+    expect(
+      arch.selectedUri(RootfsDownloadSource.official, '', 'arm64'),
+      arch.officialTarballUri('arm64'),
     );
   });
   test('reject malformed, credential-bearing and non-HTTP custom sources', () {

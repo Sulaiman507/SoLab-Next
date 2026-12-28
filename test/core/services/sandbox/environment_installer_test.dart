@@ -48,9 +48,14 @@ void main() {
   EnvironmentInstaller buildInstaller(
     http.Client client, {
     List<String> bases = const [_officialBase],
+    String? pin,
   }) {
     final source = RootfsSource(
-      checksumOverrides: {'armhf': digest, 'arm64': digest, 'amd64': digest},
+      checksumOverrides: {
+        'armhf': pin ?? digest,
+        'arm64': pin ?? digest,
+        'amd64': pin ?? digest,
+      },
       officialReleaseBase: _officialBase,
       cdimageReleaseBases: bases,
     );
@@ -231,14 +236,14 @@ void main() {
     expect(workspace.patchArgs!.containsKey('aptMirrorBaseUrl'), isFalse);
   });
 
-  test('checksum mismatch retains the part and names the stale pin', () async {
+  test('checksum mismatch retains the part and names the pin', () async {
     workspace.freeBytes = 8 * 1024 * 1024 * 1024;
     workspace.sha256Override = (_) => '0' * 64;
     final installer = buildInstaller(servingTarball());
     await installer.install();
     expect(env.state.phase, EnvironmentPhase.error);
     expect(env.state.errorMessage, EnvironmentError.checksumMismatch);
-    expect(env.state.errorDetails, contains('قديمة'));
+    expect(env.state.errorDetails, contains('لا تطابق البصمة المثبّتة'));
     final part = File(
       p.join(envDir.path, 'downloads', 'ubuntu-24.04.3-arm64.tar.gz.part'),
     );
@@ -265,15 +270,14 @@ void main() {
       final downloads = requests
           .where(
             (request) =>
-                (request.headers['range'] ?? request.headers['Range']) ==
-                null,
+                (request.headers['range'] ?? request.headers['Range']) == null,
           )
           .toList();
       expect(downloads, hasLength(2));
-      expect(
-        downloads.map((request) => request.url.host).toSet(),
-        {'cdimage.ubuntu.com', 'mirror2.test'},
-      );
+      expect(downloads.map((request) => request.url.host).toSet(), {
+        'cdimage.ubuntu.com',
+        'mirror2.test',
+      });
     },
   );
 
@@ -289,7 +293,7 @@ void main() {
       await installer.install();
       expect(env.state.phase, EnvironmentPhase.error);
       expect(env.state.errorMessage, EnvironmentError.checksumMismatch);
-      expect(env.state.errorDetails, contains('قديمة'));
+      expect(env.state.errorDetails, contains('لا تطابق البصمة المثبّتة'));
       final part = File(
         p.join(envDir.path, 'downloads', 'ubuntu-24.04.3-arm64.tar.gz.part'),
       );
@@ -374,7 +378,7 @@ void main() {
   );
 
   test(
-    'local Arch import fails before extracting when the 7x peak exceeds free space',
+    'local Arch import fails before extracting when the 5x peak exceeds free space',
     () async {
       const mib = 1024 * 1024;
       final archive = await File(
@@ -392,7 +396,7 @@ void main() {
         localArchivePath: archive.path,
       );
       // 500 MiB passes the old 4x check (400 MiB) but not the real
-      // 7x peak (800 MiB).
+      // 5x peak (600 MiB).
       workspace.freeBytes = 500 * mib;
       final installer = buildInstaller(
         MockClient((_) => throw StateError('No HTTP expected')),
@@ -405,7 +409,7 @@ void main() {
   );
 
   test(
-    'local Arch import proceeds when free space covers the 7x peak',
+    'local Arch import proceeds when free space covers the 5x peak',
     () async {
       const mib = 1024 * 1024;
       final archive = await File(
@@ -465,7 +469,7 @@ void main() {
         await retry.install();
         if (freeGiB == 6) {
           // 6 GiB passes the old 5.12 GiB check but not the real
-          // ~8.1 GiB upgrade peak: fail before any download.
+          // ~8.4 GiB upgrade peak: fail before any download.
           expect(env.state.phase, EnvironmentPhase.error);
           expect(env.state.errorMessage, EnvironmentError.insufficientDisk);
           expect(requests, isEmpty);
@@ -476,6 +480,161 @@ void main() {
       },
     );
   }
+
+  // E-M10: rolling Arch checksum refresh. The pin is the digest of an
+  // older tarball; the served bytes are the "rolled" upstream tarball.
+  group('E-M10 Arch checksum refresh', () {
+    final stalePin = sha256.convert(utf8.encode('old-arch-tarball')).toString();
+    String archiveMd5() => md5.convert(tarball).toString();
+
+    http.Client archClient({
+      required Set<String> agreeingHosts,
+      List<http.BaseRequest>? requests,
+    }) {
+      return MockClient((request) async {
+        requests?.add(request);
+        final url = request.url;
+        if (url.path.endsWith('.md5')) {
+          final hash = agreeingHosts.contains(url.host)
+              ? archiveMd5()
+              : '0' * 32;
+          return http.Response(
+            '$hash  ArchLinuxARM-aarch64-latest.tar.gz\n',
+            200,
+          );
+        }
+        final range = request.headers['range'] ?? request.headers['Range'];
+        if (range == 'bytes=${tarball.length}-') {
+          return http.Response(
+            '',
+            416,
+            headers: {'content-range': 'bytes */${tarball.length}'},
+          );
+        }
+        if (range == 'bytes=0-1023') {
+          return http.Response.bytes(tarball.take(16).toList(), 206);
+        }
+        return http.Response.bytes(
+          tarball,
+          200,
+          headers: {'content-length': '${tarball.length}'},
+        );
+      });
+    }
+
+    Future<void> selectArch(RootfsDownloadSource source) async {
+      workspace.rootfsInfo = {
+        'distro': 'archarm',
+        'version': 'rolling',
+        'codename': 'rolling',
+        'arch': 'arm64',
+      };
+      await env.setRootfsSelection(imageId: 'archlinux', source: source);
+    }
+
+    test(
+      'corroborated roll fails for confirmation, accept installs retained archive',
+      () async {
+        await selectArch(RootfsDownloadSource.official);
+        final requests = <http.BaseRequest>[];
+        final installer = buildInstaller(
+          archClient(
+            agreeingHosts: {
+              'mirrors.tuna.tsinghua.edu.cn',
+              'mirrors.ustc.edu.cn',
+            },
+            requests: requests,
+          ),
+          pin: stalePin,
+        );
+        await installer.install();
+        // Nothing is accepted silently: install failed, awaiting the
+        // explicit user confirmation, with both hashes shown.
+        expect(env.state.phase, EnvironmentPhase.error);
+        expect(
+          env.state.errorMessage,
+          EnvironmentError.checksumRefreshAvailable,
+        );
+        expect(env.state.errorDetails, contains(stalePin));
+        expect(env.state.errorDetails, contains(digest));
+        expect(
+          env.state.errorDetails,
+          contains('mirrors.tuna.tsinghua.edu.cn'),
+        );
+
+        expect(await installer.acceptChecksumRefresh(), isTrue);
+        requests.clear();
+        await installer.install();
+        expect(env.state.phase, EnvironmentPhase.ready);
+        expect(env.state.distro, 'arch');
+        // The retained archive was re-verified, not re-downloaded:
+        // the only tarball request is the resume probe.
+        final tarballRequests = requests
+            .where((r) => !r.url.path.endsWith('.md5'))
+            .toList();
+        expect(tarballRequests, hasLength(1));
+        expect(
+          tarballRequests.single.headers['range'] ??
+              tarballRequests.single.headers['Range'],
+          'bytes=${tarball.length}-',
+        );
+        // The accepted pin persists for later installs; nothing is
+        // left pending to accept again.
+        expect(await installer.acceptChecksumRefresh(), isFalse);
+      },
+    );
+
+    test('uncorroborated mismatch stays a hard failure, no override', () async {
+      await selectArch(RootfsDownloadSource.official);
+      final installer = buildInstaller(
+        archClient(agreeingHosts: const {}),
+        pin: stalePin,
+      );
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.checksumMismatch);
+      expect(await installer.acceptChecksumRefresh(), isFalse);
+      // Retrying does not silently accept the same bytes.
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.checksumMismatch);
+    });
+
+    test('a single agreeing mirror does not corroborate', () async {
+      await selectArch(RootfsDownloadSource.official);
+      final installer = buildInstaller(
+        archClient(agreeingHosts: {'mirrors.tuna.tsinghua.edu.cn'}),
+        pin: stalePin,
+      );
+      await installer.install();
+      expect(env.state.phase, EnvironmentPhase.error);
+      expect(env.state.errorMessage, EnvironmentError.checksumMismatch);
+      expect(await installer.acceptChecksumRefresh(), isFalse);
+    });
+
+    test(
+      'automatic Arch download uses an HTTPS mirror, not HTTP official',
+      () async {
+        await selectArch(RootfsDownloadSource.automatic);
+        final requests = <http.BaseRequest>[];
+        final installer = buildInstaller(
+          archClient(agreeingHosts: const {}, requests: requests),
+        );
+        await installer.install();
+        expect(env.state.phase, EnvironmentPhase.ready);
+        final downloads = requests
+            .where(
+              (r) =>
+                  !r.url.path.endsWith('.md5') &&
+                  (r.headers['range'] ?? r.headers['Range']) == null,
+            )
+            .toList();
+        expect(downloads, isNotEmpty);
+        expect(downloads.first.url.scheme, 'https');
+        expect(downloads.first.url.host, isNot('os.archlinuxarm.org'));
+      },
+    );
+  });
 
   test(
     'ARMv7 installation downloads and persists an armhf environment',
@@ -917,9 +1076,9 @@ void main() {
         p.join(installer.downloadsDir.path, 'ubuntu-24.04.3-arm64.tar.gz.part'),
       ).create(recursive: true);
       final mirrorPart = await File('${part.path}.mirror1').create();
-      final partUrl = await File('${part.path}.url').writeAsString(
-        'https://old.test/image.tar.gz',
-      );
+      final partUrl = await File(
+        '${part.path}.url',
+      ).writeAsString('https://old.test/image.tar.gz');
       // M7 retained archive and unrelated files must survive recovery.
       final retained = await File(
         '${part.path}.checksum-mismatch',
@@ -948,30 +1107,27 @@ void main() {
     },
   );
 
-  test(
-    'recovery keeps a resumable .part after a clean cancel',
-    () async {
-      final installer = buildInstaller(servingTarball());
-      final part = await File(
-        p.join(installer.downloadsDir.path, 'ubuntu-24.04.3-arm64.tar.gz.part'),
-      ).create(recursive: true);
-      await part.writeAsBytes(tarball.sublist(0, 4));
-      final stagingJunk = await File(
-        p.join(installer.stagingRootfsDir.path, 'junk.bin'),
-      ).create(recursive: true);
-      await env.setState(
-        const EnvironmentState(
-          phase: EnvironmentPhase.error,
-          errorMessage: EnvironmentError.cancelled,
-        ),
-      );
-      await installer.recoverInterruptedInstall();
-      // A clean cancel deliberately keeps the partial download for resume;
-      // only a killed mid-install phase counts as stale.
-      expect(await part.exists(), isTrue);
-      expect(await stagingJunk.exists(), isTrue);
-    },
-  );
+  test('recovery keeps a resumable .part after a clean cancel', () async {
+    final installer = buildInstaller(servingTarball());
+    final part = await File(
+      p.join(installer.downloadsDir.path, 'ubuntu-24.04.3-arm64.tar.gz.part'),
+    ).create(recursive: true);
+    await part.writeAsBytes(tarball.sublist(0, 4));
+    final stagingJunk = await File(
+      p.join(installer.stagingRootfsDir.path, 'junk.bin'),
+    ).create(recursive: true);
+    await env.setState(
+      const EnvironmentState(
+        phase: EnvironmentPhase.error,
+        errorMessage: EnvironmentError.cancelled,
+      ),
+    );
+    await installer.recoverInterruptedInstall();
+    // A clean cancel deliberately keeps the partial download for resume;
+    // only a killed mid-install phase counts as stale.
+    expect(await part.exists(), isTrue);
+    expect(await stagingJunk.exists(), isTrue);
+  });
 
   // M8: installer failures carry the underlying cause in errorDetails.
   test(
@@ -1037,21 +1193,18 @@ void main() {
     },
   );
 
-  test(
-    'repair failure keeps its exception in errorDetails',
-    () async {
-      final installer = buildInstaller(servingTarball());
-      await installer.rootfsDir.create();
-      await File(
-        p.join(installer.rootfsDir.path, kKelivoVersionFile),
-      ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
-      workspace.rejectPatch = true;
-      await installer.repair();
-      expect(env.state.phase, EnvironmentPhase.error);
-      expect(env.state.errorMessage, EnvironmentError.patchFailed);
-      expect(env.state.errorDetails, contains('patch boom'));
-    },
-  );
+  test('repair failure keeps its exception in errorDetails', () async {
+    final installer = buildInstaller(servingTarball());
+    await installer.rootfsDir.create();
+    await File(
+      p.join(installer.rootfsDir.path, kKelivoVersionFile),
+    ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
+    workspace.rejectPatch = true;
+    await installer.repair();
+    expect(env.state.phase, EnvironmentPhase.error);
+    expect(env.state.errorMessage, EnvironmentError.patchFailed);
+    expect(env.state.errorDetails, contains('patch boom'));
+  });
 
   // E-M11: install/repair/reset share one busy guard.
   test(
@@ -1143,25 +1296,22 @@ void main() {
   });
 
   // E-M13: startup recovery never throws.
-  test(
-    'recovery with a throwing probe and corrupt version file records '
-    'an error instead of throwing',
-    () async {
-      final installer = buildInstaller(servingTarball());
-      await installer.rootfsDir.create();
-      await File(
-        p.join(installer.rootfsDir.path, kKelivoVersionFile),
-      ).writeAsBytes(const [0xff, 0xfe, 0x00, 0x9c, 0x80]);
-      await env.setState(
-        const EnvironmentState(phase: EnvironmentPhase.patching),
-      );
-      workspace.rejectProbe = true;
-      await installer.recoverInterruptedInstall();
-      expect(env.state.phase, EnvironmentPhase.error);
-      expect(env.state.errorMessage, EnvironmentError.recoveryFailed);
-      expect(env.state.errorDetails, contains('probe boom'));
-    },
-  );
+  test('recovery with a throwing probe and corrupt version file records '
+      'an error instead of throwing', () async {
+    final installer = buildInstaller(servingTarball());
+    await installer.rootfsDir.create();
+    await File(
+      p.join(installer.rootfsDir.path, kKelivoVersionFile),
+    ).writeAsBytes(const [0xff, 0xfe, 0x00, 0x9c, 0x80]);
+    await env.setState(
+      const EnvironmentState(phase: EnvironmentPhase.patching),
+    );
+    workspace.rejectProbe = true;
+    await installer.recoverInterruptedInstall();
+    expect(env.state.phase, EnvironmentPhase.error);
+    expect(env.state.errorMessage, EnvironmentError.recoveryFailed);
+    expect(env.state.errorDetails, contains('probe boom'));
+  });
 
   test('recovery with only a corrupt version file does not throw', () async {
     final installer = buildInstaller(servingTarball());
@@ -1177,31 +1327,28 @@ void main() {
     expect(await installer.checkForUpdate(), isFalse);
   });
 
-  test(
-    'recovery keeps recorded identity when the probe throws on a '
-    'ready install',
-    () async {
-      final installer = buildInstaller(servingTarball());
-      await installer.rootfsDir.create();
-      await File(
-        p.join(installer.rootfsDir.path, kKelivoVersionFile),
-      ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
-      await env.setState(
-        const EnvironmentState(
-          phase: EnvironmentPhase.ready,
-          distro: 'ubuntu',
-          version: '24.04.3',
-          arch: 'arm64',
-        ),
-      );
-      workspace.rejectProbe = true;
-      await installer.recoverInterruptedInstall();
-      expect(env.state.phase, EnvironmentPhase.error);
-      expect(env.state.errorMessage, EnvironmentError.recoveryFailed);
-      expect(env.state.distro, 'ubuntu');
-      expect(env.state.arch, 'arm64');
-    },
-  );
+  test('recovery keeps recorded identity when the probe throws on a '
+      'ready install', () async {
+    final installer = buildInstaller(servingTarball());
+    await installer.rootfsDir.create();
+    await File(
+      p.join(installer.rootfsDir.path, kKelivoVersionFile),
+    ).writeAsString('ubuntu 24.04.3 arm64 noble\n');
+    await env.setState(
+      const EnvironmentState(
+        phase: EnvironmentPhase.ready,
+        distro: 'ubuntu',
+        version: '24.04.3',
+        arch: 'arm64',
+      ),
+    );
+    workspace.rejectProbe = true;
+    await installer.recoverInterruptedInstall();
+    expect(env.state.phase, EnvironmentPhase.error);
+    expect(env.state.errorMessage, EnvironmentError.recoveryFailed);
+    expect(env.state.distro, 'ubuntu');
+    expect(env.state.arch, 'arm64');
+  });
 }
 
 class _WorkspaceHarness {

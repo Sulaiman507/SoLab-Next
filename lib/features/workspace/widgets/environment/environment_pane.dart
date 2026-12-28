@@ -46,6 +46,7 @@ class EnvironmentPane extends StatefulWidget {
   static const installKey = EnvironmentPaneKeys.install;
   static const cancelKey = EnvironmentPaneKeys.cancel;
   static const retryKey = EnvironmentPaneKeys.retry;
+  static const acceptChecksumKey = EnvironmentPaneKeys.acceptChecksum;
   static const repairKey = EnvironmentPaneKeys.repair;
   static const resetKey = EnvironmentPaneKeys.reset;
   static const systemUpdateKey = EnvironmentPaneKeys.systemUpdate;
@@ -299,6 +300,31 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
     }
   }
 
+  /// E-M10: explicit user confirmation is the only way a corroborated
+  /// rolling-checksum refresh is accepted; then install retries from
+  /// the retained archive against the newly accepted pin.
+  Future<void> _acceptChecksum() async {
+    final manager = context.read<EnvironmentManager?>();
+    if (manager == null || _busy || _dependenciesBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showWorkspaceConfirm(
+      context: context,
+      title: l10n.workspaceEnvAcceptChecksumTitle,
+      message: l10n.workspaceEnvAcceptChecksumHint,
+      confirmLabel: l10n.workspaceEnvAcceptChecksum,
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      if (!await manager.acceptChecksumRefresh()) return;
+      await manager.install();
+      await _refreshRuntime();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _cancel() async {
     final manager = context.read<EnvironmentManager?>();
     if (manager == null) return;
@@ -485,6 +511,7 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
         onInstall: () => unawaited(_install()),
         onCancel: () => unawaited(_cancel()),
         onRetry: () => unawaited(_install()),
+        onAcceptChecksum: () => unawaited(_acceptChecksum()),
         onCopyPath: _rootfsPath == null
             ? null
             : () => unawaited(_copyPath(_rootfsPath!)),
@@ -666,6 +693,7 @@ class _StatusCard extends StatelessWidget {
     this.onInstall,
     this.onCancel,
     this.onRetry,
+    this.onAcceptChecksum,
     this.onCopyPath,
   });
 
@@ -677,6 +705,7 @@ class _StatusCard extends StatelessWidget {
   final VoidCallback? onInstall;
   final VoidCallback? onCancel;
   final VoidCallback? onRetry;
+  final VoidCallback? onAcceptChecksum;
   final VoidCallback? onCopyPath;
 
   @override
@@ -741,7 +770,12 @@ class _StatusCard extends StatelessWidget {
             else if (installing)
               _InstallingBody(state: state, onCancel: onCancel)
             else if (state.phase == EnvironmentPhase.error)
-              _ErrorBody(state: state, busy: busy, onRetry: onRetry)
+              _ErrorBody(
+                state: state,
+                busy: busy,
+                onRetry: onRetry,
+                onAcceptChecksum: onAcceptChecksum,
+              )
             else if (state.phase == EnvironmentPhase.needsRestart)
               const _RestartBanner()
             else ...[
@@ -973,11 +1007,13 @@ class _ErrorBody extends StatelessWidget {
     required this.state,
     required this.busy,
     required this.onRetry,
+    this.onAcceptChecksum,
   });
 
   final EnvironmentState state;
   final bool busy;
   final VoidCallback? onRetry;
+  final VoidCallback? onAcceptChecksum;
 
   @override
   Widget build(BuildContext context) {
@@ -992,8 +1028,7 @@ class _ErrorBody extends StatelessWidget {
             workspaceEnvErrorMessage(l10n, state.errorMessage),
             style: TextStyle(fontSize: 14, height: 1.35, color: cs.error),
           ),
-          if (state.errorDetails != null &&
-              state.errorDetails!.isNotEmpty) ...[
+          if (state.errorDetails != null && state.errorDetails!.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               l10n.workspaceEnvErrorDetailsLabel,
@@ -1029,6 +1064,20 @@ class _ErrorBody extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 color: cs.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+          if (state.errorMessage ==
+              EnvironmentError.checksumRefreshAvailable) ...[
+            const SizedBox(height: 12),
+            KeyedSubtree(
+              key: EnvironmentPane.acceptChecksumKey,
+              child: IosTileButton(
+                icon: Lucide.ShieldCheck,
+                label: l10n.workspaceEnvAcceptChecksum,
+                backgroundColor: cs.error,
+                enabled: !busy && onAcceptChecksum != null,
+                onTap: onAcceptChecksum ?? () {},
               ),
             ),
           ],
