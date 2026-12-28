@@ -16,6 +16,8 @@ class DependencyTestRuntime extends WorkspaceRuntime {
   /// M6 fake guest state for the pacman database lock.
   bool pacmanLockExists = false;
   bool pacmanAlive = false;
+  // E-m10: guest without pgrep.
+  bool pgrepMissing = false;
 
   /// A concurrent pacman run grabs the lock while an install/update is
   /// running (M6 lock-failure note test).
@@ -47,7 +49,11 @@ class DependencyTestRuntime extends WorkspaceRuntime {
         Uint8List.fromList(
           utf8.encode(
             '__kelivo_pacman_lock=${pacmanLockExists ? 1 : 0}\n'
-            '__kelivo_pacman_alive=${pacmanAlive ? 1 : 0}\n',
+            '__kelivo_pacman_alive=${pgrepMissing
+                ? 'unknown'
+                : pacmanAlive
+                ? 1
+                : 0}\n',
           ),
         ),
       );

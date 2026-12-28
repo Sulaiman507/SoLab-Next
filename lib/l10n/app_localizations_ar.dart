@@ -10669,6 +10669,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get workspaceEnvUpToDate => 'أنت محدّث';
+  String get workspaceEnvBusyAlready => 'هناك عملية بيئة جارية بالفعل — انتظر انتهاءها';
+  String get workspaceEnvRollingUnknown => 'إصدار متدحرج (rolling): لا يمكن معرفة وجود تحديث من رقم الإصدار؛ حدّث النظام من الداخل أو أعد التثبيت عند الحاجة';
 
   @override
   String get workspaceEnvRestartBanner => 'أعد تشغيل SoLab للإكمال';
@@ -12199,7 +12201,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get workspaceEnvLocalImageHint =>
-      'استورد أرشيف نظام ملفات الجذر (.tar.gz أو .tar.xz أو .tar)، وليس ملف ISO أو صورة قرص. يجب أن يطابق معمارية وحدة المعالجة المركزية في هذا الجهاز وأن يحتوي على /bin/sh. يُكتشف النظام والإصدار بعد الاستخراج.';
+      'استورد أرشيف نظام ملفات الجذر (.tar.gz أو .tar.xz أو .tar؛ .tar.zst غير مدعوم)، وليس ملف ISO أو صورة قرص. يجب أن يطابق معمارية وحدة المعالجة المركزية في هذا الجهاز وأن يحتوي على /bin/sh. يُكتشف النظام والإصدار بعد الاستخراج.';
 
   @override
   String get workspaceEnvImportImage => 'استيراد الصورة';

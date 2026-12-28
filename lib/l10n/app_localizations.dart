@@ -19137,6 +19137,10 @@ abstract class AppLocalizations {
   /// **'You\'re up to date'**
   String get workspaceEnvUpToDate;
 
+  String get workspaceEnvBusyAlready;
+
+  String get workspaceEnvRollingUnknown;
+
   /// No description provided for @workspaceEnvRestartBanner.
   ///
   /// In en, this message translates to:

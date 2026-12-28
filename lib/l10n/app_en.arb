@@ -4903,6 +4903,8 @@
     }
   },
   "workspaceEnvUpToDate": "You're up to date",
+  "workspaceEnvBusyAlready": "An environment operation is already running — wait for it to finish",
+  "workspaceEnvRollingUnknown": "Rolling release: an update cannot be detected from the version; update inside the system or reinstall when needed",
   "workspaceEnvRestartBanner": "Restart SoLab to finish",
   "workspaceEnvDetectingMirrors": "Detecting fastest mirrors…",
   "workspaceEnvApplyingMirror": "Applying {category} mirror…",
@@ -5668,7 +5670,7 @@
   "workspaceEnvSystemVersion": "Version",
   "workspaceEnvLocalImage": "Local image",
   "workspaceEnvChooseImage": "Choose rootfs archive",
-  "workspaceEnvLocalImageHint": "Import a root filesystem archive (.tar.gz, .tar.xz, or .tar), not an ISO or a disk image. It must match this device’s CPU architecture and contain /bin/sh. The system and version are detected after extraction.",
+  "workspaceEnvLocalImageHint": "Import a root filesystem archive (.tar.gz, .tar.xz, or .tar; .tar.zst is not supported), not an ISO or a disk image. It must match this device’s CPU architecture and contain /bin/sh. The system and version are detected after extraction.",
   "workspaceEnvImportImage": "Import image",
   "workspaceEnvInvalidImage": "Select a valid rootfs archive for this device. It must contain an executable /bin/sh with the matching CPU architecture.",
   "workspaceEnvReplaceSystem": "Replace system",

@@ -111,7 +111,10 @@ class EnvironmentProvider extends ChangeNotifier {
   String _localArchivePath = '';
   String _prootShell = '';
   List<String> _prootArguments = [];
-  RootfsImage get rootfsImage => RootfsCatalog.byId(_rootfsImageId);
+  // E-m08: a stale stored id (catalog entry removed/renamed) falls
+  // back to the default instead of throwing StateError on every access.
+  RootfsImage get rootfsImage =>
+      RootfsCatalog.byIdOrNull(_rootfsImageId) ?? RootfsCatalog.defaultImage;
   String get localArchivePath => _localArchivePath;
   String get prootShell => _prootShell;
   List<String> get prootArguments => List.unmodifiable(_prootArguments);
@@ -238,6 +241,9 @@ class EnvironmentProvider extends ChangeNotifier {
       try {
         final data = jsonDecode(rootfs) as Map<String, dynamic>;
         _rootfsImageId = data['image'] as String;
+        if (RootfsCatalog.byIdOrNull(_rootfsImageId) == null) {
+          _rootfsImageId = RootfsCatalog.defaultImage.id;
+        }
         _downloadSource = RootfsDownloadSource.values.byName(
           data['source'] as String,
         );

@@ -30,6 +30,7 @@ class WorkspaceToolContext {
     this.skillsOnly = false,
     this.callerSurface = ToolCallerSurface.inApp,
     this.allowOutsideZoneRead = false,
+    this.failedMounts = const {},
   });
 
   /// Sandboxed `read_file` over `/skills` when no workspace is bound.
@@ -83,6 +84,11 @@ class WorkspaceToolContext {
   /// workspace, whose outside denial stands regardless.
   final bool allowOutsideZoneRead;
 
+  /// E-m18: guest path -> error for external mounts that failed to
+  /// activate, so tool errors under them can name the mount failure
+  /// instead of a generic invalid_cwd/outside-zone message.
+  final Map<String, String> failedMounts;
+
   /// True when read tools must refuse `zone == outside` for this caller
   /// even though the workspace itself is not sandboxed.
   bool get outsideZoneReadDenied =>
@@ -104,6 +110,7 @@ class WorkspaceToolContext {
       skillsOnly: skillsOnly,
       callerSurface: callerSurface ?? this.callerSurface,
       allowOutsideZoneRead: allowOutsideZoneRead ?? this.allowOutsideZoneRead,
+      failedMounts: failedMounts,
     );
   }
 

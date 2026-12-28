@@ -259,6 +259,8 @@ class EnvironmentInstaller implements EnvironmentManager {
             installedAt: DateTime.now().toUtc(),
             rootfsDir: rootfsDir.path,
             clearErrorMessage: true,
+            clearLastFailureCode: true,
+            clearErrorDetails: true,
             clearProgress: true,
           ),
         );
@@ -291,6 +293,8 @@ class EnvironmentInstaller implements EnvironmentManager {
     try {
       await _resolveEnvDir();
       await channel.setEnvironmentBusy(true);
+      // E-m07: failures below are recorded as error state, not thrown
+      // into the pane's catch-less handler.
       try {
         // Remove recovery data first so a later startup cannot resurrect it
         // after the current rootfs has been deleted.
@@ -308,6 +312,14 @@ class EnvironmentInstaller implements EnvironmentManager {
           await channel.setEnvironmentBusy(false);
         } catch (_) {}
       }
+    } catch (e) {
+      // E-m07: record, never throw into the pane.
+      try {
+        await _fail(
+          EnvironmentError.recoveryFailed,
+          details: 'الخطأ: ${_channelMessage(e)}',
+        );
+      } catch (_) {}
     } finally {
       _installing = false;
     }
@@ -387,6 +399,15 @@ class EnvironmentInstaller implements EnvironmentManager {
 
   @override
   Future<bool> checkForUpdate() async {
+    // E-m07: never throw into unawaited UI callers.
+    try {
+      return await _checkForUpdate();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _checkForUpdate() async {
     await _resolveEnvDir();
     final installed = await _readVersionFile();
     if (installed == null) return false;
@@ -396,6 +417,21 @@ class EnvironmentInstaller implements EnvironmentManager {
     final versions = RootfsCatalog.forDistro(installed.distro);
     if (versions.isEmpty) return false;
     final latest = versions.first;
+    // E-m04: rolling releases (Arch) have no comparable version; the
+    // only update signal is a corroborated pending checksum refresh.
+    // Without one the answer is "unknown", never a false "up to date"
+    // (the pane keys its message off the rolling version).
+    if (latest.version == 'rolling' || installed.version == 'rolling') {
+      final pending = await _checksumStore.pending();
+      if (pending != null && pending.imageId == latest.id) {
+        await _setPhase(env.state.copyWith(availableVersion: latest.version));
+        return true;
+      }
+      if (env.state.availableVersion != null) {
+        await _setPhase(env.state.copyWith(clearAvailableVersion: true));
+      }
+      return false;
+    }
     if (!_newerVersion(latest.version, installed.version)) {
       if (env.state.availableVersion != null) {
         await _setPhase(env.state.copyWith(clearAvailableVersion: true));
@@ -493,7 +529,14 @@ class EnvironmentInstaller implements EnvironmentManager {
     final space = await _safeFreeSpace(_requireEnvDir().path);
     // 替换安装会保留旧根目录直到新根目录完全就绪，故峰值 =
     // 归档 + 解压后 + 已安装根目录；安装前就要按峰值拦截，不足则直接失败。
-    final existingRootfsBytes = await _existingRootfsBytes();
+    final measuredExisting = await _existingRootfsBytes();
+    if (measuredExisting == null) {
+      // E-m05: a failed size walk must not read as 0 existing bytes;
+      // that underestimates peak space and re-opens ENOSPC mid-extract.
+      await _fail(EnvironmentError.insufficientDisk);
+      return;
+    }
+    final existingRootfsBytes = measuredExisting;
     _minFreeBytes = local
         ? 64 * 1024 * 1024
         : image.peakFreeBytesForInstall(
@@ -509,6 +552,16 @@ class EnvironmentInstaller implements EnvironmentManager {
     if (local) {
       archive = File(localPath);
       final detected = RootfsSource.archiveFormat(localPath);
+      if (detected == null && localPath.toLowerCase().endsWith('.zst')) {
+        // E-m03: say so explicitly instead of a generic invalid_rootfs.
+        await _fail(
+          EnvironmentError.invalidRootfs,
+          details:
+              'أرشيف .tar.zst غير مدعوم بعد — حوّله إلى .tar.gz أو '
+              '.tar.xz ثم أعد الاستيراد.',
+        );
+        return;
+      }
       if (detected == null ||
           !await archive.exists() ||
           await archive.length() == 0) {
@@ -947,11 +1000,14 @@ class EnvironmentInstaller implements EnvironmentManager {
     }
   }
 
-  Future<int> _existingRootfsBytes() async {
+  /// Null when the walk failed (E-m05: fail closed, never 0). A
+  /// missing rootfs directory measures a true 0.
+  Future<int?> _existingRootfsBytes() async {
     try {
+      if (!await rootfsDir.exists()) return 0;
       return await measureDirectorySize(rootfsDir);
     } catch (_) {
-      return 0;
+      return null;
     }
   }
 
@@ -1126,12 +1182,17 @@ class EnvironmentInstaller implements EnvironmentManager {
   }
 
   Future<void> _fail(String code, {String? details}) async {
+    final keptReady = _previousState?.phase == EnvironmentPhase.ready;
     await _setPhase(
       (_previousState ?? env.state).copyWith(
-        phase: _previousState?.phase == EnvironmentPhase.ready
-            ? EnvironmentPhase.ready
-            : EnvironmentPhase.error,
-        errorMessage: code,
+        phase: keptReady ? EnvironmentPhase.ready : EnvironmentPhase.error,
+        // E-m01: a kept-ready environment records the failed attempt in
+        // lastFailureCode (the pane surfaces it once, and the checksum
+        // accept flow keys off it); errorMessage stays reserved for
+        // the error phase.
+        errorMessage: keptReady ? null : code,
+        clearErrorMessage: keptReady,
+        lastFailureCode: code,
         errorDetails: details,
         clearErrorDetails: details == null,
         clearProgress: true,
@@ -1235,6 +1296,18 @@ class EnvironmentInstaller implements EnvironmentManager {
         // 删掉它留下的 staging 和过期 .part；其他阶段的 .part 是特意
         // 保留下来供断点续传/复用的（见 M7），不动。
         await _deleteInterruptedInstallLeftovers();
+      }
+      // E-m06: killed after ready was persisted but before the
+      // previous-rootfs cleanup: reclaim the orphan (only when the
+      // current rootfs is present; _resolveEnvDir already restored
+      // previous as rootfs when rootfs was missing).
+      if (env.state.phase == EnvironmentPhase.ready &&
+          await rootfsDir.exists()) {
+        try {
+          await _deleteIfExists(
+            Directory(p.join(_requireEnvDir().path, 'previous-rootfs')),
+          );
+        } catch (_) {}
       }
       await _validateInstalledArchitecture();
     } catch (e) {

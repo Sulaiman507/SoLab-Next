@@ -886,8 +886,10 @@ void main() {
         workspace.rejectImage = !extractFailure;
         await installer.install();
         expect(env.state.phase, EnvironmentPhase.ready);
+        // E-m01: kept-ready failure lives in lastFailureCode.
+        expect(env.state.errorMessage, isNull);
         expect(
-          env.state.errorMessage,
+          env.state.lastFailureCode,
           extractFailure
               ? EnvironmentError.extractFailed
               : EnvironmentError.invalidRootfs,

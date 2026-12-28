@@ -101,6 +101,14 @@ abstract final class RootfsCatalog {
 
   static RootfsImage byId(String id) =>
       images.firstWhere((image) => image.id == id);
+
+  /// E-m08: null for unknown ids so persisted selections can fall back.
+  static RootfsImage? byIdOrNull(String id) {
+    for (final image in images) {
+      if (image.id == id) return image;
+    }
+    return null;
+  }
   static List<RootfsImage> forDistro(String distro) =>
       images.where((image) => image.distro == normalizeDistro(distro)).toList();
 

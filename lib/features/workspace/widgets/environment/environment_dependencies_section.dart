@@ -148,8 +148,18 @@ class _EnvironmentDependenciesSectionState
           }
         }
         if (!mounted) return;
-        await service.install(dependency);
+        final started = await service.install(dependency);
         if (!mounted) return;
+        // E-m09: false = another operation running; stop the batch
+        // instead of silently skipping every dependency.
+        if (!started) {
+          showAppSnackBar(
+            context,
+            message: AppLocalizations.of(context)!.workspaceEnvBusyAlready,
+            type: NotificationType.warning,
+          );
+          break;
+        }
         if (service.failure != null) break;
       }
     } finally {
@@ -423,7 +433,18 @@ class _EnvironmentDependencyPageState extends State<EnvironmentDependencyPage> {
                       : l10n.workspaceEnvInstall,
                   enabled: enabled,
                   backgroundColor: cs.primary,
-                  onTap: () => unawaited(service.install(dependency)),
+                  onTap: () async {
+                    // E-m09
+                    if (!await service.install(dependency) && context.mounted) {
+                      showAppSnackBar(
+                        context,
+                        message: AppLocalizations.of(
+                          context,
+                        )!.workspaceEnvBusyAlready,
+                        type: NotificationType.warning,
+                      );
+                    }
+                  },
                 ),
               if (service.log.isNotEmpty &&
                   service.lastAttempt == dependency) ...[

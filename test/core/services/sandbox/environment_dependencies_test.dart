@@ -254,7 +254,10 @@ void main() {
       await service.install(EnvironmentDependency.git);
       expect(service.failure, isNull);
       expect(service.failureDetails, isNull);
-      expect(service.status(EnvironmentDependency.git), DependencyStatus.installed);
+      expect(
+        service.status(EnvironmentDependency.git),
+        DependencyStatus.installed,
+      );
       expect(service.lastInstalled, EnvironmentDependency.git);
       // Probe first (pgrep, not ps), then the removal, then pacman.
       expect(runtime.requests.first.command, contains('__kelivo_pacman_lock'));
@@ -265,33 +268,36 @@ void main() {
       );
       expect(
         runtime.requests.map((r) => r.command),
-        contains(contains('pacman -Sy --noconfirm')),
+        contains(contains('pacman -Syu --noconfirm')),
       );
       expect(service.log, contains('Removed stale pacman database lock'));
       expect(runtime.pacmanLockExists, isFalse);
     });
 
-    test('Arch: قفل حي (عملية pacman تعمل) يوقف التثبيت ولا يحذف القفل', () async {
-      await setup(arch: true);
-      runtime.pacmanLockExists = true;
-      runtime.pacmanAlive = true;
-      await service.install(EnvironmentDependency.git);
-      expect(service.failure, DependencyFailure.install);
-      expect(service.failureDetails, contains('/var/lib/pacman/db.lck'));
-      expect(service.failureDetails, contains('still running'));
-      expect(service.lastInstalled, isNull);
-      // No removal ran and pacman itself never started.
-      expect(
-        runtime.requests.map((r) => r.command),
-        isNot(contains(contains('rm -f /var/lib/pacman/db.lck'))),
-      );
-      expect(
-        runtime.requests.map((r) => r.command),
-        isNot(contains(contains('pacman -Sy --noconfirm'))),
-      );
-      expect(runtime.pacmanLockExists, isTrue);
-      expect(service.log, contains('Failure:'));
-    });
+    test(
+      'Arch: قفل حي (عملية pacman تعمل) يوقف التثبيت ولا يحذف القفل',
+      () async {
+        await setup(arch: true);
+        runtime.pacmanLockExists = true;
+        runtime.pacmanAlive = true;
+        await service.install(EnvironmentDependency.git);
+        expect(service.failure, DependencyFailure.install);
+        expect(service.failureDetails, contains('/var/lib/pacman/db.lck'));
+        expect(service.failureDetails, contains('still running'));
+        expect(service.lastInstalled, isNull);
+        // No removal ran and pacman itself never started.
+        expect(
+          runtime.requests.map((r) => r.command),
+          isNot(contains(contains('rm -f /var/lib/pacman/db.lck'))),
+        );
+        expect(
+          runtime.requests.map((r) => r.command),
+          isNot(contains(contains('pacman -Sy --noconfirm'))),
+        );
+        expect(runtime.pacmanLockExists, isTrue);
+        expect(service.log, contains('Failure:'));
+      },
+    );
 
     test('Arch: تحديث النظام يزيل القفل القديم ثم يحدّث', () async {
       await setup(arch: true);
@@ -344,19 +350,22 @@ void main() {
       expect(service.log, contains('pacman lock state:'));
     });
 
-    test('Arch: فشل pacman والقفل بيد عملية حية يذكر ذلك في التفاصيل', () async {
-      await setup(arch: true);
-      runtime.failInstall = true;
-      runtime.installErrorOutput =
-          'error: failed to lock database: unable to lock database\n';
-      runtime.pacmanLockDuringInstall = true;
-      runtime.pacmanAliveDuringInstall = true;
-      await service.install(EnvironmentDependency.git);
-      expect(service.failure, DependencyFailure.install);
-      expect(service.failureDetails, contains('unable to lock database'));
-      expect(service.failureDetails, contains('held by a running pacman'));
-      expect(service.log, contains('pacman lock state:'));
-    });
+    test(
+      'Arch: فشل pacman والقفل بيد عملية حية يذكر ذلك في التفاصيل',
+      () async {
+        await setup(arch: true);
+        runtime.failInstall = true;
+        runtime.installErrorOutput =
+            'error: failed to lock database: unable to lock database\n';
+        runtime.pacmanLockDuringInstall = true;
+        runtime.pacmanAliveDuringInstall = true;
+        await service.install(EnvironmentDependency.git);
+        expect(service.failure, DependencyFailure.install);
+        expect(service.failureDetails, contains('unable to lock database'));
+        expect(service.failureDetails, contains('held by a running pacman'));
+        expect(service.log, contains('pacman lock state:'));
+      },
+    );
 
     test('فشل التثبيت يحمل رمز الخروج وذيل المخرجات في التفاصيل', () async {
       await setup();
@@ -390,5 +399,29 @@ void main() {
       expect(service.failure, isNull);
       expect(service.failureDetails, isNull);
     });
+  });
+
+  test('E-m10: pgrep missing + lock present aborts, lock untouched', () async {
+    await setup(arch: true);
+    runtime.pacmanLockExists = true;
+    runtime.pgrepMissing = true;
+    await service.install(EnvironmentDependency.git);
+    expect(service.failure, DependencyFailure.install);
+    expect(
+      runtime.requests.map((r) => r.command),
+      isNot(contains(contains('rm -f /var/lib/pacman/db.lck'))),
+    );
+    expect(runtime.pacmanLockExists, isTrue);
+  });
+
+  test('E-m11/E-m12: alpine java jdk, apt repair in system update', () async {
+    expect(EnvironmentDependency.java.packages(alpine: true), 'openjdk17-jdk');
+    await setup();
+    expect(service.systemUpdateScript(), contains('-f install -y'));
+    await setup(arch: true);
+    expect(
+      service.installScript(EnvironmentDependency.git),
+      contains('pacman -Syu --noconfirm'),
+    );
   });
 }

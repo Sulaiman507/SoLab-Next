@@ -10235,6 +10235,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspaceEnvUpToDate => '已是最新';
+  String get workspaceEnvBusyAlready => '已有环境操作正在运行——请等待其完成';
+  String get workspaceEnvRollingUnknown => '滚动发布：无法从版本号判断是否有更新；请在系统内更新或按需重装';
 
   @override
   String get workspaceEnvRestartBanner => '请重启 SoLab 以完成安装';
@@ -11701,7 +11703,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workspaceEnvLocalImageHint =>
-      '支持根文件系统压缩包（.tar.gz、.tar.xz、.tar），不支持 ISO 或磁盘镜像。镜像需匹配设备 CPU 架构并包含 /bin/sh，解压后自动识别系统和版本。';
+      '支持根文件系统压缩包（.tar.gz、.tar.xz、.tar；不支持 .tar.zst），不支持 ISO 或磁盘镜像。镜像需匹配设备 CPU 架构并包含 /bin/sh，解压后自动识别系统和版本。';
 
   @override
   String get workspaceEnvImportImage => '导入镜像';
@@ -26057,6 +26059,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvUpToDate => '已是最新';
+  String get workspaceEnvBusyAlready => '已有环境操作正在运行——请等待其完成';
+  String get workspaceEnvRollingUnknown => '滚动发布：无法从版本号判断是否有更新；请在系统内更新或按需重装';
 
   @override
   String get workspaceEnvRestartBanner => '请重启 SoLab 以完成安装';
@@ -27523,7 +27527,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvLocalImageHint =>
-      '支持根文件系统压缩包（.tar.gz、.tar.xz、.tar），不支持 ISO 或磁盘镜像。镜像需匹配设备 CPU 架构并包含 /bin/sh，解压后自动识别系统和版本。';
+      '支持根文件系统压缩包（.tar.gz、.tar.xz、.tar；不支持 .tar.zst），不支持 ISO 或磁盘镜像。镜像需匹配设备 CPU 架构并包含 /bin/sh，解压后自动识别系统和版本。';
 
   @override
   String get workspaceEnvImportImage => '导入镜像';
@@ -41953,6 +41957,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvUpToDate => '已是最新';
+  String get workspaceEnvBusyAlready => '已有環境操作正在執行——請等待其完成';
+  String get workspaceEnvRollingUnknown => '滾動發布：無法從版本號判斷是否有更新；請在系統內更新或按需重裝';
 
   @override
   String get workspaceEnvRestartBanner => '請重新啟動 SoLab 以完成安裝';
@@ -43422,7 +43428,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workspaceEnvLocalImageHint =>
-      '支援根檔案系統壓縮包（.tar.gz、.tar.xz、.tar），不支援 ISO 或磁碟映像。映像需符合裝置 CPU 架構並包含 /bin/sh，解壓後自動識別系統和版本。';
+      '支援根檔案系統壓縮包（.tar.gz、.tar.xz、.tar；不支持 .tar.zst），不支援 ISO 或磁碟映像。映像需符合裝置 CPU 架構並包含 /bin/sh，解壓後自動識別系統和版本。';
 
   @override
   String get workspaceEnvImportImage => '匯入映像';

@@ -31,7 +31,12 @@ class ChannelPtySession implements PtySession {
 
   @override
   Future<void> resize(int cols, int rows) {
-    return _channel.ptyResize(sessionId: sessionId, cols: cols, rows: rows);
+    // E-m36: clamp before the native unsigned-short cast can wrap.
+    return _channel.ptyResize(
+      sessionId: sessionId,
+      cols: cols.clamp(1, 1000),
+      rows: rows.clamp(1, 1000),
+    );
   }
 
   @override
@@ -39,14 +44,37 @@ class ChannelPtySession implements PtySession {
 
   @override
   Future<void> close() async {
-    // The subscription stays alive on purpose: the native session emits its
-    // ptyExit right after close, and callers read exitCode afterwards.
-    await _channel.ptyClose(sessionId);
+    // The subscription stays alive briefly on purpose: the native
+    // session emits its ptyExit right after close, and callers read
+    // exitCode afterwards. E-m19: if that event is lost, complete with
+    // a fallback code after a grace period instead of hanging forever
+    // and leaking the subscription.
+    try {
+      await _channel.ptyClose(sessionId);
+    } catch (_) {
+      _completeFallback();
+      return;
+    }
+    _graceTimer ??= Timer(const Duration(seconds: 6), _completeFallback);
+  }
+
+  Timer? _graceTimer;
+
+  void _completeFallback() {
+    _graceTimer?.cancel();
+    _graceTimer = null;
+    if (!_exit.isCompleted) _exit.complete(-1);
+    unawaited(_detach());
   }
 
   /// Releases the shared event subscription without touching the native side.
   /// Used when `ptyOpen` failed after this constructor had already subscribed.
-  Future<void> dispose() => _detach();
+  Future<void> dispose() async {
+    _graceTimer?.cancel();
+    _graceTimer = null;
+    if (!_exit.isCompleted) _exit.complete(-1);
+    await _detach();
+  }
 
   void _onEvent(Map<String, Object?> event) {
     if (event['sessionId']?.toString() != sessionId) return;
@@ -57,6 +85,8 @@ class ChannelPtySession implements PtySession {
         }
       case 'ptyExit':
         final code = _ptyInt(event['exitCode']) ?? -1;
+        _graceTimer?.cancel();
+        _graceTimer = null;
         if (!_exit.isCompleted) {
           _exit.complete(code);
         }

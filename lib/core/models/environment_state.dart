@@ -6,6 +6,11 @@ enum EnvironmentPhase {
   patching,
   ready,
   error,
+
+  /// E-m02: set only by the iOS manager (environment_manager.dart) when
+  /// the native side reports a restart is required. The Android
+  /// installer never sets it; the shared enum/UI handling stays because
+  /// both platforms render the same state model.
   needsRestart,
 }
 
@@ -16,10 +21,17 @@ class EnvironmentState {
   final String? arch;
   final DateTime? installedAt;
   final String? errorMessage;
+
   /// Technical detail for the last failure (exception message, last entry
   /// processed, bytes written). Shown under the localized error so the
   /// failure can be diagnosed instead of guessing.
   final String? errorDetails;
+
+  /// E-m01: code of the last failed install/repair attempt that left a
+  /// working (ready) environment in place. Distinct from [errorMessage],
+  /// which means the environment itself is in the error phase; a ready
+  /// environment must not carry an errorMessage forever.
+  final String? lastFailureCode;
   final double? progress;
   final String? availableVersion;
   final int? bytesDownloaded;
@@ -36,6 +48,7 @@ class EnvironmentState {
     this.installedAt,
     this.errorMessage,
     this.errorDetails,
+    this.lastFailureCode,
     this.progress,
     this.availableVersion,
     this.bytesDownloaded,
@@ -53,6 +66,7 @@ class EnvironmentState {
     DateTime? installedAt,
     String? errorMessage,
     String? errorDetails,
+    String? lastFailureCode,
     double? progress,
     String? availableVersion,
     int? bytesDownloaded,
@@ -66,6 +80,7 @@ class EnvironmentState {
     bool clearInstalledAt = false,
     bool clearErrorMessage = false,
     bool clearErrorDetails = false,
+    bool clearLastFailureCode = false,
     bool clearProgress = false,
     bool clearAvailableVersion = false,
     bool clearBytesDownloaded = false,
@@ -85,6 +100,9 @@ class EnvironmentState {
       errorDetails: clearErrorDetails
           ? null
           : (errorDetails ?? this.errorDetails),
+      lastFailureCode: clearLastFailureCode
+          ? null
+          : (lastFailureCode ?? this.lastFailureCode),
       progress: clearProgress ? null : (progress ?? this.progress),
       availableVersion: clearAvailableVersion
           ? null
@@ -109,6 +127,7 @@ class EnvironmentState {
     'installedAt': installedAt?.toIso8601String(),
     'errorMessage': errorMessage,
     'errorDetails': errorDetails,
+    'lastFailureCode': lastFailureCode,
     'progress': progress,
     'availableVersion': availableVersion,
     'bytesDownloaded': bytesDownloaded,
@@ -129,6 +148,7 @@ class EnvironmentState {
           : DateTime.parse(json['installedAt'] as String),
       errorMessage: json['errorMessage'] as String?,
       errorDetails: json['errorDetails'] as String?,
+      lastFailureCode: json['lastFailureCode'] as String?,
       progress: (json['progress'] as num?)?.toDouble(),
       availableVersion: json['availableVersion'] as String?,
       bytesDownloaded: (json['bytesDownloaded'] as num?)?.toInt(),

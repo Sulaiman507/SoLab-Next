@@ -280,17 +280,28 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
           if (!replace || !mounted) return;
         }
       }
-      await manager.install();
+      // E-m09: a false return means another operation is running.
+      if (!await manager.install()) {
+        if (mounted) {
+          showAppSnackBar(
+            context,
+            message: AppLocalizations.of(context)!.workspaceEnvBusyAlready,
+            type: NotificationType.warning,
+          );
+        }
+        return;
+      }
       await _refreshRuntime();
       if (!mounted) return;
+      // E-m01: kept-ready failure is in lastFailureCode now.
       if (manager is EnvironmentInstaller &&
           manager.env.state.phase == EnvironmentPhase.ready &&
-          manager.env.state.errorMessage != null) {
+          manager.env.state.lastFailureCode != null) {
         showAppSnackBar(
           context,
           message: workspaceEnvErrorMessage(
             AppLocalizations.of(context)!,
-            manager.env.state.errorMessage,
+            manager.env.state.lastFailureCode,
           ),
           type: NotificationType.error,
         );
@@ -336,8 +347,19 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
     if (manager == null || _busy || _dependenciesBusy) return;
     setState(() => _busy = true);
     try {
-      await manager.repair();
+      if (!await manager.repair() && mounted) {
+        showAppSnackBar(
+          context,
+          message: AppLocalizations.of(context)!.workspaceEnvBusyAlready,
+          type: NotificationType.warning,
+        );
+      }
       await _refreshRuntime();
+    } catch (e) {
+      // E-m07
+      if (mounted) {
+        showAppSnackBar(context, message: '$e', type: NotificationType.error);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -382,6 +404,11 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
         });
         unawaited(_loadDiskUsage(force: true));
       }
+    } catch (e) {
+      // E-m07
+      if (mounted) {
+        showAppSnackBar(context, message: '$e', type: NotificationType.error);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -404,11 +431,21 @@ class _EnvironmentPaneState extends State<EnvironmentPane> {
       if (!mounted) return;
       setState(() => _checkedUpdate = true);
       if (!found) {
+        // E-m04: rolling installs cannot be proven up to date.
+        final rolling =
+            context.read<EnvironmentProvider>().state.version == 'rolling';
         showAppSnackBar(
           context,
-          message: AppLocalizations.of(context)!.workspaceEnvUpToDate,
+          message: rolling
+              ? AppLocalizations.of(context)!.workspaceEnvRollingUnknown
+              : AppLocalizations.of(context)!.workspaceEnvUpToDate,
           type: NotificationType.info,
         );
+      }
+    } catch (e) {
+      // E-m07
+      if (mounted) {
+        showAppSnackBar(context, message: '$e', type: NotificationType.error);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -769,7 +806,10 @@ class _StatusCard extends StatelessWidget {
               _NotInstalledBody(busy: busy, onInstall: onInstall)
             else if (installing)
               _InstallingBody(state: state, onCancel: onCancel)
-            else if (state.phase == EnvironmentPhase.error)
+            else if (state.phase == EnvironmentPhase.error ||
+                (state.phase == EnvironmentPhase.ready &&
+                    state.lastFailureCode ==
+                        EnvironmentError.checksumRefreshAvailable))
               _ErrorBody(
                 state: state,
                 busy: busy,
@@ -1025,7 +1065,10 @@ class _ErrorBody extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            workspaceEnvErrorMessage(l10n, state.errorMessage),
+            workspaceEnvErrorMessage(
+              l10n,
+              state.errorMessage ?? state.lastFailureCode,
+            ),
             style: TextStyle(fontSize: 14, height: 1.35, color: cs.error),
           ),
           if (state.errorDetails != null && state.errorDetails!.isNotEmpty) ...[
@@ -1057,7 +1100,9 @@ class _ErrorBody extends StatelessWidget {
               ),
             ),
           ],
-          if (workspaceEnvIsInsufficientDisk(state.errorMessage)) ...[
+          if (workspaceEnvIsInsufficientDisk(
+            state.errorMessage ?? state.lastFailureCode,
+          )) ...[
             const SizedBox(height: 8),
             Text(
               l10n.workspaceEnvErrorInsufficientDiskHint,
@@ -1067,8 +1112,9 @@ class _ErrorBody extends StatelessWidget {
               ),
             ),
           ],
-          if (state.errorMessage ==
-              EnvironmentError.checksumRefreshAvailable) ...[
+          if (state.errorMessage == EnvironmentError.checksumRefreshAvailable ||
+              state.lastFailureCode ==
+                  EnvironmentError.checksumRefreshAvailable) ...[
             const SizedBox(height: 12),
             KeyedSubtree(
               key: EnvironmentPane.acceptChecksumKey,

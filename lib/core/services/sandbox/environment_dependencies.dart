@@ -18,12 +18,16 @@ enum EnvironmentDependency {
   // 2026-10-02 扩展（用户点名「环境预设偏少」，按 APP / 网页 / 服务器开发够用为准）：
   /// 结构化数据处理：jq。
   json,
+
   /// 代码/文本检索：ripgrep（rg）。
   search,
+
   /// 本机编译：GCC/G++/make。
   build,
+
   /// Java/Android 构建与 apksigner 依赖的 JDK。
   java,
+
   /// 二进制分析：readelf / objdump（SO 与原生库的只读检查用）。
   ///
   /// 评估结论（2026-10-02）：**只收 binutils，不收 llvm**。llvm 包 300MB+，而
@@ -97,7 +101,7 @@ class PacmanLockBusyException implements Exception {
 }
 
 /// State of the pacman database lock, probed inside the guest (M6).
-enum _PacmanLockState { absent, stale, held }
+enum _PacmanLockState { absent, stale, held, unknown }
 
 extension EnvironmentDependencyCommands on EnvironmentDependency {
   String packages({required bool alpine, bool arch = false}) => switch (this) {
@@ -118,8 +122,7 @@ extension EnvironmentDependencyCommands on EnvironmentDependency {
     EnvironmentDependency.network => 'curl wget',
     EnvironmentDependency.archive => 'zip unzip',
     EnvironmentDependency.json => 'jq',
-    EnvironmentDependency.search =>
-      alpine ? 'ripgrep' : 'ripgrep',
+    EnvironmentDependency.search => alpine ? 'ripgrep' : 'ripgrep',
     EnvironmentDependency.build =>
       alpine
           ? 'build-base'
@@ -128,7 +131,7 @@ extension EnvironmentDependencyCommands on EnvironmentDependency {
           : 'build-essential',
     EnvironmentDependency.java =>
       alpine
-          ? 'openjdk17'
+          ? 'openjdk17-jdk'
           : arch
           ? 'jdk17-openjdk'
           : 'default-jdk-headless',
@@ -149,8 +152,7 @@ extension EnvironmentDependencyCommands on EnvironmentDependency {
     EnvironmentDependency.build =>
       'gcc --version && g++ --version && make --version',
     EnvironmentDependency.java => 'java -version && javac -version',
-    EnvironmentDependency.binutils =>
-      'readelf --version && objdump --version',
+    EnvironmentDependency.binutils => 'readelf --version && objdump --version',
   };
 }
 
@@ -173,12 +175,16 @@ class EnvironmentDependencies extends ChangeNotifier {
       env.state.distro == null ? _defaultAlpine : env.state.distro == 'alpine';
   // Arch Linux ARM is detected as 'archarm' from /etc/os-release (ID),
   // while the catalog entry uses distro 'arch'.
-  bool get arch =>
-      {'arch', 'archarm'}.contains(env.state.distro);
+  bool get arch => {'arch', 'archarm'}.contains(env.state.distro);
   bool get supportsPackages =>
       env.state.distro == null ||
-      {'ubuntu', 'debian', 'alpine', 'arch', 'archarm'}
-          .contains(env.state.distro);
+      {
+        'ubuntu',
+        'debian',
+        'alpine',
+        'arch',
+        'archarm',
+      }.contains(env.state.distro);
   final MirrorService mirrors;
   MirrorCancelToken? _mirrorCancel;
   final Map<EnvironmentDependency, DependencyStatus> _statuses = {};
@@ -190,6 +196,7 @@ class EnvironmentDependencies extends ChangeNotifier {
   EnvironmentDependency? lastInstalled;
   EnvironmentDependency? lastAttempt;
   DependencyFailure? failure;
+
   /// Diagnostic detail for [failure]: exit code, timeout/cancel
   /// distinction and the failing command's output tail (M8). Null when
   /// the failure carries no detail (e.g. cancelled). Appended to [log]
@@ -234,7 +241,8 @@ class EnvironmentDependencies extends ChangeNotifier {
   ///   /etc/pacman.d/gnupg, so signatures cannot be verified until the
   ///   keyring is created and the archlinuxarm keys are imported. Both
   ///   steps are idempotent on re-runs.
-  static const _pacmanPreamble = r'''if ! grep -q '^DisableSandbox$' /etc/pacman.conf 2>/dev/null; then
+  static const _pacmanPreamble =
+      r'''if ! grep -q '^DisableSandbox$' /etc/pacman.conf 2>/dev/null; then
   sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf 2>/dev/null || true
 fi
 pacman-key --init
@@ -249,7 +257,8 @@ pacman-key --populate archlinuxarm
   /// Always exits 0 so [_run] returns the markers instead of throwing.
   static const _pacmanLockProbeScript = r'''
 if [ -e /var/lib/pacman/db.lck ]; then echo '__kelivo_pacman_lock=1'; else echo '__kelivo_pacman_lock=0'; fi
-if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else echo '__kelivo_pacman_alive=0'; fi
+if ! command -v pgrep >/dev/null 2>&1; then echo '__kelivo_pacman_alive=unknown';
+elif pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else echo '__kelivo_pacman_alive=0'; fi
 ''';
 
   /// Probe the pacman database lock inside the guest.
@@ -263,10 +272,15 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
     final unlocked = lines.contains('__kelivo_pacman_lock=0');
     final alive = lines.contains('__kelivo_pacman_alive=1');
     final dead = lines.contains('__kelivo_pacman_alive=0');
-    if (locked == unlocked || alive == dead) {
+    // E-m10: pgrep missing must read as unknown, never as "dead" —
+    // deleting a live lock corrupts the pacman database.
+    final unknown = lines.contains('__kelivo_pacman_alive=unknown');
+    if (locked == unlocked ||
+        [alive, dead, unknown].where((v) => v).length != 1) {
       throw const FormatException('Incomplete pacman lock probe');
     }
     if (!locked) return _PacmanLockState.absent;
+    if (unknown) return _PacmanLockState.unknown;
     return alive ? _PacmanLockState.held : _PacmanLockState.stale;
   }
 
@@ -285,6 +299,9 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
       case _PacmanLockState.absent:
         return;
       case _PacmanLockState.held:
+      case _PacmanLockState.unknown:
+        // Unknown (no pgrep in guest) aborts like held: never delete
+        // a lock whose owner cannot be checked (E-m10).
         throw const PacmanLockBusyException();
       case _PacmanLockState.stale:
         await _run(
@@ -324,10 +341,12 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
         _PacmanLockState.held =>
           'pacman lock state: /var/lib/pacman/db.lck is held by a '
               'running pacman process — wait for it to finish, then retry.',
+        _PacmanLockState.unknown =>
+          'pacman lock state: /var/lib/pacman/db.lck is present but '
+              'pgrep is unavailable in the guest, so whether pacman is '
+              'running cannot be checked; the lock was left untouched.',
       };
-      failureDetails = failureDetails == null
-          ? note
-          : '$failureDetails\n$note';
+      failureDetails = failureDetails == null ? note : '$failureDetails\n$note';
       _appendLog(note);
     } catch (_) {
       // Re-probe failed; the original failure detail stands.
@@ -378,7 +397,7 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
     }
     if (arch) {
       return 'set -e\n$_pacmanPreamble'
-          'pacman -Sy --noconfirm $packages\n';
+          'pacman -Syu --noconfirm $packages\n';
     }
     return 'set -e\nexport DEBIAN_FRONTEND=noninteractive\n'
         'dpkg --configure -a\n'
@@ -538,6 +557,7 @@ if pgrep -a pacman >/dev/null 2>&1; then echo '__kelivo_pacman_alive=1'; else ec
         'dpkg --configure -a\n'
         'apt-get -o DPkg::Lock::Timeout=60 -o Acquire::Retries=2 '
         '-o APT::Update::Error-Mode=any update\n'
+        'apt-get -o DPkg::Lock::Timeout=60 -f install -y\n'
         'apt-get -o DPkg::Lock::Timeout=60 -o Acquire::Retries=2 '
         'upgrade -y\n';
   }

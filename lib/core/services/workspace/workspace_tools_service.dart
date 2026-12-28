@@ -406,6 +406,13 @@ class WorkspaceToolsService {
       conversationId: conversationId,
       runtimeStatus: status,
       runtimeRegistered: runtime != null,
+      // E-m18: surface failed mounts to tool errors.
+      failedMounts: {
+        if (externalMounts != null)
+          for (final entry in externalMounts.entries)
+            if (externalMounts.errorFor(entry.id) != null)
+              entry.guestPath: externalMounts.errorFor(entry.id)!,
+      },
     );
   }
 
@@ -1185,6 +1192,7 @@ class WorkspaceToolsService {
             command: command,
             requestedCwd: requestedCwd,
             runtimePaths: runtimePaths,
+            failedMounts: ctx.failedMounts,
           );
         }
       }
@@ -1193,6 +1201,7 @@ class WorkspaceToolsService {
           command: command,
           requestedCwd: requestedCwd,
           runtimePaths: runtimePaths,
+          failedMounts: ctx.failedMounts,
         );
       }
       cwd = resolvedCwd.modelPath;
@@ -1237,6 +1246,7 @@ class WorkspaceToolsService {
           command: command,
           requestedCwd: requestedCwd,
           runtimePaths: runtimePaths,
+          failedMounts: ctx.failedMounts,
         );
       }
     }
@@ -1474,7 +1484,15 @@ class WorkspaceToolsService {
       }
     }
 
-    final runStatus = executionError != null || exited == null
+    // E-m22: cancellation before exec registration surfaces as a
+    // command_cancelled stream error; that is cancelled, not failed.
+    final preStartCancelled =
+        exited == null &&
+        (cancellation?.isCancelled() == true ||
+            executionError.toString().contains('command_cancelled'));
+    final runStatus = preStartCancelled
+        ? ToolRunStatus.cancelled
+        : executionError != null || exited == null
         ? ToolRunStatus.failed
         : exited.cancelled
         ? ToolRunStatus.cancelled
@@ -1532,6 +1550,27 @@ class WorkspaceToolsService {
         before.length >= FileSnapshot.defaultMaxEntries ||
         after.length >= FileSnapshot.defaultMaxEntries;
 
+    if (preStartCancelled) {
+      try {
+        await teeDir.delete(recursive: true);
+      } catch (_) {}
+      return _errorResult(
+        tool: tool,
+        error: 'cancelled',
+        message: 'Command was cancelled before it started.',
+        meta: WorkspaceToolMetadata(
+          tool: tool,
+          status: 'cancelled',
+          code: 'cancelled',
+          command: command,
+          cancelled: true,
+          stdoutPreview: stdout,
+          stderrPreview: stderr,
+          files: files,
+          filesTruncated: filesTruncated,
+        ),
+      );
+    }
     if (executionError != null || exited == null) {
       // E-C1：失败路径不走 maybeOffload，tee 目录在这里清理，避免泄漏。
       try {
@@ -2521,8 +2560,31 @@ class WorkspaceToolsService {
     required String command,
     required String requestedCwd,
     required WorkspacePaths runtimePaths,
+    Map<String, String> failedMounts = const {},
   }) {
     final guest = runtimePaths.sandboxed;
+    // E-m18: name the failed mount when the cwd is under one.
+    for (final entry in failedMounts.entries) {
+      if (requestedCwd == entry.key ||
+          requestedCwd.startsWith('${entry.key}/')) {
+        return _errorResult(
+          tool: 'shell',
+          error: 'external_mount_unavailable',
+          message:
+              'External mount ${entry.key} is unavailable: ${entry.value}. '
+              'Fix or remove it in Environment settings > External mounts.',
+          instruction:
+              'Do not retry under ${entry.key} until the mount is fixed; '
+              'use /workspace or another available partition.',
+          meta: WorkspaceToolMetadata(
+            tool: 'shell',
+            status: 'error',
+            code: 'external_mount_unavailable',
+            command: command,
+          ),
+        );
+      }
+    }
     return _errorResult(
       tool: 'shell',
       error: 'invalid_cwd',
@@ -2803,18 +2865,58 @@ class WorkspaceToolsService {
         stderr: 'sandbox runtime is not registered',
       );
     }
+    // E-m13: bounded buffers (was unbounded StringBuffers), the
+    // configured environment (was empty), and stop-button
+    // cancellation wired to runtime.cancel. Final-result redaction
+    // already happens in handle() for the frida tool result.
+    const cap = 256 * 1024;
     final stdout = StringBuffer();
     final stderr = StringBuffer();
+    var stdoutTruncated = false;
+    var stderrTruncated = false;
+    void appendCapped(StringBuffer buffer, String text, bool isStdout) {
+      if (buffer.length >= cap) {
+        if (isStdout) {
+          stdoutTruncated = true;
+        } else {
+          stderrTruncated = true;
+        }
+        return;
+      }
+      final room = cap - buffer.length;
+      if (text.length > room) {
+        buffer.write(text.substring(0, room));
+        if (isStdout) {
+          stdoutTruncated = true;
+        } else {
+          stderrTruncated = true;
+        }
+      } else {
+        buffer.write(text);
+      }
+    }
+
     var exitCode = -1;
+    final runId = 'frida-${DateTime.now().microsecondsSinceEpoch}';
+    final cancellation = ToolCallCancellation.current;
+    var executing = true;
+    unawaited(
+      cancellation?.cancelled.then((_) async {
+        if (executing) await runtime.cancel(runId);
+      }),
+    );
     try {
+      final environment =
+          await loadEnvironment?.call() ?? EnvironmentExecutionConfig();
       await for (final event in runtime.run(
         CommandRequest(
-          runId: 'frida-${DateTime.now().microsecondsSinceEpoch}',
+          runId: runId,
+          isCancelled: cancellation?.isCancelled,
           command: command,
           // 与 shell 同一口径：运行时只认 guest 词表。
           cwd: ctx.paths.runtimeCwd(ctx.cwd),
           timeout: Duration(milliseconds: timeoutMs),
-          env: const <String, String>{},
+          env: environment.variables,
           mounts: ctx.paths.runtimeMounts,
         ),
       )) {
@@ -2822,9 +2924,9 @@ class WorkspaceToolsService {
           case CommandOutput(:final kind, :final bytes):
             final text = utf8.decode(bytes, allowMalformed: true);
             if (kind == OutputStreamKind.stdout) {
-              stdout.write(text);
+              appendCapped(stdout, text, true);
             } else {
-              stderr.write(text);
+              appendCapped(stderr, text, false);
             }
           case CommandExited():
             exitCode = event.exitCode;
@@ -2833,12 +2935,18 @@ class WorkspaceToolsService {
         }
       }
     } catch (error) {
-      stderr.write(error.toString());
+      appendCapped(stderr, error.toString(), false);
+    } finally {
+      executing = false;
     }
     return FridaExecResult(
       exitCode: exitCode,
-      stdout: stdout.toString(),
-      stderr: stderr.toString(),
+      stdout:
+          stdout.toString() +
+          (stdoutTruncated ? '\n[stdout truncated at 256 KiB]' : ''),
+      stderr:
+          stderr.toString() +
+          (stderrTruncated ? '\n[stderr truncated at 256 KiB]' : ''),
     );
   }
 }

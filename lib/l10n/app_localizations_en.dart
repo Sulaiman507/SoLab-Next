@@ -10679,6 +10679,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceEnvUpToDate => 'You\'re up to date';
+  String get workspaceEnvBusyAlready => 'An environment operation is already running — wait for it to finish';
+  String get workspaceEnvRollingUnknown => 'Rolling release: an update cannot be detected from the version; update inside the system or reinstall when needed';
 
   @override
   String get workspaceEnvRestartBanner => 'Restart SoLab to finish';
@@ -12220,7 +12222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceEnvLocalImageHint =>
-      'Import a root filesystem archive (.tar.gz, .tar.xz, or .tar), not an ISO or a disk image. It must match this device’s CPU architecture and contain /bin/sh. The system and version are detected after extraction.';
+      'Import a root filesystem archive (.tar.gz, .tar.xz, or .tar; .tar.zst is not supported), not an ISO or a disk image. It must match this device’s CPU architecture and contain /bin/sh. The system and version are detected after extraction.';
 
   @override
   String get workspaceEnvImportImage => 'Import image';
