@@ -13,6 +13,7 @@ import '../../../shared/widgets/ios_switch.dart';
 import '../../../theme/app_font_weights.dart';
 import 'search_service_editor_page.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 class SearchServicesPage extends StatefulWidget {
   const SearchServicesPage({super.key});
@@ -150,8 +151,9 @@ class _SearchServicesPageState extends State<SearchServicesPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.searchServicesPageBackTooltip,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.searchServicesPageBackTooltip,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -161,8 +163,9 @@ class _SearchServicesPageState extends State<SearchServicesPage> {
         actions: [
           Tooltip(
             message: l10n.searchServicesPageAddProvider,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Plus,
+              semanticLabel: l10n.searchServicesPageAddProvider,
               color: cs.onSurface,
               size: 22,
               onTap: _addService,
@@ -663,52 +666,6 @@ class _BrandBadge extends StatelessWidget {
 }
 
 // --- iOS-style tactile + section helpers (local copy to avoid ripple) ---
-
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
-    );
-  }
-}
 
 class _TactileRow extends StatefulWidget {
   const _TactileRow({

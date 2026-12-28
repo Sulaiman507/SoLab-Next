@@ -370,7 +370,7 @@ class _RequestRowState extends State<_RequestRow> {
             ),
             icon: Lucide.Trash2,
             size: 18,
-            minSize: 44,
+            minSize: 48,
             color: Theme.of(
               context,
             ).colorScheme.onSurface.withValues(alpha: 0.62),

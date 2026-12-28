@@ -908,7 +908,10 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
     if (needsModel) {
       try {
         final settings = context.read<SettingsProvider>();
-        final model = resolveChatModel(settings, assistant: _currentAssistant());
+        final model = resolveChatModel(
+          settings,
+          assistant: _currentAssistant(),
+        );
         modelMissing = model.providerKey == null || model.modelId == null;
       } on ProviderNotFoundException {
         modelMissing = true;
@@ -956,7 +959,11 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
     final l10n = AppLocalizations.of(context)!;
     final definition = _snapshot();
     // 预检：致命问题不跑（省得跑到一半才炸），告警照跑但带进运行面板。
-    final validation = validateWorkflow(definition, supportsCommands: false, l10n: l10n);
+    final validation = validateWorkflow(
+      definition,
+      supportsCommands: false,
+      l10n: l10n,
+    );
     _runWarnings.value = validation.issues;
     if (!validation.ok) {
       if (mounted) {
@@ -1050,8 +1057,9 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
           ? l10n.workflowRunCancelled
           : '${l10n.workflowRun}：${_truncate(result.error ?? '', 80)}';
       // 运行收尾也走标准通知样式（成功/取消/失败三态对应三种颜色）。
-      final failureDetail =
-          (!result.ok && !result.cancelled) ? (result.error ?? '') : '';
+      final failureDetail = (!result.ok && !result.cancelled)
+          ? (result.error ?? '')
+          : '';
       showAppSnackBar(
         context,
         message: text,
@@ -1098,9 +1106,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
 
   Future<void> _startGeneration() async {
     final description = widget.generateFrom;
-    if (description == null ||
-        description.trim().isEmpty ||
-        _genSub != null) {
+    if (description == null || description.trim().isEmpty || _genSub != null) {
       return;
     }
     _genDismissTimer?.cancel();
@@ -1122,20 +1128,23 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
       assistant = context.read<AssistantProvider>().currentAssistant;
     } catch (_) {}
     _genRequestId = 'wf-gen-${DateTime.now().microsecondsSinceEpoch}';
-    _genSub = WorkflowGeneration.stream(
-      description: description,
-      settings: settings,
-      assistant: assistant,
-      requestId: _genRequestId,
-      l10n: l10n,
-    ).listen(
-      _onGenerationEvent,
-      onError: (Object error) => _finishGenerationError(l10n.workflowGenerateFailed(userFacingError(error, l10n).message)),
-      onDone: () {
-        _genSub = null;
-        _genRequestId = null;
-      },
-    );
+    _genSub =
+        WorkflowGeneration.stream(
+          description: description,
+          settings: settings,
+          assistant: assistant,
+          requestId: _genRequestId,
+          l10n: l10n,
+        ).listen(
+          _onGenerationEvent,
+          onError: (Object error) => _finishGenerationError(
+            l10n.workflowGenerateFailed(userFacingError(error, l10n).message),
+          ),
+          onDone: () {
+            _genSub = null;
+            _genRequestId = null;
+          },
+        );
   }
 
   void _onGenerationEvent(WorkflowGenerationEvent event) {
@@ -1331,174 +1340,187 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
           ),
           ValueListenableBuilder<_GenerationProgress>(
             valueListenable: _genProgress,
-            builder: (context, progress, _) =>
-                progress.phase == _GenPhase.idle
+            builder: (context, progress, _) => progress.phase == _GenPhase.idle
                 ? const SizedBox.shrink()
                 : _GenerationBanner(
                     progress: progress,
                     onCancel: _cancelGeneration,
                     onRetry: () => unawaited(_startGeneration()),
-                    onDismiss: () => _genProgress.value =
-                        const _GenerationProgress.idle(),
+                    onDismiss: () =>
+                        _genProgress.value = const _GenerationProgress.idle(),
                   ),
           ),
           Expanded(
             child: Stack(
-        children: [
-          ValueListenableBuilder<Map<String, String>>(
-            valueListenable: _runStatus,
-            builder: (context, status, _) => Listener(
-              // 只用来识别「点端口 / 点节点 / 长按节点」这些包不提供的交互
-              // （见 _onCanvasPointerDown 的说明）；其余手势原样透给画布，
-              // 所以 behavior 用 translucent。
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: _onCanvasPointerDown,
-              onPointerMove: _onCanvasPointerMove,
-              onPointerUp: _onCanvasPointerUp,
-              onPointerCancel: _onCanvasPointerCancel,
-              child: NodeFlowEditor<WorkflowNode, dynamic>(
-                // 撤销/重做会换 controller：换 key 才会重新初始化编辑器
-                // （NodeFlowEditor 不在 didUpdateWidget 里重初始化）。
-                key: ObjectKey(_controller),
-                controller: _controller,
-                theme: _editorTheme(context),
-                nodeBuilder: (context, node) => _NodeCard(
-                  node: node.data,
-                  status: status[node.id],
-                  onDragStart: () => _startCardDrag(node),
-                  onDragUpdate: _moveCardDrag,
-                  onDragEnd: _endCardDrag,
-                ),
-                events: NodeFlowEvents<WorkflowNode, dynamic>(
-                  node: NodeEvents<WorkflowNode>(
-                    // **这里刻意不接 onTap**：包在 `ElementScope.onPointerDown`
-                    // 里就会回调它（源码注释写的是「instant tap feedback」），
-                    // 按下时任何 setState/选中都会让节点容器在手指还没抬起时重建，
-                    // 真机上表现为「第一次拖不动」。选中改由包在拖动真正开始时
-                    // （startNodeDrag）和我们的抬手轻点里做；打开配置面板在抬手。
-                    onContextMenu: (node, _) => unawaited(_showNodeMenu(node)),
-                    onDragStart: (node) => _dragSnapshot = _encodeSnapshot(),
-                    onDragStop: (node) {
-                      final before = _dragSnapshot;
-                      _dragSnapshot = null;
-                      if (before != null && before != _encodeSnapshot()) {
-                        _record(before);
-                      } else {
-                        setState(() {});
-                      }
-                    },
-                  ),
-                  // 注意：这里**不能**靠 port: PortEvents(onTap:)
-                  // ——包内那条路在手机上永远不触发（见 _onCanvasPointerDown）。
-                  // 点端口由外层 Listener 自己识别后调 _onPortTap。
-                  connection: ConnectionEvents<WorkflowNode, dynamic>(
-                    // 连线事件是改完之后才回调的：改动前的状态取 baseline，
-                    // 否则撤销连线会原地踏步（与快照压栈时机同一个坑）。
-                    onCreated: (_) => _record(_baseline),
-                    onDeleted: (_) => _record(_baseline),
-                  ),
-                  // 点空白画布 = 放弃这次连线。
-                  viewport: ViewportEvents(onCanvasTap: (_) => _cancelLink()),
-                  onSelectionChange: (selection) {
-                    _selectedConnectionIds
-                      ..clear()
-                      ..addAll(<String>[
-                        for (final connection in selection.connections)
-                          connection.id,
-                      ]);
-                    final hasConnection = _selectedConnectionIds.isNotEmpty;
-                    if (hasConnection != _hasSelectedConnection && mounted) {
-                      setState(() => _hasSelectedConnection = hasConnection);
-                    }
-                  },
-                ),
-              ),
-            ),
-          ),
-          if (_hasSelectedConnection)
-            Positioned(
-              top: 10,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Material(
-                  color: cs.errorContainer,
-                  borderRadius: BorderRadius.circular(20),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: _deleteSelectedConnection,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
+              children: [
+                ValueListenableBuilder<Map<String, String>>(
+                  valueListenable: _runStatus,
+                  builder: (context, status, _) => Listener(
+                    // 只用来识别「点端口 / 点节点 / 长按节点」这些包不提供的交互
+                    // （见 _onCanvasPointerDown 的说明）；其余手势原样透给画布，
+                    // 所以 behavior 用 translucent。
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: _onCanvasPointerDown,
+                    onPointerMove: _onCanvasPointerMove,
+                    onPointerUp: _onCanvasPointerUp,
+                    onPointerCancel: _onCanvasPointerCancel,
+                    child: NodeFlowEditor<WorkflowNode, dynamic>(
+                      // 撤销/重做会换 controller：换 key 才会重新初始化编辑器
+                      // （NodeFlowEditor 不在 didUpdateWidget 里重初始化）。
+                      key: ObjectKey(_controller),
+                      controller: _controller,
+                      theme: _editorTheme(context),
+                      nodeBuilder: (context, node) => _NodeCard(
+                        node: node.data,
+                        status: status[node.id],
+                        onDragStart: () => _startCardDrag(node),
+                        onDragUpdate: _moveCardDrag,
+                        onDragEnd: _endCardDrag,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Lucide.Unlink,
-                            size: 16,
-                            color: cs.onErrorContainer,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            l10n.workflowDeleteConnection,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: cs.onErrorContainer,
-                              fontWeight: AppFontWeights.emphasis,
-                            ),
-                          ),
-                        ],
+                      events: NodeFlowEvents<WorkflowNode, dynamic>(
+                        node: NodeEvents<WorkflowNode>(
+                          // **这里刻意不接 onTap**：包在 `ElementScope.onPointerDown`
+                          // 里就会回调它（源码注释写的是「instant tap feedback」），
+                          // 按下时任何 setState/选中都会让节点容器在手指还没抬起时重建，
+                          // 真机上表现为「第一次拖不动」。选中改由包在拖动真正开始时
+                          // （startNodeDrag）和我们的抬手轻点里做；打开配置面板在抬手。
+                          onContextMenu: (node, _) =>
+                              unawaited(_showNodeMenu(node)),
+                          onDragStart: (node) =>
+                              _dragSnapshot = _encodeSnapshot(),
+                          onDragStop: (node) {
+                            final before = _dragSnapshot;
+                            _dragSnapshot = null;
+                            if (before != null && before != _encodeSnapshot()) {
+                              _record(before);
+                            } else {
+                              setState(() {});
+                            }
+                          },
+                        ),
+                        // 注意：这里**不能**靠 port: PortEvents(onTap:)
+                        // ——包内那条路在手机上永远不触发（见 _onCanvasPointerDown）。
+                        // 点端口由外层 Listener 自己识别后调 _onPortTap。
+                        connection: ConnectionEvents<WorkflowNode, dynamic>(
+                          // 连线事件是改完之后才回调的：改动前的状态取 baseline，
+                          // 否则撤销连线会原地踏步（与快照压栈时机同一个坑）。
+                          onCreated: (_) => _record(_baseline),
+                          onDeleted: (_) => _record(_baseline),
+                        ),
+                        // 点空白画布 = 放弃这次连线。
+                        viewport: ViewportEvents(
+                          onCanvasTap: (_) => _cancelLink(),
+                        ),
+                        onSelectionChange: (selection) {
+                          _selectedConnectionIds
+                            ..clear()
+                            ..addAll(<String>[
+                              for (final connection in selection.connections)
+                                connection.id,
+                            ]);
+                          final hasConnection =
+                              _selectedConnectionIds.isNotEmpty;
+                          if (hasConnection != _hasSelectedConnection &&
+                              mounted) {
+                            setState(
+                              () => _hasSelectedConnection = hasConnection,
+                            );
+                          }
+                        },
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          // 点选连线的进行中提示：告诉用户「还差一步、点哪里」，并留一个取消出口。
-          if (_pendingLink case final pending?)
-            Positioned(
-              left: 10,
-              right: 10,
-              bottom: 84,
-              child: Material(
-                color: cs.primaryContainer,
-                borderRadius: BorderRadius.circular(14),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-                  child: Row(
-                    children: [
-                      Icon(Lucide.Link, size: 16, color: cs.onPrimaryContainer),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          l10n.workflowLinkHint(pending.nodeName),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: cs.onPrimaryContainer,
-                            fontWeight: AppFontWeights.emphasis,
+                if (_hasSelectedConnection)
+                  Positioned(
+                    top: 10,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Material(
+                        color: cs.errorContainer,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: _deleteSelectedConnection,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Lucide.Unlink,
+                                  size: 16,
+                                  color: cs.onErrorContainer,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  l10n.workflowDeleteConnection,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: cs.onErrorContainer,
+                                    fontWeight: AppFontWeights.emphasis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      TextButton(
-                        onPressed: _cancelLink,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 32),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          foregroundColor: cs.onPrimaryContainer,
-                        ),
-                        child: Text(
-                          l10n.workflowLinkCancel,
-                          style: const TextStyle(fontSize: 12.5),
+                    ),
+                  ),
+                // 点选连线的进行中提示：告诉用户「还差一步、点哪里」，并留一个取消出口。
+                if (_pendingLink case final pending?)
+                  Positioned(
+                    left: 10,
+                    right: 10,
+                    bottom: 84,
+                    child: Material(
+                      color: cs.primaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Lucide.Link,
+                              size: 16,
+                              color: cs.onPrimaryContainer,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.workflowLinkHint(pending.nodeName),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: cs.onPrimaryContainer,
+                                  fontWeight: AppFontWeights.emphasis,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _cancelLink,
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 32),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                foregroundColor: cs.onPrimaryContainer,
+                              ),
+                              child: Text(
+                                l10n.workflowLinkCancel,
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            ),
-        ],
+              ],
             ),
           ),
         ],
@@ -1545,6 +1567,7 @@ class _WorkflowEditorPageState extends State<WorkflowEditorPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         content: Text(l10n.workflowDeleteConfirm(_name)),
         actions: [
           TextButton(
@@ -1929,7 +1952,7 @@ class _EditorHeader extends StatelessWidget {
                 child: IosIconButton(
                   icon: Lucide.ArrowLeft,
                   size: 22,
-                  minSize: 44,
+                  minSize: 48,
                   color: cs.onSurface,
                   semanticLabel: l10n.settingsPageBackButton,
                   onTap: onBack,
@@ -2541,9 +2564,10 @@ class _GenerationBanner extends StatelessWidget {
     final phase = progress.phase;
     final counts = l10n.workflowGenerateCounts(progress.nodes, progress.edges);
     final label = switch (phase) {
-      _GenPhase.running => progress.message.isEmpty
-          ? '${l10n.workflowGenerateLive} · $counts'
-          : '${l10n.workflowGenerateLive} · ${progress.message}',
+      _GenPhase.running =>
+        progress.message.isEmpty
+            ? '${l10n.workflowGenerateLive} · $counts'
+            : '${l10n.workflowGenerateLive} · ${progress.message}',
       _GenPhase.done => '${l10n.workflowGenerateDone} · $counts',
       _GenPhase.failed => progress.message,
       _GenPhase.idle => '',
@@ -2555,11 +2579,7 @@ class _GenerationBanner extends StatelessWidget {
         child: CircularProgressIndicator(strokeWidth: 2, color: cs.primary),
       ),
       _GenPhase.done => Icon(Lucide.Check, size: 16, color: cs.primary),
-      _GenPhase.failed => Icon(
-        Lucide.TriangleAlert,
-        size: 16,
-        color: cs.error,
-      ),
+      _GenPhase.failed => Icon(Lucide.TriangleAlert, size: 16, color: cs.error),
       _GenPhase.idle => const SizedBox.shrink(),
     };
     return Material(

@@ -18,6 +18,8 @@ import '../widgets/voice_service_widgets.dart';
 import '../widgets/mimo_reference_audio_picker.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 class TtsServicesPage extends StatelessWidget {
   const TtsServicesPage({super.key});
@@ -32,8 +34,9 @@ class TtsServicesPage extends StatelessWidget {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.ttsServicesPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.ttsServicesPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -43,8 +46,9 @@ class TtsServicesPage extends StatelessWidget {
         actions: [
           Tooltip(
             message: l10n.ttsServicesPageSettingsTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Settings2,
+              semanticLabel: l10n.ttsServicesPageSettingsTooltip,
               color: cs.onSurface,
               size: 22,
               onTap: () => Navigator.of(context).push(
@@ -256,52 +260,6 @@ Future<void> _handleAddNetworkTts(BuildContext context) async {
   await sp.setTtsServices(list);
   if (sp.usingSystemTts) {
     await sp.setSelectedTtsServiceId(created.id);
-  }
-}
-
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
-    );
   }
 }
 
@@ -1042,8 +1000,9 @@ class _NetworkTtsEditorPageState extends State<_NetworkTtsEditorPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.ttsServicesPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.ttsServicesPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -1059,8 +1018,11 @@ class _NetworkTtsEditorPageState extends State<_NetworkTtsEditorPage> {
             message: widget.initial == null
                 ? l10n.ttsServicesDialogAddButton
                 : l10n.ttsServicesDialogSaveButton,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Check,
+              semanticLabel: widget.initial == null
+                  ? l10n.ttsServicesDialogAddButton
+                  : l10n.ttsServicesDialogSaveButton,
               color: cs.onSurface,
               size: 22,
               onTap: _submit,
@@ -1822,6 +1784,7 @@ class _TtsEditorTextFieldState extends State<_TtsEditorTextField> {
           TextField(
             controller: widget.controller,
             keyboardType: widget.keyboardType,
+            inputFormatters: numericInputFormattersFor(widget.keyboardType),
             maxLines: widget.maxLines,
             onChanged: widget.onChanged,
             style: TextStyle(

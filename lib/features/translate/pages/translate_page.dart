@@ -15,7 +15,6 @@ import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../settings/widgets/language_select_sheet.dart'
     show LanguageOption, supportedLanguages, showLanguageSelector;
-import 'package:solab/shared/services/haptics.dart';
 import '../../model/widgets/model_select_sheet.dart' show showModelSelector;
 import '../../../theme/app_font_weights.dart';
 import '../../../core/services/errors/user_facing_error.dart';
@@ -160,7 +159,9 @@ class _TranslatePageState extends State<TranslatePage> {
           setState(() => _loading = false);
           showAppSnackBar(
             context,
-            message: l10n.homePageTranslateFailed(userFacingError(e, l10n).message),
+            message: l10n.homePageTranslateFailed(
+              userFacingError(e, l10n).message,
+            ),
             type: NotificationType.error,
           );
         },
@@ -261,8 +262,9 @@ class _TranslatePageState extends State<TranslatePage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: lucide.Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -526,53 +528,6 @@ class _Card extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: child,
-    );
-  }
-}
-
-// Copy of the tactile back icon used on settings-like pages
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
     );
   }
 }

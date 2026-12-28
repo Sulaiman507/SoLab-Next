@@ -12,10 +12,10 @@ import 'package:file_picker/file_picker.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/services/api/provider_base_url.dart';
 import '../../../shared/widgets/snackbar.dart';
-import 'package:solab/shared/services/haptics.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 Future<String?> showAddProviderSheet(BuildContext context) async {
   final cs = Theme.of(context).colorScheme;
@@ -355,6 +355,7 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
       );
       return false;
     }
+
     String uniqueKey(String prefix, String display) {
       // Ensure the generated key is truly unique among existing keys
       final existing = settings.providerConfigs.keys.toSet();
@@ -539,8 +540,11 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
                       alignment: AlignmentDirectional.centerStart,
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(start: 8),
-                        child: _TactileIconButton(
+                        child: IosIconButton(
                           icon: Lucide.X,
+                          semanticLabel: AppLocalizations.of(
+                            context,
+                          )!.commonClose,
                           color: cs.onSurface,
                           size: 22,
                           onTap: () => Navigator.of(context).maybePop(),
@@ -838,53 +842,6 @@ class _TactileRowState extends State<_TactileRow> {
       onTapCancel: widget.onTap == null ? null : () => _set(false),
       onTap: widget.onTap,
       child: widget.builder(_pressed),
-    );
-  }
-}
-
-// Local tactile icon button (no ripple), for close "X"
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final press = base.withValues(alpha: 0.7);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () {
-        Haptics.light();
-        widget.onTap();
-      },
-      child: AnimatedScale(
-        scale: _pressed ? 0.95 : 1.0,
-        duration: const Duration(milliseconds: 110),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Icon(
-            widget.icon,
-            size: widget.size,
-            color: _pressed ? press : base,
-          ),
-        ),
-      ),
     );
   }
 }

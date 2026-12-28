@@ -13,6 +13,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 class NetworkProxyPage extends StatefulWidget {
   const NetworkProxyPage({super.key});
@@ -95,8 +96,9 @@ class _NetworkProxyPageState extends State<NetworkProxyPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -169,6 +171,7 @@ class _NetworkProxyPageState extends State<NetworkProxyPage> {
                   controller: _portCtl,
                   focusNode: _portFn,
                   keyboardType: TextInputType.number,
+                  inputFormatters: const [portInputFormatter],
                   decoration: _deskInputDecoration(
                     context,
                   ).copyWith(hintText: '8080'),
@@ -504,38 +507,6 @@ class _ProxyTypeSheetField extends StatelessWidget {
 }
 
 // Local minimal copies of iOS-style bits to match app style
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.size,
-    required this.onTap,
-  });
-  final IconData icon;
-  final Color color;
-  final double size;
-  final VoidCallback onTap;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1,
-        duration: const Duration(milliseconds: 80),
-        child: Icon(widget.icon, size: widget.size, color: widget.color),
-      ),
-    );
-  }
-}
 
 Widget _sectionCard({required List<Widget> children}) {
   return Builder(

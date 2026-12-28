@@ -167,7 +167,7 @@ class _StatsPageState extends State<StatsPage> {
           message: l10n.settingsPageBackButton,
           child: IosIconButton(
             icon: Lucide.ArrowLeft,
-            minSize: 44,
+            minSize: 48,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
           ),

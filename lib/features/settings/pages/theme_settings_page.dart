@@ -13,6 +13,9 @@ import 'package:solab/shared/services/haptics.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import '../../../theme/custom_theme.dart';
 import '../widgets/custom_theme_widgets.dart';
+import '../../../shared/widgets/ios_tactile.dart';
+// ignore: unused_import -- CI regenerates l10n from ARB, shadowing hand getters; local needs it.
+import '../../../l10n/app_localizations_common_actions.dart';
 
 class ThemeSettingsPage extends StatelessWidget {
   const ThemeSettingsPage({super.key});
@@ -60,8 +63,9 @@ class ThemeSettingsPage extends StatelessWidget {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -141,8 +145,9 @@ class ThemeSettingsPage extends StatelessWidget {
             actions: [
               Tooltip(
                 message: l10n.customThemeNewTheme,
-                child: _TactileIconButton(
+                child: IosIconButton(
                   icon: Lucide.Plus,
+                  semanticLabel: l10n.customThemeNewTheme,
                   color: cs.onSurface.withValues(alpha: 0.7),
                   size: 18,
                   onTap: () => showCustomThemeEditor(context),
@@ -150,8 +155,9 @@ class ThemeSettingsPage extends StatelessWidget {
               ),
               Tooltip(
                 message: l10n.customThemeImportTheme,
-                child: _TactileIconButton(
+                child: IosIconButton(
                   icon: Lucide.Download,
+                  semanticLabel: l10n.customThemeImportTheme,
                   color: cs.onSurface.withValues(alpha: 0.7),
                   size: 18,
                   onTap: () => showImportCustomThemeDialog(context),
@@ -241,11 +247,22 @@ Widget _customThemeRow(
                 ),
               ),
               if (selected) Icon(Lucide.Check, size: 18, color: cs.primary),
-              _rowAction(context, icon: Lucide.Copy, onTap: onCopy),
-              _rowAction(context, icon: Lucide.Pencil, onTap: onEdit),
+              _rowAction(
+                context,
+                icon: Lucide.Copy,
+                label: AppLocalizations.of(context)!.commonCopy,
+                onTap: onCopy,
+              ),
+              _rowAction(
+                context,
+                icon: Lucide.Pencil,
+                label: AppLocalizations.of(context)!.commonEdit,
+                onTap: onEdit,
+              ),
               _rowAction(
                 context,
                 icon: Lucide.Trash2,
+                label: AppLocalizations.of(context)!.commonDelete,
                 onTap: onDelete,
                 color: cs.error,
               ),
@@ -260,12 +277,14 @@ Widget _customThemeRow(
 Widget _rowAction(
   BuildContext context, {
   required IconData icon,
+  required String label,
   required VoidCallback onTap,
   Color? color,
 }) {
   final cs = Theme.of(context).colorScheme;
-  return _TactileIconButton(
+  return IosIconButton(
     icon: icon,
+    semanticLabel: label,
     color: color ?? cs.onSurface.withValues(alpha: 0.7),
     size: 16,
     onTap: onTap,
@@ -359,51 +378,6 @@ class _TactileRowState extends State<_TactileRow> {
               widget.onTap!.call();
             },
       child: widget.builder(_pressed),
-    );
-  }
-}
-
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
     );
   }
 }

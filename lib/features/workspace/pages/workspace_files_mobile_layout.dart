@@ -80,7 +80,7 @@ class _WorkspaceFilesScaffoldState extends State<WorkspaceFilesScaffold> {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () => Navigator.of(context).maybePop(),
           ),

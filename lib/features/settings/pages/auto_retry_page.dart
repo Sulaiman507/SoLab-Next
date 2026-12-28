@@ -4,7 +4,6 @@ import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:solab/shared/widgets/section_card.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/models/auto_retry_options.dart';
@@ -13,6 +12,7 @@ import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 class AutoRetryPage extends StatefulWidget {
   const AutoRetryPage({super.key});
@@ -138,7 +138,7 @@ class _AutoRetryPageState extends State<AutoRetryPage> {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () => Navigator.of(context).maybePop(),
           ),
@@ -181,7 +181,7 @@ class _AutoRetryPageState extends State<AutoRetryPage> {
                   focusNode: _maxRetriesFn,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  inputFormatters: [asciiDigitsInputFormatter],
                   decoration: _inputDecoration(context),
                   onChanged: (_) => _commitNumbers(syncField: false),
                   onEditingComplete: _commitNumbers,
@@ -196,7 +196,7 @@ class _AutoRetryPageState extends State<AutoRetryPage> {
                   focusNode: _initialDelayFn,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  inputFormatters: [asciiDigitsInputFormatter],
                   decoration: _inputDecoration(context),
                   onChanged: (_) => _commitNumbers(syncField: false),
                   onEditingComplete: _commitNumbers,
@@ -212,6 +212,7 @@ class _AutoRetryPageState extends State<AutoRetryPage> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
+                  inputFormatters: const [decimalInputFormatter],
                   textInputAction: TextInputAction.done,
                   decoration: _inputDecoration(context),
                   onChanged: (_) => _commitNumbers(syncField: false),
@@ -227,7 +228,7 @@ class _AutoRetryPageState extends State<AutoRetryPage> {
                   focusNode: _maxDelayFn,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  inputFormatters: [asciiDigitsInputFormatter],
                   decoration: _inputDecoration(context),
                   onChanged: (_) => _commitNumbers(syncField: false),
                   onEditingComplete: _commitNumbers,
@@ -483,6 +484,7 @@ Widget _chipSection(
               child: TextField(
                 controller: controller,
                 keyboardType: keyboardType,
+                inputFormatters: numericInputFormattersFor(keyboardType),
                 textInputAction: TextInputAction.done,
                 onSubmitted: (v) {
                   onAdd(v);

@@ -2,7 +2,6 @@ import '../widgets/settings_search_target.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'mobile_background_settings_page.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../icons/lucide_adapter.dart';
 import 'package:syncfusion_flutter_sliders/sliders.dart';
@@ -22,6 +21,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:solab/shared/widgets/section_card.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 enum _FontTarget { app, code }
 
@@ -50,8 +51,9 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -1136,52 +1138,6 @@ class _TactileRowState extends State<_TactileRow> {
   }
 }
 
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
-    );
-  }
-}
-
 Widget _iosNavRow(
   BuildContext context, {
   required IconData icon,
@@ -1452,8 +1408,9 @@ class ChatItemDisplaySettingsPage extends StatelessWidget {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -1518,8 +1475,9 @@ class ChatItemDisplaySettingsPage extends StatelessWidget {
                 label: l10n.displaySettingsPageSharedStepsBubbleTitle,
                 subtitle: l10n.displaySettingsPageSharedStepsBubbleSubtitle,
                 value: sp.chatStepsSharedBubble,
-                onChanged: (v) =>
-                    context.read<SettingsProvider>().setChatStepsSharedBubble(v),
+                onChanged: (v) => context
+                    .read<SettingsProvider>()
+                    .setChatStepsSharedBubble(v),
               ),
               _iosDivider(context),
               _iosSwitchRow(
@@ -1638,8 +1596,9 @@ class RenderingSettingsPage extends StatelessWidget {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -1849,7 +1808,7 @@ class _NumberFieldRowState extends State<_NumberFieldRow> {
                 focusNode: _focusNode,
                 textAlign: TextAlign.center,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                inputFormatters: [asciiDigitsInputFormatter],
                 decoration: InputDecoration(
                   isDense: true,
                   filled: true,
@@ -1891,8 +1850,9 @@ class BehaviorStartupSettingsPage extends StatelessWidget {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -2264,7 +2224,7 @@ class _LongPasteAsFileThresholdRowState
                 focusNode: _focusNode,
                 textAlign: TextAlign.center,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                inputFormatters: [asciiDigitsInputFormatter],
                 decoration: InputDecoration(
                   isDense: true,
                   filled: true,
@@ -2307,8 +2267,9 @@ class HapticsSettingsPage extends StatelessWidget {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),

@@ -36,6 +36,7 @@ class ProviderGroupSelectSheet extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.providerGroupsCreateDialogTitle),
         content: TextField(
           controller: controller,

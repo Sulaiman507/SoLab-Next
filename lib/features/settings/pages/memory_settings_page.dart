@@ -20,6 +20,7 @@ import 'memory_about_page.dart';
 import 'memory_entries_page.dart';
 import 'memory_trace_page.dart';
 import 'user_profile_page.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 /// Global memory settings: mode, model, prompt templates, data.
 class MemorySettingsPage extends StatelessWidget {
@@ -39,7 +40,7 @@ class MemorySettingsPage extends StatelessWidget {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () => Navigator.of(context).maybePop(),
           ),
@@ -323,6 +324,7 @@ Future<String?> _showInjectionCountInput(
     context: context,
     builder: (ctx) {
       return AlertDialog(
+        scrollable: true,
         title: Text(l10n.memorySettingsInjectionMaxItemsCustomTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -332,6 +334,7 @@ Future<String?> _showInjectionCountInput(
               controller: controller,
               autofocus: true,
               keyboardType: TextInputType.number,
+              inputFormatters: const [asciiDigitsInputFormatter],
               decoration: InputDecoration(
                 labelText: l10n.memorySettingsInjectionMaxItemsCustomLabel,
                 hintText: l10n.memorySettingsInjectionMaxItemsCustomHint,
@@ -699,7 +702,7 @@ class _MemoryPromptEditPageState extends State<_MemoryPromptEditPage> {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () => Navigator.of(context).maybePop(),
           ),
@@ -712,7 +715,7 @@ class _MemoryPromptEditPageState extends State<_MemoryPromptEditPage> {
               icon: Lucide.RotateCcw,
               color: cs.onSurface,
               size: 20,
-              minSize: 44,
+              minSize: 48,
               semanticLabel: l10n.memoryPromptEditReset,
               onTap: _reset,
             ),
@@ -723,7 +726,7 @@ class _MemoryPromptEditPageState extends State<_MemoryPromptEditPage> {
               icon: Lucide.Check,
               color: cs.primary,
               size: 20,
-              minSize: 44,
+              minSize: 48,
               semanticLabel: l10n.memoryPromptEditSave,
               onTap: _save,
             ),

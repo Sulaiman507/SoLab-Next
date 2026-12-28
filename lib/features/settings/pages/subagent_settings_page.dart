@@ -96,6 +96,7 @@ class _SubagentsSettingsPageState extends State<SubagentsSettingsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.subagentsDeleteConfirmTitle),
         content: Text(l10n.subagentsDeleteConfirmBody),
         actions: [
@@ -577,15 +578,14 @@ String _teamDisplayName(AppLocalizations l10n, SubAgentTeam team) =>
     };
 
 /// 内置团成员名（存的是英文角色名；界面按它取 ARB，自定义成员显示原名）。
-String _memberDisplayName(AppLocalizations l10n, String name) =>
-    switch (name) {
-      'Research' => l10n.subagentMemberResearch,
-      'Implement' => l10n.subagentMemberImplement,
-      'Review' => l10n.subagentMemberReview,
-      'Analyze' => l10n.subagentMemberAnalyze,
-      'Modify' => l10n.subagentMemberModify,
-      _ => name,
-    };
+String _memberDisplayName(AppLocalizations l10n, String name) => switch (name) {
+  'Research' => l10n.subagentMemberResearch,
+  'Implement' => l10n.subagentMemberImplement,
+  'Review' => l10n.subagentMemberReview,
+  'Analyze' => l10n.subagentMemberAnalyze,
+  'Modify' => l10n.subagentMemberModify,
+  _ => name,
+};
 
 /// 子代理编辑器（新建 / 编辑共用）。
 class SubagentEditorPage extends StatefulWidget {
@@ -608,6 +608,7 @@ class _SubagentEditorPageState extends State<SubagentEditorPage> {
   late final TextEditingController _name;
   late final TextEditingController _description;
   late final TextEditingController _systemPrompt;
+
   /// 启用的技能（逗号/空格分隔）。2026-09-29 之前这个字段只有数据模型，
   /// 编辑器里根本没有入口——「启用技能」是个谁也点不到的空开关。
   late final TextEditingController _skills;

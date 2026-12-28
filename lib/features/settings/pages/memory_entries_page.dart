@@ -33,7 +33,7 @@ class MemoryEntriesPage extends StatelessWidget {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () => Navigator.of(context).maybePop(),
           ),
@@ -61,6 +61,7 @@ enum _StatusFilter { all, active, archived }
 class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
   final _search = TextEditingController();
   _ScopeFilter _scope = _ScopeFilter.all;
+
   /// 类型筛选键：null = 全部；`'apk'` = APK 三类合并；其它 = [MemoryEntry.typeToString]。
   ///
   /// 用字符串键而不是 `MemoryType?`：APK 三类要能合并成一个筛选项
@@ -68,6 +69,7 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
   String? _typeKey;
   _StatusFilter _status = _StatusFilter.all;
   String? _assistantFilterId;
+
   /// 工作区（项目）过滤：null = 全部；非 null = 只显示在该工作区里可见的记忆
   /// （全局 + 该项目的结论 + 逆向经验）。用**选中的工作区**而不是进程级活动
   /// 项目——管理页与「最后一次生成」无关。
@@ -380,7 +382,10 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
             label: switch (_typeKey) {
               null => l10n.memoryFilterTypeAll,
               _apkTypeGroupKey => l10n.memoryFilterApkGroup,
-              final key => memoryTypeLabel(l10n, MemoryEntry.typeFromString(key)),
+              final key => memoryTypeLabel(
+                l10n,
+                MemoryEntry.typeFromString(key),
+              ),
             },
             onTap: () async {
               final next = await showMemoryOptionPicker<String?>(
@@ -533,8 +538,46 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
               : ListView(
                   padding: listPadding,
                   children: [
-                    ...active.map(
-                      (e) {
+                    ...active.map((e) {
+                      final project = _projectBadge(e, wp, l10n);
+                      return MemoryEntryCard(
+                        entry: e,
+                        assistantName: resolveAssistantName(
+                          context,
+                          e.assistantId,
+                        ),
+                        projectLabel: project?.label,
+                        projectTooltip: project?.tooltip,
+                        selectable: _selecting,
+                        selected: _selected.contains(e.id),
+                        onSelectedChanged: (v) {
+                          setState(() {
+                            if (v) {
+                              _selected.add(e.id);
+                            } else {
+                              _selected.remove(e.id);
+                            }
+                          });
+                        },
+                        onEdit: _readOnlyInList(e)
+                            ? null
+                            : () => _showEditSheet(existing: e),
+                      );
+                    }),
+                    if (archived.isNotEmpty &&
+                        (_status == _StatusFilter.all ||
+                            _status == _StatusFilter.archived)) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                        child: Text(
+                          l10n.memoryEntryArchivedSection,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFontWeights.emphasis,
+                          ),
+                        ),
+                      ),
+                      ...archived.map((e) {
                         final project = _projectBadge(e, wp, l10n);
                         return MemoryEntryCard(
                           entry: e,
@@ -555,49 +598,11 @@ class _MemoryEntriesContentState extends State<MemoryEntriesContent> {
                               }
                             });
                           },
-                          onEdit: _readOnlyInList(e) ? null : () => _showEditSheet(existing: e),
+                          onEdit: _readOnlyInList(e)
+                              ? null
+                              : () => _showEditSheet(existing: e),
                         );
-                      },
-                    ),
-                    if (archived.isNotEmpty &&
-                        (_status == _StatusFilter.all ||
-                            _status == _StatusFilter.archived)) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                        child: Text(
-                          l10n.memoryEntryArchivedSection,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: AppFontWeights.emphasis,
-                          ),
-                        ),
-                      ),
-                      ...archived.map(
-                        (e) {
-                          final project = _projectBadge(e, wp, l10n);
-                          return MemoryEntryCard(
-                            entry: e,
-                            assistantName: resolveAssistantName(
-                              context,
-                              e.assistantId,
-                            ),
-                            projectLabel: project?.label,
-                            projectTooltip: project?.tooltip,
-                            selectable: _selecting,
-                            selected: _selected.contains(e.id),
-                            onSelectedChanged: (v) {
-                              setState(() {
-                                if (v) {
-                                  _selected.add(e.id);
-                                } else {
-                                  _selected.remove(e.id);
-                                }
-                              });
-                            },
-                            onEdit: _readOnlyInList(e) ? null : () => _showEditSheet(existing: e),
-                          );
-                        },
-                      ),
+                      }),
                     ],
                   ],
                 ),
@@ -628,4 +633,3 @@ class _FilterChip extends StatelessWidget {
     );
   }
 }
-

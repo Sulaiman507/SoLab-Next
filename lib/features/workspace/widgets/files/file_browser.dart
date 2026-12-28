@@ -256,7 +256,8 @@ class FileBrowserState extends State<FileBrowser> {
     try {
       await mounts?.requireWritableHostPaths(mutation.writePaths);
     } on WorkspaceChannelException catch (error) {
-      if (error.code == 'mount_readonly') throw UserFacingException(readOnlyMessage);
+      if (error.code == 'mount_readonly')
+        throw UserFacingException(readOnlyMessage);
       rethrow;
     }
     final runner = widget.mutationRunner ?? FileBrowserOps.runMutation;
@@ -758,7 +759,7 @@ class FileBrowserState extends State<FileBrowser> {
         key: key,
         icon: icon,
         semanticLabel: tooltip,
-        minSize: useDesktopWorkspaceLayout(context) ? 34 : 44,
+        minSize: useDesktopWorkspaceLayout(context) ? 34 : 48,
         builder: anchorKey == null
             ? null
             : (color) => KeyedSubtree(

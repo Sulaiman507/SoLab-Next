@@ -13,6 +13,7 @@ import '../../../shared/widgets/ios_tile_button.dart';
 import 'package:solab/theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'qr_scan_shim.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 class _ImportResult {
   final String key;
@@ -408,7 +409,7 @@ Future<void> showImportProviderSheet(BuildContext context) async {
                         ),
                         Align(
                           alignment: AlignmentDirectional.centerStart,
-                          child: _TactileIconButton(
+                          child: IosIconButton(
                             icon: Lucide.Camera,
                             color: cs.onSurface,
                             size: 22,
@@ -418,7 +419,7 @@ Future<void> showImportProviderSheet(BuildContext context) async {
                               final code = await Navigator.of(ctx).push<String>(
                                 MaterialPageRoute(
                                   // 扫码导入随我方端侧裁剪移除（无 mobile_scanner 依赖）。
-                        builder: (_) => const SizedBox.shrink(),
+                                  builder: (_) => const SizedBox.shrink(),
                                 ),
                               );
                               if (code == null || code.isEmpty) return;
@@ -454,7 +455,7 @@ Future<void> showImportProviderSheet(BuildContext context) async {
                         ),
                         Align(
                           alignment: AlignmentDirectional.centerEnd,
-                          child: _TactileIconButton(
+                          child: IosIconButton(
                             icon: Lucide.Image,
                             color: cs.onSurface,
                             size: 22,
@@ -629,63 +630,4 @@ Future<void> showImportProviderSheet(BuildContext context) async {
       );
     },
   );
-}
-
-// Local iOS-like tactile icon button (no ripple, light haptics)
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.semanticLabel,
-    this.size = 22,
-  });
-
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final String? semanticLabel;
-  final double size;
-
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-      semanticLabel: widget.semanticLabel,
-    );
-
-    return Semantics(
-      button: true,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: AnimatedScale(
-          scale: _pressed ? 0.95 : 1.0,
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.easeOut,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: icon,
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -5,6 +5,7 @@ import '../../../core/models/world_book.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_form_text_field.dart';
 import '../../../theme/app_font_weights.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 Color worldBookPositionColor(
   BuildContext context,
@@ -182,6 +183,7 @@ class _WorldBookTimedEffectsFieldsState
             label: fields[i].$1,
             controller: _controllers[i],
             keyboardType: TextInputType.number,
+            inputFormatters: const [asciiDigitsInputFormatter],
             fieldWidth: 80,
             selectAllOnFocus: true,
             onChanged: (_) {

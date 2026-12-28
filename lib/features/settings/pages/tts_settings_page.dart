@@ -28,7 +28,7 @@ class TtsSettingsPage extends StatelessWidget {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.ttsServicesPageBackButton,
             onTap: () => Navigator.of(context).maybePop(),
           ),

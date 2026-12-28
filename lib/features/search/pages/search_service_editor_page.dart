@@ -18,6 +18,7 @@ import 'search_api_keys_page.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:solab/shared/widgets/ios_tactile.dart';
 import 'package:solab/shared/widgets/section_card.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 class SearchServiceEditorResult {
   const SearchServiceEditorResult.saved(this.service) : deleted = false;
@@ -549,7 +550,11 @@ class _SearchServiceEditorPageState extends State<SearchServiceEditorPage> {
           hint: FirecrawlOptions.defaultUrl,
           keyboardType: TextInputType.url,
         ),
-        field(key: 'country', label: l10n.searchServicesFieldCountry, hint: 'US'),
+        field(
+          key: 'country',
+          label: l10n.searchServicesFieldCountry,
+          hint: 'US',
+        ),
         field(key: 'location', label: l10n.searchServicesFieldLocation),
       ];
     }
@@ -573,7 +578,11 @@ class _SearchServiceEditorPageState extends State<SearchServiceEditorPage> {
           label: l10n.searchServicesFieldLocation,
           hint: 'US',
         ),
-        field(key: 'language', label: l10n.searchServicesFieldLanguage, hint: 'en'),
+        field(
+          key: 'language',
+          label: l10n.searchServicesFieldLanguage,
+          hint: 'en',
+        ),
         field(
           key: 'includeDomains',
           label: l10n.searchServicesFieldIncludeDomains,
@@ -1154,6 +1163,7 @@ class _SearchServiceEditorPageState extends State<SearchServiceEditorPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.searchServiceEditorDeleteTitle),
         content: Text(l10n.searchServiceEditorDeleteMessage(providerName)),
         actions: [
@@ -1987,6 +1997,7 @@ class _SearchEditorTextFieldState extends State<_SearchEditorTextField> {
           controller: widget.controller,
           obscureText: widget.obscure && _obscured,
           keyboardType: widget.keyboardType,
+          inputFormatters: numericInputFormattersFor(widget.keyboardType),
           minLines: widget.obscure ? 1 : widget.minLines,
           maxLines: widget.obscure ? 1 : widget.maxLines,
           validator: widget.validator,
@@ -2687,7 +2698,10 @@ Widget searchServiceEditorPagePreview() {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-    localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
+    localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+      ...AppLocalizations.localizationsDelegates,
+      GlobalMaterialLocalizations.delegate,
+    ],
     supportedLocales: AppLocalizations.supportedLocales,
     theme: buildLightTheme(null),
     darkTheme: buildDarkTheme(null),
@@ -2717,7 +2731,10 @@ Widget anySearchServiceEditorPagePreview() {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-    localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate],
+    localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+      ...AppLocalizations.localizationsDelegates,
+      GlobalMaterialLocalizations.delegate,
+    ],
     supportedLocales: AppLocalizations.supportedLocales,
     theme: buildLightTheme(null),
     darkTheme: buildDarkTheme(null),
@@ -2776,7 +2793,11 @@ Widget _searchUsageCardPreview({
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
-    localizationsDelegates: <LocalizationsDelegate<dynamic>>[...AppLocalizations.localizationsDelegates, GlobalMaterialLocalizations.delegate, cup.GlobalCupertinoLocalizations.delegate],
+    localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+      ...AppLocalizations.localizationsDelegates,
+      GlobalMaterialLocalizations.delegate,
+      cup.GlobalCupertinoLocalizations.delegate,
+    ],
     supportedLocales: AppLocalizations.supportedLocales,
     theme: buildLightTheme(null),
     darkTheme: buildDarkTheme(null),

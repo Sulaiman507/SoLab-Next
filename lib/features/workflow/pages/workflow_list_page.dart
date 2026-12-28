@@ -71,12 +71,12 @@ class _WorkflowListPageState extends State<WorkflowListPage> {
     try {
       final prefs = context.read<BusinessPreferences>();
       final raw = prefs.getString(WorkflowStore.prefsKey);
-      if (raw == null || raw.trim().isEmpty) return const <WorkflowDefinition>[];
+      if (raw == null || raw.trim().isEmpty)
+        return const <WorkflowDefinition>[];
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const <WorkflowDefinition>[];
       return <WorkflowDefinition>[
-        for (final entry in decoded)
-          ?WorkflowDefinition.fromJson(entry),
+        for (final entry in decoded) ?WorkflowDefinition.fromJson(entry),
       ];
     } catch (_) {
       // 偏好表不可用（如测试环境没挂 Provider）不影响正常工作流读取。
@@ -142,11 +142,7 @@ class _WorkflowListPageState extends State<WorkflowListPage> {
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     child: ListTile(
       onTap: () => unawaited(_generateByAi()),
-      leading: Icon(
-        Lucide.Sparkles,
-        size: 24,
-        color: cs.primary,
-      ),
+      leading: Icon(Lucide.Sparkles, size: 24, color: cs.primary),
       title: Text(
         l10n.workflowGenerateEntry,
         maxLines: 1,
@@ -163,11 +159,7 @@ class _WorkflowListPageState extends State<WorkflowListPage> {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
       ),
-      trailing: Icon(
-        Lucide.ChevronRight,
-        size: 18,
-        color: cs.onSurfaceVariant,
-      ),
+      trailing: Icon(Lucide.ChevronRight, size: 18, color: cs.onSurfaceVariant),
     ),
   );
 
@@ -265,6 +257,7 @@ class _WorkflowListPageState extends State<WorkflowListPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         content: Text(l10n.workflowDeleteConfirm(flow.name)),
         actions: [
           TextButton(

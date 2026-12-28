@@ -69,7 +69,7 @@ class ScheduledTasksScaffold extends StatelessWidget {
                         child: IosIconButton(
                           icon: LucideIcons.arrowLeft,
                           size: 22,
-                          minSize: 44,
+                          minSize: 48,
                           color:
                               bar.foregroundColor ??
                               theme.colorScheme.onSurface,
@@ -100,7 +100,7 @@ class ScheduledTasksScaffold extends StatelessWidget {
                           key: const ValueKey('scheduled-tasks-action'),
                           icon: actionIcon,
                           size: 22,
-                          minSize: 44,
+                          minSize: 48,
                           color: theme.colorScheme.onSurface,
                           semanticLabel: actionLabel,
                           onTap: onAction,

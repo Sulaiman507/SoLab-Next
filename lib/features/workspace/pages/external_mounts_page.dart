@@ -119,7 +119,7 @@ class _ExternalMountsPageState extends State<ExternalMountsPage> {
           icon: Lucide.ArrowLeft,
           color: cs.onSurface,
           size: 22,
-          minSize: 44,
+          minSize: 48,
           tooltip: l10n.settingsPageBackButton,
           semanticLabel: l10n.settingsPageBackButton,
           onTap: () => Navigator.of(context).maybePop(),
@@ -130,7 +130,7 @@ class _ExternalMountsPageState extends State<ExternalMountsPage> {
             icon: Lucide.Plus,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             tooltip: l10n.workspaceMountAdd,
             semanticLabel: l10n.workspaceMountAdd,
             onTap: () => unawaited(_add()),
@@ -462,7 +462,7 @@ class _MountFilesPageState extends State<_MountFilesPage> {
           icon: Lucide.ArrowLeft,
           color: cs.onSurface,
           size: 22,
-          minSize: 44,
+          minSize: 48,
           tooltip: l10n.settingsPageBackButton,
           semanticLabel: l10n.settingsPageBackButton,
           onTap: () => Navigator.of(context).maybePop(),
@@ -510,4 +510,3 @@ class _MountFilesPageState extends State<_MountFilesPage> {
     );
   }
 }
-

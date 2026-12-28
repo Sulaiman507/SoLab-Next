@@ -22,6 +22,8 @@ import '../services/apk_progress_service.dart';
 import '../services/apk_toolchain_service.dart';
 import '../services/apk_workspace_binding_service.dart';
 import '../../../core/models/reasoning_request.dart';
+// ignore: unused_import -- CI regenerates l10n from ARB, shadowing hand getters; local needs it.
+import '../../../l10n/app_localizations_common_actions.dart';
 
 /// APK 工作台：工作目录管理 + 分析进度 + 补丁经验记忆入口。
 class SolabApkPage extends StatefulWidget {
@@ -33,6 +35,7 @@ class SolabApkPage extends StatefulWidget {
 
 class _SolabApkPageState extends State<SolabApkPage> {
   bool _distilling = false;
+  bool _distillCancelRequested = false;
   String _signatureBypassDefault = 'dpatch';
   String _fieldRefsMode = 'auto';
   bool _skipNoisySubtrees = false;
@@ -57,8 +60,6 @@ class _SolabApkPageState extends State<SolabApkPage> {
       _skipNoisySubtrees = skipNoisyEnabled;
     });
   }
-
-
 
   Future<void> _pickSignatureBypassDefault() async {
     final l10n = AppLocalizations.of(context)!;
@@ -139,7 +140,11 @@ class _SolabApkPageState extends State<SolabApkPage> {
         () => _fieldRefsMode = (res.data?['mode'] as String?) ?? selected,
       );
     } else {
-      showAppSnackBar(context, message: res.message ?? l10n.apkFieldRefsSwitchFailed, type: NotificationType.error);
+      showAppSnackBar(
+        context,
+        message: res.message ?? l10n.apkFieldRefsSwitchFailed,
+        type: NotificationType.error,
+      );
     }
   }
 
@@ -152,6 +157,7 @@ class _SolabApkPageState extends State<SolabApkPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          scrollable: true,
           title: Text(l10n.apkSkipNoisyTitle),
           content: Text(l10n.apkSkipNoisyBody),
           actions: [
@@ -223,12 +229,18 @@ class _SolabApkPageState extends State<SolabApkPage> {
       );
     }
 
-    setState(() => _distilling = true);
+    setState(() {
+      _distilling = true;
+      _distillCancelRequested = false;
+    });
     // 先算出每组的合并草案（LLM 失败降级确定性合并），再交给用户预览确认。
     final drafts = <({List<MemoryEntry> group, ApkPatchMemory merged})>[];
     // 某组连降级合并都失败时此前静默消失，用户只看到组数变少。
     var skippedGroups = 0;
     for (final group in groups) {
+      // Cancel takes effect between groups; an in-flight model call
+      // cannot be aborted, but no further group starts after it.
+      if (_distillCancelRequested) break;
       try {
         final merged = llmCall != null
             ? await ApkMemoryDistillService.distillGroupWithLlm(
@@ -249,9 +261,25 @@ class _SolabApkPageState extends State<SolabApkPage> {
       }
     }
     if (!mounted) return;
-    setState(() => _distilling = false);
+    final distillCancelled = _distillCancelRequested;
+    setState(() {
+      _distilling = false;
+      _distillCancelRequested = false;
+    });
+    if (distillCancelled) {
+      showAppSnackBar(
+        context,
+        message: l10n.apkDistillCancelled,
+        type: NotificationType.info,
+      );
+      return;
+    }
     if (drafts.isEmpty) {
-      showAppSnackBar(context, message: l10n.apkDistillFailedEmpty, type: NotificationType.error);
+      showAppSnackBar(
+        context,
+        message: l10n.apkDistillFailedEmpty,
+        type: NotificationType.error,
+      );
       return;
     }
 
@@ -290,7 +318,8 @@ class _SolabApkPageState extends State<SolabApkPage> {
     final skipNote = skippedGroups > 0
         ? l10n.apkDistillSkippedNote(skippedGroups)
         : '';
-    final message = (failedTitles.isEmpty
+    final message =
+        (failedTitles.isEmpty
             ? l10n.apkDistillDone(distilled)
             : l10n.apkDistillDoneWithFailures(
                 distilled,
@@ -328,14 +357,17 @@ class _SolabApkPageState extends State<SolabApkPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.apkDistillFailedTitlesDialogTitle),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: titles.length,
-            itemBuilder: (ctx, i) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(titles[i]),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 400),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: titles.length,
+              itemBuilder: (ctx, i) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(titles[i]),
+              ),
             ),
           ),
         ),
@@ -357,8 +389,7 @@ class _SolabApkPageState extends State<SolabApkPage> {
         l10n.apkDistillReasonSingle(scan.appsWithSingle),
       if (scan.withoutAppId > 0)
         l10n.apkDistillReasonNoAppId(scan.withoutAppId),
-      if (scan.degenerate > 0)
-        l10n.apkDistillReasonDegenerate(scan.degenerate),
+      if (scan.degenerate > 0) l10n.apkDistillReasonDegenerate(scan.degenerate),
     ];
     if (parts.isEmpty) return l10n.apkDistillNothingToDo;
     return l10n.apkDistillNothingToDoReasons(parts.join('；'));
@@ -367,10 +398,7 @@ class _SolabApkPageState extends State<SolabApkPage> {
   /// 汇总失败条目标题：超过 3 条只列前 3 条，避免长标题把 SnackBar 撑爆。
   String _summarizeTitles(AppLocalizations l10n, List<String> titles) {
     if (titles.length <= 3) return titles.join('、');
-    return l10n.apkDistillTitlesMore(
-      titles.length,
-      titles.take(3).join('、'),
-    );
+    return l10n.apkDistillTitlesMore(titles.length, titles.take(3).join('、'));
   }
 
   @override
@@ -440,9 +468,24 @@ class _SolabApkPageState extends State<SolabApkPage> {
                     ? l10n.apkDistillBusy
                     : l10n.apkDistillDetail,
                 trailing: _distilling
-                    ? const SizedBox.square(
-                        dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          IosIconButton(
+                            icon: Lucide.X,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.error,
+                            semanticLabel: AppLocalizations.of(
+                              context,
+                            )!.commonCancel,
+                            onTap: () =>
+                                setState(() => _distillCancelRequested = true),
+                          ),
+                        ],
                       )
                     : const Icon(Lucide.ChevronRight, size: 18),
                 onTap: _distilling ? null : _distill,
@@ -690,4 +733,3 @@ class _ProgressCardState extends State<_ProgressCard> {
 }
 
 /// 一次性生命周期观察者：应用回到前台（resume）时回调一次。
-

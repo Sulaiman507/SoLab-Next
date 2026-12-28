@@ -22,6 +22,7 @@ import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
 import 'package:solab/features/world_book/widgets/world_book_entry_widgets.dart';
 import '../../../core/services/errors/user_facing_error.dart';
+import '../../../shared/widgets/numeric_input_formatters.dart';
 
 class WorldBookPage extends StatefulWidget {
   const WorldBookPage({super.key});
@@ -302,6 +303,7 @@ class _WorldBookPageState extends State<WorldBookPage> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           title: Text(l10n.worldBookDeleteTitle),
           content: Text(
             l10n.worldBookDeleteMessage(
@@ -348,7 +350,7 @@ class _WorldBookPageState extends State<WorldBookPage> {
           message: l10n.settingsPageBackButton,
           child: IosIconButton(
             icon: Lucide.ArrowLeft,
-            minSize: 44,
+            minSize: 48,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
           ),
@@ -359,7 +361,7 @@ class _WorldBookPageState extends State<WorldBookPage> {
             message: l10n.providersPageImportTooltip,
             child: IosIconButton(
               icon: Lucide.cloudDownload,
-              minSize: 44,
+              minSize: 48,
               size: 22,
               onTap: () async {
                 Haptics.light();
@@ -371,7 +373,7 @@ class _WorldBookPageState extends State<WorldBookPage> {
             message: l10n.worldBookAdd,
             child: IosIconButton(
               icon: Lucide.Plus,
-              minSize: 44,
+              minSize: 48,
               size: 22,
               onTap: () async {
                 Haptics.light();
@@ -881,11 +883,7 @@ class _WorldBookSection extends StatelessWidget {
 
             return KeyedSubtree(
               key: ValueKey('world-book-entry-${book.id}-${entry.id}'),
-              child: Column(
-                children: [
-                  row,
-                ],
-              ),
+              child: Column(children: [row]),
             );
           },
         ),
@@ -1860,7 +1858,8 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                                               12,
                                             ),
                                           ),
-                                          alignment: AlignmentDirectional.centerStart,
+                                          alignment:
+                                              AlignmentDirectional.centerStart,
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 12,
                                             vertical: 9,
@@ -2032,6 +2031,9 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                               label: l10n.worldBookEntryScanDepthLabel,
                               controller: _scanDepthController,
                               keyboardType: TextInputType.number,
+                              inputFormatters: const [
+                                asciiDigitsInputFormatter,
+                              ],
                               fieldWidth: 64,
                             ),
                           ],
@@ -2046,6 +2048,9 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                               label: l10n.worldBookEntryInjectDepthLabel,
                               controller: _injectDepthController,
                               keyboardType: TextInputType.number,
+                              inputFormatters: const [
+                                asciiDigitsInputFormatter,
+                              ],
                               fieldWidth: 64,
                             ),
                           ],
@@ -2070,6 +2075,7 @@ class _WorldBookEntryEditSheetState extends State<_WorldBookEntryEditSheet> {
                             label: l10n.worldBookEntryPriorityLabel,
                             controller: _priorityController,
                             keyboardType: TextInputType.number,
+                            inputFormatters: const [asciiDigitsInputFormatter],
                             fieldWidth: 64,
                           ),
                         ],

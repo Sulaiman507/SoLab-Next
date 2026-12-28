@@ -46,7 +46,7 @@ class LegacyMemoryPage extends StatelessWidget {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () => Navigator.of(context).maybePop(),
           ),
@@ -59,7 +59,7 @@ class LegacyMemoryPage extends StatelessWidget {
               icon: Lucide.Share2,
               color: cs.onSurface,
               size: 20,
-              minSize: 44,
+              minSize: 48,
               onTap: () => LegacyMemoryContent.exportAll(
                 context,
                 assistantId: assistantId,
@@ -72,7 +72,7 @@ class LegacyMemoryPage extends StatelessWidget {
               icon: Lucide.Import,
               color: cs.primary,
               size: 20,
-              minSize: 44,
+              minSize: 48,
               semanticLabel: l10n.legacyMemoryMigrate,
               onTap: () => LegacyMemoryContent.showMigration(
                 context,

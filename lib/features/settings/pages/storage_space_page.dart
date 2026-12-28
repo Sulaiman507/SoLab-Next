@@ -9,7 +9,6 @@ import 'package:open_filex/open_filex.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/services/chat/chat_service.dart';
-import 'package:solab/shared/services/haptics.dart';
 import '../../../core/services/native_file_save.dart';
 import '../../../core/services/storage/storage_usage_service.dart';
 import '../../../icons/lucide_adapter.dart';
@@ -257,6 +256,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           title: Text(title),
           content: Text(message),
           actions: [
@@ -349,8 +349,8 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
   Future<void> _doClearAnalysisData(String which) async {
     if (_clearing) return;
     final l10n = AppLocalizations.of(context)!;
-    final workDir = _analysisWorkDir ??
-        await ApkWorkspaceBindingService.workDir();
+    final workDir =
+        _analysisWorkDir ?? await ApkWorkspaceBindingService.workDir();
     if (workDir == null || workDir.isEmpty) return;
     if (!mounted) return;
 
@@ -717,8 +717,9 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -729,7 +730,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
           IosIconButton(
             icon: Lucide.RefreshCw,
             size: 20,
-            minSize: 44,
+            minSize: 48,
             enabled: !_loading,
             onTap: _loading ? null : _refreshReport,
             semanticLabel: l10n.storageSpaceRefreshTooltip,
@@ -1044,6 +1045,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           title: Text(title),
           content: Text(message),
           actions: [
@@ -1433,8 +1435,9 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: Theme.of(context).colorScheme.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -1445,7 +1448,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
           IosIconButton(
             icon: Lucide.RefreshCw,
             size: 20,
-            minSize: 44,
+            minSize: 48,
             enabled: !_refreshing,
             onTap: _refreshing ? null : _refresh,
             semanticLabel: l10n.storageSpaceRefreshTooltip,
@@ -1461,9 +1464,7 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
           subTitleFor: widget.subTitleFor,
           clearing: _clearing,
           analysisWorkDir: widget.analysisWorkDir,
-          onClearAnalysisData: _clearing
-              ? null
-              : _doClearAnalysisData,
+          onClearAnalysisData: _clearing ? null : _doClearAnalysisData,
           onClearCache: (category.key == StorageUsageCategoryKey.cache)
               ? _clearCache
               : null,
@@ -2134,7 +2135,9 @@ class _CategoryDetail extends StatelessWidget {
       if (!context.mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceExportFailed(userFacingError(e, l10n).message),
+        message: l10n.storageSpaceExportFailed(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -2285,6 +2288,7 @@ class _UploadManagerState extends State<_UploadManager> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
+          scrollable: true,
           title: Text(l10n.storageSpaceDeleteConfirmTitle),
           content: Text(l10n.storageSpaceDeleteUploadsConfirmMessage(count)),
           actions: [
@@ -2318,7 +2322,9 @@ class _UploadManagerState extends State<_UploadManager> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.storageSpaceClearFailed(userFacingError(error, l10n).message),
+        message: l10n.storageSpaceClearFailed(
+          userFacingError(error, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -2369,7 +2375,9 @@ class _UploadManagerState extends State<_UploadManager> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        message: l10n.chatMessageWidgetOpenFileError(userFacingError(e, l10n).message),
+        message: l10n.chatMessageWidgetOpenFileError(
+          userFacingError(e, l10n).message,
+        ),
         type: NotificationType.error,
       );
     }
@@ -2894,56 +2902,6 @@ class _MiniActionButton extends StatelessWidget {
   }
 }
 
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: icon,
-        ),
-      ),
-    );
-  }
-}
-
 Widget _iosSectionCard({required Widget child}) {
   return Builder(
     builder: (context) {
@@ -2970,7 +2928,6 @@ Widget _iosSectionCard({required Widget child}) {
 String _wrapableFilePath(String path) {
   return path.replaceAllMapped(RegExp(r'[/\\]'), (m) => '${m[0]}\u200B');
 }
-
 
 Widget _iosNavRow(
   BuildContext context, {

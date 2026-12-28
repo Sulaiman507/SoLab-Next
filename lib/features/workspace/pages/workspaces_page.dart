@@ -246,8 +246,7 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
       final chatService = context.read<ChatService?>();
       final conversationIds = <String>[
         for (final c in chatService?.getAllConversations() ?? const [])
-          if (WorkspaceBinding.fromExtras(c.extras).workspaceId ==
-              workspace.id)
+          if (WorkspaceBinding.fromExtras(c.extras).workspaceId == workspace.id)
             c.id,
       ];
       await IsolatedWorkspaceWipe.wipe(
@@ -487,11 +486,7 @@ class WorkspacesPaneState extends State<WorkspacesPane> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
-            children: [
-              ?header,
-              ?needsRootHint,
-              list,
-            ],
+            children: [?header, ?needsRootHint, list],
           );
         }
         return Column(
@@ -673,17 +668,14 @@ class _ProjectMemoryChoiceState extends State<_ProjectMemoryChoice> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      switch (action) {
-                        _ProjectMemoryAction.keep =>
-                          l10n.workspacesDeleteMemoryKeep,
-                        _ProjectMemoryAction.release =>
-                          l10n.workspacesDeleteMemoryRelease,
-                        _ProjectMemoryAction.delete =>
-                          l10n.workspacesDeleteMemoryDelete,
-                      },
-                      style: const TextStyle(fontSize: 13, height: 1.3),
-                    ),
+                    child: Text(switch (action) {
+                      _ProjectMemoryAction.keep =>
+                        l10n.workspacesDeleteMemoryKeep,
+                      _ProjectMemoryAction.release =>
+                        l10n.workspacesDeleteMemoryRelease,
+                      _ProjectMemoryAction.delete =>
+                        l10n.workspacesDeleteMemoryDelete,
+                    }, style: const TextStyle(fontSize: 13, height: 1.3)),
                   ),
                 ],
               ),
@@ -768,9 +760,9 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
   void _submit() {
     final name = _nameController.text.trim();
     if (name.isEmpty) return;
-    Navigator.of(context).pop(
-      _CreateWorkspaceDraft(name: name, mode: _mode, isolated: _isolated),
-    );
+    Navigator.of(
+      context,
+    ).pop(_CreateWorkspaceDraft(name: name, mode: _mode, isolated: _isolated));
   }
 
   Widget _kindCheck(bool selected) {
@@ -1347,7 +1339,7 @@ List<Widget> workspaceMgmtCreateActions(BuildContext context, {Key? key}) {
       icon: Lucide.Plus,
       color: cs.onSurface,
       size: 22,
-      minSize: 44,
+      minSize: 48,
       tooltip: l10n.workspaceMgmtNewWorkspace,
       semanticLabel: l10n.workspaceMgmtNewWorkspace,
       onTap: () {

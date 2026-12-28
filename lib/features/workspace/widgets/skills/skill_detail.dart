@@ -228,7 +228,7 @@ class SkillDetailView extends StatelessWidget {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () {
               Haptics.light();
@@ -288,7 +288,7 @@ class _SkillMoreButton extends StatelessWidget {
         key: SkillsKeys.more,
         icon: Lucide.Ellipsis,
         size: 22,
-        minSize: 44,
+        minSize: 48,
         color: cs.onSurface,
         semanticLabel: l10n.skillsMoreActions,
         onTap: () {
@@ -575,7 +575,7 @@ Future<void> browseSkillFiles(BuildContext context, Skill skill) async {
               icon: Lucide.ArrowLeft,
               color: cs.onSurface,
               size: 22,
-              minSize: 44,
+              minSize: 48,
               semanticLabel: l10n.settingsPageBackButton,
               onTap: () {
                 Haptics.light();

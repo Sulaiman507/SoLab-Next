@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import 'package:solab/shared/services/haptics.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 class QuickPhrasesPage extends StatefulWidget {
   const QuickPhrasesPage({super.key, this.assistantId});
@@ -108,8 +109,9 @@ class _QuickPhrasesPageState extends State<QuickPhrasesPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.quickPhraseBackTooltip,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.quickPhraseBackTooltip,
             color: Theme.of(context).colorScheme.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -123,8 +125,9 @@ class _QuickPhrasesPageState extends State<QuickPhrasesPage> {
         actions: [
           Tooltip(
             message: l10n.quickPhraseAddTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Plus,
+              semanticLabel: l10n.quickPhraseAddTooltip,
               color: Theme.of(context).colorScheme.onSurface,
               size: 22,
               onTap: () => _showAddEditSheet(),
@@ -593,48 +596,6 @@ class _QuickPhraseEditSheetState extends State<_QuickPhraseEditSheet> {
 }
 
 // --- iOS tactile helpers (no ripple) ---
-
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final press = base.withValues(alpha: 0.7);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () {
-        Haptics.light();
-        widget.onTap();
-      },
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Icon(
-          widget.icon,
-          size: widget.size,
-          color: _pressed ? press : base,
-        ),
-      ),
-    );
-  }
-}
 
 class _TactileCard extends StatefulWidget {
   const _TactileCard({

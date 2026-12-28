@@ -200,6 +200,7 @@ Future<bool> confirmHardDeleteMemory(BuildContext context) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.memoryEntryDeleteConfirmTitle),
       content: Text(l10n.memoryEntryDeleteConfirmContent),
       actions: [
@@ -228,6 +229,7 @@ Future<bool> confirmBatchHardDelete(
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.memoryEntryBatchDeleteConfirmTitle(count)),
       content: Text(l10n.memoryEntryBatchDeleteConfirmContent),
       actions: [
@@ -256,6 +258,7 @@ Future<bool> confirmOrphanCleanup(
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.memoryOrphanConfirmTitle),
       content: Text(l10n.memoryOrphanConfirmContent(count)),
       actions: [
@@ -284,6 +287,7 @@ Future<bool> confirmOrphanProjectCleanup(
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.memoryOrphanConfirmTitle),
       content: Text(l10n.memoryOrphanProjectConfirmContent(count)),
       actions: [
@@ -312,6 +316,7 @@ Future<bool> confirmScopeSwitch(
   final result = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(l10n.memoryEntrySwitchScopeConfirmTitle),
       content: Text(
         toGlobal
@@ -992,9 +997,11 @@ Future<void> showMemoryEntryEditor(
   String? defaultAssistantId,
   MemoryScope defaultScope = MemoryScope.global,
   bool allowAssistantPicker = false,
+
   /// 只改正文：隐藏类型/范围选择。APK 经验这类「content 是结构化字段投影」的
   /// 记忆改类型/范围会让 extraJson 与正文脱节，所以只放开正文。
   bool lockStructure = false,
+
   /// 新建时写入的工作区（项目）标记：null = 按当前环境态项目打标（旧行为）。
   /// 管理页按某个工作区筛选时传它，避免手动新建的记忆被写到「上一次生成」的工作区。
   String? projectId,
@@ -1906,11 +1913,10 @@ class MemoryOrphanProjectBanner extends StatelessWidget {
     // 交接 id 集：一般记忆按 projectId，APK 经验按 workspaceId——两类孤儿
     // 都要能经「转为全局」去戳（见 MemoryRepository.releaseProjectMemories）。
     final projectIds = <String>{
-      for (final entry in orphans)
-        ...[
-          if (entry.projectId != null) entry.projectId!,
-          if (entry.workspaceId != null) entry.workspaceId!,
-        ],
+      for (final entry in orphans) ...[
+        if (entry.projectId != null) entry.projectId!,
+        if (entry.workspaceId != null) entry.workspaceId!,
+      ],
     };
 
     return Padding(

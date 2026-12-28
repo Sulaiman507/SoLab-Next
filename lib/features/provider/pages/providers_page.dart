@@ -28,6 +28,7 @@ import '../widgets/provider_group_select_sheet.dart';
 import '../../../utils/provider_grouping_logic.dart';
 import '../../../theme/app_font_weights.dart';
 import 'package:solab/theme/app_semantic_colors.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 
 class ProvidersPage extends StatefulWidget {
   const ProvidersPage({super.key});
@@ -102,9 +103,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
 
   /// 内置厂家删除后只留墓碑，目录把它隐去；这里补上清墓碑的可见回路
   /// （SoLab 自研，上游版没有这个入口）。
-  Future<void> _handleRestoreDeletedProviders(
-    SettingsProvider settings,
-  ) async {
+  Future<void> _handleRestoreDeletedProviders(SettingsProvider settings) async {
     final l10n = AppLocalizations.of(context)!;
     final catalog = _providers(l10n: l10n);
     final items = <({String key, String name})>[];
@@ -208,8 +207,9 @@ class _ProvidersPageState extends State<ProvidersPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
+            semanticLabel: l10n.settingsPageBackButton,
             color: cs.onSurface,
             size: 22,
             onTap: () => Navigator.of(context).maybePop(),
@@ -219,8 +219,9 @@ class _ProvidersPageState extends State<ProvidersPage> {
         actions: [
           Tooltip(
             message: l10n.modelCatalogTitle,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.BookOpen,
+              semanticLabel: l10n.modelCatalogTitle,
               color: cs.onSurface,
               size: 22,
               onTap: () {
@@ -234,8 +235,11 @@ class _ProvidersPageState extends State<ProvidersPage> {
             message: _selectMode
                 ? l10n.searchServicesPageDone
                 : l10n.providersPageMultiSelectTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: _selectMode ? Lucide.Check : Lucide.circleDot,
+              semanticLabel: _selectMode
+                  ? l10n.searchServicesPageDone
+                  : l10n.providersPageMultiSelectTooltip,
               color: cs.onSurface,
               size: 22,
               onTap: () {
@@ -251,8 +255,9 @@ class _ProvidersPageState extends State<ProvidersPage> {
           if (settings.deletedBuiltInProviderKeys.isNotEmpty)
             Tooltip(
               message: l10n.providersPageRestoreDeletedTooltip,
-              child: _TactileIconButton(
+              child: IosIconButton(
                 icon: Lucide.RotateCcw,
+                semanticLabel: l10n.providersPageRestoreDeletedTooltip,
                 color: cs.onSurface,
                 size: 22,
                 onTap: () => _handleRestoreDeletedProviders(settings),
@@ -260,8 +265,9 @@ class _ProvidersPageState extends State<ProvidersPage> {
             ),
           Tooltip(
             message: l10n.providersPageImportTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.cloudDownload,
+              semanticLabel: l10n.providersPageImportTooltip,
               color: cs.onSurface,
               size: 22,
               onTap: () async {
@@ -273,8 +279,9 @@ class _ProvidersPageState extends State<ProvidersPage> {
           ),
           Tooltip(
             message: l10n.providersPageAddTooltip,
-            child: _TactileIconButton(
+            child: IosIconButton(
               icon: Lucide.Plus,
+              semanticLabel: l10n.providersPageAddTooltip,
               color: cs.onSurface,
               size: 22,
               onTap: _handleAddProvider,
@@ -736,6 +743,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: Text(
           '${l10n.providerDetailPageDeleteProviderTitle} (${keysToDelete.length})',
         ),
@@ -1834,62 +1842,6 @@ class _Provider {
     required this.enabled,
     required this.modelCount,
   });
-}
-
-// Icon-only tactile icon button for AppBar: no ripple, scale + color on press, no haptics
-class _TactileIconButton extends StatefulWidget {
-  const _TactileIconButton({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.size = 22,
-  });
-
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-  final double size;
-
-  @override
-  State<_TactileIconButton> createState() => _TactileIconButtonState();
-}
-
-class _TactileIconButtonState extends State<_TactileIconButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = widget.color;
-    final pressColor = base.withValues(alpha: 0.7);
-    final icon = Icon(
-      widget.icon,
-      size: widget.size,
-      color: _pressed ? pressColor : base,
-    );
-
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: AnimatedScale(
-          scale: _pressed ? 0.95 : 1.0,
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.easeOut,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: icon,
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 // Row tactile wrapper for iOS-style lists: no ripple, optional haptics, color-only press feedback

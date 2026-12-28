@@ -89,7 +89,7 @@ class _RootfsBrowserPageState extends State<RootfsBrowserPage> {
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
-            minSize: 44,
+            minSize: 48,
             semanticLabel: l10n.settingsPageBackButton,
             onTap: () {
               Haptics.light();

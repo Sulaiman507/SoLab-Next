@@ -89,10 +89,18 @@ class _ApkRulePageState extends State<ApkRulePage> {
         risk: form.risk,
       );
       if (!mounted) return;
-      showAppSnackBar(context, message: l10n.apkRuleAdded, type: NotificationType.success);
+      showAppSnackBar(
+        context,
+        message: l10n.apkRuleAdded,
+        type: NotificationType.success,
+      );
     } catch (error) {
       if (!mounted) return;
-      showAppSnackBar(context, message: l10n.apkRuleAddFailed(_friendlyError(l10n, error)), type: NotificationType.error);
+      showAppSnackBar(
+        context,
+        message: l10n.apkRuleAddFailed(_friendlyError(l10n, error)),
+        type: NotificationType.error,
+      );
     }
   }
 
@@ -104,6 +112,7 @@ class _ApkRulePageState extends State<ApkRulePage> {
     final pasted = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.apkRuleImportJsonTitle),
         content: SizedBox(
           width: 420,
@@ -133,10 +142,18 @@ class _ApkRulePageState extends State<ApkRulePage> {
     try {
       final added = await service.importJson(pasted);
       if (!mounted) return;
-      showAppSnackBar(context, message: l10n.apkRuleImportDone(added), type: NotificationType.success);
+      showAppSnackBar(
+        context,
+        message: l10n.apkRuleImportDone(added),
+        type: NotificationType.success,
+      );
     } catch (error) {
       if (!mounted) return;
-      showAppSnackBar(context, message: l10n.apkRuleImportFailed(_friendlyError(l10n, error)), type: NotificationType.error);
+      showAppSnackBar(
+        context,
+        message: l10n.apkRuleImportFailed(_friendlyError(l10n, error)),
+        type: NotificationType.error,
+      );
     }
   }
 
@@ -216,6 +233,7 @@ class _ApkRulePageState extends State<ApkRulePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.apkRuleDeleteTitle),
         content: Text(l10n.apkRuleDeleteConfirm(rule.name)),
         actions: [
@@ -385,10 +403,20 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
     try {
       final added = await widget.service.refreshSubscription(row.id);
       if (!mounted) return;
-      showAppSnackBar(context, message: added > 0 ? l10n.apkRuleSyncAdded(added) : l10n.apkRuleSyncUpToDate, type: NotificationType.success);
+      showAppSnackBar(
+        context,
+        message: added > 0
+            ? l10n.apkRuleSyncAdded(added)
+            : l10n.apkRuleSyncUpToDate,
+        type: NotificationType.success,
+      );
     } catch (error) {
       if (!mounted) return;
-      showAppSnackBar(context, message: l10n.apkRuleSyncFailed(_friendlyError(l10n, error)), type: NotificationType.error);
+      showAppSnackBar(
+        context,
+        message: l10n.apkRuleSyncFailed(_friendlyError(l10n, error)),
+        type: NotificationType.error,
+      );
     } finally {
       if (mounted) setState(() => _syncingId = null);
     }
@@ -401,6 +429,7 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.apkRuleAddSubscriptionTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -453,7 +482,11 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
       if (mounted) await _sync(row);
     } catch (error) {
       if (!mounted) return;
-      showAppSnackBar(context, message: l10n.apkRuleAddSubscriptionFailed(_friendlyError(l10n, error)), type: NotificationType.error);
+      showAppSnackBar(
+        context,
+        message: l10n.apkRuleAddSubscriptionFailed(_friendlyError(l10n, error)),
+        type: NotificationType.error,
+      );
     } finally {
       nameController.dispose();
       urlController.dispose();
@@ -465,6 +498,7 @@ class _ApkRuleSubscriptionPageState extends State<ApkRuleSubscriptionPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(l10n.apkRuleDeleteSubscriptionTitle),
         content: Text(l10n.apkRuleDeleteSubscriptionConfirm(row.name)),
         actions: [
@@ -922,7 +956,9 @@ class _CategoryTab extends StatelessWidget {
               if (filtered.isEmpty) {
                 return Center(
                   child: Text(
-                    query.isEmpty ? l10n.apkRuleEmptyCategory : l10n.apkRuleNoMatch(query),
+                    query.isEmpty
+                        ? l10n.apkRuleEmptyCategory
+                        : l10n.apkRuleNoMatch(query),
                     style: TextStyle(
                       color: cs.onSurface.withValues(alpha: 0.5),
                       fontSize: 13,
@@ -1085,6 +1121,7 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
   final _patternController = TextEditingController();
   String _category = 'sdk_packages';
   String _risk = 'low';
+
   /// 匹配内容为空的字段级提示（点保存毫无反应最容易被当成"按钮坏了"）。
   String? _patternError;
 
@@ -1099,8 +1136,9 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
     final pattern = _patternController.text.trim();
     if (pattern.isEmpty) {
       setState(
-        () => _patternError =
-            AppLocalizations.of(context)!.apkRulePatternRequired,
+        () => _patternError = AppLocalizations.of(
+          context,
+        )!.apkRulePatternRequired,
       );
       return;
     }
@@ -1203,8 +1241,9 @@ class _AddRuleSheetState extends State<_AddRuleSheet> {
                                 setState(() => _patternError = null);
                               }
                             },
-                            decoration: _field(l10n.apkRulePatternLabel)
-                                .copyWith(errorText: _patternError),
+                            decoration: _field(
+                              l10n.apkRulePatternLabel,
+                            ).copyWith(errorText: _patternError),
                           ),
                           const SizedBox(height: 12),
                           TextField(
