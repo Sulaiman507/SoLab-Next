@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import '../../../l10n/app_localizations.dart';
-// ignore: unused_import -- CI regenerates l10n from ARB (generate: true),
-// shadowing the hand getters; local checkouts need the extension.
+// CI regenerates l10n from ARB, shadowing hand getters; local needs it.
+// ignore: unused_import
 import '../../../l10n/app_localizations_display_errors.dart';
 import '../network/url_target_guard.dart';
 
