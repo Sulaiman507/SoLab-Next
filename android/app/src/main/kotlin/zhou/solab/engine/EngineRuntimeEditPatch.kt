@@ -512,36 +512,49 @@ internal fun EngineRuntime.editSymbol(workspaceId: String, editSessionId: String
                         "或对地址用 edit_hex/edit_asm 定位。当前 oldLen=${name.length} newLen=${newName.length}")
                 val oldBytes = name.toByteArray()
                 val newBytes = newName.toByteArray()
-                val pos = indexOf(nextData, oldBytes)
-                if (pos < 0) return@guarded err("SYMBOL_NOT_FOUND", "Symbol string not found in SO bytes")
-                // C15（阶段 0）：落点校验——首次子串命中不一定在符号字符串表里
-                // （同名 ASCII 可能出现在另一张 strtab、代码/数据段），改错位置会
-                // 损坏无关字节。命中必须落在 .strtab/.dynstr（符号字符串表）内，
-                // 且整个 oldBytes 也在该 section 边界内；不满足 → 明确报错并给出
-                // 消歧建议，而不是改了再说。
+                // m-11: scan ALL occurrences and use the first one that
+                // is a whole NUL-terminated entry inside a strtab. The
+                // first byte occurrence may sit in code/data or inside a
+                // longer string; erroring there failed valid renames.
                 val elf = elfFor(workspaceId, editSessionId)
                 val strtabSections = elf.sections.filter {
                     it.name == ".strtab" || it.name == ".dynstr" || it.name.endsWith("strtab")
                 }
-                if (strtabSections.isNotEmpty()) {
-                    val inStrtab = strtabSections.any { sec ->
-                        pos.toLong() >= sec.offset &&
-                            (pos + oldBytes.size).toLong() <= sec.offset + sec.size
+                var firstPos = -1
+                var pos = -1
+                var searchFrom = 0
+                while (true) {
+                    val hit = indexOf(nextData, oldBytes, searchFrom)
+                    if (hit < 0) break
+                    if (firstPos < 0) firstPos = hit
+                    val wholeEntry = (hit == 0 || nextData[hit - 1].toInt() == 0) &&
+                        (hit + oldBytes.size >= nextData.size ||
+                            nextData[hit + oldBytes.size].toInt() == 0)
+                    val inStrtab = strtabSections.isEmpty() || strtabSections.any { sec ->
+                        hit.toLong() >= sec.offset &&
+                            (hit + oldBytes.size).toLong() <= sec.offset + sec.size
                     }
-                    if (!inStrtab) {
-                        val hitSection = elf.sections.firstOrNull {
-                            pos.toLong() >= it.offset && pos.toLong() < it.offset + it.size
-                        }
-                        return@guarded err(
-                            "SYMBOL_HIT_OUT_OF_STRTAB",
-                            "符号串 \"$name\" 首次出现在 ${hitSection?.name ?: "未知 section"}（偏移 ${hex(pos.toLong())}），" +
-                                "不在符号字符串表（.strtab/.dynstr）内——直接改写会损坏无关数据。" +
-                                "建议：① 用 lief 的符号接口按符号名定位真实 strtab 偏移；② 或确认目标符号的唯一出现位置后改用 edit_hex 精确补丁。",
-                            "locator", locator,
-                            "hitSection" to (hitSection?.name ?: ""),
-                            "hitOffset" to hex(pos.toLong()),
-                        )
+                    if (wholeEntry && inStrtab) {
+                        pos = hit
+                        break
                     }
+                    searchFrom = hit + 1
+                }
+                if (firstPos < 0) return@guarded err("SYMBOL_NOT_FOUND", "Symbol string not found in SO bytes")
+                if (pos < 0) {
+                    val hitSection = elf.sections.firstOrNull {
+                        firstPos.toLong() >= it.offset && firstPos.toLong() < it.offset + it.size
+                    }
+                    return@guarded err(
+                        "SYMBOL_HIT_OUT_OF_STRTAB",
+                        "符号串 \"$name\" 没有一处完整落在符号字符串表（.strtab/.dynstr）内" +
+                            "（首次出现于 ${hitSection?.name ?: "未知 section"} 偏移 ${hex(firstPos.toLong())}）" +
+                            "——直接改写会损坏无关数据。建议：① 用 lief 的符号接口按符号名定位真实 strtab 偏移；" +
+                            "② 或确认目标符号的唯一出现位置后改用 edit_hex 精确补丁。",
+                        "locator", locator,
+                        "hitSection" to (hitSection?.name ?: ""),
+                        "hitOffset" to hex(firstPos.toLong()),
+                    )
                 }
                 val replacement = ByteArray(oldBytes.size) { if (it < newBytes.size) newBytes[it] else 0 }
                 val preview = JSONObject()

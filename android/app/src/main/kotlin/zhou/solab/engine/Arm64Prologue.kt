@@ -70,7 +70,7 @@ internal object Arm64Prologue {
                 val shift = (insn ushr 22) and 0x3
                 val adjust = imm12 shl (12 * shift)
                 return Result(
-                    spAdjustBytes = adjust,
+                    spAdjustBytes = -adjust,
                     baseRegister = "sp",
                     savedLinkRegister = null,
                     text = "sub sp, sp, #0x%x @ 0x%x".format(adjust, addr),

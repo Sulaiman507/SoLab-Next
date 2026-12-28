@@ -47,11 +47,11 @@ class Arm64PrologueTest {
     @Test
     fun subSpImmediateIsDecoded() {
         assertEquals(0xD10043FF.toInt(), subSp(0x10))
-        assertEquals(0x10, decode(0x2000L to subSp(0x10))!!.spAdjustBytes)
-        assertEquals(0x40, decode(0x2000L to subSp(0x40))!!.spAdjustBytes)
+        assertEquals(-0x10, decode(0x2000L to subSp(0x10))!!.spAdjustBytes)
+        assertEquals(-0x40, decode(0x2000L to subSp(0x40))!!.spAdjustBytes)
         // 带 lsl #12：imm12=1, shift=1 → 0x1000
         assertEquals(0xD14007FF.toInt(), subSp(1, 1))
-        assertEquals(0x1000, decode(0x2000L to subSp(1, 1))!!.spAdjustBytes)
+        assertEquals(-0x1000, decode(0x2000L to subSp(1, 1))!!.spAdjustBytes)
     }
 
     @Test

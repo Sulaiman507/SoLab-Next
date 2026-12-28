@@ -35,7 +35,16 @@ internal fun EngineRuntime.analysisReport(workspaceId: String, editSessionId: St
         .put("dynamicEntries", JSONArray(elf.dynamicEntries.map { EngineJson.dynJson(it) }))
         .put("dynsyms", elf.dynSymbols.map { EngineJson.symbolJson(ws.source.name, it) }.toJsonArray())
         .put("strings", elf.strings.map { EngineJson.stringJson(ws.source.name, it) }.toJsonArray())
-        .put("security", JSONObject())
+        // m-03: was an always-empty object claiming posture was
+        // evaluated. Populate from the same builder overview uses.
+        .put("security", JSONObject()
+            .put("features", ElfOverviewBuilder.build(
+                elf = elf,
+                bytes = data,
+                fileName = ws.source.name,
+                sha256 = sha256(data),
+                size = data.size.toLong(),
+            ).optJSONArray("securityFeatures") ?: JSONArray()))
         .put("recommendations", recommendations)
     val file = if (writeToFile) {
         val dir = reportDir()

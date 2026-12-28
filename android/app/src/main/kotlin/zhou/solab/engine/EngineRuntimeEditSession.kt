@@ -161,8 +161,10 @@ internal fun EngineRuntime.editUndo(workspaceId: String, editSessionId: String, 
     if (session.patches.isEmpty()) return@guarded err("NOTHING_TO_UNDO", "No patches to undo in this session")
     val n = count.coerceIn(1, session.patches.size)
     val undone = JSONArray()
+    var partialUndo = false
     repeat(n) {
         val p = session.patches.removeAt(session.patches.lastIndex)
+        if (p.kind == "fix_sections-rewrite") partialUndo = true
         val oldBytes = p.oldHex.split(' ').filter { it.isNotBlank() }.map { it.toInt(16).toByte() }.toByteArray()
         if (p.fileOffset in 0..(session.data.size - oldBytes.size)) System.arraycopy(oldBytes, 0, session.data, p.fileOffset, oldBytes.size)
         session.undone += p
@@ -173,6 +175,7 @@ internal fun EngineRuntime.editUndo(workspaceId: String, editSessionId: String, 
     searchCache.clear()
     ok(JSONObject()
         .put("undoneCount", n)
+        .put("partialUndo", partialUndo)
         .put("undone", undone)
         .put("remainingPatches", session.patches.size)
         .put("newTargetVersion", sha256(session.data)))
@@ -288,6 +291,8 @@ internal fun EngineRuntime.editCheck(workspaceId: String, editSessionId: String)
     var stalePatches = 0
     if (settings.editCheckDeep) {
         session.patches.forEachIndexed { idx, p ->
+            // m-25: whole-rewrite markers carry no per-range hex by design.
+            if (p.kind == "fix_sections-rewrite") return@forEachIndexed
             if (p.newHex.isBlank()) {
                 emptyPatches++
                 failures.put(JSONObject().put("code", "EMPTY_PATCH").put("message", "Patch #$idx (${p.kind}) at ${p.fileOffset} has empty newHex — claimed but never written").put("index", idx).put("kind", p.kind).put("fileOffset", p.fileOffset))

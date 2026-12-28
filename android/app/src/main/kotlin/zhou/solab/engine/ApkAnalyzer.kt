@@ -2,6 +2,7 @@ package zhou.solab.engine
 
 import org.json.JSONArray
 import org.json.JSONObject
+import zhou.solab.ApkAxmlEditor
 import zhou.solab.tools.ApkZipCache
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -22,6 +23,9 @@ object ApkAnalyzer {
         val maxEntries: Int = 100_000,
         val maxParsedEntryBytes: Int = 128 * 1024 * 1024,
         val maxParsedTotalBytes: Int = 256 * 1024 * 1024,
+        // m-67: total decompression work bound for the streaming
+        // ByteArray path (skipped entries still decompress).
+        val maxDecompressedTotalBytes: Long = 1024L * 1024 * 1024,
     )
 
     fun analyze(bytes: ByteArray, path: String, entryLimit: Int = 500, limits: Limits = Limits()): JSONObject {
@@ -38,6 +42,8 @@ object ApkAnalyzer {
         var entryCount = 0
         var entriesTruncated = false
         var parsedTotal = 0L
+        var decompressedTotal = 0L
+        var applicationName: String? = null
 
         ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
             while (true) {
@@ -59,7 +65,10 @@ object ApkAnalyzer {
                     nativeLibraries.put(JSONObject().put("entry", name).put("abi", abi).put("name", soMatch.groupValues[2]).put("size", entry.size))
                 }
                 // DEX 头
-                if (name.startsWith("classes") && name.endsWith(".dex") && entry.size in 0x70..(256 * 1024 * 1024).toLong()) {
+                // m-67: entry.size == -1 (data descriptor) is unknown,
+                // not too small; read the header and let validity say.
+                if (name.startsWith("classes") && name.endsWith(".dex") &&
+                    (entry.size < 0 || entry.size in 0x70..(256 * 1024 * 1024).toLong())) {
                     val header = ByteArray(0x70)
                     var read = 0
                     while (read < header.size) {
@@ -68,25 +77,24 @@ object ApkAnalyzer {
                         read += n
                     }
                     parsedTotal += read
+                    decompressedTotal += read
                     dexFiles.put(parseDexHeader(header, name))
                 }
                 if (name == "resources.arsc") resourcesArsc = true
                 if (name == "AndroidManifest.xml") {
                     manifestPresent = true
-                    val head = ByteArray(4096)
-                    var read = 0
-                    while (read < head.size) {
-                        val n = zis.read(head, read, head.size - read)
-                        if (n < 0) break
-                        read += n
-                    }
-                    if (head.size >= 2 && (head[0].toInt() and 0xff) == 0x03 && head[1].toInt() == 0x00) {
+                    val manifestBytes = readCapped(zis, MAX_MANIFEST_BYTES)
+                    decompressedTotal += manifestBytes.size
+                    parsedTotal += manifestBytes.size
+                    if (manifestBytes.size >= 2 && (manifestBytes[0].toInt() and 0xff) == 0x03 && manifestBytes[1].toInt() == 0x00) {
                         manifestFormat = "android_binary_xml"
+                        applicationName = runCatching {
+                            ApkAxmlEditor.readManifestSummary(manifestBytes).applicationName
+                        }.getOrNull()
                     } else {
                         manifestFormat = "text"
-                        manifestPreview = String(head, Charsets.UTF_8).take(4096)
+                        manifestPreview = String(manifestBytes, Charsets.UTF_8).take(4096)
                     }
-                    parsedTotal += read
                 }
                 if (name.startsWith("META-INF/") && name.endsWith(".RSA", true) || name.startsWith("META-INF/") && name.endsWith(".DSA", true) ||
                     name.startsWith("META-INF/") && name.endsWith(".EC", true) || name.startsWith("META-INF/") && name.endsWith(".SF", true) ||
@@ -94,6 +102,18 @@ object ApkAnalyzer {
                     v1SignatureFiles.put(name)
                 }
                 if (parsedTotal > limits.maxParsedTotalBytes) throw ApkAnalysisLimitException("APK parsed bytes exceed ${limits.maxParsedTotalBytes}")
+                // m-67: drain remaining entry bytes counting them;
+                // closeEntry decompressed unbounded (zip-bomb CPU).
+                val drainBuffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = zis.read(drainBuffer)
+                    if (n < 0) break
+                    decompressedTotal += n
+                    if (decompressedTotal > limits.maxDecompressedTotalBytes) {
+                        throw ApkAnalysisLimitException(
+                            "APK decompressed bytes exceed ${limits.maxDecompressedTotalBytes}")
+                    }
+                }
                 zis.closeEntry()
             }
         }
@@ -109,7 +129,8 @@ object ApkAnalyzer {
             .put("abis", JSONArray(abis.toList()))
             .put("nativeLibraries", nativeLibraries)
             .put("dexFiles", dexFiles)
-            .put("manifest", JSONObject().put("present", manifestPresent).put("format", manifestFormat).apply { if (manifestPreview != null) put("textPreview", manifestPreview) })
+            .put("applicationName", applicationName ?: JSONObject.NULL)
+            .put("manifest", JSONObject().put("present", manifestPresent).put("format", manifestFormat).put("applicationName", applicationName ?: JSONObject.NULL).apply { if (manifestPreview != null) put("textPreview", manifestPreview) })
             .put("resourcesArsc", resourcesArsc)
             .put("v1SignatureFiles", v1SignatureFiles)
             .put("hasV1Signature", v1SignatureFiles.length() > 0)
@@ -130,6 +151,7 @@ object ApkAnalyzer {
         var entryCount = 0
         var entriesTruncated = false
         var parsedTotal = 0L
+        var applicationName: String? = null
 
         ApkZipCache.shared.withZip(file) { zip ->
             val iterator = zip.entries()
@@ -166,21 +188,18 @@ object ApkAnalyzer {
                 if (name == "resources.arsc") resourcesArsc = true
                 if (name == "AndroidManifest.xml") {
                     manifestPresent = true
-                    val head = ByteArray(4096)
-                    zip.getInputStream(entry).use { input ->
-                        var read = 0
-                        while (read < head.size) {
-                            val n = input.read(head, read, head.size - read)
-                            if (n < 0) break
-                            read += n
-                        }
-                        parsedTotal += read
+                    val manifestBytes = zip.getInputStream(entry).use { input ->
+                        readCapped(input, MAX_MANIFEST_BYTES)
                     }
-                    if (head.size >= 2 && (head[0].toInt() and 0xff) == 0x03 && head[1].toInt() == 0x00) {
+                    parsedTotal += manifestBytes.size
+                    if (manifestBytes.size >= 2 && (manifestBytes[0].toInt() and 0xff) == 0x03 && manifestBytes[1].toInt() == 0x00) {
                         manifestFormat = "android_binary_xml"
+                        applicationName = runCatching {
+                            ApkAxmlEditor.readManifestSummary(manifestBytes).applicationName
+                        }.getOrNull()
                     } else {
                         manifestFormat = "text"
-                        manifestPreview = String(head, Charsets.UTF_8).take(4096)
+                        manifestPreview = String(manifestBytes, Charsets.UTF_8).take(4096)
                     }
                 }
                 if (name.startsWith("META-INF/") && name.endsWith(".RSA", true) || name.startsWith("META-INF/") && name.endsWith(".DSA", true) ||
@@ -203,11 +222,25 @@ object ApkAnalyzer {
             .put("abis", JSONArray(abis.toList()))
             .put("nativeLibraries", nativeLibraries)
             .put("dexFiles", dexFiles)
-            .put("manifest", JSONObject().put("present", manifestPresent).put("format", manifestFormat).apply { if (manifestPreview != null) put("textPreview", manifestPreview) })
+            .put("applicationName", applicationName ?: JSONObject.NULL)
+            .put("manifest", JSONObject().put("present", manifestPresent).put("format", manifestFormat).put("applicationName", applicationName ?: JSONObject.NULL).apply { if (manifestPreview != null) put("textPreview", manifestPreview) })
             .put("resourcesArsc", resourcesArsc)
             .put("v1SignatureFiles", v1SignatureFiles)
             .put("hasV1Signature", v1SignatureFiles.length() > 0)
             .put("limitations", JSONArray())
+    }
+
+    private const val MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+
+    private fun readCapped(input: java.io.InputStream, cap: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (out.size() < cap) {
+            val n = input.read(buffer, 0, minOf(buffer.size, cap - out.size()))
+            if (n < 0) break
+            out.write(buffer, 0, n)
+        }
+        return out.toByteArray()
     }
 
     private fun parseDexHeader(header: ByteArray, entryName: String): JSONObject {

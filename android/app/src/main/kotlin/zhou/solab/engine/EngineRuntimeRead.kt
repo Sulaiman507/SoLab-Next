@@ -31,7 +31,7 @@ internal fun EngineRuntime.list(workspaceId: String, editSessionId: String, view
                 EngineJson.stringJson(name, it)
             }
             "imports" -> elf.dynSymbols.asSequence().filter { it.imported && it.name.startsWith(prefix) }.map {
-                JSONObject().put("locator", "so_import:$name!UNRESOLVED!${it.name}").put("soname", JSONObject.NULL).put("resolution", "unresolved_without_symbol_version_mapping").put("neededLibraries", JSONArray(neededLibraries(elf, dataFor(workspaceId, editSessionId)))).put("symbol", it.name).put("symbolLocator", "so_symbol:$name!${it.name}").put("isWeak", it.bind == "WEAK")
+                JSONObject().put("locator", "so_import:$name!UNRESOLVED!${it.name}").put("soname", JSONObject.NULL).put("resolution", "unresolved_without_symbol_version_mapping").put("neededLibraries", JSONArray(neededLibraries(elf, dataFor(resolvedWorkspaceId, editSessionId)))).put("symbol", it.name).put("symbolLocator", "so_symbol:$name!${it.name}").put("isWeak", it.bind == "WEAK")
             }
             "plt_stubs" -> emptySequence()
             else -> return@guarded err("INVALID_LOCATOR", "Unsupported list view", "view", view)
@@ -53,9 +53,12 @@ internal fun EngineRuntime.readElf(workspaceId: String, editSessionId: String, p
             .put("dynamicEntries", JSONArray(elf.dynamicEntries.map { EngineJson.dynJson(it) })))
     }
 
-internal fun EngineRuntime.hexdump(workspaceId: String, editSessionId: String, locator: String, byteOffset: Int, maxBytes: Int): JSONObject = guarded {
-        val elf = elfFor(workspaceId, editSessionId)
-        val bytes = dataFor(workspaceId, editSessionId)
+internal fun EngineRuntime.hexdump(workspaceId: String, editSessionId: String, locator: String, byteOffset: Int, maxBytes: Int, pathHint: String = ""): JSONObject = guarded {
+        // m-05: resolve like every sibling read; raw id failed the
+        // blank-workspaceId + pathHint flow.
+        val resolvedWorkspaceId = resolveWorkspaceId(workspaceId, pathHint)
+        val elf = elfFor(resolvedWorkspaceId, editSessionId)
+        val bytes = dataFor(resolvedWorkspaceId, editSessionId)
         val sec = ElfSectionResolver.resolve(elf, locator)
         // locator 支持 section / so_function / 符号名 / 裸 VA；byteOffset 一律为目标起点后的字节偏移
         val start = if (sec != null) {
@@ -72,7 +75,7 @@ internal fun EngineRuntime.hexdump(workspaceId: String, editSessionId: String, l
         ok(JSONObject()
             .put("locator", locator)
             .put("targetName", sec?.name ?: LocatorParser.target(locator, "so_function").ifBlank { locator })
-            .put("targetLocator", sec?.let { EngineJson.sectionLocator(workspaces[workspaceId]?.source?.name ?: "lib.so", it, elf.sections.indexOf(it)) } ?: JSONObject.NULL)
+            .put("targetLocator", sec?.let { EngineJson.sectionLocator(workspaces[resolvedWorkspaceId]?.source?.name ?: "lib.so", it, elf.sections.indexOf(it)) } ?: JSONObject.NULL)
             .put("entrySize", sec?.size ?: JSONObject.NULL)
             .put("byteWindow", JSONObject().put("hex", slice.joinToString(" ") { "%02X".format(it) }).put("ascii", slice.map { val c = it.toInt() and 0xff; if (c in 32..126) c.toChar() else '.' }.joinToString("")).put("byteOffset", byteOffset).put("bytesReturned", count))
             // v8-D4（2026-10-04 真机）：targetVersion 必须是**写守卫用的目标版本**
@@ -81,7 +84,7 @@ internal fun EngineRuntime.hexdump(workspaceId: String, editSessionId: String, l
             // 窗口自身的哈希另给 windowSha256（完整性校验用）。
             .put("targetVersion", sha256(bytes))
             .put("windowSha256", sha256(slice))
-            .put("readState", readState(workspaceId, editSessionId)))
+            .put("readState", readState(resolvedWorkspaceId, editSessionId)))
     }
 
 internal fun EngineRuntime.readState(workspaceId: String, editSessionId: String): JSONObject {
@@ -169,7 +172,7 @@ internal fun EngineRuntime.disasm(workspaceId: String, editSessionId: String, lo
             val rizinText = runCatching { NativeEngine.active().disassemble(slice, elf.architecture, directVa, directThumb, instructionLimit) }.getOrDefault("")
             val referenceHints = disasmReferenceHints(effectiveWorkspaceId, effectiveEditSessionId, elf)
             val lines = annotateDisasmLines(referenceHints, cleanDisasmLines(rizinText, instructionLimit))
-            val bytesReturned = if (lines.size >= instructionLimit) disasmCoveredBytes(lines, directVa, elf.architecture, directThumb, windowBytes) else windowBytes
+            val bytesReturned = if (lines.isEmpty()) 0 else disasmCoveredBytes(lines, directVa, elf.architecture, directThumb, windowBytes)
             val nextByteOffset = directByteOffset + bytesReturned
             val directLocator = if (effectiveLocator.startsWith("0x", ignoreCase = true)) effectiveLocator else hex(directBaseVa)
             val nextCursor = if (bytesReturned > 0 && nextByteOffset < totalAvailableBytes) {
@@ -214,6 +217,13 @@ internal fun EngineRuntime.disasm(workspaceId: String, editSessionId: String, lo
             val referenceHints = disasmReferenceHints(effectiveWorkspaceId, effectiveEditSessionId, elf)
             val symbolHints = disasmSymbolHints(referenceHints, elf, locatorVa, windowBytes.toLong())
             val lines = annotateDisasmLines(referenceHints, cleanDisasmLines(rizinText, effectiveLimit.coerceIn(1, 5000)))
+            // m-07: covered bytes from actual lines, cursor when the
+            // instruction limit truncated the window (was: full window
+            // claimed, pagination always closed).
+            val coveredBytes = if (lines.isEmpty()) 0 else disasmCoveredBytes(lines, locatorVa, elf.architecture, false, windowBytes)
+            val locatorCursor = if (coveredBytes in 1 until windowBytes && lines.size >= effectiveLimit.coerceIn(1, 5000)) {
+                DisasmCursorCodec.encode(effectiveWorkspaceId, effectiveEditSessionId, hex(locatorVa), coveredBytes, effectiveLimit, effectiveMaxBytes, effectiveVaEnd, effectiveIncludePseudocode)
+            } else null
             return@guarded ok(JSONObject()
                 .put("locator", effectiveLocator)
                 .put("functionName", name)
@@ -223,17 +233,17 @@ internal fun EngineRuntime.disasm(workspaceId: String, editSessionId: String, lo
                 .put("thumb", false)
                 .put("disasmBackend", "rizin-address")
                 .put("instructionCount", lines.size)
-                .put("bytesReturned", windowBytes)
+                .put("bytesReturned", coveredBytes)
                 .put("symbolHints", symbolHints)
                 .put("resolvedSection", executableSectionFor(elf, locatorVa)?.let { EngineJson.sectionJson(workspaces[effectiveWorkspaceId]?.source?.name ?: "lib.so", it, elf.sections.indexOf(it)) } ?: JSONObject.NULL)
                 .put("pseudocode", if (effectiveIncludePseudocode) decompileWithContext(effectiveWorkspaceId, effectiveEditSessionId, elf, locatorVa) else JSONObject.NULL)
                 .put("pseudocodeSkipped", !effectiveIncludePseudocode)
                 .put("functionBounds", JSONObject().put("startAddr", hex(locatorVa)).put("endAddr", hex(locatorVa + windowLimit)).put("size", windowLimit).put("source", "executable-section-window"))
-                .put("textWindow", JSONObject().put("text", lines.joinToString("\n")).put("startByteOffset", 0).put("endByteOffset", windowBytes).put("startAddress", hex(locatorVa)).put("requestedMaxBytes", requestedMaxBytes).put("effectiveMaxBytes", windowBytes))
+                .put("textWindow", JSONObject().put("text", lines.joinToString("\n")).put("startByteOffset", 0).put("endByteOffset", coveredBytes).put("startAddress", hex(locatorVa)).put("requestedMaxBytes", requestedMaxBytes).put("effectiveMaxBytes", windowBytes))
                 .put("basicBlocks", JSONArray())
-                .put("windowHash", sha256(slice))
+                .put("windowHash", sha256(slice.copyOf(coveredBytes)))
                 .put("workspaceHash", sha256(bytes))
-                .put("pagination", disasmPagination(false, null, lines.size, effectiveLimit, windowBytes, windowBytes)))
+                .put("pagination", disasmPagination(locatorCursor != null, locatorCursor, lines.size, effectiveLimit, coveredBytes, windowBytes)))
         }
         if (sym == null) return@guarded err("FUNCTION_NOT_FOUND", "Function not found", "locator", locator)
         val startAddress = sym.value and -2L
@@ -274,7 +284,7 @@ internal fun EngineRuntime.disasm(workspaceId: String, editSessionId: String, lo
         val referenceHints = disasmReferenceHints(effectiveWorkspaceId, effectiveEditSessionId, elf)
         val symbolHints = disasmSymbolHints(referenceHints, elf, windowAddress, windowBytes.toLong())
         val lines = if (usedPseudo) text.lineSequence().take(effectiveLimit.coerceIn(1, 5000)).toList() else annotateDisasmLines(referenceHints, cleanDisasmLines(text, effectiveLimit.coerceIn(1, 5000)))
-        val bytesReturned = if (lines.size >= effectiveLimit.coerceIn(1, 5000)) disasmCoveredBytes(lines, windowAddress, elf.architecture, symThumb, windowBytes) else windowBytes
+        val bytesReturned = if (lines.isEmpty()) 0 else disasmCoveredBytes(lines, windowAddress, elf.architecture, symThumb, windowBytes)
         val nextByteOffset = windowOffset + bytesReturned
         val nextCursor = if (nextByteOffset < size) DisasmCursorCodec.encode(effectiveWorkspaceId, effectiveEditSessionId, effectiveLocator, nextByteOffset, effectiveLimit, effectiveMaxBytes, effectiveVaEnd, effectiveIncludePseudocode) else null
         ok(JSONObject()
@@ -379,7 +389,11 @@ internal fun EngineRuntime.outline(workspaceId: String, editSessionId: String, l
             .put("startAddr", hex(start))
             .put("endAddr", hex(start + sym.size))
             .put("size", sym.size)
-            .put("instructionCount", if (elf.architecture in setOf("arm32", "arm64", "mips")) (sym.size / 4).toInt() else sym.size.toInt())
+            // m-06: per-arch instruction size; Thumb is 2-byte, variable-
+            // length ISAs report bytes marked estimated, not a count.
+            .put("instructionCount", outlineInstructionCount(elf.architecture, sym.size, (sym.value and 1L) == 1L))
+            .put("instructionCountUnit", if (elf.architecture in setOf("arm32", "arm64", "mips")) "instructions" else "bytes_estimated")
+            .put("instructionCountEstimated", elf.architecture !in setOf("arm32", "arm64", "mips"))
             .put("basicBlocks", if (cfgAvailable) blocks else JSONArray())
             .put("cfgEdges", if (cfgAvailable) edges else JSONArray())
             .put("cfgAvailable", cfgAvailable)
@@ -688,14 +702,17 @@ internal fun EngineRuntime.resolveCodeAddress(bytes: ByteArray, elf: ElfFile, lo
         val name = LocatorParser.target(target, if (target.startsWith("so_symbol:")) "so_symbol" else "so_function")
         val bare = LocatorParser.normalizeSymbol(name)
 
-        // fcn.0000b208 / fcn.b208 — zero-padded hex function name without 0x
-        if (bare.isNotEmpty() && bare.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' } && bare.length >= 3) {
-            bare.toLongOrNull(16)?.takeIf { it > 0 }?.let { return it }
-        }
-
+        // m-08: a bare hex-looking name (dead/face/b208) is a symbol
+        // first; only the explicit fcn. form means a raw address.
+        // Symbol lookup runs before bare-hex parsing so such symbols
+        // stay reachable by name.
         (elf.symbols + elf.dynSymbols).firstOrNull {
             it.name == name || it.name == bare || it.name == "sym.$bare" || it.name == "sym.imp.$bare" || it.name == "fcn.$bare"
         }?.value?.and(-2L)?.takeIf { it > 0 }?.let { return it }
+
+        if (bare.isNotEmpty() && bare.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' } && bare.length >= 3) {
+            bare.toLongOrNull(16)?.takeIf { it > 0 }?.let { return it }
+        }
 
         resolveRizinFunctionAddress(bytes, elf, name)?.let { return it }
         if (bare != name) resolveRizinFunctionAddress(bytes, elf, bare)?.let { return it }
@@ -753,15 +770,27 @@ internal fun EngineRuntime.functionByteSizeFromAddress(elf: ElfFile, start: Long
         return (bySection ?: (fileSize - fileOffset)).coerceAtMost(64 * 1024)
     }
 
+internal fun outlineInstructionCount(architecture: String, sizeBytes: Long, thumb: Boolean): Long = when {
+    architecture == "arm32" && thumb -> sizeBytes / 2
+    architecture in setOf("arm32", "arm64", "mips") -> sizeBytes / 4
+    else -> sizeBytes
+}
+
+// m-09: corrupt ELF (fileOffset past EOF, huge section) must clamp,
+// not throw from coerceIn(min > max) or truncate Long to Int.
 internal fun rawExecutableWindowSize(elf: ElfFile, start: Long, fileOffset: Int, fileSize: Int): Int {
+    val remaining = maxOf(0, fileSize - fileOffset)
     val section = elf.sections.firstOrNull { it.size > 0 && it.addr != 0L && start >= it.addr && start < it.addr + it.size }
-    val sectionBytes = section?.let { (it.offset + it.size - fileOffset).toInt().takeIf { size -> size > 0 } }
-    return (sectionBytes ?: (fileSize - fileOffset)).coerceIn(0, fileSize - fileOffset)
+    val sectionBytes = section?.let {
+        (it.offset + it.size - fileOffset).takeIf { size -> size > 0 }
+            ?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt()
+    }
+    return (sectionBytes ?: remaining).coerceIn(0, remaining)
 }
 
 internal fun disasmVaWindowBytes(startVa: Long, availableBytes: Int, vaEnd: Long): Int {
     if (vaEnd <= startVa) return availableBytes.coerceAtLeast(0)
-    return (vaEnd - startVa).coerceAtMost(Int.MAX_VALUE.toLong()).toInt().coerceIn(0, availableBytes)
+    return (vaEnd - startVa).coerceAtMost(Int.MAX_VALUE.toLong()).toInt().coerceIn(0, maxOf(0, availableBytes))
 }
 
 internal fun EngineRuntime.neededLibraries(elf: ElfFile, bytes: ByteArray): List<String> {

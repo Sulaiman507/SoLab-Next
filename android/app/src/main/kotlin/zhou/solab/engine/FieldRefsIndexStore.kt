@@ -13,6 +13,7 @@ import org.jf.dexlib2.iface.reference.MethodReference
 import zhou.solab.tools.DexIo
 import zhou.solab.tools.DexXrefEngine
 import zhou.solab.tools.SettingsStore
+import zhou.solab.tools.TaskCancel
 import java.io.File
 
 /**
@@ -102,11 +103,16 @@ class FieldRefsIndexStore(context: Context) :
         try {
             db.delete("field_refs", "apk_sha256=?", arrayOf(apkSha256))
             DexIo.eachDex(appContext, apk) { dexName, dexFile ->
+                // m-22: background build must honour stop; abort rolls
+                // the transaction back and queries keep scan fallback.
+                TaskCancel.check()
                 dexCount++
                 for (cls: ClassDef in dexFile.classes) {
                     for (m: Method in cls.methods) {
-                        val impl = m.implementation ?: continue
+                        // m-54: scannedMethods counts every visited
+                        // method, same as xref/fieldXref scans.
                         scannedMethods++
+                        val impl = m.implementation ?: continue
                         var insnIdx = 0
                         for (insn: Instruction in impl.instructions) {
                             if (insn !is ReferenceInstruction) { insnIdx++; continue }
@@ -166,6 +172,15 @@ class FieldRefsIndexStore(context: Context) :
             // DB 无限膨胀（每个大包的 refs 可达几十上百 MB）。被挤出窗口的
             // 包下次 field_xref 会自动走扫描回退并重建索引；VACUUM 归还磁盘。
             runCatching {
+                // m-22: VACUUM rewrites the whole DB; only pay it when
+                // retention actually evicted something.
+                val metaBefore = db.rawQuery("SELECT COUNT(*) FROM index_meta", null).use {
+                    if (it.moveToFirst()) it.getInt(0) else 0
+                }
+                val orphansBefore = db.rawQuery(
+                    "SELECT COUNT(*) FROM field_refs WHERE apk_sha256 NOT IN (SELECT apk_sha256 FROM index_meta)",
+                    null,
+                ).use { if (it.moveToFirst()) it.getInt(0) else 0 }
                 db.execSQL(
                     "DELETE FROM index_meta WHERE apk_sha256 NOT IN (" +
                         "SELECT apk_sha256 FROM index_meta ORDER BY built_at_ms DESC LIMIT $RETAIN_SHAS)",
@@ -173,7 +188,9 @@ class FieldRefsIndexStore(context: Context) :
                 db.execSQL(
                     "DELETE FROM field_refs WHERE apk_sha256 NOT IN (SELECT apk_sha256 FROM index_meta)",
                 )
-                db.execSQL("VACUUM")
+                if (metaBefore > RETAIN_SHAS || orphansBefore > 0) {
+                    db.execSQL("VACUUM")
+                }
             }
         }
         return !failed

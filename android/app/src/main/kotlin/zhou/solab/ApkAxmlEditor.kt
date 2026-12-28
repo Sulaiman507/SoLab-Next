@@ -78,6 +78,7 @@ internal object ApkAxmlEditor {
         val minSdk: Int?,
         val targetSdk: Int?,
         val appLabel: String?,
+        val applicationName: String? = null,
         val debuggable: Boolean?,
         val allowBackup: Boolean?,
         val permissions: List<String>,
@@ -92,6 +93,7 @@ internal object ApkAxmlEditor {
         var minSdk: Int? = null
         var targetSdk: Int? = null
         var appLabel: String? = null
+        var applicationName: String? = null
         var debuggable: Boolean? = null
         var allowBackup: Boolean? = null
         val permissions = mutableListOf<String>()
@@ -110,6 +112,7 @@ internal object ApkAxmlEditor {
                 }
                 "application" -> {
                     appLabel = elem.attributes["label"]?.value
+                    applicationName = elem.androidName
                     debuggable = elem.attributes["debuggable"]?.booleanValue()
                     allowBackup = elem.attributes["allowBackup"]?.booleanValue()
                 }
@@ -139,6 +142,7 @@ internal object ApkAxmlEditor {
             minSdk = minSdk,
             targetSdk = targetSdk,
             appLabel = appLabel,
+            applicationName = applicationName,
             debuggable = debuggable,
             allowBackup = allowBackup,
             permissions = permissions.distinct(),
@@ -151,7 +155,7 @@ internal object ApkAxmlEditor {
     fun listPermissions(bytes: ByteArray): List<String> {
         val result = mutableListOf<String>()
         parseElements(bytes) { elem ->
-            if (elem.tag == "uses-permission") {
+            if (elem.tag == "uses-permission" || elem.tag == "uses-permission-sdk-23") {
                 elem.androidName?.let { result.add(it) }
             }
         }
@@ -243,10 +247,42 @@ internal object ApkAxmlEditor {
         "proxy", "tunnel", "socks", "httpdns", "dnsproxy",
     )
 
+    // m-12: segment-boundary matching. Substring matching let the short
+    // word "ics" match analytics/statistics/logistics, silently sparing
+    // ad components from removal. Tokens are split on non-alphanumerics
+    // and camelCase humps; a word matches a whole token, or (for words
+    // of 4+ chars, distinctive enough) a token prefix/suffix such as
+    // ProxyService / SocksProxy. Short words (ics/ssr/vpn) need a token.
+    internal fun businessExcludeMatch(name: String): Boolean {
+        val tokens = mutableListOf<String>()
+        for (segment in name.split(Regex("[^A-Za-z0-9]+"))) {
+            if (segment.isEmpty()) continue
+            var start = 0
+            for (i in 1 until segment.length) {
+                val prev = segment[i - 1]
+                val cur = segment[i]
+                val nextIsLower = i + 1 < segment.length && segment[i + 1].isLowerCase()
+                if ((prev.isLowerCase() || prev.isDigit()) && cur.isUpperCase() ||
+                    prev.isUpperCase() && cur.isUpperCase() && nextIsLower
+                ) {
+                    tokens += segment.substring(start, i).lowercase()
+                    start = i
+                }
+            }
+            tokens += segment.substring(start).lowercase()
+        }
+        return BUSINESS_EXCLUDE_WORDS.any { word ->
+            tokens.any { token ->
+                token == word ||
+                    (word.length >= 4 && (token.startsWith(word) || token.endsWith(word)))
+            }
+        }
+    }
+
     /** A1：组件是否含业务上下文特征词（供 dryRun 标黄提示，不参与广告判定）。 */
     internal fun isBusinessExcludedComponent(name: String): Boolean {
         val lower = name.trim().lowercase()
-        return lower.isNotEmpty() && BUSINESS_EXCLUDE_WORDS.any { lower.contains(it) }
+        return lower.isNotEmpty() && businessExcludeMatch(name)
     }
 
     internal fun isAdComponentName(
@@ -257,7 +293,7 @@ internal object ApkAxmlEditor {
         val lower = name.trim().lowercase()
         if (lower.isEmpty()) return false
         // A1：业务上下文排除——含 VPN/代理/隧道等业务特征词的组件不判为广告
-        if (BUSINESS_EXCLUDE_WORDS.any { lower.contains(it) }) return false
+        if (businessExcludeMatch(name)) return false
 
         val dot = lower.lastIndexOf('.')
         val simpleName = if (dot >= 0 && dot < lower.length - 1) lower.substring(dot + 1) else lower
@@ -416,7 +452,7 @@ internal object ApkAxmlEditor {
             if (length - offset < 8) break
             val type = u16(bytes, offset)
             val chunkSize = u32(bytes, offset + 4)
-            if (chunkSize < 8 || offset + chunkSize > length) break
+            if (chunkSize < 8 || offset.toLong() + chunkSize > length) break
             if (type == CHUNK_START_ELEMENT) {
                 val elemNameIdx = u32(bytes, offset + 20)
                 val elemName = getString(pool.strings, elemNameIdx)?.lowercase()
@@ -476,7 +512,7 @@ internal object ApkAxmlEditor {
             if (length - offset < 8) break
             val type = u16(bytes, offset)
             val chunkSize = u32(bytes, offset + 4)
-            if (chunkSize < 8 || offset + chunkSize > length) break
+            if (chunkSize < 8 || offset.toLong() + chunkSize > length) break
 
             if (type == CHUNK_START_ELEMENT) {
                 try {
@@ -500,23 +536,27 @@ internal object ApkAxmlEditor {
         }
     }
 
+    // m-71: the string pool does not always immediately follow the
+    // RES_XML header; a resource-id-map chunk can sit in between.
+    // Walk top-level chunks until the pool (or the first element).
     private fun locateStringPool(bytes: ByteArray): StringPool {
         if (!isAxml(bytes)) {
             return StringPool.EMPTY
         }
-        val poolOffset = u16(bytes, 2) // RES_XML 头里 headerSize，通常字符串池紧随其后
-        if (poolOffset + 8 > bytes.size) {
-            return StringPool.EMPTY
+        var offset = u16(bytes, 2) // RES_XML headerSize
+        while (offset >= 8 && offset.toLong() + 8 <= bytes.size) {
+            val type = u16(bytes, offset)
+            val chunkSize = u32(bytes, offset + 4)
+            if (chunkSize < 8 || offset.toLong() + chunkSize > bytes.size) {
+                return StringPool.EMPTY
+            }
+            if (type == CHUNK_STRING_POOL) {
+                return parseStringPool(bytes, offset, chunkSize)
+            }
+            if (type == CHUNK_START_ELEMENT) return StringPool.EMPTY
+            offset += chunkSize
         }
-        val type = u16(bytes, poolOffset)
-        if (type != CHUNK_STRING_POOL) {
-            return StringPool.EMPTY
-        }
-        val poolSize = u32(bytes, poolOffset + 4)
-        if (poolSize < 8 || poolOffset + poolSize > bytes.size) {
-            return StringPool.EMPTY
-        }
-        return parseStringPool(bytes, poolOffset, poolSize)
+        return StringPool.EMPTY
     }
 
     private fun parseStringPool(bytes: ByteArray, offset: Int, size: Int): StringPool {
@@ -556,22 +596,26 @@ internal object ApkAxmlEditor {
         return StringPool(strings, isUtf8, offset)
     }
 
-    private fun readUtf8String(bytes: ByteArray, pos: Int, poolEnd: Int): String {
+    // m-01: AXML UTF-8 string pool entries store the UTF-16 char count
+    // FIRST and the UTF-8 byte count SECOND. Reading them swapped
+    // truncates every non-ASCII string mid-character (ASCII coincides).
+    internal fun readUtf8String(bytes: ByteArray, pos: Int, poolEnd: Int): String {
         var p = pos
-        var byteLen = bytes[p].toInt() and 0xFF
-        p++
-        if (byteLen and 0x80 != 0) {
-            byteLen = ((byteLen and 0x7F) shl 8) or (bytes[p].toInt() and 0xFF)
+        fun readLen(): Int? {
+            if (p >= poolEnd || p >= bytes.size) return null
+            var len = bytes[p].toInt() and 0xFF
             p++
+            if (len and 0x80 != 0) {
+                if (p >= poolEnd || p >= bytes.size) return null
+                len = ((len and 0x7F) shl 8) or (bytes[p].toInt() and 0xFF)
+                p++
+            }
+            return len
         }
-        // 跳过字符长度（UTF-8 存储两段长度，第二段对读取无影响）
-        val charLen = bytes[p].toInt() and 0xFF
-        p++
-        if (charLen and 0x80 != 0) {
-            p++
-        }
-        if (p + byteLen > poolEnd || p + byteLen > bytes.size) return ""
+        readLen() ?: return "" // UTF-16 char count, not needed for slicing
+        val byteLen = readLen() ?: return ""
         if (byteLen <= 0) return ""
+        if (p.toLong() + byteLen > poolEnd || p.toLong() + byteLen > bytes.size) return ""
         return String(bytes, p, byteLen, Charsets.UTF_8)
     }
 
@@ -628,16 +672,28 @@ internal object ApkAxmlEditor {
                 val ab = attrBase + i * attrSize
                 val attrNameIdx = u32(bytes, ab + 4)
                 val attrName = getString(strings, attrNameIdx) ?: continue
+                // m-71: key by namespace too. Plain-name keying let a
+                // foreign-namespace attribute collide with (overwrite)
+                // the android one. Plain key keeps the first value for
+                // existing consumers; the namespaced key always records.
+                val nsUri = getString(strings, u32(bytes, ab))
                 val value = attributeString(ab)
                 val attribute = AttributeInfo(
                     value = value,
                     dataType = bytes[ab + 15].toInt() and 0xFF,
                     data = u32(bytes, ab + 16),
                 )
-                attributes[attrName] = attribute
-                if (attrName == "name") {
+                if (!nsUri.isNullOrEmpty()) {
+                    attributes["$nsUri:$attrName"] = attribute
+                }
+                val isAndroidNs = nsUri.isNullOrEmpty() ||
+                    nsUri == "http://schemas.android.com/apk/res/android"
+                if (isAndroidNs || attrName !in attributes) {
+                    attributes[attrName] = attribute
+                }
+                if (isAndroidNs && attrName == "name") {
                     androidName = value
-                } else if (attrName == "value") {
+                } else if (isAndroidNs && attrName == "value") {
                     // meta-data 的配置值（字面量字符串；资源引用时不可读，天然为 null）
                     androidValue = value
                 }

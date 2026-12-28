@@ -131,14 +131,39 @@ internal fun EngineRuntime.fixSections(workspaceId: String, editSessionId: Strin
         .put("afterProgramHeaders", elfAfter.programHeaders.size)
         .put("beforeDynamicEntries", elfBefore.dynamicEntries.size)
         .put("afterDynamicEntries", elfAfter.dynamicEntries.size))
+    // m-25: record one PatchRecord per diff range (capped), not a
+    // single synthetic record covering only the first range while the
+    // bytes changed in many places. Ranges past the cap collapse into
+    // one explicit whole-rewrite marker that editCheck exempts from
+    // per-patch verification and undo reports as partial.
+    fun fixSectionRecords(): List<PatchRecord> {
+        val now = System.currentTimeMillis()
+        val records = mutableListOf<PatchRecord>()
+        val cap = minOf(diffRanges.length(), 500)
+        for (i in 0 until cap) {
+            val diff = diffRanges.optJSONObject(i) ?: continue
+            records += PatchRecord(
+                now, "fix_sections", "xanso:fix_sections",
+                LocatorParser.hex(diff.optString("fileOffset"))?.toInt() ?: 0,
+                diff.optString("oldHex"), diff.optString("newHex"),
+                "rebuild section headers; range ${i + 1}/${diffRanges.length()}",
+            )
+        }
+        if (diffRanges.length() > cap) {
+            records += PatchRecord(
+                now, "fix_sections-rewrite", "xanso:fix_sections", 0, "", "",
+                "rebuild section headers; ${diffRanges.length() - cap} further diff ranges not individually recorded",
+            )
+        }
+        return records
+    }
     val targetSession = editSessionId.takeIf { it.isNotBlank() }?.let { scopedWorkspace(workspaceId)?.edits?.get(it) }
     val sessionId = when {
         targetSession != null && targetSession.data.size == fixed.size -> {
             System.arraycopy(fixed, 0, targetSession.data, 0, fixed.size)
             targetSession.undone.clear()
             targetSession.revision++
-            val firstDiff = diffRanges.optJSONObject(0)
-            targetSession.patches += PatchRecord(System.currentTimeMillis(), "fix_sections", "xanso:fix_sections", LocatorParser.hex(firstDiff?.optString("fileOffset") ?: "0x0")?.toInt() ?: 0, firstDiff?.optString("oldHex") ?: "", firstDiff?.optString("newHex") ?: "", "rebuild section headers; diffRangeCount=${diffRanges.length()}")
+            targetSession.patches += fixSectionRecords()
             editSessionId
         }
         else -> {
@@ -147,6 +172,7 @@ internal fun EngineRuntime.fixSections(workspaceId: String, editSessionId: Strin
             // (fixSections already validated the workspace via dataFor).
             val parentWs = scopedWorkspace(workspaceId)
             val session = EditSession(newSessionId, fixed, ownerWorkspaceId = parentWs?.ownerWorkspaceId.orEmpty(), ownerIsolated = parentWs?.ownerIsolated == true)
+            session.patches += fixSectionRecords()
             parentWs?.edits?.put(newSessionId, session)
             newSessionId
         }

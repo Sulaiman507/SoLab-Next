@@ -473,7 +473,16 @@ internal fun EngineRuntime.findSource(rawPath: String): SoSource? {
         val separator = apkUri.indexOf('/')
         if (separator > 0) sources.firstOrNull { it.source == "apk" && it.apkPath?.substringAfterLast('/') == apkUri.substring(0, separator) && it.apkEntry == apkUri.substring(separator + 1) }?.let { return it }
     }
-    return sources.firstOrNull { it.path == rawPath || it.path == path } ?: sources.firstOrNull { it.name == rawPath || it.name == path } ?: sources.firstOrNull { it.apkEntry == rawPath || it.apkEntry == path } ?: sources.firstOrNull { it.path.endsWith("/$path") || it.path.contains(path) }
+    sources.firstOrNull { it.path == rawPath || it.path == path }?.let { return it }
+    // m-63: name/entry/suffix fallbacks must be unambiguous. A bare
+    // substring contains() first-match could open the wrong .so when
+    // several sources share a fragment; ambiguous means not found,
+    // forcing the caller to pass an exact path.
+    fun unique(matches: List<SoSource>): SoSource? =
+        if (matches.size == 1) matches[0] else null
+    unique(sources.filter { it.name == rawPath || it.name == path })?.let { return it }
+    unique(sources.filter { it.apkEntry == rawPath || it.apkEntry == path })?.let { return it }
+    return unique(sources.filter { it.path.endsWith("/$path") })
 }
 
 internal fun EngineRuntime.ensureSources(dir: WorkDirectory): List<SoSource> {
