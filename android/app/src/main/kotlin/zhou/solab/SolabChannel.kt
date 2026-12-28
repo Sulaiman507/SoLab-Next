@@ -948,6 +948,7 @@ class SolabChannel(
             ),
             "certificateSha256" to certificateSha256,
             "packageName" to (packageInfo?.packageName ?: manifestSummary?.packageName.orEmpty()),
+            "applicationName" to (appInfo?.name ?: manifestSummary?.applicationName.orEmpty()),
             "versionName" to (packageInfo?.versionName ?: manifestSummary?.versionName.orEmpty()),
             "versionCode" to if (packageInfo == null) manifestSummary?.versionCode ?: 0L else if (
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
@@ -1446,10 +1447,17 @@ class SolabChannel(
                     if (size != null && size > 0) return size to "单 dex（$dexName）"
                 }
                 if (action == "class" && apk != null) {
-                    val maxDex = zhou.solab.tools.InputBasisMeasurer
-                        .dexEntrySizes(apk)?.values?.maxOrNull()
-                    if (maxDex != null && maxDex > 0) {
-                        return maxDex to "最大单 dex（逐 dex 查找目标类）"
+                    // m-50: basis matches the tool path actually taken
+                    // (whole-APK load under the dex cap, per-dex over).
+                    val basis = zhou.solab.tools.InputBasisMeasurer
+                        .dexEntrySizes(apk)?.values?.let { sizes ->
+                            zhou.solab.tools.InputBasisMeasurer.jadxClassBasisBytes(
+                                sizes,
+                                zhou.solab.tools.MemPressure.heapLimitMb(),
+                            )
+                        }
+                    if (basis != null && basis > 0) {
+                        return basis to "jadx class 进堆 dex（整包上限内为 dex 总量，超限逐 dex 为最大单 dex）"
                     }
                 }
             }
@@ -1462,9 +1470,25 @@ class SolabChannel(
                         // through to the whole-file basis: the directory
                         // is the payload, and it just failed to measure.
                         val bytes = zhou.solab.tools.InputBasisMeasurer
-                            .directoryContentBytes(path)
+                            .directoryContentBytes(path, excludeRootApkOutputs = true)
                             ?: return null to "decode 目录内容不可测（${path.name}）"
                         return bytes to "decode 目录内容（${path.name}）"
+                    }
+                    (action == "merge" || action == "refactor") && path != null && path.isFile -> {
+                        // m-31: merge/refactor scan tables, they do not
+                        // expand every entry like decode. Basis is the
+                        // uncompressed content (for a split bundle that
+                        // is the inner APKs' total size), taxed at the
+                        // generic multiplier, not decode's 12x.
+                        val inflated = zhou.solab.tools.InputBasisMeasurer
+                            .apkUncompressedBytes(path)
+                        if (inflated != null && inflated > 0) {
+                            return inflated to "merge/refactor 解压后内容量（拆分包为内层 APK 总量）"
+                        }
+                        if (path.length() > 0) {
+                            return (path.length() * 5 / 2) to "merge/refactor 整包 × 2.5（解压估算）"
+                        }
+                        return 0L to "merge/refactor 整包（空文件）"
                     }
                     action == "decode" && path != null && path.isFile -> {
                         val inflated = zhou.solab.tools.InputBasisMeasurer
@@ -1530,7 +1554,7 @@ class SolabChannel(
         )
         // 用户基线 L5：显式 override——模型/用户确认后自担 OOM 风险放行
         if ((args["allowOversize"] as? Boolean) == true) return null
-        val multiplier = heapMultiplierFor(call.method)
+        val multiplier = heapMultiplierFor(call.method, args)
         val heapMb = zhou.solab.tools.MemPressure.heapLimitMb()
         // 读数前先 GC：ART 的 freeMemory() 在"GC 还没跑"时会偏小、任务间隙又偏大，
         // 实测出现过可用堆读数为 0 的假象。强制一次 GC 让读数尽量贴近真实。
@@ -1645,9 +1669,15 @@ class SolabChannel(
      * libapp/libflutter），量级不同，套用同一系数就是系统性低估。
      * **其余方法保持 4.0**——没有实测数据就不动，别用一个猜的数替换另一个猜的数。
      */
-    private fun heapMultiplierFor(method: String): Double = when (method) {
-        "apkRebuild" -> 12.0
-        else -> 4.0
+    private fun heapMultiplierFor(method: String, args: Map<*, *>? = null): Double {
+        if (method != "apkRebuild") return 4.0
+        // m-31: only decode/build expand the whole package (measured
+        // ~10.4x, taxed 12x). merge/refactor scan tables; taxing them
+        // at 12x systematically false-refused split bundles. They use
+        // the generic 4.0 (unmeasured for these actions; the basis is
+        // uncompressed content and allowOversize remains the escape).
+        val action = (args?.get("action") as? String)?.trim().orEmpty().ifBlank { "decode" }
+        return if (action == "merge" || action == "refactor") 4.0 else 12.0
     }
 
     /** 预算快照（不拒绝）：dexFullParseMethods 工具成功响应附带的 inputBudget 字段。 */
@@ -1666,7 +1696,7 @@ class SolabChannel(
             inputMb = inputMb,
             availableMb = availableMb,
             heapLimitMb = heapMb,
-            multiplier = heapMultiplierFor(call.method),
+            multiplier = heapMultiplierFor(call.method, args),
             basisAvailable = inputBytes != null,
         )
         // headroom 重定义为**余量比 = budgetMb ÷ inputMb**（用户第 5 点）：
@@ -1677,7 +1707,7 @@ class SolabChannel(
             put("budgetMb", d.budgetMb.toInt())
             put("availableMb", availableMb.toInt())
             put("heapLimitMb", heapMb)
-            put("multiplier", heapMultiplierFor(call.method))
+            put("multiplier", heapMultiplierFor(call.method, args))
             put("readingTrustworthy", d.readingTrustworthy)
             // F-45（2026-10-04）：basis=unavailable（推不出进堆体积）时不再回
             // budgetSufficient:true——那是"没算过却说装得下"。M-05 后
@@ -2135,7 +2165,7 @@ class SolabChannel(
             "outline" -> soEngine.outline(ws, es, locatorOrVa(args), args.optInt("limit", 100))
             "xref_symbol" -> soEngine.xrefSymbol(ws, es, locatorOrVa(args), args.optString("direction", "to"), args.optInt("limit", 100))
             "xref_string" -> soEngine.xrefString(ws, es, locatorOrVa(args), args.optInt("limit", 100))
-            "hexdump" -> soEngine.hexdump(ws, es, locatorOrVa(args), args.optInt("byteOffset"), args.optInt("maxBytes", 512))
+            "hexdump" -> soEngine.hexdump(ws, es, locatorOrVa(args), args.optInt("byteOffset"), args.optInt("maxBytes", 512), args.optString("pathHint"))
             "strings" -> soEngine.strings(ws, es, args.optString("locator"), args.optString("prefix"), args.optInt("limit", 100), cursor = args.optString("cursor"), regex = args.optBoolean("regex"), ignoreCase = args.optBoolean("ignoreCase", true), encoding = args.optString("encoding"), minConfidence = args.optDouble("minConfidence", 0.0))
             "search" -> soEngine.search(ws, es, args.optString("target", "overview"), args.optString("query"), args.optInt("limit", 50), args.optString("pathHint"), args.optString("cursor"))
             "list" -> soEngine.list(ws, es, args.optString("view", "sections"), args.optString("prefix"), args.optInt("limit", 100), args.optString("pathHint"), args.optString("cursor"))
@@ -2581,6 +2611,8 @@ class SolabChannel(
             "outputPath" to output.absolutePath,
             "dryRun" to false,
             "deleted" to result.dropped.map { mapOf("path" to it.name, "size" to it.size) },
+            "strippedSignatureEntries" to result.strippedSignatureEntries.map { it.name },
+            "duplicateEntriesSkipped" to result.duplicateEntriesSkipped.map { it.name },
             "savedBytes" to result.droppedBytes,
         )
     }
@@ -2640,12 +2672,19 @@ class SolabChannel(
             throw StructuralError("duplicate_entry", "同一条目只能操作一次，请合并后重试")
         }
 
-        // 硬保护：签名文件不可写入；Manifest/arsc/dex 不可删除
+        // 硬保护：签名文件不可写入/删除；Manifest/arsc/dex 不可删除。
+        // m-37: signature delete used to report per-entry "skipped"
+        // inside ok:true (false success). Repack strips signature
+        // entries automatically, so an explicit delete is refused up
+        // front with the reason instead of silently doing nothing
+        // recorded.
         ops.forEach { op ->
             if (ApkStructuralOps.isSignatureEntry(op.name)) {
-                if (op.action != "delete") {
-                    throw StructuralError("protected_entry", "META-INF 签名文件不可写入: ${op.name}")
-                }
+                throw StructuralError(
+                    "protected_entry",
+                    "META-INF 签名文件不可写入或删除: ${op.name}。重打包会自动剔除签名条目，" +
+                        "无需手动删除；新签名由 apk_sign 生成。",
+                )
             } else if (op.action == "delete" && ApkStructuralOps.isProtected(op.name)) {
                 throw StructuralError("protected_entry", "禁止删除受保护条目: ${op.name}")
             }
@@ -2725,9 +2764,7 @@ class SolabChannel(
                     if (op.name !in sourceNames) {
                         throw StructuralError("entry_not_found", "条目不存在，无法删除: ${op.name}")
                     }
-                    if (!ApkStructuralOps.isSignatureEntry(op.name)) {
-                        deletes += op.name
-                    }
+                    deletes += op.name
                     hashTargets += op.name
                 }
             }
@@ -2762,12 +2799,7 @@ class SolabChannel(
                     "", entryContentSha256(op),
                     0L, entryContentSize(op),
                 )
-                "delete" -> if (op.name in deletes) {
-                    resultEntry(op, "delete", before?.sha256 ?: "", "", before?.size ?: 0L, 0L)
-                } else {
-                    // META-INF 签名文件：自动跳过
-                    resultEntry(op, "skipped", before?.sha256 ?: "", "", before?.size ?: 0L, 0L)
-                }
+                "delete" -> resultEntry(op, "delete", before?.sha256 ?: "", "", before?.size ?: 0L, 0L)
                 else -> throw IllegalStateException("unreachable action: ${op.action}")
             }
         }
@@ -2924,24 +2956,55 @@ class SolabChannel(
             "outputPath" to output.absolutePath,
             "filteredAbis" to filteredAbis,
             "filteredEntries" to result.dropped.size,
+            "strippedSignatureEntries" to result.strippedSignatureEntries.map { it.name },
+            "duplicateEntriesSkipped" to result.duplicateEntriesSkipped.map { it.name },
             "savedBytes" to result.droppedBytes,
         )
         if (!sign) return base
 
-        // M1: 链式内置签名
-        signedOutput.delete()
+        // M1: 链式内置签名。m-36: sign to a temp name first and only
+        // replace the previous signed artifact after success; deleting
+        // it up front destroyed the last good signed APK on failure.
+        val signedTmp = File(signedOutput.parentFile, signedOutput.name + ".signing.tmp")
+        signedTmp.delete()
         val signed = SolabApkBuildTool.apkSign(
             context,
             JSONObject()
                 .put("inputApk", output.absolutePath)
-                .put("outputApk", signedOutput.absolutePath),
+                .put("outputApk", signedTmp.absolutePath),
         )
         if (signed.optBoolean("ok")) {
+            val moved = runCatching {
+                java.nio.file.Files.move(
+                    signedTmp.toPath(), signedOutput.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                )
+                true
+            }.getOrElse {
+                runCatching {
+                    java.nio.file.Files.move(
+                        signedTmp.toPath(), signedOutput.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    )
+                    true
+                }.getOrDefault(false)
+            }
+            if (!moved) {
+                return mapOf(
+                    "ok" to false,
+                    "error" to "signed_output_replace_failed",
+                    "message" to "签名成功但无法替换旧签名产物，临时文件保留在 ${signedTmp.absolutePath}",
+                    "intermediatePath" to output.absolutePath,
+                    "signedTmpPath" to signedTmp.absolutePath,
+                )
+            }
             return base + mapOf(
                 "signed" to true,
                 "signedPath" to signedOutput.absolutePath,
             )
         }
+        signedTmp.delete()
         val errObj = signed.optJSONObject("error")
         return mapOf(
             "ok" to false,
@@ -3275,6 +3338,7 @@ class SolabChannel(
             var nullCount = 0
             var classHandled = 0
             var classSkipped = 0
+            var classesFailed = 0
             var splashCountdown = 0
             // AC 预检模式与自动机构建一次即够：原写在 per-dex 循环内，
             // 多 dex 大包每个 dex 重建数百模式的自动机纯属浪费。
@@ -3324,6 +3388,8 @@ class SolabChannel(
                             shortenSplashCountdown = shortenSplashCountdown,
                             stripDebugInfo = stripDebugInfo,
                         )
+                        classSkipped += patched.classMethodsSkipped
+                        classesFailed += patched.classesFailedToPatch
                         if (patched.changed > 0) {
                             overrides[entry.name] = dex
                             voidCount += patched.voidMethods
@@ -3339,7 +3405,6 @@ class SolabChannel(
                             timeCount += patched.forcedTime
                             nullCount += patched.nullStubbed
                             classHandled += patched.classMethodsHandled
-                            classSkipped += patched.classMethodsSkipped
                             splashCountdown += patched.splashCountdownShortened
                         }
                         // 每个 DEX 处理后无条件 GC：下一个 DEX 的加载
@@ -3370,7 +3435,9 @@ class SolabChannel(
                     "timeMethods" to 0,
                     "nullMethods" to 0,
                     "classMethods" to 0,
-                    "classMethodsSkipped" to 0,
+                    "classMethodsSkipped" to classSkipped,
+                    "classesFailedToPatch" to classesFailed,
+                    "classesFailedToPatch" to classesFailed,
                     "splashCountdown" to 0,
                     "signatureBypass" to (signaturePlan?.toMap() ?: emptyMap<String, Any>()),
                     "signatureBypassVerification" to (signatureVerification ?: emptyMap<String, Any>()),
@@ -3422,6 +3489,7 @@ class SolabChannel(
                 "nullMethods" to nullCount,
                 "classMethods" to classHandled,
                 "classMethodsSkipped" to classSkipped,
+                "classesFailedToPatch" to classesFailed,
                 "splashCountdown" to splashCountdown,
                 "signatureBypass" to (signaturePlan?.toMap() ?: emptyMap<String, Any>()),
                 "signatureBypassVerification" to (signatureVerification ?: emptyMap<String, Any>()),
@@ -4375,6 +4443,8 @@ class SolabChannel(
             "changed" to true,
             "outputPath" to output.absolutePath,
             "deleted" to result.dropped.map { mapOf("path" to it.name, "size" to it.size) },
+            "strippedSignatureEntries" to result.strippedSignatureEntries.map { it.name },
+            "duplicateEntriesSkipped" to result.duplicateEntriesSkipped.map { it.name },
             "referenced" to referenced.map { it.relativePath },
             "savedBytes" to result.droppedBytes,
         )

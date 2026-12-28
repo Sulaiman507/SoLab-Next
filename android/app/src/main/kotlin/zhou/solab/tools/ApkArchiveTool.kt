@@ -285,14 +285,22 @@ object ApkArchiveTool {
             ApkZipCache.shared.withZip(apk) { zip ->
                 val entry = zip.getEntry(name) ?: return@withZip err("ENTRY_NOT_FOUND", "APK 内不存在条目: $name", "entry", name)
                 if (entry.isDirectory) return@withZip err("INVALID_ARGUMENT", "entry 必须是文件，不能是目录", "entry", name)
-                val size = entry.size.coerceAtLeast(0L)
-                if (offset > size) return@withZip err("INVALID_ARGUMENT", "offset 超出条目大小 $size", "offset", offset)
-                val window = zip.getInputStream(entry).use { input ->
+                // m-40: size == -1 (data descriptor) is unknown, not
+                // zero. Coercing to 0 returned an empty read presented
+                // as complete. Read limit+1 to learn truncation.
+                val sizeKnown = entry.size >= 0
+                val size = entry.size
+                if (sizeKnown && offset > size) return@withZip err("INVALID_ARGUMENT", "offset 超出条目大小 $size", "offset", offset)
+                val windowPlus = zip.getInputStream(entry).use { input ->
                     skipFully(input, offset)
-                    readUpTo(input, minOf(limit.toLong(), size - offset).toInt())
+                    val want = if (sizeKnown) minOf(limit.toLong(), size - offset).toInt() else limit + 1
+                    readUpTo(input, want)
                 }
+                val truncated = if (sizeKnown) offset + windowPlus.size < size
+                    else windowPlus.size > limit
+                val window = if (windowPlus.size > limit) windowPlus.copyOf(limit) else windowPlus
                 val sample = zip.getInputStream(entry).use { input ->
-                    readUpTo(input, minOf(TEXT_SAMPLE_LIMIT.toLong(), size).toInt())
+                    readUpTo(input, if (sizeKnown) minOf(TEXT_SAMPLE_LIMIT.toLong(), size).toInt() else TEXT_SAMPLE_LIMIT)
                 }
                 val text = isText(sample)
                 ok(
@@ -301,15 +309,16 @@ object ApkArchiveTool {
                         .put("action", "read")
                         .put("path", apk.absolutePath)
                         .put("entry", name)
-                        .put("size", size)
+                        .put("size", if (sizeKnown) size else JSONObject.NULL)
+                        .put("sizeKnown", sizeKnown)
                         .put("compressedSize", entry.compressedSize.coerceAtLeast(0L))
                         .put("offset", offset)
                         .put("bytes", window.size)
-                        .put("truncated", offset + window.size < size)
+                        .put("truncated", truncated)
                         .put("encoding", if (text) "UTF-8" else "binary")
                         .put("content", if (text) String(window, Charsets.UTF_8) else JSONObject.NULL)
                         .put("hexPreview", if (text) JSONObject.NULL else window.joinToString(" ") { "%02X".format(it) })
-                        .put("nextOffset", if (offset + window.size < size) offset + window.size else JSONObject.NULL),
+                        .put("nextOffset", if (truncated) offset + window.size else JSONObject.NULL),
                 )
             }
         }.getOrElse { error ->

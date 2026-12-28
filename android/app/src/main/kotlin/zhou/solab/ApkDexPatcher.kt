@@ -11,6 +11,7 @@ import org.jf.dexlib2.iface.instruction.Instruction
 import org.jf.dexlib2.iface.instruction.NarrowLiteralInstruction
 import org.jf.dexlib2.iface.instruction.OneRegisterInstruction
 import org.jf.dexlib2.iface.instruction.ReferenceInstruction
+import org.jf.dexlib2.iface.instruction.ThreeRegisterInstruction
 import org.jf.dexlib2.iface.instruction.TwoRegisterInstruction
 import org.jf.dexlib2.iface.instruction.WideLiteralInstruction
 import org.jf.dexlib2.iface.instruction.formats.Instruction21c
@@ -64,6 +65,8 @@ internal object ApkDexPatcher {
         val classMethodsHandled: Int = 0,
         val classMethodsSkipped: Int = 0,
         val splashCountdownShortened: Int = 0,
+        // m-66: whole-class patch failures, split from method skips.
+        val classesFailedToPatch: Int = 0,
     ) {
         val changed
             get() = voidMethods + forcedTrue + forcedFalse + nopLoadLibrary +
@@ -265,6 +268,7 @@ internal object ApkDexPatcher {
         var nullCount = 0
         var classHandled = 0
         var classSkipped = 0
+        var classesFailed = 0
         var splashCountdownShortened = 0
         val classes = dex.classes.map { classDef ->
             try {
@@ -285,9 +289,9 @@ internal object ApkDexPatcher {
                     // 或方法名）做 contains 匹配（长度≥4），方法名或类名命中皆可。
                     val exactHit = "$exactClass->$name" in exactClassMethods ||
                         (name.length >= 4 &&
-                            exactClassMethods.any { !it.contains("->") && name.contains(it) }) ||
+                            exactClassMethods.any { !it.contains("->") && it.length >= 4 && name.contains(it) }) ||
                         (exactClass.length >= 6 &&
-                            exactClassMethods.any { !it.contains("->") && exactClass.contains(it) })
+                            exactClassMethods.any { !it.contains("->") && it.length >= 4 && exactClass.contains(it) })
                     val replacement = when {
                         libKeywords.isNotEmpty() -> {
                             // B5：优先尝试 NOP 广告库加载调用（保留 tryBlocks/debugItems）
@@ -313,7 +317,7 @@ internal object ApkDexPatcher {
                         replacement
                     } else {
                         when {
-                            exactHit && !isCallbackOrListener(name) && method.returnType == "V" -> {
+                            exactHit && !isCallbackOrListener(method.name) && method.returnType == "V" -> {
                                 classHandled++
                                 classChanged = true
                                 buildMethod(
@@ -326,7 +330,7 @@ internal object ApkDexPatcher {
                                     ),
                                 )
                             }
-                            exactHit && !isCallbackOrListener(name) &&
+                            exactHit && !isCallbackOrListener(method.name) &&
                                 (method.returnType == "Z" || method.returnType == "I") -> {
                                 classHandled++
                                 classChanged = true
@@ -350,7 +354,7 @@ internal object ApkDexPatcher {
                             }
                             method.returnType == "V" &&
                                 matchesMethodTarget(name, classType, voidMethodNames) &&
-                                !isCallbackOrListener(name) -> {
+                                !isCallbackOrListener(method.name) -> {
                                 voidCount++
                                 classChanged = true
                                 buildMethod(
@@ -508,7 +512,7 @@ internal object ApkDexPatcher {
             } catch (e: Exception) {
                 // D1：类内方法指令损坏（截断/畸形，如 fastjson2 反序列化类）——
                 // 跳过该类原样保留，不拖垮整个 dex 的修改；其余类照常写回。
-                classSkipped++
+                classesFailed++
                 classDef
             }
         }
@@ -516,7 +520,7 @@ internal object ApkDexPatcher {
             voidCount, trueCount, falseCount, nopCount, vpnCount,
             emulatorCount, timeCount, rootCount, debugCount,
             screenCaptureCount, flagSecureCount, nullCount,
-            classHandled, classSkipped, splashCountdownShortened,
+            classHandled, classSkipped, splashCountdownShortened, classesFailed,
         )
         if (result.changed == 0) return result
         // 写回：先 .bak 备份（OOM/写盘失败可恢复）→ .tmp 写入 → rename 原子替换 → 删备份
@@ -720,6 +724,27 @@ internal object ApkDexPatcher {
      * build 全量重建的 45s+）。返回 null 表示无命中（未写回，调用方如实报
      * "未命中"），否则返回替换计数 map。
      */
+    internal fun mutf8Bytes(value: String): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        for (ch in value) {
+            val code = ch.code
+            when {
+                code == 0 -> { out.write(0xC0); out.write(0x80) }
+                code < 0x80 -> out.write(code)
+                code < 0x800 -> {
+                    out.write(0xC0 or (code shr 6))
+                    out.write(0x80 or (code and 0x3F))
+                }
+                else -> {
+                    out.write(0xE0 or (code shr 12))
+                    out.write(0x80 or ((code shr 6) and 0x3F))
+                    out.write(0x80 or (code and 0x3F))
+                }
+            }
+        }
+        return out.toByteArray()
+    }
+
     fun patchStrings(
         dexFile: File,
         replacements: List<Pair<String, String>>,
@@ -733,7 +758,11 @@ internal object ApkDexPatcher {
         val fromSet = distinct.keys
 
         // 流式字节预检：原字符串在 DEX 里是明文字节（MUTF-8），未命中跳过加载。
-        if (ApkAhoCorasick(fromSet.toList()).scanFile(dexFile).isEmpty()) return null
+        // m-66: needles must be MUTF-8 encoded; supplementary chars
+        // (emoji) are surrogate pairs of 3-byte sequences in dex, so
+        // UTF-8 needle bytes never matched and the patch was skipped.
+        val mutf8Patterns = fromSet.map { it to mutf8Bytes(it) }
+        if (ApkAhoCorasick(mutf8Patterns).scanFile(dexFile).isEmpty()) return null
 
         val dex = DexFileFactory.loadDexFile(dexFile, Opcodes.getDefault())
         val matched = HashMap<String, Int>()
@@ -868,10 +897,27 @@ internal object ApkDexPatcher {
 
     /** 回调/监听/观察者方法永不置空：on* / setXxxListener / callback / observer / vpaid。 */
     internal fun isCallbackOrListener(name: String): Boolean {
-        if (name.startsWith("on")) return true
-        if (name.startsWith("set") && name.contains("listener")) return true
-        return name.contains("callback") || name.contains("observer") || name.contains("vpaid")
+        // m-66: bare startsWith("on") treated only/online as callbacks.
+        // Real callbacks are on + Capitalized (onCreate); lowercase
+        // input falls back to a known-callback set.
+        if (name.length > 2 && name.startsWith("on") && name[2].isUpperCase()) return true
+        val lower = name.lowercase()
+        if (lower in KNOWN_CALLBACKS) return true
+        if (lower.startsWith("set") && lower.contains("listener")) return true
+        return lower.contains("callback") || lower.contains("observer") || lower.contains("vpaid")
     }
+
+    private val KNOWN_CALLBACKS = setOf(
+        "oncreate", "onstart", "onresume", "onpause", "onstop", "ondestroy",
+        "onrestart", "onactivityresult", "onreceive", "onbind", "onunbind",
+        "ondraw", "onmeasure", "onlayout", "ontouchevent", "onkeydown",
+        "onkeyup", "onbackpressed", "onnewintent", "onconfigurationchanged",
+        "onwindowfocuschanged", "onattachedtowindow", "ondetachedfromwindow",
+        "onfinishinflate", "onsaveinstancestate", "onrestoreinstancestate",
+        "onrequestpermissionsresult", "onviewcreated", "oncreateview",
+        "ondestroyview", "onitemclick", "onclick", "onlongclick",
+        "oncheckedchanged", "ontextchanged", "onscrollchanged",
+    )
 
     // ---------- VPN/模拟器检测误伤修复 ----------
 
@@ -1078,12 +1124,19 @@ internal object ApkDexPatcher {
     ) {
         // invoke 指令只读不写，不清理（延迟常量常在 invoke 前写入该寄存器）
         if (ins is Instruction35c || ins is Instruction3rc) return
+        // m-66: ThreeRegisterInstruction (add-int etc.) also writes
+        // registerA; missing it left stale const tracking. Clear the
+        // wide pair too, conservatively.
         val writtenReg: Int = when (ins) {
             is OneRegisterInstruction -> ins.registerA
             is TwoRegisterInstruction -> ins.registerA
+            is ThreeRegisterInstruction -> ins.registerA
             else -> -1
         }
-        if (writtenReg >= 0) recentConsts.remove(writtenReg)
+        if (writtenReg >= 0) {
+            recentConsts.remove(writtenReg)
+            recentConsts.remove(writtenReg + 1)
+        }
     }
 
     private fun isCountdownInvoke(ins: org.jf.dexlib2.iface.instruction.Instruction): Boolean {
@@ -1098,15 +1151,34 @@ internal object ApkDexPatcher {
         }
     }
 
-    private fun countdownDelayRegister(ins: org.jf.dexlib2.iface.instruction.Instruction): Int {
+    // m-66: delay register derived from the overload's parameter
+    // types. Handler.postDelayed(Runnable, Object, long) puts the
+    // delay one slot later than the 2-arg form; hardcoding registerE
+    // zeroed the token const instead. Slot offset counts `this` plus
+    // each preceding parameter (wide J/D take two slots).
+    internal fun countdownDelayRegister(ins: org.jf.dexlib2.iface.instruction.Instruction): Int {
         val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return -1
-        return when {
-            // Handler.postDelayed(runnable, delay)：35c 寄存器 E 为第 5 参数；3rc start+2 为第 3 参数
-            ref.definingClass == "Landroid/os/Handler;" && ins is Instruction35c -> ins.registerE
-            ref.definingClass == "Landroid/os/Handler;" && ins is Instruction3rc -> ins.startRegister + 2
-            // CountDownTimer(millisInFuture, countDownInterval)：35c 寄存器 D 为第 4 参数
-            ref.definingClass == "Landroid/os/CountDownTimer;" && ins is Instruction35c -> ins.registerD
-            ref.definingClass == "Landroid/os/CountDownTimer;" && ins is Instruction3rc -> ins.startRegister + 1
+        val delayParamIndex = when {
+            ref.definingClass == "Landroid/os/Handler;" -> ref.parameterTypes.lastIndex
+            ref.definingClass == "Landroid/os/CountDownTimer;" -> 0
+            else -> return -1
+        }
+        if (delayParamIndex < 0) return -1
+        var slot = 1 // this
+        for (i in 0 until delayParamIndex) {
+            val type = ref.parameterTypes[i]
+            slot += if (type == "J" || type == "D") 2 else 1
+        }
+        return when (ins) {
+            is Instruction35c -> when (slot) {
+                0 -> ins.registerC
+                1 -> ins.registerD
+                2 -> ins.registerE
+                3 -> ins.registerF
+                4 -> ins.registerG
+                else -> -1
+            }
+            is Instruction3rc -> ins.startRegister + slot
             else -> -1
         }
     }

@@ -16,20 +16,24 @@ internal fun offerLargest(
     item: Map<String, Any>,
     cap: Int = 20,
 ) {
+    // m-69: size may arrive as Int or be missing; unchecked cast
+    // crashed with ClassCastException. Non-numeric counts as 0.
+    fun sizeOf(map: Map<String, Any>): Long = (map["size"] as? Number)?.toLong() ?: 0L
+    if (cap <= 0) return
     if (list.size < cap) {
         list += item
         return
     }
     var minIndex = 0
-    var minSize = list[0]["size"] as Long
+    var minSize = sizeOf(list[0])
     for (index in 1 until list.size) {
-        val size = list[index]["size"] as Long
+        val size = sizeOf(list[index])
         if (size < minSize) {
             minSize = size
             minIndex = index
         }
     }
-    if ((item["size"] as Long) > minSize) list[minIndex] = item
+    if (sizeOf(item) > minSize) list[minIndex] = item
 }
 
 /** 证书指纹（支持 P 及以上的 signingInfo，兼容旧 signatures）。 */

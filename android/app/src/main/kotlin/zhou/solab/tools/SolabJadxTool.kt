@@ -40,7 +40,7 @@ object SolabJadxTool {
     // FATAL（runCatching 兜不住其他线程的 OOM），必须入口预检拦截）。
     // 阈值随 growth limit 动态伸缩（largeMemoryClass × 3%），512MB 堆 ≈ 15MB。
     private val maxWholeApkDexBytes: Long
-        get() = MemPressure.heapLimitMb() * 3L / 100L * 1024L * 1024L
+        get() = InputBasisMeasurer.wholeApkDexCapBytes(MemPressure.heapLimitMb())
 
     // D1（修订）：action=class 结果级 LRU——jadx load 是秒级重操作（整包或
     // 逐 dex 降级均需完整解析），链式探针/连续排查常对同一类重复反编译。

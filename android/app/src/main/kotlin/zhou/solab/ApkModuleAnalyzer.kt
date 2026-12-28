@@ -85,6 +85,7 @@ object ApkModuleAnalyzer {
             "targetSdk" to (appInfo?.targetSdkVersion ?: 0),
             "debuggable" to ((appInfo?.flags ?: 0) and ApplicationInfo.FLAG_DEBUGGABLE != 0),
             "allowBackup" to ((appInfo?.flags ?: 0) and ApplicationInfo.FLAG_ALLOW_BACKUP != 0),
+            "applicationName" to (appInfo?.name ?: ""),
             "certificateSha256" to signingCertificateSha256(packageInfo),
             "shellPacking" to shellDetect(apk),
         )
@@ -117,6 +118,7 @@ object ApkModuleAnalyzer {
             "ok" to true,
             "module" to "manifest",
             "packageName" to (packageInfo?.packageName ?: ""),
+            "applicationName" to (appInfo?.name ?: ""),
             "activities" to activities,
             "services" to services,
             "receivers" to receivers,

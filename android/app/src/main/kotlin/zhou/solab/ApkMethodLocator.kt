@@ -130,7 +130,13 @@ internal object ApkMethodLocator {
                             val classHits = rules.classPatterns.filter { classLower.contains(it) }
                             val classHit = sdkHits.isNotEmpty() || classHits.isNotEmpty()
                             for (method in classDef.methods) {
-                                if (locations.size >= limit) break
+                                // m-10: another method exists past a full
+                                // page, so truncation is real even in the
+                                // final class/dex.
+                                if (locations.size >= limit) {
+                                    hitLimit = true
+                                    break
+                                }
                                 val name = method.name.lowercase(Locale.ROOT)
                                 val (ruleHits, isExact) = methodRuleHits(name, rules)
                                 if (!classHit && ruleHits.isEmpty()) continue
@@ -150,7 +156,9 @@ internal object ApkMethodLocator {
         }
         // C17：截断判据 = 收集触顶（limit 满即可能还有更多，不再展开剩余 dex
         // 计数——totalMatches 是下界）；翻页时 offset 前命中已计入 skipped。
-        val effectiveTotal = totalMatches + skipped
+        // m-10: totalMatches already counts skipped-for-paging hits;
+        // adding skipped again inflated the total by offset.
+        val effectiveTotal = totalMatches
         val truncated = hitLimit || (locations.isNotEmpty() && effectiveTotal > skipped + locations.size)
         val suggested = if (locations.isEmpty() && prefixLower.isNotEmpty()) {
             suggestPrefixes(source)

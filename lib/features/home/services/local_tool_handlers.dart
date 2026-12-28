@@ -1296,7 +1296,13 @@ Future<(String?, String?)> _resolveLocalApkPath(
       return (null, await _missingLocalApkMessage(active));
     }
   }
-  final report = await ApkWorkspaceService.readReport();
+  // m-47: in isolated mode without a scope id, readReport falls back
+  // to the single global report, which may belong to another scope.
+  // Skip the report fallback entirely then; in-root candidates below
+  // still apply.
+  final report = (isolated && ApkWorkspaceBindingService.currentScopeId == null)
+      ? null
+      : await ApkWorkspaceService.readReport();
   final repository = chatService?.chatRepositoryOrNull;
   if (report != null && repository != null) {
     final project = await ApkProjectService(

@@ -14,6 +14,22 @@ import java.io.InputStream
  */
 internal class ApkAhoCorasick(patterns: List<String>) {
 
+    // Byte-pattern variant (m-66): DEX strings are MUTF-8, so a
+    // supplementary-character needle's UTF-8 bytes never appear in
+    // the dex. Callers pass exact bytes; hits report the label.
+    constructor(bytePatterns: List<Pair<String, ByteArray>>) : this(emptyList()) {
+        originalPatterns = bytePatterns.map { it.first }
+        patternBytes = bytePatterns.map { (_, bytes) ->
+            bytes.copyOf().also { copy ->
+                for (index in copy.indices) {
+                    val raw = copy[index].toInt() and 0xFF
+                    if (raw in 65..90) copy[index] = (raw + 32).toByte()
+                }
+            }
+        }
+        build()
+    }
+
     private class Node {
         val next = HashMap<Int, Int>() // 小写字节 -> 子节点
         var fail = 0
@@ -21,8 +37,8 @@ internal class ApkAhoCorasick(patterns: List<String>) {
     }
 
     private val nodes = ArrayList<Node>()
-    private val originalPatterns = patterns.toList()
-    private val patternBytes = patterns.map { pattern ->
+    private var originalPatterns = patterns.toList()
+    private var patternBytes = patterns.map { pattern ->
         pattern.toByteArray(Charsets.UTF_8).also { bytes ->
             for (index in bytes.indices) {
                 val raw = bytes[index].toInt() and 0xFF
@@ -36,6 +52,7 @@ internal class ApkAhoCorasick(patterns: List<String>) {
     }
 
     private fun build() {
+        nodes.clear()
         nodes.add(Node())
         for ((pi, pb) in patternBytes.withIndex()) {
             var cur = 0
@@ -69,33 +86,23 @@ internal class ApkAhoCorasick(patterns: List<String>) {
         }
     }
 
-    /** 扫描文件，返回命中的模式（去重）。 */
+    // m-70: scan failures propagate instead of returning an empty
+    // set indistinguishable from "no hits" (silent false negative
+    // for every precheck built on this). scanStream does not close
+    // the caller's stream.
     fun scanFile(file: File): Set<String> {
         if (patternBytes.isEmpty()) return emptySet()
         val found = HashSet<Int>()
-        try {
-            FileInputStream(file).use { fis ->
-                BufferedInputStream(fis, STREAM_BUF_SIZE).use { bis ->
-                    scanStream(bis, found)
-                }
-            }
-        } catch (_: Exception) {
-            return emptySet()
+        FileInputStream(file).use { fis ->
+            scanStream(BufferedInputStream(fis, STREAM_BUF_SIZE), found)
         }
         return found.mapTo(LinkedHashSet()) { originalPatterns[it] }
     }
 
-    /** 扫描输入流，返回命中的模式（去重）。 */
     fun scanStream(input: InputStream): Set<String> {
         if (patternBytes.isEmpty()) return emptySet()
         val found = HashSet<Int>()
-        try {
-            BufferedInputStream(input, STREAM_BUF_SIZE).use { bis ->
-                scanStream(bis, found)
-            }
-        } catch (_: Exception) {
-            return emptySet()
-        }
+        scanStream(BufferedInputStream(input, STREAM_BUF_SIZE), found)
         return found.mapTo(LinkedHashSet()) { originalPatterns[it] }
     }
 

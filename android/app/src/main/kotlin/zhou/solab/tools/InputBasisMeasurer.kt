@@ -22,15 +22,15 @@ internal object InputBasisMeasurer {
      // understate the basis, which is exactly the M-05 hole. Symlinked
      // directories are counted through their target once (canonical
      // visited set), so a symlink cycle cannot loop or double-count.
-    fun directoryContentBytes(dir: File): Long? {
+    fun directoryContentBytes(dir: File, excludeRootApkOutputs: Boolean = false): Long? {
         if (!dir.isDirectory) return null
         return try {
             var total = 0L
             val visited = HashSet<String>()
-            val stack = ArrayDeque<File>()
-            stack.addLast(dir)
+            val stack = ArrayDeque<Pair<File, Boolean>>()
+            stack.addLast(dir to true)
             while (stack.isNotEmpty()) {
-                val current = stack.removeLast()
+                val (current, isRoot) = stack.removeLast()
                 val canonical = try {
                     current.canonicalPath
                 } catch (_: Exception) {
@@ -40,7 +40,13 @@ internal object InputBasisMeasurer {
                 val children = current.listFiles() ?: return null
                 for (child in children) {
                     when {
-                        child.isDirectory -> stack.addLast(child)
+                        child.isDirectory -> stack.addLast(child to false)
+                        // m-51: a previous build output (*.apk at the
+                        // decode-dir root) is not build input; counting
+                        // it false-refused rebuilds. Nested .apk files
+                        // are payload and still count.
+                        child.isFile && excludeRootApkOutputs && isRoot &&
+                            child.name.endsWith(".apk", ignoreCase = true) -> Unit
                         child.isFile -> total = saturatingAdd(total, child.length())
                         // Broken symlink / special file: the build tool
                         // cannot read payload from it either; it adds no
@@ -105,6 +111,21 @@ internal object InputBasisMeasurer {
         } catch (_: Exception) {
             null
         }
+    }
+
+     // m-50: jadx action=class without dexName loads the whole APK
+     // only while total dex stays under the tool cap; past it the tool
+     // falls back to per-dex loads. The honest basis is therefore
+     // total dex under the cap, largest single dex over it. Single
+     // source for the cap so channel and tool cannot drift apart.
+    fun wholeApkDexCapBytes(heapLimitMb: Long): Long =
+        heapLimitMb * 3L / 100L * 1024L * 1024L
+
+    fun jadxClassBasisBytes(dexSizes: Collection<Long>, heapLimitMb: Long): Long? {
+        if (dexSizes.isEmpty()) return null
+        val total = dexSizes.fold(0L) { acc, size -> saturatingAdd(acc, size) }
+        return if (total <= wholeApkDexCapBytes(heapLimitMb)) total
+        else dexSizes.max()
     }
 
      // Largest existing regular file among the candidates, or null when

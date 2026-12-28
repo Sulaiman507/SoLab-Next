@@ -56,6 +56,11 @@ object ApkStructuralOps {
         val entryCount: Int,
         val dropped: List<DroppedEntry>,
         val droppedBytes: Long,
+        // m-37/m-68: signature entries repack stripped on its own
+        // (incl. stale MANIFEST.MF) and source duplicates skipped,
+        // reported instead of silently vanishing.
+        val strippedSignatureEntries: List<DroppedEntry> = emptyList(),
+        val duplicateEntriesSkipped: List<DroppedEntry> = emptyList(),
     )
 
     class DroppedEntry(val name: String, val size: Long)
@@ -169,6 +174,8 @@ object ApkStructuralOps {
         tmp.delete() // 清理上次失败残留
 
         val dropped = ArrayList<DroppedEntry>()
+        val strippedSignature = ArrayList<DroppedEntry>()
+        val duplicatesSkipped = ArrayList<DroppedEntry>()
         var droppedBytes = 0L
         var entryCount = 0
         // C11（阶段 0）：additions 查重——与源包实际保留条目撞名的 addition 会产出
@@ -182,13 +189,27 @@ object ApkStructuralOps {
                         zip.entries().asSequence().forEach { sourceEntry ->
                             if (sourceEntry.isDirectory) return@forEach
                             val name = normalizeEntryName(sourceEntry.name) ?: return@forEach
-                            if (isSignatureEntry(name)) return@forEach
+                            val entrySize = sourceEntry.size.coerceAtLeast(0L)
                             if (name in dropExact || dropPrefixes.any { prefixMatches(name, it) }) {
-                                dropped += DroppedEntry(name, sourceEntry.size)
-                                droppedBytes += sourceEntry.size
+                                dropped += DroppedEntry(name, entrySize)
+                                droppedBytes += entrySize
                                 return@forEach
                             }
-                            writtenNames += name
+                            // m-68: MANIFEST.MF digests describe the old
+                            // entries; retaining it after stripping
+                            // .SF/.RSA left a stale manifest. Strip and
+                            // report all of them (signer regenerates).
+                            if (isSignatureEntry(name) || name == "META-INF/MANIFEST.MF") {
+                                strippedSignature += DroppedEntry(name, entrySize)
+                                return@forEach
+                            }
+                            // m-68: source-side duplicates produced an
+                            // illegal zip with repeated entries; keep
+                            // the first, report the rest.
+                            if (!writtenNames.add(name)) {
+                                duplicatesSkipped += DroppedEntry(name, entrySize)
+                                return@forEach
+                            }
                             val replacement = overrides[name]
                             if (replacement != null) {
                                 writeEntry(zos, fos, name, replacement, sourceEntry.method)
@@ -246,13 +267,33 @@ object ApkStructuralOps {
                                 "REPACK_VERIFY_FAILED: 新增条目 $name 产物大小 $size != 预期 ${content.size}")
                         }
                     }
+                    // m-68: verify overrides/addition files too, not
+                    // only byte additions.
+                    overrides.forEach { (rawName, content) ->
+                        val name = normalizeEntryName(rawName) ?: rawName
+                        val entry = verify.getEntry(name)
+                            ?: throw IllegalStateException("REPACK_VERIFY_FAILED: 覆盖条目 $name 未出现在产物中")
+                        if (entry.size >= 0 && entry.size != content.size.toLong()) {
+                            throw IllegalStateException(
+                                "REPACK_VERIFY_FAILED: 覆盖条目 $name 产物大小 ${entry.size} != 预期 ${content.size}")
+                        }
+                    }
+                    (overrideFiles + additionFiles).forEach { (rawName, file) ->
+                        val name = normalizeEntryName(rawName) ?: rawName
+                        val entry = verify.getEntry(name)
+                            ?: throw IllegalStateException("REPACK_VERIFY_FAILED: 条目 $name 未出现在产物中")
+                        if (entry.size >= 0 && entry.size != file.length()) {
+                            throw IllegalStateException(
+                                "REPACK_VERIFY_FAILED: 条目 $name 产物大小 ${entry.size} != 预期 ${file.length()}")
+                        }
+                    }
                     if (verify.entries().asSequence().count() == 0) {
                         throw IllegalStateException("REPACK_VERIFY_FAILED: 产物 zip 无任何条目")
                     }
                 }
             }.onFailure { throw it }
             atomicMove(tmp, output)
-            return RepackResult(entryCount, dropped, droppedBytes)
+            return RepackResult(entryCount, dropped, droppedBytes, strippedSignature, duplicatesSkipped)
         } catch (t: Throwable) {
             tmp.delete()
             throw t

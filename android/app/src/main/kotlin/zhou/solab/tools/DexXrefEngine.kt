@@ -159,12 +159,24 @@ object DexXrefEngine {
 
     // APK 内容 sha256 进程内缓存（键含 mtime+size，补丁改写自动换新）。
     // 覆盖全部重扫路径的哈希成本会抵消索引收益，必须缓存。
-    private val apkShaCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    // m-54: bounded LRU (was unbounded).
+    private val apkShaCache = LinkedHashMap<String, String>()
 
     private fun apkSha256Of(apk: File): String {
         val key = "${apk.canonicalPath}|${apk.lastModified()}|${apk.length()}"
         return synchronized(apkShaCache) {
-            apkShaCache.getOrPut(key) { zhou.solab.sha256(apk) }
+            val hit = apkShaCache.remove(key)
+            if (hit != null) {
+                apkShaCache[key] = hit
+                hit
+            } else {
+                val sha = zhou.solab.sha256(apk)
+                apkShaCache[key] = sha
+                while (apkShaCache.size > 32) {
+                    apkShaCache.remove(apkShaCache.keys.first())
+                }
+                sha
+            }
         }
     }
 
@@ -232,6 +244,7 @@ object DexXrefEngine {
                 if (wantSignature) qid == normTarget else matchesNoSignature(normTarget, qid)
 
             DexIo.eachDex(context, apk) { dexName, dexFile ->
+                TaskCancel.check()
                 dexCount++
                 for (cls: ClassDef in dexFile.classes) {
                     for (m: Method in cls.methods) {
@@ -374,6 +387,7 @@ object DexXrefEngine {
             }
             xrefPage(snapshot, normTarget, direction, offset, limit, callSiteOffset, callSiteLimit)
         }.getOrElse { e ->
+            if (e is java.util.concurrent.CancellationException) throw e
             err("XREF_INDEX_FAILED", "DEX 调用图构建失败: ${e.message ?: e.javaClass.simpleName}", "apkPath", apkPath)
         }
     }
@@ -602,21 +616,38 @@ object DexXrefEngine {
         val targetReturnType = proto.substringAfter(')', "")
 
         return runCatching {
-            data class ClassInfo(
-                val parents: List<String>,
-                val methods: List<Method>,
+            // m-54: duplicate class types across dexes merge (parents
+            // union, matching methods union) instead of last-wins
+            // overwriting earlier dexes; only methods matching the
+            // queried name are retained, not the full class table.
+            class ClassInfo(
+                val parents: LinkedHashSet<String>,
+                val methods: LinkedHashMap<String, Method>,
                 val dexFile: String,
             )
             val classes = linkedMapOf<String, ClassInfo>()
             var dexCount = 0
+            var duplicateClasses = 0
             DexIo.eachDex(context, apk) { dexName, dexFile ->
+                TaskCancel.check()
                 dexCount++
                 dexFile.classes.forEach { cls ->
-                    classes[cls.type] = ClassInfo(
-                        listOfNotNull(cls.superclass) + cls.interfaces,
-                        cls.methods.toList(),
-                        dexName,
-                    )
+                    val existing = classes[cls.type]
+                    if (existing == null) {
+                        classes[cls.type] = ClassInfo(
+                            LinkedHashSet(listOfNotNull(cls.superclass) + cls.interfaces),
+                            LinkedHashMap<String, Method>().apply {
+                                cls.methods.filter { it.name == methodName }
+                                    .forEach { put(qidOf(it), it) }
+                            },
+                            dexName,
+                        )
+                    } else {
+                        duplicateClasses++
+                        existing.parents += listOfNotNull(cls.superclass) + cls.interfaces
+                        cls.methods.filter { it.name == methodName }
+                            .forEach { existing.methods.putIfAbsent(qidOf(it), it) }
+                    }
                 }
             }
             val targetKnown = owner in classes || classes.values.any { owner in it.parents }
@@ -629,12 +660,12 @@ object DexXrefEngine {
                 )
             }
 
-            val parents = classes.mapValues { it.value.parents }
+            val parents = classes.mapValues { it.value.parents.toList() }
             val matches = mutableListOf<JSONObject>()
             classes.forEach { (className, info) ->
                 if (className == owner) return@forEach
                 val path = inheritancePath(className, owner, parents) ?: return@forEach
-                info.methods.forEach { method ->
+                info.methods.values.forEach { method ->
                     if (method.name != methodName) return@forEach
                     val qualifiedId = qidOf(method)
                     val candidateProto = qualifiedId.substringAfter("->$methodName")
@@ -665,7 +696,7 @@ object DexXrefEngine {
                 .put("overrides", JSONArray(returned))
                 .put("total", matches.size)
                 .put("truncated", returned.size < matches.size)
-                .put("summary", JSONObject().put("dexCount", dexCount).put("classCount", classes.size)))
+                .put("summary", JSONObject().put("dexCount", dexCount).put("classCount", classes.size).put("duplicateClassesMerged", duplicateClasses)))
             if (includeGraph) {
                 response.put("flowGraph", JSONObject()
                     .put("format", "directed_method_graph_v1")
@@ -679,6 +710,7 @@ object DexXrefEngine {
             }
             response
         }.getOrElse { e ->
+            if (e is java.util.concurrent.CancellationException) throw e
             err("OVERRIDE_INDEX_FAILED", "重写方法查找失败: ${e.message ?: e.javaClass.simpleName}", "target", target)
         }
     }
@@ -791,11 +823,12 @@ object DexXrefEngine {
             var fieldReferences = 0
             var ownerNameMatches = 0
             DexIo.eachDex(context, apk) { dexName, dexFile ->
+                TaskCancel.check()
                 dexCount++
                 for (cls: ClassDef in dexFile.classes) {
                     for (m: Method in cls.methods) {
-                        val impl = m.implementation ?: continue
                         scannedMethods++
+                        val impl = m.implementation ?: continue
                         var insnIdx = 0
                         for (insn: Instruction in impl.instructions) {
                             if (insn !is ReferenceInstruction) { insnIdx++; continue }
@@ -852,6 +885,7 @@ object DexXrefEngine {
             }
             fieldPage(snapshot, normTarget, offset, limit).put("index", "scan")
         }.getOrElse { e ->
+            if (e is java.util.concurrent.CancellationException) throw e
             err("FIELD_XREF_FAILED", "字段引用构建失败: ${e.message ?: e.javaClass.simpleName}", "apkPath", apkPath)
         }
     }

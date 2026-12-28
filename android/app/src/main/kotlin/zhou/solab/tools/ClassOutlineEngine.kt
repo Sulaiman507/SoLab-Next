@@ -30,6 +30,9 @@ object ClassOutlineEngine {
         val fields: JSONArray,
         val totalMethods: Int,
         val totalFields: Int,
+        // m-55: classes merged into this snapshot (fuzzy match can
+        // span several); declared so a merge is never silent.
+        val matchedClasses: List<String> = emptyList(),
     )
 
     private const val MAX_APK_BYTES = 512L * 1024 * 1024
@@ -60,20 +63,17 @@ object ClassOutlineEngine {
         // 全量结构，避免重复全扫定位（dex 遍历是主要成本）。
         val cacheKey = "${apk.canonicalPath}|${apk.length()}|${apk.lastModified()}|$target"
         val snapshot = try {
-            synchronized(outlineCache) {
-                val hit = outlineCache.remove(cacheKey)
-                if (hit != null) {
-                    outlineCache[cacheKey] = hit
-                    hit
-                } else {
-                    val scanned = _scanFull(context, apk, target, wantExact)
-                    if (scanned != null) {
-                        outlineCache[cacheKey] = scanned
-                        while (outlineCache.size > OUTLINE_CACHE_MAX) {
-                            outlineCache.remove(outlineCache.keys.first())
-                        }
+            // m-55: scan outside the cache lock; holding it through a
+            // full dex scan serialized every outline caller.
+            val hit = synchronized(outlineCache) {
+                outlineCache.remove(cacheKey)?.also { outlineCache[cacheKey] = it }
+            }
+            hit ?: _scanFull(context, apk, target, wantExact)?.also { scanned ->
+                synchronized(outlineCache) {
+                    outlineCache[cacheKey] = scanned
+                    while (outlineCache.size > OUTLINE_CACHE_MAX) {
+                        outlineCache.remove(outlineCache.keys.first())
                     }
-                    scanned
                 }
             }
         } catch (e: ScanFailed) {
@@ -129,6 +129,9 @@ object ClassOutlineEngine {
             // B3：命中即显式声明 exists，空类也返回空数组——
             // 杜绝「静默空成功」被误读为类不存在。
             .put("exists", true)
+            .put("matchedClasses", JSONArray(snapshot.matchedClasses))
+            .put("matchedClassCount", snapshot.matchedClasses.size)
+            .put("fuzzyMatch", !wantExact)
             .put("methodCount", snapshot.totalMethods)
             .put("fieldCount", snapshot.totalFields)
             .put("sourceFile", snapshot.sourceFile)
@@ -180,6 +183,7 @@ object ClassOutlineEngine {
             var totalFields = 0
             val methods = JSONArray()
             val fields = JSONArray()
+            val matchedClasses = LinkedHashSet<String>()
             DexIo.eachDex(context, apk) { dexName, dexFile ->
                 for (cls: ClassDef in dexFile.classes) {
                     val matches = if (wantExact) cls.type == target
@@ -187,6 +191,7 @@ object ClassOutlineEngine {
                         cls.type.removePrefix("L").removeSuffix(";").substringAfterLast('/').contains(target, ignoreCase = true)
                     if (!matches) continue
                     found = true
+                    matchedClasses += cls.type
                     if (sourceFile.isEmpty()) sourceFile = cls.sourceFile ?: ""
                     totalMethods += cls.methods.count()
                     totalFields += cls.fields.count()
@@ -196,6 +201,7 @@ object ClassOutlineEngine {
                             .put("name", m.name)
                             .put("signature", "(${m.parameterTypes.joinToString("")})${m.returnType}")
                             .put("qualifiedId", qidOf(m))
+                            .put("class", cls.type)
                             .put("returnType", m.returnType)
                             .put("isStatic", flags and 0x8 != 0)
                             .put("isPrivate", flags and 0x2 != 0)
@@ -205,6 +211,7 @@ object ClassOutlineEngine {
                     cls.fields.forEach { f ->
                         fields.put(JSONObject()
                             .put("name", f.name)
+                            .put("class", cls.type)
                             .put("type", f.type)
                             .put("isStatic", f.accessFlags and 0x8 != 0)
                             .put("isPrivate", f.accessFlags and 0x2 != 0)
@@ -220,6 +227,7 @@ object ClassOutlineEngine {
                 fields = fields,
                 totalMethods = totalMethods,
                 totalFields = totalFields,
+                matchedClasses = matchedClasses.toList(),
             )
         // C5（阶段 0）：异常与「真未找到」区分——解析失败（dex 损坏/IO/OOM）
         // 抛 ScanFailed 交由 outline 转 CLASS_SCAN_FAILED，不再折叠成 CLASS_NOT_FOUND
