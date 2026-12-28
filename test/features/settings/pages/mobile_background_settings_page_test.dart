@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_sliders/sliders.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 
 void main() {
@@ -44,7 +45,7 @@ void main() {
   Future<void> show(WidgetTester tester, TargetPlatform platform) async {
     final harness = await createBusinessTestHarness();
     settings = SettingsProvider(harness.preferences, secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
 
     coordinator = MobileBackgroundCoordinator(
       platform: platform,

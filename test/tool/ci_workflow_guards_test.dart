@@ -71,6 +71,80 @@ void main() {
     }
     expect(checked, greaterThan(0));
   });
+  test('pubspec: compileSdk-37 majors stay blocked (MJ-10)', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    // permission_handler 13.x / flutter_local_notifications 23.x require
+    // compileSdk 37; the app builds at Flutter's default 36. Raising either
+    // constraint must be a deliberate toolchain change, not a drive-by bump.
+    expect(pubspec, contains('permission_handler: ^12.'));
+    expect(pubspec, contains('flutter_local_notifications: ^22.'));
+  });
+
+  test('pubspec: no `any` dev-dependency constraints (MJ-11/MN-5)', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final devDeps = pubspec.split('dev_dependencies:').last;
+    expect(
+      RegExp(r'^  \w+: any$', multiLine: true).hasMatch(devDeps),
+      isFalse,
+      reason: 'pin test-only deps to the resolved lock version instead',
+    );
+  });
+
+  test('pubspec: vendored gpt_markdown stays documented (MJ-12)', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('Vendored 1.1.7 (MJ-12)'));
+    expect(pubspec, contains('path: ./dependencies/gpt_markdown'));
+  });
+
+  test('no .loaded awaited directly in a testWidgets body (MJ-16)', () {
+    // Awaiting a provider load future directly in a testWidgets body stalls
+    // the FakeAsync zone when the load touches a platform channel (the
+    // 10-minute shard kills). Use awaitLoadedInRunAsync instead. Plain
+    // test() bodies and setUp (real zone) are safe and excluded; helper
+    // functions are classified by their nearest opener, so a helper called
+    // from a testWidgets body must still use awaitLoadedInRunAsync — the
+    // four known such helpers were converted in Stage 8.
+    final offenders = <String>[];
+    final awaitLoaded = RegExp(r'await\s+[\w.]+\.loaded\b');
+    for (final entity in Directory('test').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final lines = entity.readAsLinesSync();
+      if (!lines.any((l) => l.contains('testWidgets'))) continue;
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        if (!awaitLoaded.hasMatch(line) ||
+            line.contains('runAsync') ||
+            line.contains('awaitLoaded')) {
+          continue;
+        }
+        final context = lines
+            .sublist(i > 25 ? i - 25 : 0, i)
+            .join('\n');
+        var nearest = '';
+        var nearestAt = -1;
+        for (final marker in const [
+          'testWidgets(',
+          'test(',
+          'setUp(',
+          'runAsync',
+          'awaitLoadedInRunAsync',
+          'Future<',
+          'void ',
+          'group(',
+        ]) {
+          final at = context.lastIndexOf(marker);
+          if (at > nearestAt) {
+            nearestAt = at;
+            nearest = marker;
+          }
+        }
+        if (nearest == 'testWidgets(') {
+          offenders.add('${entity.path}:${i + 1}: ${line.trim()}');
+        }
+      }
+    }
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
 }
 
 String? _inputDefault(String yaml, String input) {

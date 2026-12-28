@@ -1,5 +1,6 @@
 import 'package:solab/core/models/provider_oauth.dart';
 import "support/business_test_harness.dart";
+import "support/loaded_async.dart";
 import 'package:solab/core/services/secrets/provider_secrets_store.dart';
 import 'package:solab/core/providers/assistant_provider.dart';
 import 'package:solab/core/providers/settings_provider.dart';
@@ -63,7 +64,7 @@ Future<SettingsProvider> _buildSettings(WidgetTester tester) async {
     createBusinessTestPreferences(),
     secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
   );
-  await settings.loaded;
+  await awaitLoadedInRunAsync(settings.loaded);
   await settings.setProviderConfig('ProviderA', _providerConfig('ProviderA'));
   await settings.setProviderConfig('ProviderB', _providerConfig('ProviderB'));
   await settings.setProvidersOrder(const ['ProviderA', 'ProviderB']);

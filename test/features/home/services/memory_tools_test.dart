@@ -34,6 +34,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/loaded_async.dart';
 
 class _FakePathProviderPlatform extends PathProviderPlatform {
   _FakePathProviderPlatform(this.path);
@@ -341,7 +342,7 @@ void main() {
         createBusinessTestPreferences(),
         secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()),
       );
-      await settings.loaded;
+      await awaitLoadedInRunAsync(settings.loaded);
       final memory = MemoryProvider(
         preferences: createBusinessTestPreferences(),
       );

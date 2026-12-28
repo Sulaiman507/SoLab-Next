@@ -317,7 +317,7 @@ void _audioRecordingTests(
     tester,
   ) async {
     final settings = SettingsProvider(createBusinessTestPreferences(), secretsStore: ProviderSecretsStore(backend: InMemorySecretsBackend()));
-    await settings.loaded;
+    await awaitLoadedInRunAsync(settings.loaded);
     final capture = _FakeAudioCapture();
     final asr = AsrProvider(audioCaptureFactory: () => capture);
     final controller = TextEditingController(text: 'draft');
