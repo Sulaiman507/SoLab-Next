@@ -3000,8 +3000,11 @@
   "searchServicesDialogLanguagesOptional": "Languages (optional)",
   "searchServicesDialogSitesHint": "example.com, docs.example.com",
   "searchServicesDialogTimeRangeHint": "d7",
+  "@searchServicesDialogTimeRangeHint": {"description": "Example values parsed by the search service; keep the example tokens in Latin script in every locale."},
   "searchServicesDialogCountriesHint": "united states, japan",
+  "@searchServicesDialogCountriesHint": {"description": "Example values parsed by the search service; keep the example tokens in Latin script in every locale."},
   "searchServicesDialogLanguagesHint": "english, japanese",
+  "@searchServicesDialogLanguagesHint": {"description": "Example values parsed by the search service; keep the example tokens in Latin script in every locale."},
   "generationInterrupted": "Generation interrupted",
   "titleForLocale": "New Chat",
   "temporaryChatTitle": "Temporary Chat",
@@ -7878,5 +7881,13 @@
   "toolDisplaySubagentAborted": "You stopped the subagent run",
   "toolDisplayMemoryEmpty": "Memory content must not be empty",
   "toolDisplayCancelled": "The operation was cancelled",
-  "toolDisplayFailed": "The tool failed"
+  "toolDisplayFailed": "The tool failed",
+  "addProviderSheetApiKeyLabel": "API Key",
+  "addProviderSheetBaseUrlLabel": "API Base URL",
+  "addProviderUseResponsesApiLabel": "Use Responses API",
+  "searchServicesFieldCategory": "Category",
+  "searchServicesFieldCategoryHint": "e.g. programming / research / gov / business",
+  "@searchServicesFieldCategoryHint": {"description": "Example values parsed by the search service; keep the example tokens in Latin script in every locale."},
+  "workflowUntitled": "Untitled workflow",
+  "customThemeLowContrastWarning": "Low contrast: text on the primary or error color may be hard to read (below 4.5:1)."
 }

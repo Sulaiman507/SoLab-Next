@@ -11706,6 +11706,21 @@ class AppLocalizationsZh extends AppLocalizations {
       '支持根文件系统压缩包（.tar.gz、.tar.xz、.tar；不支持 .tar.zst），不支持 ISO 或磁盘镜像。镜像需匹配设备 CPU 架构并包含 /bin/sh，解压后自动识别系统和版本。';
 
   @override
+  String get addProviderSheetApiKeyLabel => 'API 密钥';
+  @override
+  String get addProviderSheetBaseUrlLabel => 'API 基础地址';
+  @override
+  String get addProviderUseResponsesApiLabel => '使用 Responses API';
+  @override
+  String get searchServicesFieldCategory => '类别';
+  @override
+  String get searchServicesFieldCategoryHint => '例如 programming / research / gov / business';
+  @override
+  String get workflowUntitled => '未命名工作流';
+  @override
+  String get customThemeLowContrastWarning => '对比度过低：主色或错误色上的文字可能难以阅读（低于 4.5:1）。';
+
+  @override
   String get workspaceEnvImportImage => '导入镜像';
 
   @override
@@ -27528,6 +27543,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get workspaceEnvLocalImageHint =>
       '支持根文件系统压缩包（.tar.gz、.tar.xz、.tar；不支持 .tar.zst），不支持 ISO 或磁盘镜像。镜像需匹配设备 CPU 架构并包含 /bin/sh，解压后自动识别系统和版本。';
+
+  @override
+  String get addProviderSheetApiKeyLabel => 'API 密钥';
+  @override
+  String get addProviderSheetBaseUrlLabel => 'API 基础地址';
+  @override
+  String get addProviderUseResponsesApiLabel => '使用 Responses API';
+  @override
+  String get searchServicesFieldCategory => '类别';
+  @override
+  String get searchServicesFieldCategoryHint => '例如 programming / research / gov / business';
+  @override
+  String get workflowUntitled => '未命名工作流';
+  @override
+  String get customThemeLowContrastWarning => '对比度过低：主色或错误色上的文字可能难以阅读（低于 4.5:1）。';
 
   @override
   String get workspaceEnvImportImage => '导入镜像';
@@ -43429,6 +43459,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get workspaceEnvLocalImageHint =>
       '支援根檔案系統壓縮包（.tar.gz、.tar.xz、.tar；不支持 .tar.zst），不支援 ISO 或磁碟映像。映像需符合裝置 CPU 架構並包含 /bin/sh，解壓後自動識別系統和版本。';
+
+  @override
+  String get addProviderSheetApiKeyLabel => 'API 金鑰';
+  @override
+  String get addProviderSheetBaseUrlLabel => 'API 基礎位址';
+  @override
+  String get addProviderUseResponsesApiLabel => '使用 Responses API';
+  @override
+  String get searchServicesFieldCategory => '類別';
+  @override
+  String get searchServicesFieldCategoryHint => '例如 programming / research / gov / business';
+  @override
+  String get workflowUntitled => '未命名工作流程';
+  @override
+  String get customThemeLowContrastWarning => '對比度過低：主色或錯誤色上的文字可能難以閱讀（低於 4.5:1）。';
 
   @override
   String get workspaceEnvImportImage => '匯入映像';

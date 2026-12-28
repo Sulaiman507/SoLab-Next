@@ -21843,6 +21843,14 @@ abstract class AppLocalizations {
   /// **'Import a root filesystem archive (.tar.gz, .tar.xz, or .tar), not an ISO or a disk image. It must match this device’s CPU architecture and contain /bin/sh. The system and version are detected after extraction.'**
   String get workspaceEnvLocalImageHint;
 
+  String get addProviderSheetApiKeyLabel;
+  String get addProviderSheetBaseUrlLabel;
+  String get addProviderUseResponsesApiLabel;
+  String get searchServicesFieldCategory;
+  String get searchServicesFieldCategoryHint;
+  String get workflowUntitled;
+  String get customThemeLowContrastWarning;
+
   /// No description provided for @workspaceEnvImportImage.
   ///
   /// In en, this message translates to:

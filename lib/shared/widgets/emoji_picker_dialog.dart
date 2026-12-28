@@ -177,7 +177,6 @@ Future<String?> showEmojiPickerDialog(
                   const SizedBox(height: 12),
                   TextField(
                     controller: controller,
-                    autofocus: true,
                     onChanged: (v) => setLocal(() => value = v),
                     onSubmitted: (_) {
                       if (validGrapheme(value)) {

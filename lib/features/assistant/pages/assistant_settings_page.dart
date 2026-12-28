@@ -239,22 +239,24 @@ class _AssistantCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: SizedBox.expand(
                 child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Lucide.Copy, color: cs.primary, size: 18),
-                        const SizedBox(width: 6),
-                        Text(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Lucide.Copy, color: cs.primary, size: 18),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
                           l10n.assistantSettingsCopyButton,
+                          softWrap: true,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: cs.primary,
                             fontWeight: AppFontWeights.emphasis,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -302,22 +304,24 @@ class _AssistantCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: SizedBox.expand(
                 child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Lucide.Trash2, color: cs.error, size: 18),
-                        const SizedBox(width: 6),
-                        Text(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Lucide.Trash2, color: cs.error, size: 18),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
                           l10n.assistantSettingsDeleteButton,
+                          softWrap: true,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             color: cs.error,
                             fontWeight: AppFontWeights.emphasis,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),

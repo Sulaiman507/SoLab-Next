@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
@@ -174,6 +175,28 @@ ColorScheme customThemeColorScheme(CustomTheme theme, {required bool dark}) {
     inversePrimary: pick(MaterialDynamicColors.inversePrimary),
     surfaceTint: pick(MaterialDynamicColors.surfaceTint),
   );
+}
+
+/// WCAG contrast ratio between two colors (1..21).
+double contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = math.max(la, lb);
+  final lo = math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// A-16: true when text on the generated primary/error colors would
+/// fall below the WCAG AA 4.5:1 floor in either brightness. The
+/// editor warns (but does not block) so a user cannot silently save
+/// an unreadable theme.
+bool customThemeHasLowContrast(CustomTheme theme) {
+  for (final dark in const [false, true]) {
+    final cs = customThemeColorScheme(theme, dark: dark);
+    if (contrastRatio(cs.primary, cs.onPrimary) < 4.5) return true;
+    if (contrastRatio(cs.error, cs.onError) < 4.5) return true;
+  }
+  return false;
 }
 
 /// Build the runtime palette for a custom theme (resolved in main.dart).

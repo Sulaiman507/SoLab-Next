@@ -1919,7 +1919,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                       Text(
                         _dateFormat.format(widget.message.timestamp),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: cs.onSurface.withValues(alpha: 0.5),
                         ),
                       ),
@@ -3066,7 +3066,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                               Text(
                                 _dateFormat.format(widget.message.timestamp),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   color: cs.onSurface.withValues(alpha: 0.5),
                                 ),
                               ),
@@ -5967,7 +5967,7 @@ class _ChainOfThoughtToolGroupState extends State<_ChainOfThoughtToolGroup> {
           ? Text(
               l10n.toolStepStatusFailed,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: AppFontWeights.medium,
                 color: cs.error,
               ),
@@ -6043,7 +6043,7 @@ class _CompactToolStepRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: cs.onSurface.withValues(alpha: 0.6),
                     ),
                   ),
@@ -6056,7 +6056,7 @@ class _CompactToolStepRow extends StatelessWidget {
               child: Text(
                 l10n.toolStepStatusFailed,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: AppFontWeights.medium,
                   color: cs.error,
                 ),
@@ -6319,7 +6319,7 @@ class _ToolCallItemState extends State<_ToolCallItem> {
                         Text(
                           l10n.toolApprovalPending,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: AppFontWeights.medium,
                             color: fg.medium,
                           ),
@@ -6460,7 +6460,7 @@ class _ToolCallItemState extends State<_ToolCallItem> {
                 child: Text(
                   _argsSummary(widget.part.arguments),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontFamily: 'monospace',
                     color: fg.body,
                   ),
@@ -6694,7 +6694,7 @@ class _AskUserToolCardState extends State<_AskUserToolCard> {
                   Text(
                     l10n.askUserCardAnswered,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: AppFontWeights.emphasis,
                       color: fg.muted,
                     ),
@@ -7280,7 +7280,7 @@ class _AskUserIndexBadge extends StatelessWidget {
       child: Text(
         '$index',
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: AppFontWeights.emphasis,
           color: selected ? cs.primary : fg.muted,
         ),
@@ -7311,7 +7311,7 @@ class _AskUserSkipPill extends StatelessWidget {
         child: Text(
           l10n.askUserCardSkip,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: AppFontWeights.semibold,
             color: selected ? cs.primary.withValues(alpha: 0.78) : fg.muted,
           ),

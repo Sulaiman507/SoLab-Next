@@ -912,6 +912,13 @@ class _CustomThemeEditorState extends State<CustomThemeEditor> {
               : null,
         ),
         const SizedBox(height: 8),
+        if (customThemeHasLowContrast(theme)) ...[
+          Text(
+            l10n.customThemeLowContrastWarning,
+            style: TextStyle(fontSize: 12, color: scheme.error),
+          ),
+          const SizedBox(height: 8),
+        ],
         _ThemePreview(theme: theme),
         const SizedBox(height: 16),
         _ActionButtons(

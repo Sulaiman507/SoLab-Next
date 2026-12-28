@@ -316,8 +316,27 @@ class BackgroundOverlay(
         val layout = params ?: return
         val root = view ?: return
         val metrics = context.resources.displayMetrics
+        // S-8: keep the capsule out of the status-bar/cutout zone and
+        // above the gesture-navigation bar. Horizontal edges stay
+        // reachable on purpose: edge-snap parks the pet there.
+        var topInset = dp(24)
+        var bottomInset = dp(24)
+        val insets = root.rootWindowInsets
+        if (insets != null) {
+            @Suppress("DEPRECATION")
+            topInset = maxOf(topInset, insets.systemWindowInsetTop)
+            @Suppress("DEPRECATION")
+            bottomInset = maxOf(bottomInset, insets.systemWindowInsetBottom)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                insets.displayCutout?.let { cutout ->
+                    topInset = maxOf(topInset, cutout.safeInsetTop)
+                    bottomInset = maxOf(bottomInset, cutout.safeInsetBottom)
+                }
+            }
+        }
         layout.x = layout.x.coerceIn(0, (metrics.widthPixels - layout.width).coerceAtLeast(0))
-        layout.y = layout.y.coerceIn(dp(24), (metrics.heightPixels - layout.height).coerceAtLeast(dp(24)))
+        val maxY = (metrics.heightPixels - bottomInset - layout.height).coerceAtLeast(topInset)
+        layout.y = layout.y.coerceIn(topInset, maxY)
         try { windowManager.updateViewLayout(root, layout) } catch (_: IllegalArgumentException) { hide() }
     }
 

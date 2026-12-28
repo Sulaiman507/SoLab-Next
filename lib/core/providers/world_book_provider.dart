@@ -837,13 +837,13 @@ class WorldBookProvider with ChangeNotifier {
             .map(
               (entry) =>
                   entry.id == seedEntry.id &&
-                          (entry.name != seedEntry.name ||
-                              entry.content != seedEntry.content)
-                      ? entry.copyWith(
-                          name: seedEntry.name,
-                          content: seedEntry.content,
-                        )
-                      : entry,
+                      (entry.name != seedEntry.name ||
+                          entry.content != seedEntry.content)
+                  ? entry.copyWith(
+                      name: seedEntry.name,
+                      content: seedEntry.content,
+                    )
+                  : entry,
             )
             .toList(growable: false);
         if (entries != currentBook.entries) {
@@ -873,7 +873,35 @@ class WorldBookProvider with ChangeNotifier {
         if (renamedToFinalName) await loadAll();
       }
 
-      await preferences.setInt(_apkModSeedVersionKey, 32);
+      // v33 (U-8): strip Chinese parentheticals from the two seed
+      // entry bodies in stored data too, preserving any user edits
+      // around them. Keywords stay Chinese on purpose: they are
+      // hidden match triggers, displayed through the alias table.
+      if (version < 33) {
+        var cleaned = false;
+        for (final b in await _store.getAll()) {
+          if (b.id != _apkModBookId) continue;
+          final entries = b.entries
+              .map((e) {
+                var content = e.content
+                    .replaceAll('Tencent GDT 腾讯广告 (', 'Tencent GDT (')
+                    .replaceAll('Pangle 穿山甲 (', 'Pangle (')
+                    .replaceAll('Kuaishou 快手 (', 'Kuaishou (')
+                    .replaceAll('Baidu 百度 (', 'Baidu (')
+                    .replaceAll(
+                      'visible UI text such as 「会员」「开屏」「签到」',
+                      "visible UI text in the app own language (for example membership, splash-screen, or check-in labels)",
+                    );
+                if (content != e.content) cleaned = true;
+                return content == e.content ? e : e.copyWith(content: content);
+              })
+              .toList(growable: false);
+          if (cleaned) await _store.update(b.copyWith(entries: entries));
+        }
+        if (cleaned) await loadAll();
+      }
+
+      await preferences.setInt(_apkModSeedVersionKey, 33);
       await loadAll();
     } catch (e) {
       debugPrint('Failed to seed SoLab world book: $e');
@@ -898,8 +926,7 @@ class WorldBookProvider with ChangeNotifier {
           for (final e in currentBook.entries) e.id: e,
         };
         final merged = <WorldBookEntry>[
-          for (final seedEntry in book.entries)
-            byId[seedEntry.id] ?? seedEntry,
+          for (final seedEntry in book.entries) byId[seedEntry.id] ?? seedEntry,
           for (final e in currentBook.entries)
             if (!book.entries.any((s) => s.id == e.id)) e,
         ];
@@ -934,9 +961,7 @@ class WorldBookProvider with ChangeNotifier {
       if (version < 3) {
         final stored = getById(book.id);
         if (stored != null && stored.name.trim() == '开发助手 · 知识书') {
-          await _store.update(
-            stored.copyWith(name: devBookName),
-          );
+          await _store.update(stored.copyWith(name: devBookName));
           await loadAll();
           currentBook = getById(book.id) ?? currentBook;
         }
@@ -1134,7 +1159,8 @@ class WorldBookProvider with ChangeNotifier {
     return WorldBook(
       id: _apkModBookId,
       name: apkModBookName,
-      description: 'Built-in knowledge for the APK modification assistant: toolchain flow, ad SDKs, modification risk, slimming and packing judgement.',
+      description:
+          'Built-in knowledge for the APK modification assistant: toolchain flow, ad SDKs, modification risk, slimming and packing judgement.',
       enabled: true,
       entries: const <WorldBookEntry>[
         WorldBookEntry(
@@ -1173,7 +1199,7 @@ class WorldBookProvider with ChangeNotifier {
             '开屏',
           ],
           content:
-              'Typical ad SDK package names: Tencent GDT 腾讯广告 (com.qq.e.*), Pangle 穿山甲 (com.bytedance.sdk.openadsdk.*), Kuaishou 快手 (com.kuaishou.ad.*), Baidu 百度 (com.baidu.mobads.*), Sigmob (com.sigmob.*), MiMeng (com.miui.zeus.*), Mintegral (com.mbridge.*), AdMob (com.google.android.gms.ads.*), CAS (com.cleversolutions.ads.*), TapTap (com.tapsdk.*), TopOn (com.anythink.*), Beizi (com.beizi.*), JD JAD (com.jd.ad.*), Moqi (com.moqi.*). Component signals: ad-related Activities, loadAd/onAdLoad callbacks, Banner/rewarded/interstitial views, and ad components or permissions declared in the manifest.',
+              'Typical ad SDK package names: Tencent GDT (com.qq.e.*), Pangle (com.bytedance.sdk.openadsdk.*), Kuaishou (com.kuaishou.ad.*), Baidu (com.baidu.mobads.*), Sigmob (com.sigmob.*), MiMeng (com.miui.zeus.*), Mintegral (com.mbridge.*), AdMob (com.google.android.gms.ads.*), CAS (com.cleversolutions.ads.*), TapTap (com.tapsdk.*), TopOn (com.anythink.*), Beizi (com.beizi.*), JD JAD (com.jd.ad.*), Moqi (com.moqi.*). Component signals: ad-related Activities, loadAd/onAdLoad callbacks, Banner/rewarded/interstitial views, and ad components or permissions declared in the manifest.',
         ),
         WorldBookEntry(
           id: 'apk_mod_entry_risk_and_signature',
@@ -1513,7 +1539,7 @@ class WorldBookProvider with ChangeNotifier {
             'logcat',
           ],
           content:
-              'When the report misses but the user names a feature, never guess method names — collect leads systematically: 1) string search (highest hit rate) over visible UI text such as 「会员」「开屏」「签到」; 2) capture field names (vipLevel, token) searched in decompiled output; 3) log analysis (logcat TAGs to narrow classes); 4) cross references (field reads/writes, callers, return values). Core rule: verify before modifying — cross-confirm the site via strings, field reads/writes, call chains and disassembly, then make the minimal permanent change, so a wrong site never wastes a sign-and-install cycle.',
+              'When the report misses but the user names a feature, never guess method names — collect leads systematically: 1) string search (highest hit rate) over visible UI text in the app own language (for example membership, splash-screen, or check-in labels); 2) capture field names (vipLevel, token) searched in decompiled output; 3) log analysis (logcat TAGs to narrow classes); 4) cross references (field reads/writes, callers, return values). Core rule: verify before modifying — cross-confirm the site via strings, field reads/writes, call chains and disassembly, then make the minimal permanent change, so a wrong site never wastes a sign-and-install cycle.',
         ),
         WorldBookEntry(
           id: 'apk_mod_entry_minimal_patch',

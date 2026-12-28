@@ -140,11 +140,7 @@ class _SolabApkPageState extends State<SolabApkPage> {
         () => _fieldRefsMode = (res.data?['mode'] as String?) ?? selected,
       );
     } else {
-      showAppSnackBar(
-        context,
-        message: res.message ?? l10n.apkFieldRefsSwitchFailed,
-        type: NotificationType.error,
-      );
+      _showToggleFailure(l10n.apkFieldRefsSwitchFailed, res.message);
     }
   }
 
@@ -183,12 +179,42 @@ class _SolabApkPageState extends State<SolabApkPage> {
         () => _skipNoisySubtrees = (res.data?['enabled'] as bool?) ?? value,
       );
     } else {
-      showAppSnackBar(
-        context,
-        message: res.message ?? l10n.apkSemanticIndexSwitchFailed,
-        type: NotificationType.error,
-      );
+      _showToggleFailure(l10n.apkSemanticIndexSwitchFailed, res.message);
     }
+  }
+
+  // U-10: the SnackBar shows the localized message; the raw tool
+  // envelope text is only behind the details action.
+  void _showToggleFailure(String message, String? detail) {
+    final l10n = AppLocalizations.of(context)!;
+    final hasDetail = detail != null && detail.trim().isNotEmpty;
+    showAppSnackBar(
+      context,
+      message: message,
+      type: NotificationType.error,
+      actionLabel: hasDetail ? l10n.apkDistillViewFailedTitles : null,
+      onAction: hasDetail
+          ? () {
+              if (!mounted) return;
+              showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text(message),
+                  content: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 320),
+                    child: SingleChildScrollView(child: SelectableText(detail)),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: Text(l10n.apkCancel),
+                    ),
+                  ],
+                ),
+              );
+            }
+          : null,
+    );
   }
 
   void _openPage(Widget page) {

@@ -31,18 +31,18 @@ enum WorkflowNodeType {
 
   /// 该类型可编辑的配置键（顺序即配置面板里的顺序）。
   List<String> get configKeys => switch (this) {
-        WorkflowNodeType.text => const <String>['text'],
-        WorkflowNodeType.aiGenerate => const <String>['prompt', 'system'],
-        WorkflowNodeType.command => const <String>['command'],
-        WorkflowNodeType.httpRequest => const <String>['url', 'method', 'body'],
-        WorkflowNodeType.condition => const <String>['expression'],
-        WorkflowNodeType.loop => const <String>['items'],
-        WorkflowNodeType.extract => const <String>['pattern'],
-        WorkflowNodeType.delay => const <String>['seconds'],
-        WorkflowNodeType.output => const <String>['template'],
-        WorkflowNodeType.merge => const <String>['separator'],
-        WorkflowNodeType.start || WorkflowNodeType.end => const <String>[],
-      };
+    WorkflowNodeType.text => const <String>['text'],
+    WorkflowNodeType.aiGenerate => const <String>['prompt', 'system'],
+    WorkflowNodeType.command => const <String>['command'],
+    WorkflowNodeType.httpRequest => const <String>['url', 'method', 'body'],
+    WorkflowNodeType.condition => const <String>['expression'],
+    WorkflowNodeType.loop => const <String>['items'],
+    WorkflowNodeType.extract => const <String>['pattern'],
+    WorkflowNodeType.delay => const <String>['seconds'],
+    WorkflowNodeType.output => const <String>['template'],
+    WorkflowNodeType.merge => const <String>['separator'],
+    WorkflowNodeType.start || WorkflowNodeType.end => const <String>[],
+  };
 
   static WorkflowNodeType? fromWire(String? value) {
     for (final type in WorkflowNodeType.values) {
@@ -53,16 +53,16 @@ enum WorkflowNodeType {
 
   /// 该类型是否可以有多个输入/输出端口（条件分支有两个输出）。
   List<String> get outputPorts => switch (this) {
-        WorkflowNodeType.condition => const <String>['true', 'false'],
-        WorkflowNodeType.end => const <String>[],
-        _ => const <String>['out'],
-      };
+    WorkflowNodeType.condition => const <String>['true', 'false'],
+    WorkflowNodeType.end => const <String>[],
+    _ => const <String>['out'],
+  };
 
   List<String> get inputPorts => switch (this) {
-        WorkflowNodeType.start => const <String>[],
-        WorkflowNodeType.merge => const <String>['a', 'b'],
-        _ => const <String>['in'],
-      };
+    WorkflowNodeType.start => const <String>[],
+    WorkflowNodeType.merge => const <String>['a', 'b'],
+    _ => const <String>['in'],
+  };
 }
 
 /// 工作流里的一个节点。
@@ -89,23 +89,22 @@ class WorkflowNode {
     String? name,
     Map<String, dynamic>? config,
     Offset? position,
-  }) =>
-      WorkflowNode(
-        id: id,
-        type: type,
-        name: name ?? this.name,
-        config: config ?? this.config,
-        position: position ?? this.position,
-      );
+  }) => WorkflowNode(
+    id: id,
+    type: type,
+    name: name ?? this.name,
+    config: config ?? this.config,
+    position: position ?? this.position,
+  );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'type': type.wireName,
-        'name': name,
-        if (config.isNotEmpty) 'config': config,
-        'x': position.dx,
-        'y': position.dy,
-      };
+    'id': id,
+    'type': type.wireName,
+    'name': name,
+    if (config.isNotEmpty) 'config': config,
+    'x': position.dx,
+    'y': position.dy,
+  };
 
   static WorkflowNode? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -149,12 +148,12 @@ class WorkflowEdge {
   final String toPort;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'from': fromNodeId,
-        'fromPort': fromPort,
-        'to': toNodeId,
-        'toPort': toPort,
-      };
+    'id': id,
+    'from': fromNodeId,
+    'fromPort': fromPort,
+    'to': toNodeId,
+    'toPort': toPort,
+  };
 
   static WorkflowEdge? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -170,7 +169,12 @@ class WorkflowEdge {
       return '';
     }
 
-    final from = pick(const <String>['from', 'fromNodeId', 'source', 'sourceNodeId']);
+    final from = pick(const <String>[
+      'from',
+      'fromNodeId',
+      'source',
+      'sourceNodeId',
+    ]);
     final to = pick(const <String>['to', 'toNodeId', 'target', 'targetNodeId']);
     if (from.isEmpty || to.isEmpty) return null;
     return WorkflowEdge(
@@ -230,24 +234,23 @@ class WorkflowDefinition {
     List<WorkflowEdge>? edges,
     int? updatedAt,
     bool? enabled,
-  }) =>
-      WorkflowDefinition(
-        id: id,
-        name: name ?? this.name,
-        nodes: nodes ?? this.nodes,
-        edges: edges ?? this.edges,
-        updatedAt: updatedAt ?? this.updatedAt,
-        enabled: enabled ?? this.enabled,
-      );
+  }) => WorkflowDefinition(
+    id: id,
+    name: name ?? this.name,
+    nodes: nodes ?? this.nodes,
+    edges: edges ?? this.edges,
+    updatedAt: updatedAt ?? this.updatedAt,
+    enabled: enabled ?? this.enabled,
+  );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'name': name,
-        'nodes': nodes.map((node) => node.toJson()).toList(growable: false),
-        'edges': edges.map((edge) => edge.toJson()).toList(growable: false),
-        'updatedAt': updatedAt,
-        'enabled': enabled,
-      };
+    'id': id,
+    'name': name,
+    'nodes': nodes.map((node) => node.toJson()).toList(growable: false),
+    'edges': edges.map((edge) => edge.toJson()).toList(growable: false),
+    'updatedAt': updatedAt,
+    'enabled': enabled,
+  };
 
   String encode() => jsonEncode(toJson());
 
@@ -257,7 +260,9 @@ class WorkflowDefinition {
     if (id.isEmpty) return null;
     return WorkflowDefinition(
       id: id,
-      name: raw['name']?.toString().trim() ?? '未命名工作流',
+      // U-9: keep stored data language-neutral; the list shows
+      // l10n.workflowUntitled when the name is empty.
+      name: raw['name']?.toString().trim() ?? '',
       nodes: <WorkflowNode>[
         if (raw['nodes'] is List)
           for (final entry in raw['nodes'] as List)

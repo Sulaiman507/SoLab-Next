@@ -6642,5 +6642,12 @@
   "toolDisplaySubagentAborted": "你已停止子代理运行",
   "toolDisplayMemoryEmpty": "记忆内容不能为空",
   "toolDisplayCancelled": "操作已取消",
-  "toolDisplayFailed": "工具执行失败"
+  "toolDisplayFailed": "工具执行失败",
+  "addProviderSheetApiKeyLabel": "API 密钥",
+  "addProviderSheetBaseUrlLabel": "API 基础地址",
+  "addProviderUseResponsesApiLabel": "使用 Responses API",
+  "searchServicesFieldCategory": "类别",
+  "searchServicesFieldCategoryHint": "例如 programming / research / gov / business",
+  "workflowUntitled": "未命名工作流",
+  "customThemeLowContrastWarning": "对比度过低：主色或错误色上的文字可能难以阅读（低于 4.5:1）。"
 }

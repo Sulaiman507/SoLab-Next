@@ -60,6 +60,10 @@ class ApiKeyConfig {
   final int? maxRequestsPerMinute;
   final ApiKeyUsage usage;
   final ApiKeyStatus status;
+
+  /// Raw underlying test error, storage/diagnostics only (U-14):
+  /// never render this directly in UI; show a localized status and
+  /// put this text behind a details action if it is ever surfaced.
   final String? lastError;
   final int createdAt;
   final int updatedAt;

@@ -212,15 +212,18 @@ class HomeMobileScaffold extends StatelessWidget {
                             onTap: onSelectModel,
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 0),
-                              child: AnimatedTextSwap(
-                                text: '$modelDisplay ($providerName)',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: cs.onSurfaceVariant,
-                                  fontWeight: AppFontWeights.medium,
+                              child: Tooltip(
+                                message: '$modelDisplay ($providerName)',
+                                child: AnimatedTextSwap(
+                                  text: '$modelDisplay ($providerName)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: cs.onSurfaceVariant,
+                                    fontWeight: AppFontWeights.medium,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ),

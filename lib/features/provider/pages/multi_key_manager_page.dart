@@ -1171,7 +1171,12 @@ class _MultiKeyManagerPageState extends State<MultiKeyManagerPage> {
             consecutiveFailures: ok ? 0 : (k.usage.consecutiveFailures + 1),
             lastUsed: DateTime.now().millisecondsSinceEpoch,
           ),
-          lastError: ok ? null : testError,
+          // U-14: bounded raw detail, storage only (see ApiKeyConfig).
+          lastError: ok
+              ? null
+              : (testError.length > 300
+                    ? testError.substring(0, 300)
+                    : testError),
           updatedAt: DateTime.now().millisecondsSinceEpoch,
         );
       }

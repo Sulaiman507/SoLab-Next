@@ -287,7 +287,9 @@ class _WorkflowListPageState extends State<WorkflowListPage> {
     try {
       await showCustomBottomSheet<void>(
         context: context,
-        title: flow.name,
+        title: flow.name.isEmpty
+            ? AppLocalizations.of(context)!.workflowUntitled
+            : flow.name,
         builder: (sheetContext, scrollController) => _FlowMenuSheet(
           scrollController: scrollController,
           onAction: (picked) {
@@ -360,7 +362,9 @@ class _WorkflowListPageState extends State<WorkflowListPage> {
                               color: cs.primary.withValues(alpha: 0.85),
                             ),
                             title: Text(
-                              flow.name,
+                              flow.name.isEmpty
+                                  ? l10n.workflowUntitled
+                                  : flow.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

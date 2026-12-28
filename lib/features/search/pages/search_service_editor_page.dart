@@ -531,8 +531,8 @@ class _SearchServiceEditorPageState extends State<SearchServiceEditorPage> {
         ),
         field(
           key: 'category',
-          label: 'Category',
-          hint: 'programming / research / gov / business',
+          label: l10n.searchServicesFieldCategory,
+          hint: l10n.searchServicesFieldCategoryHint,
         ),
       ];
     }

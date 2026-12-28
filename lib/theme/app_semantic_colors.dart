@@ -32,6 +32,10 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   final Color warningContainer;
   final Color onWarningContainer;
   final Color searchHighlight;
+
+  /// Stopped/interrupted step accent (S-10, was a hardcoded amber
+  /// repeated in tool_step_ui). Harmonized with the palette.
+  final Color stopped;
   final List<Color> chartSeries;
 
   const AppSemanticColors({
@@ -44,6 +48,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     required this.warningContainer,
     required this.onWarningContainer,
     required this.searchHighlight,
+    required this.stopped,
     required this.chartSeries,
     this.layered = false,
   });
@@ -96,6 +101,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       warningContainer: const Color(0xFFFFE0B2).harmonizeWith(cs.primary),
       onWarningContainer: const Color(0xFF4E2600),
       searchHighlight: const Color(0xFFFFD700).withValues(alpha: 0.55),
+      stopped: const Color(0xFFD79A2B).harmonizeWith(cs.primary),
       chartSeries: const [
         Color(0xFF2563EB),
         Color(0xFF0F8F83),
@@ -123,6 +129,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       warningContainer: const Color(0xFF8D4E00).harmonizeWith(cs.primary),
       onWarningContainer: const Color(0xFFFFE8CC),
       searchHighlight: const Color(0xFFB8860B).withValues(alpha: 0.55),
+      stopped: const Color(0xFFD79A2B).harmonizeWith(cs.primary),
       chartSeries: const [
         Color(0xFF60A5FA),
         Color(0xFF5EEAD4),
@@ -147,6 +154,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     Color? warningContainer,
     Color? onWarningContainer,
     Color? searchHighlight,
+    Color? stopped,
     List<Color>? chartSeries,
   }) {
     return AppSemanticColors(
@@ -159,6 +167,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
       warningContainer: warningContainer ?? this.warningContainer,
       onWarningContainer: onWarningContainer ?? this.onWarningContainer,
       searchHighlight: searchHighlight ?? this.searchHighlight,
+      stopped: stopped ?? this.stopped,
       chartSeries: chartSeries ?? this.chartSeries,
     );
   }
@@ -195,6 +204,7 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
         t,
       )!,
       searchHighlight: Color.lerp(searchHighlight, other.searchHighlight, t)!,
+      stopped: Color.lerp(stopped, other.stopped, t)!,
       chartSeries: List.generate(
         len,
         (i) => Color.lerp(chartSeries[i], other.chartSeries[i], t)!,

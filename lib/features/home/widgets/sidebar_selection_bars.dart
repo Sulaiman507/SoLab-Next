@@ -232,23 +232,25 @@ class _SidebarSelectionActionButton extends StatelessWidget {
       cs.onSurface.withValues(alpha: 0.04),
       color.withValues(alpha: isDark ? 0.18 : 0.14),
     );
-    final content = FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: dense ? 16 : 18, color: color),
-          SizedBox(width: dense ? 4 : 6),
-          Text(
+    final content = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: dense ? 16 : 18, color: color),
+        SizedBox(width: dense ? 4 : 6),
+        Flexible(
+          child: Text(
             label,
+            softWrap: true,
+            maxLines: 2,
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: dense ? 13 : 14,
               fontWeight: AppFontWeights.medium,
               color: color,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
 
     return IosCardPress(

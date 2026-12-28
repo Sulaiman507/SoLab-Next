@@ -137,7 +137,8 @@ class _ChatGradientBackgroundHostState extends State<ChatGradientBackgroundHost>
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
@@ -147,9 +148,10 @@ class _ChatGradientBackgroundHostState extends State<ChatGradientBackgroundHost>
         } else if (_artwork == null ||
             _artwork!.size != size ||
             _artwork!.dark != dark ||
+            _artwork!.scheme != scheme ||
             _artwork!.offset != widget.offset) {
           _artwork?.dispose();
-          _artwork = _GradientArtwork(size, dark, widget.offset);
+          _artwork = _GradientArtwork(size, dark, widget.offset, scheme);
         }
         return _GradientScope(
           seconds: _seconds,
@@ -247,44 +249,40 @@ class _GradientPainter extends CustomPainter {
 /// copies replay the same display list; trigonometry/recording runs once per
 /// animation frame, and never again for unchanged static artwork.
 class _GradientArtwork {
-  _GradientArtwork(this.size, this.dark, this.offset) {
+  _GradientArtwork(this.size, this.dark, this.offset, this.scheme) {
     final rect = Offset.zero & size;
     _base = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         stops: const [0, 0.22, 0.45, 0.65, 1],
-        colors: dark
-            ? const [
-                Color(0xFF1B2A45),
-                Color(0xFF15223A),
-                Color(0xFF0D1626),
-                Color(0xFF0A0F18),
-                Color(0xFF080B12),
-              ]
-            : const [
-                Color(0xFFAFD0F2),
-                Color(0xFFCBE0F6),
-                Color(0xFFF1F7FD),
-                Colors.white,
-                Colors.white,
-              ],
+        // S-10: derive from the active palette instead of fixed blue,
+        // so a green/gold theme no longer shows a blue gradient.
+        colors: [
+          Color.alphaBlend(
+            scheme.primary.withValues(alpha: dark ? 0.32 : 0.28),
+            scheme.surface,
+          ),
+          Color.alphaBlend(
+            scheme.primary.withValues(alpha: dark ? 0.22 : 0.18),
+            scheme.surface,
+          ),
+          Color.alphaBlend(
+            scheme.primary.withValues(alpha: dark ? 0.12 : 0.08),
+            scheme.surface,
+          ),
+          scheme.surface,
+          scheme.surface,
+        ],
       ).createShader(rect.shift(Offset(0, offset.dy * size.height * 0.5)));
     final r = math.max(size.width, size.height);
     _radii = [r * 0.36, r * 0.28, r * 0.30, r * 0.26];
-    final colors = dark
-        ? const [
-            Color(0xFF3E6FB0),
-            Color(0xFF2E7D74),
-            Color(0xFF4A6E96),
-            Color(0xFF7C5F9E),
-          ]
-        : const [
-            Color(0xFF9EC5F0),
-            Color(0xFFA8E6E0),
-            Color(0xFFB6D7F2),
-            Color(0xFFFFC8D2),
-          ];
+    final colors = [
+      scheme.primary,
+      scheme.tertiary,
+      scheme.secondary,
+      scheme.primaryContainer,
+    ];
     final alphas = dark ? [0.56, 0.44, 0.48, 0.32] : [0.72, 0.56, 0.62, 0.42];
     _blobs = List.generate(
       4,
@@ -305,6 +303,7 @@ class _GradientArtwork {
   final Size size;
   final bool dark;
   final Offset offset;
+  final ColorScheme scheme;
   late final Paint _base;
   late final List<Paint> _blobs;
   late final List<double> _radii;

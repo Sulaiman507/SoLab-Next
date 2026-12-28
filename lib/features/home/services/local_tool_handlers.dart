@@ -1795,8 +1795,8 @@ Future<String> _handleApkPatchDexStrings(
         'message':
             'replacements is required: a {old string: new string} object or a [{"from":..., "to":...}] list,'
             'and from must differ from to, and from must not be empty.'
-            '${samePairs.isEmpty ? '' : '其中 from==to 的条目（${samePairs.take(3).join('、')}'
-                      '${samePairs.length > 3 ? ' 等' : ''}) is a no-op and was ignored.'}',
+            '${samePairs.isEmpty ? '' : ' Entries with from==to (${samePairs.take(3).join(', ')}'
+                      '${samePairs.length > 3 ? ', ...' : ''}) are a no-op and were ignored.'}',
         'severity': 'error',
         'recoverable': true,
         'retrySameArguments': false,

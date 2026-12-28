@@ -142,23 +142,25 @@ class _DeleteButton extends StatelessWidget {
       padding: dense
           ? const EdgeInsets.symmetric(horizontal: 8, vertical: 10)
           : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: dense ? 16 : 18, color: color),
-            SizedBox(width: dense ? 4 : 6),
-            Text(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: dense ? 16 : 18, color: color),
+          SizedBox(width: dense ? 4 : 6),
+          Flexible(
+            child: Text(
               label,
+              softWrap: true,
+              maxLines: 2,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: dense ? 13 : 14,
                 fontWeight: AppFontWeights.medium,
                 color: color,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

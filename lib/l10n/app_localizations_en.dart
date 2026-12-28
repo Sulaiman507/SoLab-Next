@@ -12225,6 +12225,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Import a root filesystem archive (.tar.gz, .tar.xz, or .tar; .tar.zst is not supported), not an ISO or a disk image. It must match this device’s CPU architecture and contain /bin/sh. The system and version are detected after extraction.';
 
   @override
+  String get addProviderSheetApiKeyLabel => 'API Key';
+  @override
+  String get addProviderSheetBaseUrlLabel => 'API Base URL';
+  @override
+  String get addProviderUseResponsesApiLabel => 'Use Responses API';
+  @override
+  String get searchServicesFieldCategory => 'Category';
+  @override
+  String get searchServicesFieldCategoryHint => 'e.g. programming / research / gov / business';
+  @override
+  String get workflowUntitled => 'Untitled workflow';
+  @override
+  String get customThemeLowContrastWarning => 'Low contrast: text on the primary or error color may be hard to read (below 4.5:1).';
+
+  @override
   String get workspaceEnvImportImage => 'Import image';
 
   @override

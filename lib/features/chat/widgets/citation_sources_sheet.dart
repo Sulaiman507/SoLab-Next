@@ -504,7 +504,7 @@ class _SourceParts extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: cs.onSurface.withValues(alpha: 0.56),
-                fontSize: 11,
+                fontSize: 12,
                 height: 1.2,
               ),
             ),
@@ -564,7 +564,7 @@ class _IndexBadge extends StatelessWidget {
         index.toString(),
         style: TextStyle(
           color: cs.primary,
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: AppFontWeights.semibold,
           height: 1,
         ),
@@ -587,7 +587,7 @@ class _CitationTag extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         color: cs.onSurface.withValues(alpha: 0.62),
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: AppFontWeights.medium,
         height: 1,
       ),

@@ -453,7 +453,7 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
         ),
         const SizedBox(height: 8),
         _switchTile(
-          label: 'Use Responses API',
+          label: l10n.addProviderUseResponsesApiLabel,
           value: _openaiUseResponse,
           onChanged: (v) => setState(() => _openaiUseResponse = v),
         ),
@@ -465,7 +465,7 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
           decoration: _deskInputDecoration(context),
         ),
         const SizedBox(height: 10),
-        _label(context, 'API Key'),
+        _label(context, l10n.addProviderSheetApiKeyLabel),
         TextField(
           controller: _openaiKey,
           decoration: _deskInputDecoration(context),
@@ -523,7 +523,7 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
           ),
         ),
         const SizedBox(height: 10),
-        _label(context, 'API Key'),
+        _label(context, l10n.addProviderSheetApiKeyLabel),
         TextField(
           controller: _googleKey,
           enabled: !_googleVertex,
@@ -584,7 +584,7 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
           decoration: _deskInputDecoration(context),
         ),
         const SizedBox(height: 10),
-        _label(context, 'API Key'),
+        _label(context, l10n.addProviderSheetApiKeyLabel),
         TextField(
           controller: _claudeKey,
           decoration: _deskInputDecoration(context),

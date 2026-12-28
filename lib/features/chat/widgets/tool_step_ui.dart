@@ -7,6 +7,7 @@ import '../../../core/services/local_tools/local_tool_names.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_font_weights.dart';
+import '../../../theme/app_semantic_colors.dart';
 import '../../home/services/todo_store.dart';
 import 'solab_todo_panel.dart';
 import 'workspace_tool_ui.dart';
@@ -318,7 +319,9 @@ String toolStepSubject(ToolStepFamily family, Map<String, dynamic> args) {
     case ToolStepFamily.read:
     case ToolStepFamily.write:
     case ToolStepFamily.edit:
-      return _fileName(_pick(args, const ['path', 'filePath', 'file', 'source']));
+      return _fileName(
+        _pick(args, const ['path', 'filePath', 'file', 'source']),
+      );
     case ToolStepFamily.search:
       return _pick(args, const ['pattern', 'query', 'glob', 'keyword', 'path']);
     case ToolStepFamily.web:
@@ -344,7 +347,10 @@ String toolStepSubject(ToolStepFamily family, Map<String, dynamic> args) {
 enum ToolStepStatus { running, ok, failed, stopped }
 
 /// 结果 JSON 里的 `ok/error` 是工具契约的权威判据；文本兜底只认前缀。
-ToolStepStatus toolStepStatusOf({required bool loading, required String? result}) {
+ToolStepStatus toolStepStatusOf({
+  required bool loading,
+  required String? result,
+}) {
   if (loading) return ToolStepStatus.running;
   final text = result?.trim() ?? '';
   if (text.isEmpty) return ToolStepStatus.ok;
@@ -473,13 +479,15 @@ String? toolStepResultSummary({
     case ToolStepFamily.read:
       final total = decoded?['totalLines'] ?? decoded?['lines'];
       if (total is num) return l10n.toolStepLines(total.toInt());
-      final content = (decoded?['content'] ?? decoded?['text'] ?? '').toString();
+      final content = (decoded?['content'] ?? decoded?['text'] ?? '')
+          .toString();
       if (content.isNotEmpty) return l10n.toolStepLines(_lineCount(content));
       final batch = decoded?['succeeded'];
       if (batch is num) return l10n.toolStepFiles(batch.toInt());
       return null;
     case ToolStepFamily.search:
-      final matches = decoded?['matches'] ?? decoded?['results'] ?? decoded?['hits'];
+      final matches =
+          decoded?['matches'] ?? decoded?['results'] ?? decoded?['hits'];
       if (matches is List) return l10n.toolStepMatches(matches.length);
       final count = decoded?['count'] ?? decoded?['total'];
       if (count is num) return l10n.toolStepMatches(count.toInt());
@@ -494,9 +502,10 @@ String? toolStepResultSummary({
       final counts = decoded?['counts'];
       if (counts is Map) {
         final done = (counts['done'] as num?)?.toInt() ?? 0;
-        final total = counts.values
-            .whereType<num>()
-            .fold<int>(0, (sum, value) => sum + value.toInt());
+        final total = counts.values.whereType<num>().fold<int>(
+          0,
+          (sum, value) => sum + value.toInt(),
+        );
         return l10n.toolStepTodos(done, total);
       }
       final todos = decoded?['todos'];
@@ -636,7 +645,7 @@ class ToolStepStatusDot extends StatelessWidget {
           ToolStepStatus.running => cs.primary,
           ToolStepStatus.ok => cs.onSurface.withValues(alpha: 0.35),
           ToolStepStatus.failed => cs.error,
-          ToolStepStatus.stopped => const Color(0xFFD79A2B),
+          ToolStepStatus.stopped => context.appColors.stopped,
         };
     if (status == ToolStepStatus.running) {
       return SizedBox(
@@ -695,7 +704,7 @@ class ToolStepStatusChip extends StatelessWidget {
       ToolStepStatus.running => cs.primary,
       ToolStepStatus.ok => cs.onSurface.withValues(alpha: 0.45),
       ToolStepStatus.failed => cs.error,
-      ToolStepStatus.stopped => const Color(0xFFD79A2B),
+      ToolStepStatus.stopped => context.appColors.stopped,
     };
     final label = toolStepStatusLabel(l10n, status);
     final text = duration == null
@@ -727,11 +736,7 @@ String formatToolStepDuration(Duration duration) {
 /// 待办清单块（todo_read / todo_write）：与输入框上方的任务清单面板
 /// **共用 [SolabTodoRow]**（同款状态点、配色与删除线）。
 class ToolStepTodoList extends StatelessWidget {
-  const ToolStepTodoList({
-    super.key,
-    required this.items,
-    this.maxItems = 8,
-  });
+  const ToolStepTodoList({super.key, required this.items, this.maxItems = 8});
 
   final List<Map<String, dynamic>> items;
   final int maxItems;

@@ -1429,7 +1429,11 @@ class _HomePageState extends State<HomePage>
   }
 
   double _chatTopOverlayInset(BuildContext context) {
-    return kToolbarHeight + MediaQuery.paddingOf(context).top;
+    // S-4: in immersive mode padding.top is 0 while the camera cutout
+    // still occupies space; viewPadding keeps reporting it.
+    final padding = MediaQuery.paddingOf(context).top;
+    final viewPadding = MediaQuery.viewPaddingOf(context).top;
+    return kToolbarHeight + (padding > viewPadding ? padding : viewPadding);
   }
 
   Widget _buildMessageListView(

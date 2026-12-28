@@ -98,8 +98,8 @@ class _UpstreamTimelineStepShell extends StatelessWidget {
     final header = Stack(
       children: [
         headerContent,
-        Positioned(
-          left: 0,
+        PositionedDirectional(
+          start: 0,
           top: 0,
           bottom: 0,
           width: _timelineIconColumnWidth,
@@ -145,8 +145,8 @@ class _UpstreamTimelineStepShell extends StatelessWidget {
               // 上游原本是 !isLast（多步时非末步有线）；补上「末步/唯一步有可见内容」
               // 也要有线，两者取并集，既不改上游语义又修好「只有思考时没线」。
               if (!isLast || (contentVisible && content != null))
-                Positioned(
-                  left: _timelineLineX,
+                PositionedDirectional(
+                  start: _timelineLineX,
                   top: 0,
                   bottom: 0,
                   child: SizedBox(

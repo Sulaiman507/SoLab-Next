@@ -2117,7 +2117,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backupPageS3Region => 'المنطقة';
 
   @override
-  String get backupPageS3Bucket => 'Bucket';
+  String get backupPageS3Bucket => 'الحاوية';
 
   @override
   String get backupPageS3AccessKeyId => 'معرّف مفتاح الوصول';
@@ -2614,22 +2614,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reasoningLevelCustomBudgetHint => 'ميزانية الرموز، مثال: 2048';
 
   @override
-  String get reasoningLevelCompactMin => 'min';
+  String get reasoningLevelCompactMin => 'الأدنى';
 
   @override
-  String get reasoningLevelCompactLow => 'low';
+  String get reasoningLevelCompactLow => 'منخفض';
 
   @override
-  String get reasoningLevelCompactMid => 'mid';
+  String get reasoningLevelCompactMid => 'متوسط';
 
   @override
-  String get reasoningLevelCompactHigh => 'high';
+  String get reasoningLevelCompactHigh => 'مرتفع';
 
   @override
-  String get reasoningLevelCompactXhigh => 'xhigh';
+  String get reasoningLevelCompactXhigh => 'مرتفع جدًا';
 
   @override
-  String get reasoningLevelCompactMax => 'max';
+  String get reasoningLevelCompactMax => 'الأقصى';
 
   @override
   String reasoningLevelBudgetTokens(String budget) {
@@ -4239,7 +4239,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'السماح لـ Claude بتشغيل Python و Bash في بيئة Anthropic المعزولة';
 
   @override
-  String get modelDetailSheetOpenrouterShellTool => 'Shell';
+  String get modelDetailSheetOpenrouterShellTool => 'طرفية';
 
   @override
   String get modelDetailSheetOpenrouterShellToolDescription =>
@@ -6456,7 +6456,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ttsServicesFieldTemperatureLabel => 'درجة العشوائية';
 
   @override
-  String get ttsServicesFieldTopPLabel => 'Top P';
+  String get ttsServicesFieldTopPLabel => 'Top-p';
 
   @override
   String get ttsServicesFieldLatencyLabel => 'وضع زمن الاستجابة';
@@ -6855,10 +6855,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchServicesDialogContentMode => 'وضع المحتوى';
 
   @override
-  String get searchServicesDialogHighlights => 'Highlights';
+  String get searchServicesDialogHighlights => 'أبرز النتائج';
 
   @override
-  String get searchServicesDialogSnippets => 'Snippets';
+  String get searchServicesDialogSnippets => 'مقتطفات';
 
   @override
   String get searchServicesDialogWebSearch => 'بحث الويب';
@@ -8056,28 +8056,28 @@ class AppLocalizationsAr extends AppLocalizations {
       'تُحقن في موجّه نظام المحادثة الرئيسي';
 
   @override
-  String get memoryPromptEditGateTitle => 'Gatekeeper';
+  String get memoryPromptEditGateTitle => 'حارس البوابة';
 
   @override
   String get memoryPromptEditGateSubtitle =>
       'يقرر ما إذا كانت الجولة تستحق التذكر';
 
   @override
-  String get memoryPromptEditExtractTitle => 'Extract';
+  String get memoryPromptEditExtractTitle => 'الاستخراج';
 
   @override
   String get memoryPromptEditExtractSubtitle =>
       'يستخرج عناصر الذاكرة المرشحة من المحادثة';
 
   @override
-  String get memoryPromptEditSmartAddTitle => 'Smart Add';
+  String get memoryPromptEditSmartAddTitle => 'الإضافة الذكية';
 
   @override
   String get memoryPromptEditSmartAddSubtitle =>
       'حكم إزالة التكرار: NEW / MERGE / CONFLICT / SKIP';
 
   @override
-  String get memoryPromptEditDistillTitle => 'Profile Distiller';
+  String get memoryPromptEditDistillTitle => 'ملخّص الملف الشخصي';
 
   @override
   String get memoryPromptEditDistillSubtitle =>
@@ -11208,7 +11208,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String terminalExitCode(int code) {
-    return 'exit $code';
+    return 'الخروج $code';
   }
 
   @override
@@ -12202,6 +12202,21 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get workspaceEnvLocalImageHint =>
       'استورد أرشيف نظام ملفات الجذر (.tar.gz أو .tar.xz أو .tar؛ .tar.zst غير مدعوم)، وليس ملف ISO أو صورة قرص. يجب أن يطابق معمارية وحدة المعالجة المركزية في هذا الجهاز وأن يحتوي على /bin/sh. يُكتشف النظام والإصدار بعد الاستخراج.';
+
+  @override
+  String get addProviderSheetApiKeyLabel => 'مفتاح API';
+  @override
+  String get addProviderSheetBaseUrlLabel => 'رابط API الأساسي';
+  @override
+  String get addProviderUseResponsesApiLabel => 'استخدام Responses API';
+  @override
+  String get searchServicesFieldCategory => 'الفئة';
+  @override
+  String get searchServicesFieldCategoryHint => 'مثال: programming / research / gov / business';
+  @override
+  String get workflowUntitled => 'سير عمل بلا عنوان';
+  @override
+  String get customThemeLowContrastWarning => 'تباين منخفض: قد يصعب قراءة النص على اللون الأساسي أو لون الخطأ (أقل من 4.5:1).';
 
   @override
   String get workspaceEnvImportImage => 'استيراد الصورة';
@@ -13947,7 +13962,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subagentsToolsWrite => 'كتابة';
 
   @override
-  String get subagentsToolsShell => 'Shell';
+  String get subagentsToolsShell => 'طرفية';
 
   @override
   String get subagentsMaxSteps => 'الحد الأقصى للخطوات';

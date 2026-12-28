@@ -253,7 +253,8 @@ class SettingsSearchIndex {
       SettingsSearchDestination.colorMode,
       (l) => l.settingsPageColorMode,
       page: true,
-      keywords: 'dark light system night 黑暗 深色 暗黑 浅色 夜间 夜間 داكن فاتح نظام ليلي الوضع الليلي',
+      keywords:
+          'dark light system night 黑暗 深色 暗黑 浅色 夜间 夜間 داكن فاتح نظام ليلي الوضع الليلي',
       targetLabel: desktop ? l.settingsPageColorMode : null,
     );
     add(
@@ -261,7 +262,8 @@ class SettingsSearchIndex {
       SettingsSearchDestination.theme,
       (l) => l.displaySettingsPageThemeSettingsTitle,
       page: true,
-      keywords: 'theme color palette accent 主题 主題 颜色 顏色 配色 自定义 自訂 سمة لون لوحة ألوان تمييز',
+      keywords:
+          'theme color palette accent 主题 主題 颜色 顏色 配色 自定义 自訂 سمة لون لوحة ألوان تمييز',
       targetLabel: desktop ? l.displaySettingsPageThemeColorTitle : null,
     );
     add(
@@ -279,7 +281,8 @@ class SettingsSearchIndex {
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageChatItemDisplayTitle,
       page: true,
-      keywords: 'avatar timestamp token 聊天 头像 頭像 时间戳 時間戳 صورة رمزية طابع زمني رمز',
+      keywords:
+          'avatar timestamp token 聊天 头像 頭像 时间戳 時間戳 صورة رمزية طابع زمني رمز',
       targetLabel: desktop ? l.displaySettingsPageChatItemDisplayTitle : null,
     );
     add(
@@ -287,7 +290,8 @@ class SettingsSearchIndex {
       SettingsSearchDestination.rendering,
       (l) => l.displaySettingsPageRenderingSettingsTitle,
       page: true,
-      keywords: 'markdown latex math formula 渲染 数学 數學 公式 代码 代碼 ماركداون لاتكس رياضيات معادلة كود',
+      keywords:
+          'markdown latex math formula 渲染 数学 數學 公式 代码 代碼 ماركداون لاتكس رياضيات معادلة كود',
       targetLabel: desktop ? l.displaySettingsPageRenderingSettingsTitle : null,
     );
     add(
@@ -311,14 +315,16 @@ class SettingsSearchIndex {
       SettingsSearchDestination.messageStyle,
       (l) => l.messageStyleSettingsPageTitle,
       page: true,
-      keywords: 'bubble frosted blur glass 气泡 氣泡 毛玻璃 圆角 圓角 消息样式 فقاعة زجاج مصنفر ضبابي زوايا مستديرة نمط الرسائل',
+      keywords:
+          'bubble frosted blur glass 气泡 氣泡 毛玻璃 圆角 圓角 消息样式 فقاعة زجاج مصنفر ضبابي زوايا مستديرة نمط الرسائل',
     );
     add(
       'autoRetry',
       SettingsSearchDestination.autoRetry,
       (l) => l.settingsPageAutoRetry,
       page: true,
-      keywords: 'retry timeout error 自动重试 自動重試 失败 失敗 网络 网络错误 إعادة المحاولة مهلة خطأ شبكة',
+      keywords:
+          'retry timeout error 自动重试 自動重試 失败 失敗 网络 网络错误 إعادة المحاولة مهلة خطأ شبكة',
     );
     if (!desktop) {
       add(
@@ -427,7 +433,8 @@ class SettingsSearchIndex {
       SettingsSearchDestination.subagents,
       (l) => l.settingsPageSubagents,
       page: true,
-      keywords: 'subagent subagents 子代理 子智能体 子智慧體 派发 派發 调研 審核 复核 وكلاء فرعيون إرسال مراجعة تدقيق',
+      keywords:
+          'subagent subagents 子代理 子智能体 子智慧體 派发 派發 调研 審核 复核 وكلاء فرعيون إرسال مراجعة تدقيق',
     );
     add(
       'memory',
@@ -442,7 +449,8 @@ class SettingsSearchIndex {
         SettingsSearchDestination.phoneControl,
         (l) => l.phoneControlTitle,
         page: true,
-        keywords: 'phone control accessibility 手机控制 手機控制 无障碍 無障礙 تحكم بالهاتف إمكانية وصول',
+        keywords:
+            'phone control accessibility 手机控制 手機控制 无障碍 無障礙 تحكم بالهاتف إمكانية وصول',
       );
     }
     add(
@@ -466,7 +474,8 @@ class SettingsSearchIndex {
         SettingsSearchDestination.storage,
         (l) => l.settingsPageChatStorage,
         page: true,
-        keywords: 'storage cache cleanup database 存储 儲存 缓存 快取 空间 空間 清理 数据库 資料庫 تخزين ذاكرة مؤقتة تنظيف قاعدة بيانات مساحة',
+        keywords:
+            'storage cache cleanup database 存储 儲存 缓存 快取 空间 空間 清理 数据库 資料庫 تخزين ذاكرة مؤقتة تنظيف قاعدة بيانات مساحة',
       );
     }
     if (desktop ||
@@ -477,7 +486,8 @@ class SettingsSearchIndex {
         SettingsSearchDestination.scheduledTasks,
         (l) => l.scheduledTasksTitle,
         page: true,
-        keywords: 'scheduled timer alarm cron 定时 定時 计划 排程 任务 任務 مجدول مؤقت منبه مهام',
+        keywords:
+            'scheduled timer alarm cron 定时 定時 计划 排程 任务 任務 مجدول مؤقت منبه مهام',
       );
     }
     if (desktop) {
@@ -509,7 +519,8 @@ class SettingsSearchIndex {
         SettingsSearchDestination.logs,
         (l) => l.settingsPageLogs,
         page: true,
-        keywords: 'log debug request flutter context 日志 日誌 调试 偵錯 请求 請求 سجل تصحيح طلب',
+        keywords:
+            'log debug request flutter context 日志 日誌 调试 偵錯 请求 請求 سجل تصحيح طلب',
       );
     }
     add(
@@ -525,7 +536,8 @@ class SettingsSearchIndex {
       'displaySettingsPageLanguageTitle',
       SettingsSearchDestination.display,
       (l) => l.displaySettingsPageLanguageTitle,
-      keywords: 'language locale chinese english 语言 語言 中文 英文 简体 简中 繁体 繁中 لغة عربي عربية إنجليزي صيني مبسط تقليدي',
+      keywords:
+          'language locale chinese english 语言 語言 中文 英文 简体 简中 繁体 繁中 لغة عربي عربية إنجليزي صيني مبسط تقليدي',
     );
     add(
       'displaySettingsPageAppFontTitle',
@@ -557,57 +569,68 @@ class SettingsSearchIndex {
       'displaySettingsPageChatBackgroundMaskTitle',
       SettingsSearchDestination.display,
       (l) => l.displaySettingsPageChatBackgroundMaskTitle,
-      keywords: 'background wallpaper opacity 背景 壁纸 壁紙 蒙版 透明度 خلفية ورق جدران شفافية قناع',
+      keywords:
+          'background wallpaper opacity 背景 壁纸 壁紙 蒙版 透明度 خلفية ورق جدران شفافية قناع',
     );
     add(
       'displaySettingsPageChatInputBackgroundOpacityTitle',
       SettingsSearchDestination.display,
       (l) => l.displaySettingsPageChatInputBackgroundOpacityTitle,
+      keywords: 'chat input opacity transparency شفافية مربع الإدخال خلفية',
     );
     add(
       'displaySettingsPageShowUserAvatarTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowUserAvatarTitle,
+      keywords: 'user avatar صورة المستخدم الرمزية',
     );
     add(
       'displaySettingsPageShowUserNameTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowUserNameTitle,
+      keywords: 'user name اسم المستخدم',
     );
     add(
       'displaySettingsPageShowUserTimestampTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowUserTimestampTitle,
+      keywords: 'user timestamp وقت المستخدم التوقيت',
     );
     add(
       'displaySettingsPageShowUserMessageActionsTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowUserMessageActionsTitle,
+      keywords: 'message actions إجراءات الرسالة أزرار',
     );
     add(
       'displaySettingsPageChatModelIconTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageChatModelIconTitle,
+      keywords: 'model icon أيقونة النموذج',
     );
     add(
       'displaySettingsPageUseNewAssistantAvatarUxTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageUseNewAssistantAvatarUxTitle,
+      keywords: 'assistant avatar ux صورة المساعد تجربة',
     );
     add(
       'displaySettingsPageShowModelNameTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowModelNameTitle,
+      keywords: 'model name اسم النموذج',
     );
     add(
       'displaySettingsPageShowModelTimestampTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowModelTimestampTitle,
+      keywords: 'model timestamp وقت النموذج',
     );
     add(
       'displaySettingsPageShowProviderInChatMessageTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowProviderInChatMessageTitle,
+      keywords: 'provider name مزود الخدمة المزود',
     );
     add(
       'displaySettingsPageShowTokenStatsTitle',
@@ -619,27 +642,32 @@ class SettingsSearchIndex {
       'displaySettingsPageShowTotalTokensTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowTotalTokensTitle,
-      keywords: 'token usage total API finish 累计 整轮 消耗 用量 رموز إجمالي تراكمي استهلاك',
+      keywords:
+          'token usage total API finish 累计 整轮 消耗 用量 رموز إجمالي تراكمي استهلاك',
     );
     add(
       'displaySettingsPageShowThinkingCardsTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowThinkingCardsTitle,
+      keywords: 'thinking cards بطاقات التفكير الاستدلال',
     );
     add(
       'displaySettingsPageShowToolCardsTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowToolCardsTitle,
+      keywords: 'tool cards بطاقات الأدوات',
     );
     add(
       'displaySettingsPageShowProducedFilesTitle',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsPageShowProducedFilesTitle,
+      keywords: 'produced files الملفات المنتجة المخرجات',
     );
     add(
       'displaySettingsShowReasoningLevelBadge',
       SettingsSearchDestination.chatDisplay,
       (l) => l.displaySettingsShowReasoningLevelBadge,
+      keywords: 'reasoning badge شارة مستوى الاستدلال التفكير',
     );
     add(
       'displaySettingsPageEnableDollarLatexTitle',
@@ -651,21 +679,25 @@ class SettingsSearchIndex {
       'displaySettingsPageEnableMathTitle',
       SettingsSearchDestination.rendering,
       (l) => l.displaySettingsPageEnableMathTitle,
+      keywords: 'math latex formulas رياضيات معادلات صيغ',
     );
     add(
       'displaySettingsPageEnableUserMarkdownTitle',
       SettingsSearchDestination.rendering,
       (l) => l.displaySettingsPageEnableUserMarkdownTitle,
+      keywords: 'user markdown ماركداون المستخدم تنسيق',
     );
     add(
       'displaySettingsPageEnableReasoningMarkdownTitle',
       SettingsSearchDestination.rendering,
       (l) => l.displaySettingsPageEnableReasoningMarkdownTitle,
+      keywords: 'reasoning markdown ماركداون التفكير الاستدلال',
     );
     add(
       'displaySettingsPageEnableAssistantMarkdownTitle',
       SettingsSearchDestination.rendering,
       (l) => l.displaySettingsPageEnableAssistantMarkdownTitle,
+      keywords: 'assistant markdown ماركداون المساعد تنسيق',
     );
     add(
       'displaySettingsPageAutoCollapseCodeBlockTitle',
@@ -678,22 +710,26 @@ class SettingsSearchIndex {
         'displaySettingsPageMobileCodeBlockWrapTitle',
         SettingsSearchDestination.rendering,
         (l) => l.displaySettingsPageMobileCodeBlockWrapTitle,
+        keywords: 'code wrap التفاف الكود كتلة برمجية',
       );
     }
     add(
       'displaySettingsPageAutoCollapseThinkingTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageAutoCollapseThinkingTitle,
+      keywords: 'collapse thinking طي التفكير تصغير',
     );
     add(
       'displaySettingsPageCollapseThinkingStepsTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageCollapseThinkingStepsTitle,
+      keywords: 'collapse steps طي خطوات التفكير',
     );
     add(
       'displaySettingsPageShowToolResultSummaryTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageShowToolResultSummaryTitle,
+      keywords: 'tool result summary ملخص نتيجة الأداة',
     );
     add(
       'displaySettingsPageHideToolResultImagesTitle',
@@ -705,60 +741,71 @@ class SettingsSearchIndex {
       'displaySettingsPageInsertSuggestionOnlyTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageInsertSuggestionOnlyTitle,
+      keywords: 'insert suggestion إدراج الاقتراح فقط',
     );
     add(
       'displaySettingsPageCollapseLongUserMessagesTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageCollapseLongUserMessagesTitle,
-      keywords: 'collapse long message threshold 长消息 长文本 折叠 طي رسائل طويلة نص طويل',
+      keywords:
+          'collapse long message threshold 长消息 长文本 折叠 طي رسائل طويلة نص طويل',
     );
     add(
       'displaySettingsPageRegenerateDeleteTrailingMessagesTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageRegenerateDeleteTrailingMessagesTitle,
+      keywords: 'regenerate delete إعادة توليد حذف الرسائل التالية',
     );
     add(
       'displaySettingsPageShowRegenerateConfirmDialogTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageShowRegenerateConfirmDialogTitle,
+      keywords: 'regenerate confirm تأكيد إعادة التوليد',
     );
     add(
       'displaySettingsPageForkKeepMessageVersionsTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageForkKeepMessageVersionsTitle,
+      keywords: 'fork versions تفرع نسخ الرسائل إصدارات',
     );
     add(
       'displaySettingsPageEditAssistantKeepThinkingToolCardsTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageEditAssistantKeepThinkingToolCardsTitle,
+      keywords: 'edit keep cards تحرير الاحتفاظ ببطاقات التفكير والأدوات',
     );
     add(
       'displaySettingsPageShowUpdatesTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageShowUpdatesTitle,
+      keywords: 'updates notifications التحديثات إشعارات',
     );
     if (!desktop) {
       add(
         'displaySettingsPageKeepScreenOnDuringGenerationTitle',
         SettingsSearchDestination.behavior,
         (l) => l.displaySettingsPageKeepScreenOnDuringGenerationTitle,
+        keywords: 'keep screen on إبقاء الشاشة مضيئة التوليد',
       );
     }
     add(
       'displaySettingsPageMessageNavButtonsTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageMessageNavButtonsTitle,
+      keywords: 'navigation buttons أزرار التنقل بين الرسائل',
     );
     add(
       'displaySettingsPageShowChatListDateTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageShowChatListDateTitle,
+      keywords: 'chat list date تاريخ قائمة المحادثات',
     );
     if (!desktop) {
       add(
         'displaySettingsPageKeepSidebarOpenOnAssistantTapTitle',
         SettingsSearchDestination.behavior,
         (l) => l.displaySettingsPageKeepSidebarOpenOnAssistantTapTitle,
+        keywords: 'sidebar assistant الشريط الجانبي المساعد مفتوح',
       );
     }
     if (!desktop) {
@@ -766,6 +813,7 @@ class SettingsSearchIndex {
         'displaySettingsPageKeepSidebarOpenOnTopicTapTitle',
         SettingsSearchDestination.behavior,
         (l) => l.displaySettingsPageKeepSidebarOpenOnTopicTapTitle,
+        keywords: 'sidebar topic الشريط الجانبي الموضوع مفتوح',
       );
     }
     if (!desktop) {
@@ -780,22 +828,26 @@ class SettingsSearchIndex {
       'displaySettingsPageNewChatOnAssistantSwitchTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageNewChatOnAssistantSwitchTitle,
+      keywords: 'new chat assistant switch محادثة جديدة تبديل المساعد',
     );
     add(
       'displaySettingsPageNewChatAfterDeleteTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageNewChatAfterDeleteTitle,
+      keywords: 'new chat delete محادثة جديدة بعد الحذف',
     );
     add(
       'displaySettingsPageNewChatOnLaunchTitle',
       SettingsSearchDestination.behavior,
       (l) => l.displaySettingsPageNewChatOnLaunchTitle,
+      keywords: 'new chat launch محادثة جديدة عند التشغيل البدء',
     );
     if (!desktop) {
       add(
         'displaySettingsPageEnterToSendTitle',
         SettingsSearchDestination.behavior,
         (l) => l.displaySettingsPageEnterToSendTitle,
+        keywords: 'enter send إدخال إرسال Enter',
       );
     }
     add(
@@ -809,6 +861,7 @@ class SettingsSearchIndex {
         'displaySettingsPageHapticsGlobalTitle',
         SettingsSearchDestination.haptics,
         (l) => l.displaySettingsPageHapticsGlobalTitle,
+        keywords: 'haptics global اهتزاز عام لمس',
       );
     }
     if (!desktop) {
@@ -816,6 +869,7 @@ class SettingsSearchIndex {
         'displaySettingsPageHapticsIosSwitchTitle',
         SettingsSearchDestination.haptics,
         (l) => l.displaySettingsPageHapticsIosSwitchTitle,
+        keywords: 'haptics switch اهتزاز المفتاح التبديل',
       );
     }
     if (!desktop) {
@@ -823,6 +877,7 @@ class SettingsSearchIndex {
         'displaySettingsPageHapticsOnSidebarTitle',
         SettingsSearchDestination.haptics,
         (l) => l.displaySettingsPageHapticsOnSidebarTitle,
+        keywords: 'haptics sidebar اهتزاز الشريط الجانبي',
       );
     }
     if (!desktop) {
@@ -830,6 +885,7 @@ class SettingsSearchIndex {
         'displaySettingsPageHapticsOnListItemTapTitle',
         SettingsSearchDestination.haptics,
         (l) => l.displaySettingsPageHapticsOnListItemTapTitle,
+        keywords: 'haptics list tap اهتزاز النقر عنصر القائمة',
       );
     }
     if (!desktop) {
@@ -837,6 +893,7 @@ class SettingsSearchIndex {
         'displaySettingsPageHapticsOnCardTapTitle',
         SettingsSearchDestination.haptics,
         (l) => l.displaySettingsPageHapticsOnCardTapTitle,
+        keywords: 'haptics card tap اهتزاز النقر بطاقة',
       );
     }
     if (!desktop) {
@@ -844,6 +901,7 @@ class SettingsSearchIndex {
         'displaySettingsPageHapticsOnGenerateTitle',
         SettingsSearchDestination.haptics,
         (l) => l.displaySettingsPageHapticsOnGenerateTitle,
+        keywords: 'haptics generate اهتزاز التوليد',
       );
     }
 
@@ -851,6 +909,7 @@ class SettingsSearchIndex {
       'themeSettingsPageUsePureBackgroundTitle',
       SettingsSearchDestination.theme,
       (l) => l.themeSettingsPageUsePureBackgroundTitle,
+      keywords: 'pure background خلفية نقية صافية',
     );
     if (!desktop &&
         platform == TargetPlatform.android &&
@@ -859,6 +918,7 @@ class SettingsSearchIndex {
         'themeSettingsPageUseDynamicColorTitle',
         SettingsSearchDestination.theme,
         (l) => l.themeSettingsPageUseDynamicColorTitle,
+        keywords: 'dynamic color material you لون ديناميكي',
       );
     }
     if (!desktop && platform == TargetPlatform.android) {
@@ -866,23 +926,27 @@ class SettingsSearchIndex {
         'themeSettingsPageImmersiveModeTitle',
         SettingsSearchDestination.theme,
         (l) => l.themeSettingsPageImmersiveModeTitle,
+        keywords: 'immersive fullscreen وضع غامر ملء الشاشة',
       );
     }
     add(
       'themeAdvancedSettingsPageUseLayeredSurfacesTitle',
       SettingsSearchDestination.themeAdvanced,
       (l) => l.themeAdvancedSettingsPageUseLayeredSurfacesTitle,
+      keywords: 'layered surfaces أسطح طبقات',
     );
     add(
       'themeAdvancedSettingsPageUseLayeredSheetTilesTitle',
       SettingsSearchDestination.themeAdvanced,
       (l) => l.themeAdvancedSettingsPageUseLayeredSheetTilesTitle,
+      keywords: 'layered sheet tiles بلاطات أوراق طبقات',
     );
     if (desktop) {
       add(
         'desktopDisplaySettingsTopicPositionTitle',
         SettingsSearchDestination.display,
         (l) => l.desktopDisplaySettingsTopicPositionTitle,
+        keywords: 'topic position موضع الموضوع سطح المكتب',
       );
     }
     if (!kIsWeb && platform == TargetPlatform.linux) {
@@ -890,6 +954,7 @@ class SettingsSearchIndex {
         'linuxHideTitleBarTitle',
         SettingsSearchDestination.display,
         (l) => l.linuxHideTitleBarTitle,
+        keywords: 'linux title bar شريط العنوان لينكس إخفاء',
       );
     }
     if (desktop) {
@@ -897,6 +962,7 @@ class SettingsSearchIndex {
         'displaySettingsPageTrayShowTrayTitle',
         SettingsSearchDestination.display,
         (l) => l.displaySettingsPageTrayShowTrayTitle,
+        keywords: 'tray icon أيقونة علبة النظام درج',
       );
     }
     if (desktop) {
@@ -904,6 +970,7 @@ class SettingsSearchIndex {
         'displaySettingsPageTrayMinimizeOnCloseTitle',
         SettingsSearchDestination.display,
         (l) => l.displaySettingsPageTrayMinimizeOnCloseTitle,
+        keywords: 'tray minimize تصغير عند الإغلاق علبة',
       );
     }
     if (desktop) {
@@ -911,6 +978,7 @@ class SettingsSearchIndex {
         'desktopShowProviderInModelCapsule',
         SettingsSearchDestination.display,
         (l) => l.desktopShowProviderInModelCapsule,
+        keywords: 'provider capsule كبسولة النموذج المزود',
       );
     }
     if (desktop) {
@@ -918,6 +986,7 @@ class SettingsSearchIndex {
         'displaySettingsPageAutoSwitchTopicsTitle',
         SettingsSearchDestination.behavior,
         (l) => l.displaySettingsPageAutoSwitchTopicsTitle,
+        keywords: 'auto switch topics تبديل المواضيع تلقائي',
       );
     }
     if (desktop) {
@@ -925,6 +994,7 @@ class SettingsSearchIndex {
         'displaySettingsPageSendShortcutTitle',
         SettingsSearchDestination.behavior,
         (l) => l.displaySettingsPageSendShortcutTitle,
+        keywords: 'send shortcut اختصار الإرسال لوحة المفاتيح',
       );
     }
     if (desktop) {
@@ -932,6 +1002,7 @@ class SettingsSearchIndex {
         'displaySettingsPageAutoScrollEnableTitle',
         SettingsSearchDestination.display,
         (l) => l.displaySettingsPageAutoScrollEnableTitle,
+        keywords: 'auto scroll تمرير تلقائي',
       );
     }
 
