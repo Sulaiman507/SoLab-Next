@@ -20,7 +20,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # BuiltinApkMod.version (lib/features/solab_apk/assistant/builtin_assistant.dart),
 # which is the built-in assistant TEMPLATE schema version, bumped only when
 # the template changes. Do not derive one from the other.
-version: 2.6.0+208
+version: 2.6.1+209
 environment:
   sdk: ^3.12.1
   flutter: ">=3.44.1"

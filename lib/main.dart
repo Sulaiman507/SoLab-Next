@@ -922,6 +922,9 @@ class MyApp extends StatelessWidget {
             chatRepository: databaseLease.chatRepository,
           ),
         ),
+        Provider<ExtensionEntityStore>.value(
+          value: databaseLease.extensionEntityStore,
+        ),
         // A-m7: dependencies registered before dependents (WorkspaceProvider
         // before ContextUsageService/McpProvider; ExtensionEntityStore and
         // AssistantProvider above) — creation order is explicit, not
@@ -970,9 +973,6 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => MemoryProvider(preferences: businessPreferences),
-        ),
-        Provider<ExtensionEntityStore>.value(
-          value: databaseLease.extensionEntityStore,
         ),
         if (WorkspaceChannel.isSupportedPlatform)
           ChangeNotifierProvider(
